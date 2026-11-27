@@ -246,7 +246,7 @@ describe('Settings that moved here from the former Funktionalitäten tab (ORISO-
     });
 
     // ORISO-Frontend#2491: the Team-Chat is a permission policy like supervision, never a raw setting.
-    it('saves the Team-Chat tile as a Träger policy (ORISO-Frontend#2491)', async () => {
+    it('saves the Team-Sidechat box as a Träger policy (ORISO-Frontend#2491, ORISO-Admin#1561)', async () => {
         serve({
             traegerSettings: { featureTeamDiscussionEnabled: true },
             policies: { featureTeamDiscussionEnabled: policy(true) },
@@ -255,7 +255,7 @@ describe('Settings that moved here from the former Funktionalitäten tab (ORISO-
         const user = userEvent.setup();
         renderPage();
 
-        const tile = await screen.findByTestId('team-chat-tile');
+        const tile = await screen.findByTestId('team-chat-box');
         const teamChat = await waitFor(() => {
             const control = tile.querySelector<HTMLElement>('[data-feature-policy="featureTeamDiscussionEnabled"]');
             expect(control).not.toBeNull();

@@ -12,7 +12,7 @@ import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
 import { buildAdminAntdTheme } from '../../theme/antdM3Theme';
 import { applyAdminInvertedTheme, clearAdminInvertedThemeTokens } from '../../utils/applyAdminTheme';
 import { setStoryAuth, withAdminProviders } from '../../utils/storybook/adminStoryDecorators';
-import { TeamChatTile } from '../Tenants/AppSettings/PermissionsSettings/TeamChatTile';
+import { TeamSideChatBox } from '../Tenants/AppSettings/PermissionsSettings/SideChatsSection/TeamSideChatBox';
 
 type Language = 'de' | 'en';
 type Scheme = 'light' | 'inverted';
@@ -104,7 +104,7 @@ const TeamFunctionsEverywhere = ({ language }: StoryArgs) => (
         }}
     >
         <Panel caption={CAPTIONS[language].tenant}>
-            <TeamChatTile
+            <TeamSideChatBox
                 level="tenant"
                 policyOf={() => ({ value: true, mode: 'SUGGESTED', inherited: false })}
                 pending={() => false}
@@ -176,10 +176,10 @@ export const AllPlaces: Story = {
         const canvas = within(canvasElement);
         // ORISO-Frontend#2494: Teamberatung is chosen in Funktionszugriff only, not in the centre's forms.
         await expect(canvas.queryAllByRole('switch', { name: 'Teamberatung' })).toHaveLength(0);
-        // The Team-Chat tile carries the shared name; its master is one switch and one lock, ORISO-Frontend#2491.
-        const teamChat = within(await canvas.findByTestId('team-chat-tile'));
+        // The Team-Sidechat box carries the shared name; its master is one switch and one lock (ORISO-Admin#1561).
+        const teamChat = within(await canvas.findByTestId('team-chat-box'));
         await expect(teamChat.getByText(String(i18n.t('teamFunctions.chat.name')))).toBeVisible();
-        await expect(teamChat.getAllByRole('button', { name: /^Aktiviert: / })).toHaveLength(2);
+        await expect(teamChat.getAllByRole('button', { name: /^Team-Sidechat aktiviert: / })).toHaveLength(2);
     },
 };
 
@@ -187,9 +187,9 @@ export const AllPlacesEnglish: Story = {
     args: { language: 'en' },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const teamChat = within(await canvas.findByTestId('team-chat-tile'));
-        await expect(teamChat.getByText('Team chat')).toBeVisible();
-        await expect(teamChat.getAllByRole('button', { name: /^Enabled: / })).toHaveLength(2);
+        const teamChat = within(await canvas.findByTestId('team-chat-box'));
+        await expect(teamChat.getByText('Team side chat')).toBeVisible();
+        await expect(teamChat.getAllByRole('button', { name: /^Team side chat activated: / })).toHaveLength(2);
         await expect(canvas.queryAllByRole('switch', { name: 'Team counselling' })).toHaveLength(0);
     },
 };
