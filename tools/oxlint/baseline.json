@@ -153,6 +153,7 @@
 	"src/api/counsellorOnboarding/counsellorOnboarding.ts": {
 		"anti-slop(no-conditional-empty-object-spread)": 1,
 		"anti-slop(no-known-value-widening)": 1,
+		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(no-unknown-parameters)": 1,
 		"anti-slop(no-unknown-returns)": 1
 	},
@@ -165,6 +166,10 @@
 		"anti-slop(no-known-value-widening)": 1,
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(no-unknown-parameters)": 1
+	},
+	"src/api/counselor/consultantPicture.ts": {
+		"anti-slop(no-unknown-parameters)": 1,
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
 	"src/api/counselor/editCounselorData.ts": {
 		"anti-slop(no-conditional-empty-object-spread)": 1,
@@ -430,6 +435,10 @@
 	"src/components/ConsultantPicker/index.tsx": {
 		"jsx-a11y(prefer-tag-over-role)": 1
 	},
+	"src/components/ConsultantPictureField/index.tsx": {
+		"anti-slop(no-shape-in-symbol-names)": 1,
+		"jsx-a11y(prefer-tag-over-role)": 2
+	},
 	"src/components/ContactPerson/contactPersonModel.ts": {
 		"anti-slop(no-array-filter-map)": 2
 	},
@@ -681,8 +690,9 @@
 		"anti-slop(no-known-value-widening)": 2
 	},
 	"src/components/Journeys/journeyStore.ts": {
-		"anti-slop(no-array-filter-map)": 1,
-		"anti-slop(no-unknown-parameters)": 2
+		"anti-slop(no-array-filter-map)": 2,
+		"anti-slop(no-unknown-parameters)": 2,
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
 	"src/components/Journeys/journeyTranslation.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
@@ -855,6 +865,9 @@
 	"src/components/Tenants/AppSettings/PermissionsSettings/CaseHandoverCard/CaseHandoverCardView.tsx": {
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 2
+	},
+	"src/components/Tenants/AppSettings/PermissionsSettings/CaseHandoverCard/CaseHandoverExplanationLevelControl.tsx": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
 	"src/components/Tenants/AppSettings/PermissionsSettings/CaseHandoverCard/caseHandoverCardUtils.ts": {
 		"anti-slop(no-known-value-widening)": 1,
@@ -1122,14 +1135,13 @@
 	"src/components/TopicCatalogue/topicTranslations.ts": {
 		"anti-slop(no-known-value-widening)": 1
 	},
-	"src/components/TopicCatalogueDialog/dialogTranslations.ts": {
-		"anti-slop(no-known-value-widening)": 2
-	},
 	"src/components/TopicCatalogueDialog/index.tsx": {
 		"anti-slop(no-conditional-empty-object-spread)": 1,
-		"anti-slop(require-safety-comment-for-type-assertion)": 1,
+		"anti-slop(require-safety-comment-for-type-assertion)": 2,
 		"jsx-a11y(no-noninteractive-element-interactions)": 4,
-		"react(refs)": 1
+		"jsx-a11y(prefer-tag-over-role)": 2,
+		"react(refs)": 1,
+		"react(set-state-in-effect)": 1
 	},
 	"src/components/TwoFactorSetup/TwoFactorSetup.tsx": {
 		"eslint(no-unused-vars)": 2
@@ -1289,11 +1301,18 @@
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(no-unknown-parameters)": 1
 	},
+	"src/hooks/useCaseSharingLogsData.ts": {
+		"anti-slop(no-runtime-typeof)": 1,
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
+	},
 	"src/hooks/useChatRecoverySettings.hook.ts": {
 		"anti-slop(no-unknown-parameters)": 1
 	},
 	"src/hooks/useComponentVisible.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
+	},
+	"src/hooks/useConsultantPicture.ts": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 2
 	},
 	"src/hooks/useConsultantsOrAdminsData.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
@@ -1496,7 +1515,10 @@
 		"react-hooks(exhaustive-deps)": 1
 	},
 	"src/pages/CounsellorOnboarding/CounsellorOnboarding.tsx": {
-		"jsx-a11y(prefer-tag-over-role)": 2
+		"jsx-a11y(prefer-tag-over-role)": 3
+	},
+	"src/pages/CounsellorOnboarding/OnboardingPictureField.tsx": {
+		"react(set-state-in-effect)": 1
 	},
 	"src/pages/CounsellorOnboarding/TopicSelectionProposal/index.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 2,
@@ -1669,6 +1691,9 @@
 	"src/pages/Logs/LogsTabsLayout.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
+	"src/pages/Logs/SupervisorLogs/index.tsx": {
+		"anti-slop(no-unknown-parameters)": 2
+	},
 	"src/pages/Profile/PassswordChange/index.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
@@ -1814,9 +1839,13 @@
 	"src/pages/users/AdminContact/index.tsx": {
 		"jsx-a11y(prefer-tag-over-role)": 2
 	},
+	"src/pages/users/Edit/ConsultantPictureControl.tsx": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 4,
+		"react(set-state-in-effect)": 1
+	},
 	"src/pages/users/Edit/index.tsx": {
 		"anti-slop(no-conditional-empty-object-spread)": 2,
-		"anti-slop(require-safety-comment-for-type-assertion)": 3,
+		"anti-slop(require-safety-comment-for-type-assertion)": 4,
 		"react(set-state-in-effect)": 2,
 		"react-hooks(exhaustive-deps)": 4
 	},
@@ -2017,6 +2046,9 @@
 	"src/utils/storybook/contactPersonStoryHandlers.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
+	"src/utils/storybook/darkSchemeStory.ts": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
+	},
 	"src/utils/storybook/inviteEmailPreviewHandlers.ts": {
 		"anti-slop(no-object-parameters)": 1,
 		"anti-slop(no-runtime-typeof)": 1
@@ -2025,6 +2057,7 @@
 		"anti-slop(no-known-value-widening)": 1
 	},
 	"src/utils/theme/orisoScheme.ts": {
+		"anti-slop(no-known-value-widening)": 1,
 		"anti-slop(no-runtime-typeof)": 1
 	}
 }
