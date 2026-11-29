@@ -116,6 +116,30 @@ describe('AgencyErstantwortSettings', () => {
         );
     });
 
+    it("goes on in the informal variant the centre's texts are written in when the Träger is not readable", () => {
+        useAgencyErstantwort.mockReturnValue({
+            data: { erstantwortGreeting: { 'de@informal': '<p>Hallo Du</p>' } },
+            isLoading: false,
+            isError: false,
+        });
+        render(<AgencyErstantwortSettings agencyId="5" activeLanguages={['de']} />);
+
+        expect(screen.getByLabelText('tenants.erstantwort.greeting.label')).toHaveValue('<p>Hallo Du</p>');
+    });
+
+    it('drops unsaved texts when another Beratungsstelle is opened', () => {
+        const { rerender } = render(<AgencyErstantwortSettings agencyId="5" activeLanguages={['de']} />);
+        fireEvent.change(screen.getByLabelText('tenants.erstantwort.greeting.label'), {
+            target: { value: '<p>Nur für 5</p>' },
+        });
+
+        rerender(<AgencyErstantwortSettings agencyId="6" activeLanguages={['de']} />);
+
+        expect(screen.getByLabelText('tenants.erstantwort.greeting.label')).toHaveValue(
+            '<p>Hallo aus der Beratungsstelle</p>',
+        );
+    });
+
     it('is read-only without the right to edit', () => {
         render(<AgencyErstantwortSettings agencyId="5" activeLanguages={['de']} readOnly />);
 

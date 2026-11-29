@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import type { ConversationType } from '../ConversationModules/conversationModule';
@@ -7,9 +7,11 @@ import { effectiveJourneys, inheritedJourneys, layersFrom, type JourneyLayer } f
 import {
     JourneyConflictError,
     JourneyRejectedError,
+    newSaveProgress,
     saveLayerChanges,
     savePlatformChanges,
     type JourneyStore,
+    type SaveProgress,
     type StoredJourney,
     type StoredLayer,
 } from './journeyStore';
@@ -90,6 +92,12 @@ export const useJourneyWorkspace = (
     scope: JourneyScope,
     topics: JourneyTopic[] | undefined,
     enabled = true,
+    /**
+     * Whether `topics` holds every topic the journeys can route. The topic list of the signed-in
+     * admin holds only the topics of their Träger (ConsultingTypeService), so a topic missing from
+     * it may well exist: then nothing is called deleted, and the platform's routes stay as stored.
+     */
+    topicsComplete = true,
 ): JourneyWorkspace => {
     const client = useQueryClient();
     const { level, tenantId = '', agencyId = '' } = scope;
@@ -106,14 +114,21 @@ export const useJourneyWorkspace = (
     });
     const [saving, setSaving] = useState(false);
     const [failure, setFailure] = useState<JourneySaveFailure>();
+    // What a failed save already wrote, per base: saving the same draft again goes on from there.
+    const progressOf = useRef(new WeakMap<JourneyBase, SaveProgress>());
 
     const stored = platform.data;
     const platformMissing = level !== 'platform' && stored !== undefined && stored.length === 0;
     const loaded = useMemo(() => {
         const base = stored && stored.length > 0 ? stored.map((entry) => entry.journey) : shippedJourneys(topics ?? []);
         // An empty topic list says nothing about which topics exist: then nothing is dropped.
-        return topics && topics.length > 0 ? pruneUnknownTopics(base, topics) : { journeys: base, removed: [] };
-    }, [stored, topics]);
+        if (!topics || topics.length === 0) return { journeys: base, removed: [] };
+        if (topicsComplete) return pruneUnknownTopics(base, topics);
+        // The platform saves routes: dropping a topic it cannot see would delete it for another Träger.
+        if (level === 'platform') return { journeys: base, removed: [] };
+        // Below the platform only phases are saved; topics out of this admin's reach are just not shown.
+        return { journeys: pruneUnknownTopics(base, topics).journeys, removed: [] };
+    }, [stored, topics, topicsComplete, level]);
     const prunedTopicsOf = useCallback(
         (type: ConversationType) => {
             if (loaded.removed.length === 0) return 0;
@@ -170,6 +185,8 @@ export const useJourneyWorkspace = (
         async (next: Journey[], from: JourneyBase) => {
             setSaving(true);
             setFailure(undefined);
+            const progress = progressOf.current.get(from) ?? newSaveProgress();
+            progressOf.current.set(from, progress);
             try {
                 if (level === 'platform') {
                     // A journey the editor left as shown is written back as stored: dropping a
@@ -179,7 +196,7 @@ export const useJourneyWorkspace = (
                         const original = from.stored.find((entry) => entry.journey.id === journey.id);
                         return shown && original && same(shown, journey) ? original.journey : journey;
                     });
-                    const saved = await savePlatformChanges(store, from.stored, kept);
+                    const saved = await savePlatformChanges(store, from.stored, kept, progress);
                     client.setQueryData([KEY, 'platform'], saved);
                     return { ok: true, journeys: saved.map((entry) => entry.journey) };
                 }
@@ -187,7 +204,7 @@ export const useJourneyWorkspace = (
                     const ownerId = level === 'tenant' ? tenantId : agencyId;
                     const own = layersFrom(next, inheritedJourneys(from.shown, from.layers, level), level, ownerId);
                     const before = level === 'tenant' ? from.tenantLayers : from.agencyLayers;
-                    const saved = await saveLayerChanges(store, before, own);
+                    const saved = await saveLayerChanges(store, before, own, progress);
                     client.setQueryData([KEY, level, ownerId], saved);
                     return { ok: true, layers: saved.map((entry) => entry.layer) };
                 }
