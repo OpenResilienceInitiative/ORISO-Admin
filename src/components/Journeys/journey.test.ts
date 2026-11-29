@@ -642,6 +642,8 @@ describe('routes as paths', () => {
         expect(linkPath(links[1], links)).toBe('/l/schulden-lang-2');
         expect(linkPath(links[2], links)).toBe('/l/ueber-25-sucht');
         expect(linkPath(links[3], links)).toBe('/l/link');
+        const accented = { id: 'e', name: 'Crème Beratung', topicIds: [] };
+        expect(linkPath(accented, [accented])).toBe('/l/creme-beratung');
     });
 
     it('creates a link for one topic, named after it', () => {

@@ -45,7 +45,8 @@ export const collectPlatformSourceTexts = (
 /**
  * A translation must not outlive an edit of its source: for every changed Baustein each
  * non-German language (and its marker) is sent as "", so readers of that language get the Caritas
- * default in their language until a new translation is published.
+ * default in their language until a new translation is published. A language the admin rewrote
+ * in the same edit is theirs and stays.
  */
 export const purgeStalePlatformTranslations = (content: PlatformTextMap, stored: PlatformTextMap): PlatformTextMap => {
     const result: PlatformTextMap = { ...content };
@@ -53,6 +54,7 @@ export const purgeStalePlatformTranslations = (content: PlatformTextMap, stored:
         const merged: Record<string, string> = { ...stored[key], ...content[key] };
         Object.keys(merged)
             .filter((language) => !language.endsWith(META_SUFFIX) && !isGerman(language))
+            .filter((language) => normalise(content[key]?.[language]) === normalise(stored[key]?.[language]))
             .forEach((language) => {
                 merged[language] = '';
                 if (metaKeyFor(language) in merged) merged[metaKeyFor(language)] = '';
@@ -72,6 +74,8 @@ export const applyPlatformTranslations = (
         PLATFORM_GREETING_KEYS.forEach((key) => {
             const html = texts?.[key];
             if (isEmptyHtml(html)) return;
+            // A text the admin wrote by hand in this language is not replaced by the machine's.
+            if (!isEmptyHtml(result[key]?.[language])) return;
             result[key] = {
                 ...result[key],
                 [language]: html as string,
