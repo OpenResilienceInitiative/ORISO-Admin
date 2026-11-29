@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -76,9 +76,12 @@ const createClient = (overrides: Partial<CounsellorOnboardingClient> = {}): Coun
         twoFactor: { secret: 'SECRET234567ABCDEFG', qrCodeBase64: null },
     }),
     activateTwoFactor: vi.fn().mockResolvedValue(undefined),
+    uploadOnboardingPicture: vi.fn().mockResolvedValue(undefined),
+    setOnboardingPictureVisibility: vi.fn().mockResolvedValue(undefined),
     ...overrides,
 });
 
+const PHOTO = () => new File(['photo-bytes'], 'me.png', { type: 'image/png' });
 const LoginDestination = () => <h1>Sign in{useLocation().search}</h1>;
 
 const renderFlow = (client: CounsellorOnboardingClient, token = 'raw-token') =>
@@ -128,8 +131,8 @@ describe('CounsellorOnboarding', () => {
             renderFlow(client);
 
             // Preserve the existing consultant policy: an eight-character valid password works.
-            await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbb');
-            await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbb');
+            await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+            await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
             expect(screen.queryByLabelText('cards.advisorAccount.username')).not.toBeInTheDocument();
             expect(screen.queryByRole('heading', { name: 'cards.personalInfo.title' })).not.toBeInTheDocument();
             expect(screen.queryByRole('heading', { name: 'cards.focusTopics.title' })).not.toBeInTheDocument();
@@ -140,7 +143,7 @@ describe('CounsellorOnboarding', () => {
                 expect.objectContaining({
                     url: expect.stringContaining('/raw-token/setup'),
                     skipAuth: true,
-                    bodyData: JSON.stringify({ password: 'Aa1!bbbb' }),
+                    bodyData: JSON.stringify({ password: 'Aa1!bbbbbbbbbbbb' }),
                 }),
             );
             expect(client.registerCounsellor).not.toHaveBeenCalled();
@@ -169,12 +172,33 @@ describe('CounsellorOnboarding', () => {
                 </Routes>
             </MemoryRouter>,
         );
-        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbb');
-        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbb');
+        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
         await user.click(screen.getByRole('button', { name: 'accountSetup.submit' }));
         await user.click(await screen.findByRole('button', { name: 'tenantOnboarding.done.toLogin' }));
         expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
         expect(client.registerCounsellor).not.toHaveBeenCalled();
+    });
+
+    it('shows the one-time-password hint instead of the generic error on a 400 (Admin#1207)', async () => {
+        const client = createClient({
+            getOnboardingInvite: vi.fn().mockResolvedValue({ ...INVITE, onboardingPurpose: 'EXISTING_ACCOUNT_SETUP' }),
+        });
+        mocks.fetchData.mockRejectedValue(
+            new Response(JSON.stringify({ message: 'Choose a password different from the initial password' }), {
+                status: 400,
+            }),
+        );
+        const user = userEvent.setup();
+        renderFlow(client);
+        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
+        await user.click(screen.getByRole('button', { name: 'accountSetup.submit' }));
+        // A rejected password is field-level hint text under the password, not a pop-up.
+        expect(await screen.findByText('accountSetup.passwordUnchanged')).toBeInTheDocument();
+        expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument();
+        expect(screen.queryByText('accountSetup.serviceError')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'accountSetup.submit' })).toBeEnabled();
     });
 
     it('never enters public TOTP from an incomplete setup response', async () => {
@@ -185,10 +209,10 @@ describe('CounsellorOnboarding', () => {
         const before = mocks.fetchData.mock.calls.length;
         const user = userEvent.setup();
         renderFlow(client);
-        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbb');
-        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbb');
+        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
         await user.click(screen.getByRole('button', { name: 'accountSetup.submit' }));
-        expect(await screen.findByRole('alert')).toHaveTextContent('accountSetup.serviceError');
+        expect(await screen.findByTestId('snackbar')).toHaveTextContent('accountSetup.serviceError');
         expect(screen.queryByTestId('onboarding-done')).not.toBeInTheDocument();
         expect(mocks.fetchData.mock.calls.length - before).toBe(1);
         expect(client.activateTwoFactor).not.toHaveBeenCalled();
@@ -216,8 +240,8 @@ describe('CounsellorOnboarding', () => {
                 <CounsellorOnboarding inviteToken="first" client={client} />
             </MemoryRouter>,
         );
-        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbb');
-        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbb');
+        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
         await user.click(screen.getByRole('button', { name: 'accountSetup.submit' }));
         view.rerender(
             <MemoryRouter>
@@ -248,10 +272,10 @@ describe('CounsellorOnboarding', () => {
                 <CounsellorOnboarding inviteToken="first" client={client} />
             </MemoryRouter>,
         );
-        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbb');
-        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbb');
+        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
         await user.click(screen.getByRole('button', { name: 'accountSetup.submit' }));
-        await screen.findByRole('alert');
+        await screen.findByTestId('snackbar');
         view.rerender(
             <MemoryRouter>
                 <CounsellorOnboarding inviteToken="second" client={client} />
@@ -260,7 +284,7 @@ describe('CounsellorOnboarding', () => {
         await screen.findByText('second@example.org');
         expect(screen.getByLabelText('tenantOnboarding.account.password')).toHaveValue('');
         expect(screen.getByLabelText('tenantOnboarding.account.repeatPassword')).toHaveValue('');
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument();
         expect(screen.queryByTestId('onboarding-done')).not.toBeInTheDocument();
     });
 
@@ -286,15 +310,15 @@ describe('CounsellorOnboarding', () => {
         expect(await screen.findByLabelText('cards.advisorAccount.email')).toHaveValue('lena@tenant.example');
         expect(screen.getByLabelText('cards.advisorAccount.email')).toBeDisabled();
         await user.type(screen.getByLabelText('cards.advisorAccount.username'), 'lena_b');
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
 
         // Person: names come from the invite, read-only.
         expect(screen.getByLabelText('cards.personalInfo.firstName')).toHaveValue('Lena');
         expect(screen.getByLabelText('cards.personalInfo.firstName')).toBeDisabled();
         await user.type(screen.getByLabelText('cards.personalInfo.position'), 'Leitung');
 
-        // Avatar step is on (#1047); only the own-picture upload is still missing (#1049).
-        expect(screen.queryByText('cards.avatarName.ownPicture')).not.toBeInTheDocument();
+        // The avatar grid is #1046/#1047; the own-picture upload is its own section (#1049).
+        expect(screen.getByRole('heading', { name: 'counsellorOnboarding.picture.title' })).toBeInTheDocument();
         await user.type(screen.getByLabelText('cards.avatarName.publicName'), 'Lena');
         // The initials tile mirrors the public display name as it is typed.
         await user.click(screen.getByRole('radio', { name: 'counselor.avatar.initials' }));
@@ -310,7 +334,7 @@ describe('CounsellorOnboarding', () => {
 
         await waitFor(() =>
             expect(client.registerCounsellor).toHaveBeenCalledWith('raw-token', {
-                account: { username: 'lena_b', password: 'SecurePass1!' },
+                account: { username: 'lena_b', password: 'SecurePassword1!' },
                 person: { salutation: undefined, position: 'Leitung', title: undefined },
                 names: { publicName: 'Lena', internalDisplayName: 'Lena B.' },
                 avatar: { kind: 'INITIALS' },
@@ -328,7 +352,7 @@ describe('CounsellorOnboarding', () => {
         renderFlow(client);
 
         await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
         // t is mocked to the raw key, so every motif tile shares one label — take the first.
         await user.click(screen.getAllByRole('radio', { name: 'counselor.avatar.motif' })[0]);
         await user.click(submit());
@@ -341,13 +365,78 @@ describe('CounsellorOnboarding', () => {
         );
     });
 
+    describe('icon and name suggested by the inviting admin (#1274)', () => {
+        const suggested = { avatarKind: 'ICON', avatarId: 'owl', displayName: 'Maria B.' };
+
+        it('opens with the suggested icon and name filled in, and registers them unchanged', async () => {
+            const client = createClient({
+                getOnboardingInvite: vi.fn().mockResolvedValue({ ...INVITE, ...suggested }),
+            });
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'maria_b');
+            await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+            expect(screen.getByLabelText('cards.avatarName.publicName')).toHaveValue('Maria B.');
+            expect(screen.getByRole('button', { name: 'counsellorOnboarding.avatar.change' })).toBeInTheDocument();
+            await user.click(submit());
+
+            await waitFor(() =>
+                expect(client.registerCounsellor).toHaveBeenCalledWith(
+                    'raw-token',
+                    expect.objectContaining({
+                        avatar: { kind: 'ICON', id: 'owl' },
+                        names: expect.objectContaining({ publicName: 'Maria B.' }),
+                    }),
+                ),
+            );
+        });
+
+        it('"Ändern" opens the popup; "Abbrechen" keeps the suggestion, "Übernehmen" replaces it', async () => {
+            const client = createClient({
+                getOnboardingInvite: vi.fn().mockResolvedValue({ ...INVITE, ...suggested }),
+            });
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await user.click(await screen.findByRole('button', { name: 'counsellorOnboarding.avatar.change' }));
+            await user.click((await screen.findAllByRole('radio', { name: 'counselor.avatar.motif' }))[1]);
+            await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.avatar.cancel' }));
+            await waitFor(() =>
+                expect(
+                    screen.queryByRole('button', { name: 'counsellorOnboarding.avatar.cancel' }),
+                ).not.toBeInTheDocument(),
+            );
+
+            await user.type(screen.getByLabelText('cards.advisorAccount.username'), 'maria_b');
+            await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+            await user.click(submit());
+            await waitFor(() =>
+                expect(client.registerCounsellor).toHaveBeenCalledWith(
+                    'raw-token',
+                    expect.objectContaining({ avatar: { kind: 'ICON', id: 'owl' } }),
+                ),
+            );
+        });
+
+        it('shows the open picker and empty name as before when nothing was suggested', async () => {
+            renderFlow(createClient());
+
+            expect(await screen.findByLabelText('cards.avatarName.publicName')).toHaveValue('');
+            expect(
+                screen.queryByRole('button', { name: 'counsellorOnboarding.avatar.change' }),
+            ).not.toBeInTheDocument();
+            expect(screen.getAllByRole('radio', { name: 'counselor.avatar.motif' }).length).toBeGreaterThan(0);
+        });
+    });
+
     it('omits the avatar entirely when the invitee picks nothing', async () => {
         const client = createClient();
         const user = userEvent.setup();
         renderFlow(client);
 
         await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
         await user.click(submit());
 
         await waitFor(() => expect(client.registerCounsellor).toHaveBeenCalled());
@@ -379,8 +468,16 @@ describe('CounsellorOnboarding', () => {
         await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'Lena.B');
         expect(screen.getByText('message.error.username.format')).toBeInTheDocument();
 
+        // One character short of the 16-character rule, otherwise complete.
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'Abcdefghij1234!');
+        expect(screen.getByText('message.error.password.minLength')).toBeInTheDocument();
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), '5');
+        expect(screen.queryByText('message.error.password.minLength')).not.toBeInTheDocument();
+        expect(screen.queryByText('message.error.password.policy')).not.toBeInTheDocument();
+
         // Long enough but missing upper case, digit and special character.
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'password');
+        await user.clear(screen.getByLabelText('cards.advisorAccount.password'));
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'passwordpassword');
         expect(screen.getByText('message.error.password.policy')).toBeInTheDocument();
 
         expect(submit()).toBeDisabled();
@@ -411,7 +508,7 @@ describe('CounsellorOnboarding', () => {
         renderFlow(client);
 
         await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
         expect(screen.getByRole('heading', { name: 'counsellorOnboarding.agency.title' })).toBeInTheDocument();
         expect(screen.getByText('counsellorOnboarding.topics.chooseHint')).toBeInTheDocument();
 
@@ -426,7 +523,7 @@ describe('CounsellorOnboarding', () => {
 
         await waitFor(() =>
             expect(client.registerCounsellor).toHaveBeenCalledWith('raw-token', {
-                account: { username: 'lena_b', password: 'SecurePass1!' },
+                account: { username: 'lena_b', password: 'SecurePassword1!' },
                 person: { salutation: undefined, position: undefined, title: undefined },
                 names: { publicName: undefined, internalDisplayName: undefined },
                 topicIds: [22],
@@ -450,7 +547,14 @@ describe('CounsellorOnboarding', () => {
         await screen.findByLabelText('cards.advisorAccount.username');
         await addTopic(user, 'Familienberatung');
         expect(screen.getByRole('button', { name: 'counsellorOnboarding.topics.add' })).toBeDisabled();
-        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+        // antd keeps a closed dropdown mounted and marks it `ant-dropdown-hidden`. The unit setup
+        // injects no antd CSS, so that class, not computed style, is what says the menu is closed.
+        await waitFor(() => {
+            const menu = screen.queryByRole('menu');
+            if (menu) {
+                expect(menu.closest('.ant-dropdown')).toHaveClass('ant-dropdown-hidden');
+            }
+        });
         await user.click(within(screen.getAllByTestId('input-chip')[0]).getByRole('button'));
         expect(screen.getByRole('button', { name: 'counsellorOnboarding.topics.add' })).toBeEnabled();
         await addTopic(user, 'Schuldnerberatung');
@@ -469,7 +573,7 @@ describe('CounsellorOnboarding', () => {
         const user = userEvent.setup();
         renderFlow(client);
         await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
         await user.type(screen.getByLabelText('counsellorOnboarding.agency.name'), 'New centre');
         await user.click(submit());
         expect(await screen.findByTestId('wizard-topic-policy-error')).toHaveTextContent(
@@ -502,7 +606,7 @@ describe('CounsellorOnboarding', () => {
     describe('topic permission', () => {
         const fillAccount = async (user: ReturnType<typeof userEvent.setup>) => {
             await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
-            await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+            await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
         };
         const topicChip = (name: string) => screen.getByRole('checkbox', { name });
         const registeredTopics = (client: CounsellorOnboardingClient) =>
@@ -642,7 +746,7 @@ describe('CounsellorOnboarding', () => {
         });
         renderFlow(client);
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('counsellorOnboarding.topics.none');
+        expect(await screen.findByTestId('wizard-topics-none')).toHaveTextContent('counsellorOnboarding.topics.none');
         expect(screen.queryByRole('button', { name: 'counsellorOnboarding.topics.add' })).not.toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'counsellorOnboarding.agency.title' })).not.toBeInTheDocument();
         expect(submit()).toBeDisabled();
@@ -678,6 +782,10 @@ describe('CounsellorOnboarding', () => {
         renderFlow(client);
 
         expect(await screen.findByTestId('onboarding-load-error')).toBeInTheDocument();
+        // This view blocks the invitee after an async failure: it is announced, as in the tenant flow.
+        expect(within(screen.getByTestId('onboarding-load-error')).getByRole('alert')).toHaveTextContent(
+            'counsellorOnboarding.loadError.description',
+        );
         await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.loadError.retry' }));
 
         expect(await screen.findByTestId('counsellor-onboarding-form')).toBeInTheDocument();
@@ -693,7 +801,7 @@ describe('CounsellorOnboarding', () => {
         renderFlow(client);
 
         await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
-        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePass1!');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
         // Coverage is preselected — nothing else to pick.
         await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
 
@@ -701,6 +809,153 @@ describe('CounsellorOnboarding', () => {
         expect(screen.getByText('cards.success.title')).toBeInTheDocument();
         // The notes textarea is deliberately absent — no backend channel exists (#997 design gap).
         expect(screen.queryByLabelText('cards.success.notes')).not.toBeInTheDocument();
+    });
+
+    describe('#1049 picture step', () => {
+        // The invite coverage arrives preselected, so credentials are all that is still required.
+        const fillRequired = async (user: ReturnType<typeof userEvent.setup>) => {
+            await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
+            await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+            await waitFor(() => expect(submit()).toBeEnabled());
+        };
+
+        it('offers the picture step, with the publish switch hidden until a photo is chosen', async () => {
+            const user = userEvent.setup();
+            renderFlow(createClient());
+
+            expect(
+                await screen.findByRole('heading', { name: 'counsellorOnboarding.picture.title' }),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByRole('switch', { name: 'cards.avatarName.ownPictureInternalOnly' }),
+            ).not.toBeInTheDocument();
+
+            await user.upload(screen.getByTestId('consultant-picture-input'), PHOTO());
+
+            // Internal only is the default: switched on until the counsellor decides otherwise.
+            const toggle = await screen.findByRole('switch', { name: 'cards.avatarName.ownPictureInternalOnly' });
+            expect(toggle).toBeChecked();
+            expect(screen.getByText('counselor.picture.visibility.internalHint')).toBeInTheDocument();
+        });
+
+        it('stores an internal photo after registration and never publishes it', async () => {
+            const client = createClient();
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.upload(screen.getByTestId('consultant-picture-input'), PHOTO());
+            await user.click(submit());
+
+            await waitFor(() => expect(client.uploadOnboardingPicture).toHaveBeenCalledTimes(1));
+            expect(client.setOnboardingPictureVisibility).not.toHaveBeenCalled();
+            expect(client.registerCounsellor).toHaveBeenCalledTimes(1);
+            expect(vi.mocked(client.registerCounsellor).mock.invocationCallOrder[0]).toBeLessThan(
+                vi.mocked(client.uploadOnboardingPicture).mock.invocationCallOrder[0],
+            );
+            expect(await screen.findByText('counsellorOnboarding.twoFactor.title')).toBeInTheDocument();
+        });
+
+        it('publishes the photo only when the counsellor asked for it', async () => {
+            const client = createClient();
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.upload(screen.getByTestId('consultant-picture-input'), PHOTO());
+            await user.click(screen.getByRole('switch', { name: 'cards.avatarName.ownPictureInternalOnly' }));
+            expect(screen.getByText('counselor.picture.visibility.publicHint')).toBeInTheDocument();
+            await user.click(submit());
+
+            await waitFor(() => expect(client.setOnboardingPictureVisibility).toHaveBeenCalledWith('raw-token', false));
+        });
+
+        it('sends no photo call at all when none was chosen', async () => {
+            const client = createClient();
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.click(submit());
+
+            expect(await screen.findByText('counsellorOnboarding.twoFactor.title')).toBeInTheDocument();
+            expect(client.uploadOnboardingPicture).not.toHaveBeenCalled();
+            expect(client.setOnboardingPictureVisibility).not.toHaveBeenCalled();
+        });
+
+        it('keeps the created account when the virus check is unavailable, and names that cause', async () => {
+            const client = createClient({
+                uploadOnboardingPicture: vi.fn().mockRejectedValue(new Error('PICTURE_SCAN_UNAVAILABLE')),
+            });
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.upload(screen.getByTestId('consultant-picture-input'), PHOTO());
+            await user.click(submit());
+
+            // The 2FA step still follows: a refused photo never costs the invitee their account.
+            expect(await screen.findByText('counsellorOnboarding.twoFactor.title')).toBeInTheDocument();
+            expect(await screen.findByTestId('wizard-picture-notice')).toHaveTextContent(
+                'counsellorOnboarding.picture.scanUnavailableFailed',
+            );
+            expect(screen.queryByTestId('wizard-registration-error')).not.toBeInTheDocument();
+        });
+
+        it('reports any other refused photo with the general notice', async () => {
+            const client = createClient({
+                uploadOnboardingPicture: vi.fn().mockRejectedValue(new Error('PICTURE_REJECTED')),
+            });
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.upload(screen.getByTestId('consultant-picture-input'), PHOTO());
+            await user.click(submit());
+
+            expect(await screen.findByTestId('wizard-picture-notice')).toHaveTextContent(
+                'counsellorOnboarding.picture.uploadFailed',
+            );
+        });
+
+        it('reports a photo that was stored but could not be published', async () => {
+            const client = createClient({
+                setOnboardingPictureVisibility: vi.fn().mockRejectedValue(new Error('nope')),
+            });
+            const user = userEvent.setup();
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.upload(screen.getByTestId('consultant-picture-input'), PHOTO());
+            await user.click(screen.getByRole('switch', { name: 'cards.avatarName.ownPictureInternalOnly' }));
+            await user.click(submit());
+
+            expect(await screen.findByTestId('wizard-picture-notice')).toHaveTextContent(
+                'counsellorOnboarding.picture.visibilityFailed',
+            );
+        });
+
+        it('refuses an unsupported file locally, without sending anything', async () => {
+            const client = createClient();
+            // applyAccept: false reproduces a browser that let a wrong type through the picker —
+            // the component's own guard, not the accept attribute, must be what refuses it.
+            const user = userEvent.setup({ applyAccept: false });
+            renderFlow(client);
+
+            await fillRequired(user);
+            await user.upload(
+                await screen.findByTestId('consultant-picture-input'),
+                new File(['<svg/>'], 'me.svg', { type: 'image/svg+xml' }),
+            );
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('counselor.picture.error.unsupportedType');
+            expect(
+                screen.queryByRole('switch', { name: 'cards.avatarName.ownPictureInternalOnly' }),
+            ).not.toBeInTheDocument();
+            await user.click(submit());
+            await waitFor(() => expect(client.registerCounsellor).toHaveBeenCalled());
+            expect(client.uploadOnboardingPicture).not.toHaveBeenCalled();
+        });
     });
 });
 
@@ -719,7 +974,7 @@ describe('CounsellorOnboarding — agency admin, "Berät auch"', () => {
         await user.click(await screen.findByLabelText('cards.advisorAccount.username'));
         await user.paste('oskar_b');
         await user.click(screen.getByLabelText('cards.advisorAccount.password'));
-        await user.paste('SecurePass1!');
+        await user.paste('SecurePassword1!');
     };
 
     it("shows the inviter's preset as a switch and sends it on register (on: topics like a counsellor)", async () => {
@@ -851,7 +1106,7 @@ describe('CounsellorOnboarding — agency admin, "Berät auch"', () => {
             expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
             expect(client.registerCounsellor).toHaveBeenCalledWith(
                 'raw-token',
-                expect.objectContaining({ account: { username: 'oskar_b', password: 'SecurePass1!' } }),
+                expect.objectContaining({ account: { username: 'oskar_b', password: 'SecurePassword1!' } }),
             );
             expect(vi.mocked(client.registerCounsellor).mock.calls[0][1].agency).toBeUndefined();
         },
@@ -1179,8 +1434,8 @@ it.each(['COUNSELLOR', 'AGENCY_ADMIN'] as const)(
                 </Routes>
             </MemoryRouter>,
         );
-        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbb');
-        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbb');
+        await user.type(await screen.findByLabelText('tenantOnboarding.account.password'), 'Aa1!bbbbbbbbbbbb');
+        await user.type(screen.getByLabelText('tenantOnboarding.account.repeatPassword'), 'Aa1!bbbbbbbbbbbb');
         await user.click(screen.getByRole('button', { name: 'accountSetup.submit' }));
         expect(await screen.findByText('accountSetup.success')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'tenantOnboarding.done.toLogin' }));
