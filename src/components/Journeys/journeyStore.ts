@@ -68,14 +68,18 @@ const claimsOf = (journey: Journey): string[] => [
 ];
 
 /**
- * Saves what changed between what was loaded and what the editor applies: new and changed
- * journeys, and deletes the removed ones, each with the version it was loaded at. Returns the
- * stored state; the first failure stops the run (what was saved before it stays saved, and is
+ * Saves what changed between what the server holds and what the editor applies: new and changed
+ * journeys, and deletes the removed ones, each with the version the server last answered. Returns
+ * the stored state; the first failure stops the run (what was saved before it stays saved, and is
  * remembered in `progress` for the next try).
  *
+ * "What the server holds" is what was loaded with the writes of earlier tries on top, so a draft
+ * changed between two tries is compared, versioned and deleted against what is really stored.
+ *
  * UserService checks every journey against the others as stored at that moment, so the order
- * matters: journeys that only give something up go first, then the deletes, then the journeys that
- * take a topic or a link address another one held. Two journeys that swap cannot be saved this way.
+ * matters: a journey that takes a topic or a link address waits until the journey holding it has
+ * given it up or is deleted. Journeys that would have to give to each other (a swap) cannot be
+ * saved one by one; that is refused before anything is written.
  */
 export const savePlatformChanges = async (
     store: JourneyStore,
@@ -83,86 +87,112 @@ export const savePlatformChanges = async (
     next: Journey[],
     progress: SaveProgress = newSaveProgress(),
 ): Promise<StoredJourney[]> => {
-    const versionOf = new Map(loaded.map((entry) => [entry.journey.id, entry]));
+    // By the id the editor uses: what was sent last, and what the server answered to it.
+    const current = new Map<string, { sent: Journey; stored: StoredJourney; created: boolean }>();
+    loaded.forEach((entry) => {
+        if (!progress.deleted.has(entry.journey.id)) {
+            current.set(entry.journey.id, { sent: entry.journey, stored: entry, created: false });
+        }
+    });
+    const loadedIds = new Set(loaded.map((entry) => entry.journey.id));
+    progress.journeys.forEach((done, id) => current.set(id, { ...done, created: !loadedIds.has(id) }));
+
     const holders = new Map<string, Set<string>>();
-    loaded.forEach((entry) =>
-        claimsOf(entry.journey).forEach((claim) => {
-            holders.set(claim, (holders.get(claim) ?? new Set()).add(entry.journey.id));
+    current.forEach((entry, id) =>
+        claimsOf(entry.sent).forEach((claim) => {
+            holders.set(claim, (holders.get(claim) ?? new Set()).add(id));
         }),
     );
-    const takes = (journey: Journey) =>
-        claimsOf(journey).some((claim) => [...(holders.get(claim) ?? [])].some((holder) => holder !== journey.id));
 
-    const results = new Map<string, StoredJourney>();
     const write = async (journey: Journey) => {
-        const before = versionOf.get(journey.id);
-        const done = progress.journeys.get(journey.id);
-        if (done && same(done.sent, journey)) return done.stored;
-        if (!done && before && same(before.journey, journey)) return before;
+        const now = current.get(journey.id);
+        if (now && same(now.sent, journey)) return now.stored;
         // Created by an earlier try and edited since: the server knows it under another id by now.
-        if (done && isDraftId(journey.id)) throw new JourneyConflictError(done.stored.version);
-        const stored = await store.savePlatform(journey, done?.stored.version ?? before?.version ?? 0);
+        if (now?.created && isDraftId(journey.id)) throw new JourneyConflictError(now.stored.version);
+        // Without `now` the journey is new, or this save deleted it before: then it is made again.
+        const stored = await store.savePlatform(journey, now?.stored.version ?? 0);
         progress.journeys.set(journey.id, { sent: journey, stored });
+        progress.deleted.delete(journey.id);
         return stored;
     };
+    const remove = async (id: string) => {
+        const now = current.get(id);
+        if (!now) return;
+        await store.deletePlatform(now.stored.journey.id, now.stored.version);
+        progress.journeys.delete(id);
+        progress.deleted.add(id);
+    };
 
-    // eslint-disable-next-line no-restricted-syntax -- one request after the other, on purpose
-    for (const journey of next.filter((candidate) => !takes(candidate))) {
-        // eslint-disable-next-line no-await-in-loop -- a failure must stop the rest
-        results.set(journey.id, await write(journey));
-    }
     const kept = new Set(next.map((journey) => journey.id));
-    // eslint-disable-next-line no-restricted-syntax -- see above
-    for (const entry of loaded) {
-        if (!kept.has(entry.journey.id) && !progress.deleted.has(entry.journey.id)) {
-            // eslint-disable-next-line no-await-in-loop -- see above
-            await store.deletePlatform(entry.journey.id, entry.version);
-            progress.deleted.add(entry.journey.id);
-        }
-    }
-    // eslint-disable-next-line no-restricted-syntax -- see above
-    for (const journey of next.filter(takes)) {
-        // eslint-disable-next-line no-await-in-loop -- see above
-        results.set(journey.id, await write(journey));
+    const steps = [
+        ...next.map((journey) => ({
+            id: journey.id,
+            run: () => write(journey),
+            // Whoever holds what this journey claims has to let go of it first.
+            waitsFor: new Set(
+                claimsOf(journey).flatMap((claim) =>
+                    [...(holders.get(claim) ?? [])].filter((holder) => holder !== journey.id),
+                ),
+            ),
+        })),
+        ...[...current.keys()]
+            .filter((id) => !kept.has(id))
+            .map((id) => ({ id, run: () => remove(id), waitsFor: new Set<string>() })),
+    ];
+
+    const results = new Map<string, StoredJourney>();
+    let open = steps;
+    while (open.length > 0) {
+        const waiting = new Set(open.map((step) => step.id));
+        const ready = open.find((step) => ![...step.waitsFor].some((id) => waiting.has(id)));
+        if (!ready) throw new JourneyRejectedError('journeys exchange topics or link addresses');
+        // eslint-disable-next-line no-await-in-loop -- one request after the other; a failure stops the rest
+        const stored = await ready.run();
+        if (stored) results.set(ready.id, stored);
+        open = open.filter((step) => step !== ready);
     }
     return next.map((journey) => results.get(journey.id) as StoredJourney);
 };
 
-/** Saves the layers of one owner: changed ones are written, ones gone empty are removed. */
+/**
+ * Saves the layers of one owner: changed ones are written, ones gone empty are removed. As for
+ * the platform, the writes of earlier tries count as stored, so a layer written by a try that
+ * failed later is removed again when the next try no longer has it.
+ */
 export const saveLayerChanges = async (
     store: JourneyStore,
     loaded: StoredLayer[],
     next: JourneyLayer[],
     progress: SaveProgress = newSaveProgress(),
 ): Promise<StoredLayer[]> => {
-    const byJourney = new Map(loaded.map((entry) => [entry.layer.journeyId, entry]));
+    const current = new Map<string, { sent: JourneyLayer['phases']; stored: StoredLayer }>();
+    loaded.forEach((entry) => current.set(entry.layer.journeyId, { sent: entry.layer.phases, stored: entry }));
+    progress.layers.forEach((done, journeyId) => {
+        if (done.stored) current.set(journeyId, { sent: done.sent, stored: done.stored });
+        else current.delete(journeyId);
+    });
+
     const result: StoredLayer[] = [];
     const touched = new Set<string>();
     // eslint-disable-next-line no-restricted-syntax -- one request after the other, on purpose
     for (const layer of next) {
         touched.add(layer.journeyId);
-        const before = byJourney.get(layer.journeyId);
-        const done = progress.layers.get(layer.journeyId);
-        if (done && same(done.sent, layer.phases)) {
-            if (done.stored) result.push(done.stored);
-        } else if (!done && before && same(before.layer.phases, layer.phases)) {
-            result.push(before);
+        const now = current.get(layer.journeyId);
+        if (now && same(now.sent, layer.phases)) {
+            result.push(now.stored);
         } else {
-            const version = done ? done.stored?.version ?? 0 : before?.version ?? 0;
             // eslint-disable-next-line no-await-in-loop -- a failure must stop the rest
-            const saved = await store.saveLayer(layer, version);
+            const saved = await store.saveLayer(layer, now?.stored.version ?? 0);
             progress.layers.set(layer.journeyId, { sent: layer.phases, stored: saved });
             if (saved) result.push(saved);
         }
     }
     // eslint-disable-next-line no-restricted-syntax -- see above
-    for (const entry of loaded) {
-        const done = progress.layers.get(entry.layer.journeyId);
-        const removed = done !== undefined && done.stored === undefined;
-        if (!touched.has(entry.layer.journeyId) && !removed) {
+    for (const [journeyId, now] of current) {
+        if (!touched.has(journeyId)) {
             // eslint-disable-next-line no-await-in-loop -- see above
-            await store.saveLayer({ ...entry.layer, phases: {} }, done?.stored?.version ?? entry.version);
-            progress.layers.set(entry.layer.journeyId, { sent: {}, stored: undefined });
+            await store.saveLayer({ ...now.stored.layer, phases: {} }, now.stored.version);
+            progress.layers.set(journeyId, { sent: {}, stored: undefined });
         }
     }
     return result;
