@@ -3946,6 +3946,8 @@
     "home.logs.description.case-handover": "Who took over which conversation from whom – with the reason",
     "home.logs.description.inactive": "Accounts without activity and who was notified",
     "home.logs.description.deletions": "Who deleted what and when – IDs and roles only",
+    "home.logs.description.case-sharing": "Which counselling centre changed its case sharing, and who changed it",
+    "home.logs.description.addons": "Who switched on or changed which add-on, and where",
     "openingHours.section": "Regular availability hours",
     "openingHours.slot": "Timeslot",
     "openingHours.starts": "Starts",

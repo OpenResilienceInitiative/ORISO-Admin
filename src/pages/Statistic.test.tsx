@@ -164,6 +164,8 @@ describe('Statistic page', () => {
     });
 
     it('still renders dashboard data when a name lookup fails with 403', async () => {
+        // Only a role with topic read access asks the topic admin list (#1504).
+        roleState.roles = [UserRole.TenantAdmin, UserRole.TopicAdmin];
         dashboardMock.mockResolvedValue(response);
         // simulate the Pre-Dev incident: /service/topicadmin denies access
         fetchDataMock.mockImplementation(({ url }: { url: string }) => {

@@ -3946,6 +3946,8 @@
     "home.logs.description.case-handover": "Wer welche Beratung von wem übernommen hat – mit Grund",
     "home.logs.description.inactive": "Konten ohne Aktivität und wer benachrichtigt wurde",
     "home.logs.description.deletions": "Wer wann was gelöscht hat – nur IDs und Rollen",
+    "home.logs.description.case-sharing": "Welche Beratungsstelle ihre Fallteilung geändert hat und wer",
+    "home.logs.description.addons": "Wer welches Add-on wo eingeschaltet oder geändert hat",
     "openingHours.section": "Reguläre Öffnungszeiten",
     "openingHours.slot": "Zeitfenster",
     "openingHours.starts": "Beginn",

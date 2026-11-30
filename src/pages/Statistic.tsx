@@ -1983,7 +1983,11 @@ export const Statistic = () => {
         isLoading: isDashboardLoading,
         isUnavailable: isStatisticUnavailable,
         drill,
-    } = useStatisticDashboardData({ drillTenantId, isStatisticsReader });
+    } = useStatisticDashboardData({
+        drillTenantId,
+        isStatisticsReader,
+        canReadTopics: isSuperAdmin || hasRole(UserRole.TopicAdmin),
+    });
     const { isLoading: isStatisticLoading, agencyLevelHint } = resolveStatisticView({
         isSuperAdmin: hasPlatformView,
         activeScope,
