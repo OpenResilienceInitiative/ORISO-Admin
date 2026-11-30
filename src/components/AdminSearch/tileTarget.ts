@@ -36,6 +36,28 @@ export const HIGHLIGHT_ATTRIBUTE = 'data-search-highlight';
 const HIGHLIGHT_MS = 2600;
 
 /**
+ * A target inside a folded tile or section sits in a `hidden` body; scrolling
+ * to it does nothing. Opens every folded ancestor through its own toggle
+ * (`aria-controls` = the body's id, `aria-expanded="false"`), outermost first,
+ * so the page's own state stays in charge of what is open.
+ */
+export const openFoldedAncestors = (element: HTMLElement, root: ParentNode = document): void => {
+    const foldedBodies: HTMLElement[] = [];
+
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (node.hidden && node.id) {
+            foldedBodies.unshift(node);
+        }
+    }
+
+    const toggles = Array.from(root.querySelectorAll<HTMLElement>('[aria-controls][aria-expanded="false"]'));
+
+    foldedBodies.forEach((body) => {
+        toggles.find((toggle) => toggle.getAttribute('aria-controls') === body.id)?.click();
+    });
+};
+
+/**
  * Scrolls the tile into view and marks it for a moment. The page may still be
  * loading (lazy route, data), so this waits for the tile for up to `timeoutMs`.
  * Returns a cancel function.
@@ -61,6 +83,7 @@ export const revealTile = (
 
     const reveal = (element: HTMLElement) => {
         finish();
+        openFoldedAncestors(element, root);
         element.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
         element.setAttribute(HIGHLIGHT_ATTRIBUTE, 'true');
         clearTimer = window.setTimeout(() => element.removeAttribute(HIGHLIGHT_ATTRIBUTE), HIGHLIGHT_MS);

@@ -47,6 +47,11 @@ const on = (mode: PolicyValue<boolean>['mode'] = 'SUGGESTED', inherited = false)
 });
 const off: PolicyValue<boolean> = { value: false, mode: 'SUGGESTED', inherited: false };
 
+/** Frame widths: the boxes sit side by side above 720 px and stack below. */
+const DESKTOP_FRAME = 1200;
+const PHONE_FRAME = 390;
+const BOXES_BREAKPOINT = 720;
+
 const meta = {
     title: 'Settings/Einstellungen/Funktionszugriff/Mailberatung-Kachel',
     id: 'settings-einstellungen-funktionszugriff-mailberatung',
@@ -77,10 +82,17 @@ const meta = {
         return () => i18n.changeLanguage(previousLanguage);
     },
     decorators: [
-        (Story) => (
-            <UseAppConfigProvider>
-                <Story />
-            </UseAppConfigProvider>
+        /* The boxes follow their container, not the window: a fixed frame width makes the layout
+           each story checks independent of the test browser's window. */
+        (Story, { parameters }) => (
+            <div
+                data-testid="side-chats-frame"
+                style={{ width: parameters.frameWidth ?? DESKTOP_FRAME, containerType: 'inline-size' }}
+            >
+                <UseAppConfigProvider>
+                    <Story />
+                </UseAppConfigProvider>
+            </div>
         ),
     ],
 } satisfies Meta<typeof PermissionsSettingsView>;
@@ -105,7 +117,7 @@ const unfoldAll = async (canvasElement: HTMLElement) => {
 };
 
 /** The "Zusatzchats" section: open at first, after case sharing, the two boxes side by side. */
-const expectSideChats = async (canvasElement: HTMLElement) => {
+const expectSideChats = async (canvasElement: HTMLElement, layout: 'row' | 'stack' = 'row') => {
     const tile = await mailTile(canvasElement);
     const page = within(canvasElement);
     await expect(page.queryByTestId('supervision-tile')).not.toBeInTheDocument();
@@ -122,9 +134,15 @@ const expectSideChats = async (canvasElement: HTMLElement) => {
     await expect(caseSharing.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const supervision = within(tile).getByTestId('supervision-box');
     const teamChat = within(tile).getByTestId('team-chat-box');
-    // Side by side on a desktop: the same row, Supervision first.
+    const frameWidth = within(canvasElement).getByTestId('side-chats-frame').getBoundingClientRect().width;
     const [a, b] = [supervision.getBoundingClientRect(), teamChat.getBoundingClientRect()];
-    if (canvasElement.ownerDocument.documentElement.clientWidth >= 1200) {
+    if (layout === 'stack') {
+        // Phone: one column, Team-Sidechat under Supervision.
+        await expect(frameWidth).toBeLessThan(BOXES_BREAKPOINT);
+        await expect(b.top).toBeGreaterThan(a.bottom - 1);
+    } else {
+        // Desktop: the same row, Supervision first.
+        await expect(frameWidth).toBeGreaterThan(BOXES_BREAKPOINT);
         await expect(Math.abs(a.top - b.top)).toBeLessThan(2);
         await expect(a.left).toBeLessThan(b.left);
     }
@@ -304,14 +322,8 @@ export const Phone: Story = {
     name: 'Handy 390 px',
     args: { policyLevel: 'tenant' },
     globals: { viewport: { value: 'phone', isRotated: false } },
+    parameters: { frameWidth: PHONE_FRAME },
     play: async ({ canvasElement }) => {
-        const { supervision, teamChat } = await expectSideChats(canvasElement);
-        const [a, b] = [
-            supervision.getByText('Supervision', { selector: 'span' }).closest('section') as HTMLElement,
-            teamChat.getByText('Team-Sidechat', { selector: 'span' }).closest('section') as HTMLElement,
-        ].map((box) => box.getBoundingClientRect());
-        if (canvasElement.ownerDocument.documentElement.clientWidth < 600) {
-            await expect(b.top).toBeGreaterThan(a.bottom - 1);
-        }
+        await expectSideChats(canvasElement, 'stack');
     },
 };
