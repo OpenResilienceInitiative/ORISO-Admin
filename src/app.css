@@ -56,9 +56,10 @@
     --white: #ffffff;
     --white-50: rgb(255 255 255 / 50%);
     --black: #000000;
-    --black-87: rgb(0 0 0 / 87%);
-    --black-90: rgb(0 0 0 / 90%);
-    --black-60: rgb(0 0 0 / 60%);
+
+    /* --black-87/-90/-60 and --text-color are retired: fixed black ink vanished on the dark
+       scheme (ORISO-Admin#1685). Text uses --m3-on-surface / --m3-on-surface-variant, which the
+       engine writes per scheme; stylelint (oriso/scheme-ink) keeps them out. */
     --black-25: rgb(0 0 0 / 25%);
     --black-10: rgb(0 0 0 / 10%);
     --black-5: rgb(0 0 0 / 5%);
@@ -89,7 +90,6 @@
     --dark-brown: #432000;
     --light-brown: #b5906e;
     --dark-grey: #e7e3e1;
-    --text-color: rgb(0 0 0 / 90%);
     --skin-main-background: #f2efea;
     --success-color: #0dcd21;
     --info-color: #273270;
@@ -322,6 +322,22 @@
     --admin-status-warning: var(--warning-dark, #ff9f00);
     --admin-status-muted: var(--m3-outline, #747878);
 
+    /* Status WORDS (tags such as "Granted", "Scheduled", "Published"): ink >= 4.5:1 on its own tinted
+       container. antd's preset gold/green tags read 2.76:1 and 3.37:1 (ORISO-Admin#1685). The dark
+       scheme writes its own light pair (orisoScheme.ts). */
+    --admin-status-success-text: #146c2e;
+    --admin-status-success-text-container: color-mix(
+        in srgb,
+        var(--admin-status-success-text) 14%,
+        var(--m3-surface-container-low)
+    );
+    --admin-status-warning-text: #8a5300;
+    --admin-status-warning-text-container: color-mix(
+        in srgb,
+        var(--admin-status-warning-text) 14%,
+        var(--m3-surface-container-low)
+    );
+
     /* YELLOW THEME */
     --yellow-1: #ffeed2;
     --yellow-2: #ffe7bf;
@@ -395,7 +411,8 @@ body {
 
 /* M3 text button used in edit shells (Edit / Cancel / Save) and other places
    that used to render antd filled/primary buttons. Flat, pill-shaped, sentence
-   case, brand-blue label with a subtle state-layer on hover. */
+   case, legible brand ink label with a subtle state-layer on hover. The label was the retired
+   navy #273270 (1.57:1 on the dark card, ORISO-Admin#1685). */
 
 .ant-btn.admin-m3-text-button {
     height: 40px;
@@ -404,7 +421,7 @@ body {
     background: transparent;
     box-shadow: none;
     border-radius: 100px;
-    color: #273270;
+    color: var(--oriso-primary-text);
     font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.1px;
@@ -413,18 +430,41 @@ body {
 
 .ant-btn.admin-m3-text-button:not(:disabled):hover,
 .ant-btn.admin-m3-text-button:not(:disabled):focus {
-    background: rgb(68 71 72 / 8%);
-    color: #273270;
+    background: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
+    color: var(--oriso-primary-text-hover, var(--oriso-primary-text));
 }
 
-/* Destructive variant: brand red label. */
-.ant-btn.admin-m3-text-button--danger {
-    color: #a5000a;
-}
-
+/* Destructive variant: the error ink of the scheme, not the brand (a yellow brand is no warning). */
+.ant-btn.admin-m3-text-button--danger,
 .ant-btn.admin-m3-text-button--danger:not(:disabled):hover,
 .ant-btn.admin-m3-text-button--danger:not(:disabled):focus {
-    color: #a5000a;
+    color: var(--form-error);
+}
+
+/* antd draws the pagination "•••" in its disabled text (25 % alpha, 1.7:1), though it is a live jump control.
+   It takes the variant ink of the scheme (ORISO-Admin#1685); the doubled class outranks antd's rule. The select
+   arrow gets the same ink through the Select theme token (antdM3Theme.ts). */
+
+.ant-pagination.ant-pagination .ant-pagination-item-link .ant-pagination-item-container .ant-pagination-item-ellipsis {
+    color: var(--m3-on-surface-variant);
+}
+
+/* antd's preset status tags paint fixed light colours (gold 2.76:1, green 3.37:1, and light on the dark
+   scheme). Every preset status tag takes the scheme's status pair instead (ORISO-Admin#1685). */
+
+.ant-tag.ant-tag-green,
+.ant-tag.ant-tag-success {
+    border-color: color-mix(in srgb, var(--admin-status-success-text) 42%, transparent);
+    background: var(--admin-status-success-text-container);
+    color: var(--admin-status-success-text);
+}
+
+.ant-tag.ant-tag-gold,
+.ant-tag.ant-tag-orange,
+.ant-tag.ant-tag-warning {
+    border-color: color-mix(in srgb, var(--admin-status-warning-text) 42%, transparent);
+    background: var(--admin-status-warning-text-container);
+    color: var(--admin-status-warning-text);
 }
 
 .ant-table-wrapper {

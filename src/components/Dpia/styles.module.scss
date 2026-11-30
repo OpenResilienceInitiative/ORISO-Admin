@@ -146,7 +146,7 @@
 .segmentActive {
     background: var(--m3-primary, #a5000a);
     box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
-    color: #ffffff;
+    color: var(--m3-on-primary);
 }
 
 .statusPill {
@@ -333,7 +333,7 @@
 .chipCurrent {
     border-color: var(--oriso-primary-text, #a5000a);
     background: var(--m3-primary, #a5000a);
-    color: #ffffff;
+    color: var(--m3-on-primary);
 }
 
 /* --------------------------------------------------------------- sections */
@@ -419,6 +419,7 @@
     margin-right: 8px;
     background: var(--dpia-anno-ink);
     border-radius: 2px;
+    // stylelint-disable-next-line oriso/scheme-ink -- the DPIA annotation chip is a fixed dark ink fill on the always-light document
     color: #ffffff;
     font-size: 10px;
     font-weight: 800;

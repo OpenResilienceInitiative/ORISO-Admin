@@ -4,7 +4,6 @@ import deDE from 'antd/es/locale/de_DE';
 import enGB from 'antd/es/locale/en_GB';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next, useTranslation } from 'react-i18next';
-import { ThemeProvider } from '@mui/material/styles';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import AddRounded from '@mui/icons-material/AddRounded';
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
@@ -13,7 +12,7 @@ import { Card } from '../../../components/Card';
 import { M3Checkbox } from '../../../components/M3Checkbox';
 import { M3Button } from '../../../components/M3Button';
 import { Modal } from '../../../components/Modal';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { ReactComponent as CounselingIcon } from '../../../resources/img/svg/navbar/counseling_active.svg';
 import translationDe from '../../../locales/de/translation.json';
 import translationEn from '../../../locales/en/translation.json';
@@ -371,7 +370,7 @@ export const CentreSetupProposal = ({ locale = 'de', ...props }: CentreSetupProp
     const [language, setLanguage] = useState(locale);
     return (
         <I18nextProvider i18n={instance}>
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <ConfigProvider
                     locale={language === 'en' ? enGB : deDE}
                     modal={{ closable: { 'aria-label': (language === 'en' ? enGB : deDE).global?.close } }}
@@ -385,7 +384,7 @@ export const CentreSetupProposal = ({ locale = 'de', ...props }: CentreSetupProp
                         }}
                     />
                 </ConfigProvider>
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         </I18nextProvider>
     );
 };

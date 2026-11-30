@@ -47,11 +47,15 @@ const OnEnabledIcon = () => (
     </svg>
 );
 
-/** OFF: tonal track with the 2px outline drawn inside the 52×32 box, outline-coloured knob with ✕ on the left. */
+/**
+ * OFF: tonal track with the 2px outline drawn inside the 52×32 box, outline-coloured knob with ✕ on the left.
+ * The outline is the switch's visible edge (>= 3:1), so it is painted first and the tonal fill sits inside it
+ * (same picture as fill-then-stroke): a reader of the first shape meets the edge, not the 1.05:1 tonal fill.
+ */
 const OffIcon = () => (
     <svg width="60" height="48" viewBox="0 0 60 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="4" y="8" width="52" height="32" rx="16" fill={OFF_TRACK_FILL} />
         <rect x="5" y="9" width="50" height="30" rx="15" stroke={OFF_TRACK_STROKE} strokeWidth="2" />
+        <rect x="6" y="10" width="48" height="28" rx="14" fill={OFF_TRACK_FILL} />
         <rect x="8" y="12" width="24" height="24" rx="12" fill={OFF_THUMB_FILL} />
         <path d={CROSS_PATH} fill={OFF_GLYPH_FILL} />
     </svg>

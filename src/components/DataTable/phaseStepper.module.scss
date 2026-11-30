@@ -98,6 +98,7 @@
 
 .warning .dot {
     background: var(--admin-status-warning, #ff9f00);
+    // stylelint-disable-next-line oriso/scheme-ink -- the warning fill is fixed (#ff9f00) in every scheme; this is its own on-ink
     color: #442c00;
 }
 

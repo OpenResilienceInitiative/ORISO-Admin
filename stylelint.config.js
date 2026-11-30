@@ -8,6 +8,7 @@ module.exports = {
     "stylelint-no-unsupported-browser-features",
     "./scripts/stylelint/brand-text-contrast.cjs",
     "./scripts/stylelint/paired-ink.cjs",
+    "./scripts/stylelint/scheme-ink.cjs",
   ],
   // Without these, .scss/.less files are parsed as plain CSS: a `//` comment
   // becomes a fatal CssSyntaxError and the whole file is skipped unlinted.
@@ -27,6 +28,19 @@ module.exports = {
     "oriso/brand-text-contrast": true,
     // Each Material fill carries its own on-ink (FE#1134, ported for ORISO-Admin#1685).
     "oriso/paired-ink": true,
+    // Text, icon and stroke colours are scheme roles, never literals or the retired --black-87/-60,
+    // --text-color, --info-color (ORISO-Admin#1685). A deliberate fixed pair takes a disable comment with
+    // its reason. Files allowed as a whole, with the reason:
+    "oriso/scheme-ink": [
+      true,
+      {
+        "ignoreFiles": [
+          // The legal text editor draws on a white text surface in every scheme (its own fixed paper and inks);
+          // only its read mode, which has no paper, follows the scheme. Converting the paper is its own change.
+          "src/components/FormPluginEditor/M3RichTextEditor.module.scss",
+        ],
+      },
+    ],
     "plugin/no-unsupported-browser-features": [
       true,
       {

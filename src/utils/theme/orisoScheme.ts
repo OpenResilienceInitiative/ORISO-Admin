@@ -455,6 +455,9 @@ const personalDarkSurfaceTokens = {
     '--admin-field-outline': darkOutline,
     '--admin-field-surface-hover': darkLow,
     '--admin-dialog-scrim': 'rgba(0, 0, 0, 0.7)',
+    // Status words on their tinted containers (antd preset tags): light tones, >= 7:1 on the dark card.
+    '--admin-status-success-text': '#7fd88f',
+    '--admin-status-warning-text': '#ffb951',
 };
 
 const applyPersonalContrast = (

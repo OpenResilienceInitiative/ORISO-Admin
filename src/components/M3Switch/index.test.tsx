@@ -68,11 +68,13 @@ describe('M3Switch', () => {
     it('draws the off state with a 2px outline, an outline-coloured knob and a light ✕', () => {
         const { container } = render(<M3Switch checked={false} label="Enable calls" />);
 
-        const track = container.querySelector('rect[width="52"]');
+        // The tonal fill sits inside the outline, which is painted first: the edge is the first shape.
+        const outline = container.querySelector('rect[width="50"]');
+        expect(container.querySelector('svg > :first-child')).toBe(outline);
+        const track = container.querySelector('rect[width="48"]');
         expect(track).toHaveAttribute('fill', 'var(--m3-surface-container-highest, #E4E2E2)');
         expect(track).not.toHaveAttribute('fill-opacity');
 
-        const outline = container.querySelector('rect[width="50"]');
         expect(outline).toHaveAttribute('stroke', 'var(--m3-outline, #747878)');
         expect(outline).toHaveAttribute('stroke-width', '2');
         expect(outline).not.toHaveAttribute('stroke-opacity');
@@ -87,7 +89,7 @@ describe('M3Switch', () => {
     it('centres the knob vertically in the track in both states', () => {
         [false, true].forEach((checked) => {
             const { container, unmount } = render(<M3Switch checked={checked} label="Enable calls" />);
-            const track = container.querySelector('rect[width="52"]')!;
+            const track = container.querySelector(checked ? 'rect[width="52"]' : 'rect[width="48"]')!;
             const thumb = container.querySelector('rect[width="24"]')!;
             const trackMid = Number(track.getAttribute('y')) + Number(track.getAttribute('height')) / 2;
             const thumbMid = Number(thumb.getAttribute('y')) + Number(thumb.getAttribute('height')) / 2;

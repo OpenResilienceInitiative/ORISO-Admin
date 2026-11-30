@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
 import { AgencyAccessError } from '../../api/agency/getAgencyById';
 import routePathNames from '../../appConfig';
 import { validAgencySetupId } from '../../constants/agencySetupContinuation';
@@ -15,7 +14,7 @@ import { Initialization } from '../../components/Layout/Initialization';
 import { Card } from '../../components/Card';
 import { M3Button } from '../../components/M3Button';
 import { AgencyGeneralInformation } from './Edit/components/GeneralInformation';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import type { AgencyData } from '../../types/agency';
 import { ReactComponent as CounsellingCentreIcon } from '../../resources/img/svg/navbar/counseling_active.svg';
 import styles from './agencySetup.module.scss';
@@ -82,7 +81,7 @@ const AssignedAgencySetup = ({
     };
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <div className={styles.setup}>
                 <Form
                     layout="vertical"
@@ -113,7 +112,7 @@ const AssignedAgencySetup = ({
                     </Card>
                 </Form>
             </div>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };
 

@@ -1,5 +1,5 @@
 import { computeOrisoPalette, type AdminContrast, type OrisoSchemeName } from './theme/orisoScheme';
-import { readSeeds, ThemingSeedFields } from './themeSeeds';
+import { readSeeds, type TenantSeeds, ThemingSeedFields } from './themeSeeds';
 import { contrastRatio } from './contrastRatio';
 
 export const DEFAULT_ADMIN_SEED = '#A5000A';
@@ -63,6 +63,36 @@ const normalizeSeed = (
     return expanded.toLowerCase();
 };
 
+/**
+ * The seeds the Admin palette is computed from: the stored primary when it is a valid hex colour (else the
+ * ORISO seed), the optional accent, and the signal only outside standard contrast. One source for the CSS
+ * tokens (applyAdminTheme) and the component themes (MUI), so they never disagree.
+ */
+export const adminPaletteSeeds = (
+    theming: ThemingSeedFields | null | undefined,
+    contrast: AdminContrast = 'standard',
+): { seeds: TenantSeeds; primaryRejected: boolean } => {
+    const seeds = readSeeds(theming);
+    // One rule for every scheme and contrast: an invalid stored primary falls back to the ORISO seed, so a
+    // dark or high-contrast user still gets the palette they chose instead of the static light defaults.
+    const storedPrimary = seeds.primary ?? seeds.accentDark;
+    const validPrimary = normalizeSeed(storedPrimary, 'primary', { optional: true });
+    const primaryRejected = Boolean(storedPrimary?.trim()) && !validPrimary;
+    const primary = validPrimary ?? DEFAULT_ADMIN_SEED;
+    const accent = normalizeSeed(seeds.accent ?? seeds.accentLight, 'accent', { optional: true });
+
+    return {
+        seeds: {
+            accentDark: primary,
+            accentLight: accent,
+            primary,
+            accent,
+            signal: contrast === 'standard' ? undefined : seeds.signal,
+        },
+        primaryRejected,
+    };
+};
+
 const applyAdminSchemeTheme = (
     theming: ThemingSeedFields | null | undefined,
     scheme: OrisoSchemeName,
@@ -70,29 +100,12 @@ const applyAdminSchemeTheme = (
     contrast: AdminContrast = 'standard',
 ): boolean => {
     try {
-        const seeds = readSeeds(theming);
-        // One rule for every scheme and contrast: an invalid stored primary falls back to the ORISO seed, so a
-        // dark or high-contrast user still gets the palette they chose instead of the static light defaults.
-        const storedPrimary = seeds.primary ?? seeds.accentDark;
-        const validPrimary = normalizeSeed(storedPrimary, 'primary', { optional: true });
-        const primaryRejected = Boolean(storedPrimary?.trim()) && !validPrimary;
+        const { seeds, primaryRejected } = adminPaletteSeeds(theming, contrast);
         if (primaryRejected) {
             // eslint-disable-next-line no-console
             console.warn('Admin theming: stored primary seed is not a valid hex colour, using the ORISO seed.');
         }
-        const primary = validPrimary ?? DEFAULT_ADMIN_SEED;
-        const accent = normalizeSeed(seeds.accent ?? seeds.accentLight, 'accent', { optional: true });
-        const { tokens } = computeOrisoPalette(
-            {
-                accentDark: primary,
-                accentLight: accent,
-                primary,
-                accent,
-                signal: contrast === 'standard' ? undefined : seeds.signal,
-            },
-            scheme,
-            contrast,
-        );
+        const { tokens } = computeOrisoPalette(seeds, scheme, contrast);
 
         // Tokens only the other scheme defines (the inverted snackbar containers) must not stay on the root.
         clearAdminInvertedThemeTokens(root);

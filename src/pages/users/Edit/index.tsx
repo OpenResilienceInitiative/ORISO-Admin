@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
 import type { ValidateErrorEntity } from 'rc-field-form/lib/interface';
 import { useAdminFeedback } from '../../../hooks/useAdminFeedback';
 import { Card } from '../../../components/Card';
@@ -14,7 +13,7 @@ import {
     ConsultantSettingsFields,
     type ConsultantFieldName,
 } from '../../../components/ConsultantFields';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
 import { Page } from '../../../components/Page';
 import { MuiSelectField, Option } from '../../../components/mui/MuiSelectField';
@@ -1047,7 +1046,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                 )}
             </Page.BackWithActions>
 
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     className={profileStyles.form}
                     disabled={isReadOnly || storingNewPicture}
@@ -1297,7 +1296,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                         )}
                     />
                 )}
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
             {tenantMove && (
                 <ChangeTraegerDialog
                     consultantName={tenantMove.consultantName}

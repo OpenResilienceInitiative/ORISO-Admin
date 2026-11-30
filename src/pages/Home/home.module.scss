@@ -276,14 +276,16 @@
 }
 
 // The first open step leads: tinted row, filled number, "Weiter".
+// The tint is the brand ink over the card, so it stays light in light and dark in dark: the light
+// --m3-primary-fixed mixed into the dark card gave a mid grey under the hint (3.9:1, ORISO-Admin#1685).
 .step[data-current] {
-    background: color-mix(in srgb, var(--m3-primary-fixed, #ffdad5) 35%, var(--m3-surface-container-lowest, #ffffff));
+    background: color-mix(in srgb, var(--oriso-primary-text, #a5000a) 12%, var(--m3-surface-container-lowest, #ffffff));
     box-shadow: inset 0 0 0 2px var(--m3-primary-fixed-dim, #ffb4aa);
 
     &:hover {
         background: color-mix(
             in srgb,
-            var(--m3-primary-fixed, #ffdad5) 55%,
+            var(--oriso-primary-text, #a5000a) 18%,
             var(--m3-surface-container-lowest, #ffffff)
         );
     }

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import InputAdornment from '@mui/material/InputAdornment';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
@@ -11,7 +10,7 @@ import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import { useAdminFeedback } from '../../hooks/useAdminFeedback';
 import { M3Button } from '../../components/M3Button';
 import { MuiFormField, MuiPasswordFormField } from '../../components/mui/MuiFormField';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import routePathNames from '../../appConfig';
 import { agencySetupFromSearch } from '../../constants/agencySetupContinuation';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -222,7 +221,7 @@ const LoginForm = () => {
     };
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <div className="loginForm">
                 <Form
                     form={form}
@@ -309,7 +308,7 @@ const LoginForm = () => {
                     </Form.Item>
                 </Form>
             </div>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };
 

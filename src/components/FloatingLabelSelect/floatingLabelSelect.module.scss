@@ -212,11 +212,12 @@
 
     :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled)) {
         border-radius: 12px;
-        background: var(--admin-select-selected-surface, #9ba4b0);
+        background: var(--admin-field-selected-surface);
     }
 
+    // White on the old grey-blue #9ba4b0 read 2.4:1 in every scheme; the tonal selection pair reads >= 4.5:1.
     :global(.ant-select-item-option-selected .ant-select-item-option-content) {
-        color: #ffffff;
+        color: var(--admin-field-selected-text);
     }
 
     :global(.ant-select-item-option-selected .ant-select-item-option-content):before {

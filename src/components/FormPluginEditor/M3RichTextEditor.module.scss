@@ -1512,9 +1512,14 @@ $m3-state-active: rgb(39 50 112 / 12%);
 // Read mode (Figma 1261-51137): text without box, outline or padding.
 .readMode {
     .editor {
+        // Read mode has no white text surface: the text sits on the card, so it takes the scheme's ink and
+        // ring (the fixed #1b1b1c read 1.12:1 on the dark card, ORISO-Admin#1685).
+        --admin-focus-ring-color: var(--admin-focus-ring-on-surface, var(--oriso-primary-text));
+
         padding: 8px 0;
         background: transparent;
         border-color: transparent;
+        color: var(--m3-on-surface);
 
         &:focus-within {
             border-color: transparent;

@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'antd/lib/form/Form';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { snackbar } from '../../../../components/Snackbar';
 import { deleteTenantData } from '../../../../api/tenant/deleteTenantData';
 import { Card } from '../../../../components/Card';
@@ -23,7 +22,7 @@ import { TenantAdminData } from '../../../../types/TenantAdminData';
 import { createTenantSaveErrorHandler } from '../../../../utils/tenantSaveErrorHandler';
 import { extractApiErrorMessage } from '../../../../utils/extractApiErrorMessage';
 import { M3Button } from '../../../../components/M3Button';
-import { orisoMuiTheme } from '../../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import { MuiFormField, MuiPasswordFormField } from '../../../../components/mui/MuiFormField';
 import { SUBDOMAIN_PATTERN } from '../../../../utils/isValidSubdomain';
 import { SUBDOMAINS_TECHNICALLY_FINISHED } from '../../../../config/subdomainFeature';
@@ -174,7 +173,7 @@ export const GeneralTenantSettings = () => {
     // ----- EDIT MODE: single editable card (migrated to MUI fields) -----
     if (isEditing) {
         return (
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <GeneralSettings
                     tenantId={id}
                     section="masterData"
@@ -211,13 +210,13 @@ export const GeneralTenantSettings = () => {
                 />
                 {/* Keyed by tenant so an open removal dialog cannot survive a tenant change. */}
                 <TenantUnitAdmins key={id} tenantId={id} />
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         );
     }
 
     // ----- CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form -----
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <Form form={form} onFinish={handleSave} layout="vertical">
                 <CardGrid raster>
                     <CardGrid.Item span={3}>
@@ -316,6 +315,6 @@ export const GeneralTenantSettings = () => {
                     </CardGrid.Item>
                 </CardGrid>
             </Form>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

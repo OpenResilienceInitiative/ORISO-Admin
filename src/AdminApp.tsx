@@ -36,6 +36,7 @@ import { usePlatformBranding } from './hooks/usePlatformBranding.hook';
 import { getAdminDisplaySessionScope } from './api/auth/adminDisplaySessionScope';
 import { readSeeds, type ThemingSeedFields } from './utils/themeSeeds';
 import { SnackbarHost } from './components/Snackbar';
+import { OrisoMuiThemeProvider } from './theme/OrisoMuiThemeProvider';
 
 interface LangMap {
     [key: string]: Locale;
@@ -106,14 +107,20 @@ const PersonalAdminTheme = ({ children, theming }: { children: JSX.Element; them
         scheme: display?.scheme,
         textScale: display?.textScale,
         contrast: display?.contrast,
-        seeds: display?.contrast === 'standard' ? undefined : readSeeds(theming),
+        // The tenant's validated seeds in every contrast. Standard contrast used to pass none, so antd drew
+        // its primary (icons, active tabs, focus) in the platform red #a5000a under any brand (ORISO-Admin#1685).
+        seeds: display?.seeds ?? readSeeds(theming),
     });
 
     // The inner AntdApp makes App.useApp() (modal.confirm, message, notification) render its holders inside
     // this provider, so confirm dialogs follow the personal scheme, text size and contrast too.
+    // MUI follows the same scheme: one provider for the whole Admin, so a control rendered without its own
+    // provider no longer falls back to MUI's light default and blue #1976d2 (ORISO-Admin#1685).
     return (
         <ConfigProvider theme={theme}>
-            <AntdApp component={false}>{children}</AntdApp>
+            <OrisoMuiThemeProvider>
+                <AntdApp component={false}>{children}</AntdApp>
+            </OrisoMuiThemeProvider>
         </ConfigProvider>
     );
 };
