@@ -38,6 +38,17 @@ describe('GeneralSettings: the Träger admin sees their own Träger information 
         expect(order).toEqual(['own-tenant-information', 'traeger-contact-person', 'name', 'language-type', 'rights']);
     });
 
+    it('lets the Träger information span two columns, with the contact person beside it in the third', () => {
+        render(<GeneralSettings section="masterData" />);
+
+        const information = screen.getByTestId('own-tenant-information').parentElement;
+        const contact = screen.getByTestId('traeger-contact-person').parentElement;
+        // The two tall tiles share the first raster row; the short tiles follow in a row of their own.
+        expect(information?.parentElement).toBe(contact?.parentElement);
+        expect(information?.className).toMatch(/span2/);
+        expect(screen.getByTestId('name').closest('[data-admin-card-grid]')).not.toBe(information?.parentElement);
+    });
+
     it('lets the Träger admin set the default contact person of their own Träger (ORISO-Admin#1534)', () => {
         render(<GeneralSettings section="masterData" />);
 

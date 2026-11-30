@@ -101,25 +101,33 @@ export const OwnTenantInformation = () => {
         >
             {({ editing }) => [
                 <SyncFormWithData key="sync" data={data} form={form} editing={editing} />,
-                <div key="name" className={styles.fieldGroup}>
-                    <MuiFormField name="name" label={t('tenants.add.form.name.placeholder')} disabled />
+                // Two columns once the card is wide enough (it spans two raster columns on the master data tab):
+                // the organisation on the left, its data protection officer on the right. One column on phones.
+                <div key="columns" className={styles.columns}>
+                    <div className={styles.column}>
+                        <div className={styles.fieldGroup}>
+                            <MuiFormField name="name" label={t('tenants.add.form.name.placeholder')} disabled />
+                        </div>
+                        <div className={styles.fieldGroup}>
+                            <MuiFormField
+                                name="address"
+                                label={t('tenants.add.form.address.label')}
+                                placeholder={t('tenants.add.form.address.placeholder')}
+                            />
+                        </div>
+                        <TraegerSenderFields wrapField={wrapInFieldGroup} />
+                        <div className={styles.fieldGroup}>
+                            <MuiMultilineFormField
+                                name="description"
+                                label={t('tenants.add.form.description.label')}
+                                placeholder={t('tenants.add.form.description.placeholder')}
+                            />
+                        </div>
+                    </div>
+                    <div className={styles.column}>
+                        <TraegerDpoFields wrapField={wrapInFieldGroup} />
+                    </div>
                 </div>,
-                <div key="address" className={styles.fieldGroup}>
-                    <MuiFormField
-                        name="address"
-                        label={t('tenants.add.form.address.label')}
-                        placeholder={t('tenants.add.form.address.placeholder')}
-                    />
-                </div>,
-                <TraegerSenderFields key="sender" wrapField={wrapInFieldGroup} />,
-                <div key="description" className={styles.fieldGroup}>
-                    <MuiMultilineFormField
-                        name="description"
-                        label={t('tenants.add.form.description.label')}
-                        placeholder={t('tenants.add.form.description.placeholder')}
-                    />
-                </div>,
-                <TraegerDpoFields key="dpo" wrapField={wrapInFieldGroup} />,
             ]}
         </CardEditable>
     );
