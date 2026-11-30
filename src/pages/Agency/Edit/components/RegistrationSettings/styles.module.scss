@@ -1,17 +1,7 @@
-.radioGroup {
-    :global(label) {
-        font-family: Nunito, sans-serif;
-        font-style: normal;
-        font-weight: 400;
-        font-size: 16px;
-        line-height: 24px;
-        color: rgb(0 0 0 / 90%);
-        height: auto !important;
-    }
-
-    :global(.ant-form-item-control) {
-        margin-top: 8px;
-    }
+.divider {
+    border: 0;
+    border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
+    margin: 24px 0;
 }
 
 .createConsultant {

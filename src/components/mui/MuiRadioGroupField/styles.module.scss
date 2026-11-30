@@ -7,6 +7,23 @@
     font-family: var(--m3-body-font-family);
 }
 
+/* MUI's own label colours (#111 at rest, its blue while focused) outrank the class above and
+   ignore the scheme: in dark mode the group heading was near-invisible (ORISO-Admin#1208). */
+
+.root :global(.MuiFormLabel-root),
+.root :global(.MuiFormLabel-root.Mui-focused) {
+    color: var(--label-color);
+}
+
+.root :global(.MuiFormLabel-root.Mui-error) {
+    color: var(--form-error, #cc0000);
+}
+
+/* The unselected ring follows the scheme too (it was #111 on the dark card). */
+.root :global(.MuiRadio-root:not(.Mui-checked, .Mui-disabled)) {
+    color: var(--admin-form-muted-text);
+}
+
 .group {
     margin-top: 24px;
 }
