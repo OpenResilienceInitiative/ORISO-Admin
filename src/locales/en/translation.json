@@ -1207,6 +1207,7 @@
     "agency.form.registrationSettings.noTopicConfirm.confirm": "Activate anyway",
     "agency.form.registrationSettings.onlySelectedPostCodes": "Define postal code areas",
     "agency.postcode.minimum": "The postal code must consist of 5 numbers.",
+    "agency.postcode.rangeOrder": "\"From\" must not be greater than \"To\".",
     "btn.cancel.uppercase": "CANCEL",
     "btn.ok.uppercase": "SAVE",
     "btn.upload": "Add",

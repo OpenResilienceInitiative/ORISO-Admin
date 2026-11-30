@@ -3762,8 +3762,8 @@
         "fileName": "minus.svg",
         "sourcePath": "src/resources/img/svg/minus.svg",
         "exportNames": [],
-        "usageFiles": ["src/pages/Agency/Edit/components/RegistrationSettings/PostCodeRanges/index.tsx"],
-        "usage": "app-used"
+        "usageFiles": [],
+        "usage": "catalogued-only"
     },
     {
         "id": "ui-icon:nav-glyphs:addons:base",
@@ -5675,8 +5675,8 @@
         "fileName": "x-v2.svg",
         "sourcePath": "src/resources/img/svg/x-v2.svg",
         "exportNames": [],
-        "usageFiles": ["src/pages/Agency/Edit/components/RegistrationSettings/PostCodeRanges/index.tsx"],
-        "usage": "app-used"
+        "usageFiles": [],
+        "usage": "catalogued-only"
     },
     {
         "id": "ui-icon:x:base",

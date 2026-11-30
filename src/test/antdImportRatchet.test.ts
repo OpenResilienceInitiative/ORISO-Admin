@@ -17,7 +17,8 @@ import allowed from './antdBaseline.allowed.json';
 // before this gate merged. The 78 are listed as follow-ups in ORISO-Admin#1171.
 // 297 = +5 files that load AntD through a literal `import()` (3 since before Oct 13, 2 added later),
 // found once the guard learned to see dynamic imports.
-const MAX_BASELINE = 297;
+// 296 = PostCodeRanges rebuilt without AntD (ORISO-Admin#1208).
+const MAX_BASELINE = 296;
 
 const root = resolve(__dirname, '../..');
 const ANTD_MODULE = /^(?:antd(?:\/.*)?|@ant-design\/.+)$/;

@@ -2635,6 +2635,7 @@
     "globalSearch.clear": "Suche leeren",
     "admin-search-placeholder": "Vorname, Nachname, E-Mail, ID oder Träger",
     "agency.postcode.minimum": "Die Postleitzahl muss aus 5 Ziffern bestehen.",
+    "agency.postcode.rangeOrder": "„Von“ darf nicht größer als „Bis“ sein.",
     "statistic.dashboard.text.currentlyInCounselling": "Aktuell in Beratung",
     "statistic.dashboard.filter.suppressed": "Statistik unterdrückt",
     "statistic.dashboard.stand.live": "Live-Zahlen",

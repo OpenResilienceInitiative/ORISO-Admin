@@ -218,7 +218,6 @@
     "src/pages/Agency/Edit/components/DepartmentDetails/OpenDepartmentFieldOnRequest.tsx",
     "src/pages/Agency/Edit/components/DepartmentDetails/index.tsx",
     "src/pages/Agency/Edit/components/GeneralInformation/GeneralInformation.stories.tsx",
-    "src/pages/Agency/Edit/components/RegistrationSettings/PostCodeRanges/index.tsx",
     "src/pages/Agency/Edit/components/RegistrationSettings/RegistrationSettings.stories.tsx",
     "src/pages/Agency/Edit/components/RegistrationSettings/index.tsx",
     "src/pages/Agency/Edit/components/ResponsibleSettings/index.tsx",
