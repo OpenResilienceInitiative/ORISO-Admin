@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import { AvatarSetPicker } from './index';
+import { type AvatarSetSelection, DEFAULT_AVATAR_SETS } from './avatarSets';
+
+/**
+ * ORISO-Admin#1527, checkpoint 1 — the "Avatar-Sets" card for Admin →
+ * Einstellungen → Erscheinungsbild. Two pill rows, one per audience; each row
+ * previews the same number of sample avatars of the selected set, and the
+ * saved set is marked "aktuell". Saving arrives with checkpoint 4.
+ */
+const meta = {
+    component: AvatarSetPicker,
+    parameters: { layout: 'padded' },
+    args: { value: DEFAULT_AVATAR_SETS, current: DEFAULT_AVATAR_SETS, onChange: fn() },
+    decorators: [
+        (Story) => (
+            <div style={{ maxWidth: 640 }}>
+                <Story />
+            </div>
+        ),
+    ],
+} satisfies Meta<typeof AvatarSetPicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const Stateful = ({
+    initial,
+    onChange,
+}: {
+    initial: AvatarSetSelection;
+    onChange?: (next: AvatarSetSelection) => void;
+}) => {
+    const [value, setValue] = useState(initial);
+    return (
+        <AvatarSetPicker
+            value={value}
+            current={initial}
+            onChange={(next) => {
+                setValue(next);
+                onChange?.(next);
+            }}
+        />
+    );
+};
+
+/** Nothing chosen yet: both audiences keep the animals, both marked "aktuell". */
+export const Default: Story = {
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('heading', { name: 'Ratsuchende & Gäste' })).toBeVisible();
+        await expect(canvas.getByRole('heading', { name: 'Berater:innen' })).toBeVisible();
+        await expect(canvas.getAllByRole('checkbox', { name: 'Tiere · aktuell' })).toHaveLength(2);
+        await expect(canvas.getAllByTestId('avatar-set-preview-tile')).toHaveLength(16);
+        await expect(canvas.getByText('freundliche Katze Mika')).toBeVisible();
+    },
+};
+
+/** Counsellors only: the initials option exists in their row and not in the advice-seeker row. */
+export const CounsellorsUseInitials: Story = {
+    args: {
+        value: { askers: 'animals', counsellors: 'initials' },
+        current: { askers: 'animals', counsellors: 'initials' },
+    },
+    play: async ({ canvas }) => {
+        await expect(canvas.getAllByRole('checkbox', { name: /^Initialen/ })).toHaveLength(1);
+        await expect(canvas.getByRole('checkbox', { name: 'Initialen · aktuell' })).toBeChecked();
+        await expect(canvas.getByRole('list', { name: 'Initialen' })).toHaveTextContent('MK');
+    },
+};
+
+/** Picking a new set moves the preview and the sample name; "aktuell" stays on the saved set. */
+export const PickAnotherSet: Story = {
+    render: (args) => <Stateful initial={DEFAULT_AVATAR_SETS} onChange={args.onChange} />,
+    play: async ({ args, canvas, userEvent }) => {
+        const geometry = canvas.getAllByRole('checkbox', { name: 'Geometrie' })[0];
+        await userEvent.click(geometry);
+        await expect(args.onChange).toHaveBeenCalledWith({ askers: 'geometry', counsellors: 'animals' });
+        await expect(geometry).toBeChecked();
+        await expect(canvas.getByText('Vorschau: Geometrie')).toBeVisible();
+        await expect(canvas.getByText('Blauer Kreis 482')).toBeVisible();
+        await expect(canvas.getAllByRole('checkbox', { name: 'Tiere · aktuell' })[0]).not.toBeChecked();
+    },
+};
+
+/** Geometry for advice seekers, persons for counsellors: the pairing Frank named as his likely choice. */
+export const GeometryAndPersons: Story = {
+    args: { value: { askers: 'geometry', counsellors: 'persons' } },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('list', { name: 'Geometrie' }).children).toHaveLength(8);
+        await expect(canvas.getByRole('list', { name: 'Personen' }).children).toHaveLength(8);
+        await expect(canvas.getByText('Blauer Kreis 482')).toBeVisible();
+    },
+};
+
+/** A Träger admin without appearance editing rights sees the choice but cannot change it. */
+export const ReadOnly: Story = {
+    args: { readOnly: true },
+    play: async ({ args, canvas }) => {
+        const pills = canvas.getAllByRole('checkbox');
+        await expect(pills.filter((pill) => !(pill as HTMLButtonElement).disabled)).toHaveLength(0);
+        await expect(canvas.getByText(/nur Lesezugriff/)).toBeVisible();
+        await expect(args.onChange).not.toHaveBeenCalled();
+    },
+};
