@@ -289,7 +289,7 @@
     }
 
     .stepMarker {
-        border-color: var(--m3-primary, #a5000a);
+        border-color: var(--oriso-primary-text, #a5000a);
         background: var(--m3-primary, #a5000a);
         color: var(--m3-on-primary, #ffffff);
     }
@@ -390,7 +390,7 @@
     border-radius: 50%;
     background: var(--m3-surface-container-lowest, #ffffff);
     box-shadow: 0 4px 0 0 rgb(0 0 0 / 12%);
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-size: 36px;
 }
 
@@ -498,7 +498,7 @@
     justify-content: center;
     border-radius: 14px;
     background: var(--m3-primary-container, #ffe2de);
-    color: var(--admin-accent-on-container, var(--m3-primary, #a5000a));
+    color: var(--admin-accent-on-container, var(--oriso-primary-text, #a5000a));
 }
 
 .tileTitle {
@@ -555,7 +555,7 @@
 }
 
 .tileShortcut[data-kind='add'] .shortcutIcon {
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 .tileShortcut .shortcutIcon {
@@ -610,7 +610,7 @@
 
 .tileHeaderAction {
     flex: 0 0 auto;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-size: 14px;
     font-weight: 500;
 }

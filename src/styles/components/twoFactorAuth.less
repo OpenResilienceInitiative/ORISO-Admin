@@ -94,18 +94,18 @@
             justify-items: start;
             cursor: pointer;
             margin-top: @grid-base-two;
-            color: var(--m3-primary, var(--skin-color-primary-contrast-safe, @primary));
+            color: var(--oriso-primary-text, var(--skin-color-primary-contrast-safe, @primary));
 
             svg {
                 fill: currentColor;
             }
 
             .text {
-                color: var(--m3-primary, var(--skin-color-primary-contrast-safe, @primary));
+                color: var(--oriso-primary-text, var(--skin-color-primary-contrast-safe, @primary));
                 margin: auto 0 auto @grid-base;
 
                 &:hover {
-                    color: color-mix(in srgb, var(--m3-primary, #a5000a) 84%, #000000);
+                    color: color-mix(in srgb, var(--oriso-primary-text, #a5000a) 84%, #000000);
                 }
             }
         }
@@ -185,7 +185,7 @@
 
     &__key {
         .bp-min(@fromMedium, set) {
-            border-left: 2px solid var(--m3-primary, var(--skin-color-primary, @primary));
+            border-left: 2px solid var(--oriso-primary-text, var(--skin-color-primary, @primary));
             padding-left: @grid-base-two;
         }
         .bp-min(@fromMedium);

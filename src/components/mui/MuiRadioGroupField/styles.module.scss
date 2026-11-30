@@ -58,7 +58,7 @@
     }
 
     .option :global(.MuiRadio-root.Mui-checked.Mui-disabled) {
-        color: var(--admin-control-selected, var(--m3-primary, #a5000a));
+        color: var(--admin-control-selected, var(--oriso-primary-text, #a5000a));
     }
 }
 

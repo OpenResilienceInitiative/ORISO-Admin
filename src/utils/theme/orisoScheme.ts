@@ -1,7 +1,7 @@
 import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../themeSeeds';
 import { brandSeedCannotYieldPalette } from './seedUsability';
 import { contrastRatio } from '../contrastRatio';
-import { toneOf } from './neutralTone';
+import { lightnessOf, toneOf } from './neutralTone';
 
 export type OrisoSchemeName = 'light' | 'inverted' | 'dark';
 export type AdminContrast = 'standard' | 'medium' | 'high';
@@ -156,16 +156,64 @@ const DEFAULT_ACCENT_ACTION = '#cc1e1c';
  */
 const DEFAULT_NAV_INDICATOR = '#410001';
 /**
- * The dark stage surface: the desktop sidebar AND the public sign-in stage
- * panel (#594.13a). Figma calls the style `M3/sys/light/on-background`, so the
- * token keeps that name although this palette then uses an M3 *system* name in
- * an INVERTED way (a surface, not a foreground) — the same deliberate stopgap
- * as the mail palette, because there is no real dark-mode token set yet. It is
- * seed-independent on purpose: both surfaces must resolve to the identical
- * value in every scheme. See the block comment on `--m3-on-background` in
- * src/app.css before renaming or re-valuing this.
+ * The stage: the desktop sidebar AND the public sign-in stage panel share one surface
+ * (`--admin-stage-surface`), so app shell and public panel provably resolve to the same colour.
+ *
+ * It follows the platform brand with the Frontend engine's rules (ORISO-Frontend#1134 / #2618):
+ *   light — the fill keeps the exact brand colour and gets an automatic black/white label;
+ *   dark  — the brand made darker (tone <= 25, hue kept), with the brand's light accent (the
+ *           Frontend's tone-90 ink) when that reads, else black/white (the Frontend's calm dark
+ *           accent fill and stage).
+ * Labels on it never drop below the contrast level's threshold (4.5, 5.5 or 7).
+ * It replaces the fixed #281715 brown, which belonged to no brand and no rule.
  */
-const STAGE_SURFACE = '#281715';
+const DARK_STAGE_TONE = 25;
+const STAGE_HOVER_LAYER = 0.14;
+const STAGE_MUTED_MIX = 0.2;
+
+const blackOrWhiteOn = (fill: string) =>
+    contrastRatio('#ffffff', fill) >= contrastRatio('#000000', fill) ? '#ffffff' : '#000000';
+
+export const adminStageTokens = (
+    brand: string,
+    scheme: OrisoSchemeName,
+    threshold = 4.5,
+    lightAccent = mix(brand, '#ffffff', 0.84),
+): Record<string, string> => {
+    const base = scheme === 'light' ? brand : toneOf(brand, Math.min(lightnessOf(brand), DARK_STAGE_TONE));
+    const preferred =
+        scheme !== 'light' && contrastRatio(lightAccent, base) >= threshold ? lightAccent : blackOrWhiteOn(base);
+    // Only when even black or white misses the threshold (a mid-tone brand under the personal
+    // medium/high contrast level) the fill steps away from its label; standard keeps the brand.
+    const surface = keepReadableOn(base, preferred, threshold);
+    const ink = keepReadableOn(preferred, surface, threshold);
+
+    return {
+        '--admin-stage-surface': surface,
+        '--admin-stage-on-surface': ink,
+        '--admin-stage-on-surface-muted': keepReadableOn(mix(ink, surface, STAGE_MUTED_MIX), surface, threshold),
+        '--admin-stage-hover-layer': mix(surface, ink, STAGE_HOVER_LAYER),
+    };
+};
+
+/**
+ * Text, icons and strokes drawn IN the brand colour (`--oriso-primary-text`, ORISO-Frontend#2618).
+ * Fills keep `--m3-primary`; the ink steps toward black (light) or white (dark) until it reads at
+ * `threshold` on every surface it is drawn on. The default seed already passes and stays unchanged.
+ */
+const LIGHT_TEXT_SURFACES = ['#ffffff', '#fcf9f9', '#f0edee', '#eae7e8'];
+const primaryTextTokens = (primary: string, surfaces: string[], threshold = 4.5) => {
+    const text = keepReadableOn(primary, surfaces, threshold);
+    const lighter = contrastRatio(text, '#000000') > contrastRatio(text, '#ffffff');
+    return {
+        '--oriso-primary-text': text,
+        '--oriso-primary-text-hover': keepReadableOn(
+            mix(text, lighter ? '#ffffff' : '#000000', 0.15),
+            surfaces,
+            threshold,
+        ),
+    };
+};
 export const DARK_TEXT = '#141c25';
 const ADMIN_TABLE_TOKENS = {
     // M3 surface: tiles/dialogs (surface-container-high) sit on the lightest tier.
@@ -311,7 +359,6 @@ const invertedTokens = (
         '--m3-outline': '#9a9295',
         '--m3-outline-variant': '#4d484a',
         '--m3-background': '#303030',
-        '--m3-on-background': STAGE_SURFACE,
         '--m3-inverse-surface': '#fcf9f9',
         '--m3-inverse-on-surface': '#1a1c1e',
         // Dark scheme: the inverse roles are the light scheme's, so the snackbar action keeps the brand red.
@@ -397,7 +444,11 @@ const personalDarkSurfaceTokens = {
     '--admin-dialog-scrim': 'rgba(0, 0, 0, 0.7)',
 };
 
-const applyPersonalContrast = (tokens: Record<string, string>, contrast: Exclude<AdminContrast, 'standard'>) => {
+const applyPersonalContrast = (
+    tokens: Record<string, string>,
+    contrast: Exclude<AdminContrast, 'standard'>,
+    scheme: 'light' | 'dark',
+) => {
     const minimum = contrast === 'high' ? 7 : 5.5;
     const surfaces = [
         tokens['--admin-form-card-surface'],
@@ -425,6 +476,8 @@ const applyPersonalContrast = (tokens: Record<string, string>, contrast: Exclude
         '--admin-form-label-text': muted,
         '--admin-form-muted-text': muted,
         '--admin-link-text': link,
+        '--oriso-primary-text': link,
+        ...adminStageTokens(tokens['--oriso-app-accent-dark'], scheme, minimum, tokens['--oriso-app-accent-light']),
         '--admin-field-outline': keepReadableOn(tokens['--admin-field-outline'], surfaces, 3),
         '--admin-field-focus': keepReadableOn(tokens['--m3-primary'], surfaces, 3),
         '--admin-field-selected-surface': readableSelection,
@@ -453,6 +506,13 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             tokens: {
                 ...invertedTokens(accentDark, accentLight, accentDim, onAccentLightVariant, errorSeed),
                 ...(scheme === 'dark' && personalDarkSurfaceTokens),
+                ...adminStageTokens(accentDark, scheme, 4.5, accentLight),
+                ...primaryTextTokens(
+                    accentLight,
+                    scheme === 'dark'
+                        ? [darkSurface, darkLow, darkHigh, darkHighest]
+                        : ['#303030', '#474545', '#514f50'],
+                ),
             },
         };
     }
@@ -492,7 +552,8 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             '--m3-on-surface-variant': '#444748',
             '--m3-outline': '#747878',
             '--m3-outline-variant': '#c4c7c8',
-            '--m3-on-background': STAGE_SURFACE,
+            ...adminStageTokens(accentDark, 'light', 4.5, accentLight),
+            ...primaryTextTokens(accentDark, LIGHT_TEXT_SURFACES),
             '--oriso-app-accent': accentDark,
             '--oriso-app-accent-dark': accentDark,
             '--oriso-app-accent-light': accentLight,
@@ -563,5 +624,5 @@ export const computeOrisoPalette = (
     if (contrast === 'standard' || scheme === 'inverted') return palette;
     const inked = contrast === 'high' ? applyHighContrastInk(palette.tokens, scheme) : palette.tokens;
 
-    return { ...palette, tokens: applyPersonalContrast(inked, contrast) };
+    return { ...palette, tokens: applyPersonalContrast(inked, contrast, scheme) };
 };

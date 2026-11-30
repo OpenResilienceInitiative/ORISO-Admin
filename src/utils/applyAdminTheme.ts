@@ -21,8 +21,13 @@ const cardFocusRing = (tokens: Record<string, string>, fallback: string): string
 const ADMIN_THEME_TOKEN_PREFIX = '--m3-';
 const ADMIN_SURFACE_TOKEN_PREFIX = '--admin-';
 
+/** Brand-coloured text, icons and strokes (ORISO-Frontend#2618): the Frontend's token name, kept 1:1. */
+const PRIMARY_TEXT_TOKEN_PREFIX = '--oriso-primary-text';
+
 const isAdminRuntimeToken = (name: string) =>
-    name.startsWith(ADMIN_THEME_TOKEN_PREFIX) || name.startsWith(ADMIN_SURFACE_TOKEN_PREFIX);
+    name.startsWith(ADMIN_THEME_TOKEN_PREFIX) ||
+    name.startsWith(ADMIN_SURFACE_TOKEN_PREFIX) ||
+    name.startsWith(PRIMARY_TEXT_TOKEN_PREFIX);
 
 const appliedTokenNames = new WeakMap<HTMLElement, string[]>();
 

@@ -16,12 +16,11 @@
        the stage footer (`@stage-gutter`) so claim and footer stay flush. */
     padding: @spacing-2xl @stage-gutter;
 
-    /* The desktop sidebar's own token (#594.13a) — the panel and the app shell
-       must provably resolve to the SAME colour, not to two values that merely
-       look alike. See the block comment on `--m3-on-background` in app.css for
-       why the M3 system name is used inverted here. */
-    background-color: var(--m3-on-background, #281715) !important;
-    color: #ffffff;
+    /* The desktop sidebar's own token — the panel and the app shell must
+       provably resolve to the SAME colour. It follows the platform brand; the
+       label colour is the engine's automatic black/white (or calm dark) ink. */
+    background-color: var(--admin-stage-surface, #a5000a) !important;
+    color: var(--admin-stage-on-surface, #ffffff);
 
     /* The platform logo from Theme settings → Appearance (#594.14). It is the
        only artwork on the panel; the hardcoded Lottie fallback is gone. */
@@ -47,11 +46,11 @@
 
     h1,
     h3 {
-        color: #ffffff;
+        color: var(--admin-stage-on-surface, #ffffff);
     }
 
     h3.ant-typography {
-        color: #ffffff;
+        color: var(--admin-stage-on-surface, #ffffff);
         font-size: @fontSize-m;
         font-weight: 400;
     }

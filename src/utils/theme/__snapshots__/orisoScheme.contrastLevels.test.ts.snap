@@ -28,6 +28,10 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
   "--admin-search-placeholder": "#c4c7c8",
   "--admin-search-surface": "#2a2a2b",
   "--admin-search-text": "#c4c7c8",
+  "--admin-stage-hover-layer": "#9a201f",
+  "--admin-stage-on-surface": "#ffe2de",
+  "--admin-stage-on-surface-muted": "#e7b5b2",
+  "--admin-stage-surface": "#890000",
   "--admin-table-border": "#444748",
   "--admin-table-chip-border": "#8e9192",
   "--admin-table-chip-surface": "#353535",
@@ -45,7 +49,6 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
   "--m3-inverse-on-surface": "#1a1c1e",
   "--m3-inverse-primary": "#a5000a",
   "--m3-inverse-surface": "#fcf9f9",
-  "--m3-on-background": "#281715",
   "--m3-on-error": "#141c25",
   "--m3-on-error-container": "#ffffff",
   "--m3-on-primary": "#141c25",
@@ -85,6 +88,8 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
   "--oriso-app-chat-surface": "#ffffff",
   "--oriso-app-on-accent": "#141c25",
   "--oriso-app-on-action": "#141c25",
+  "--oriso-primary-text": "#ffe2de",
+  "--oriso-primary-text-hover": "#ffe6e3",
 }
 `;
 
@@ -114,6 +119,10 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
   "--admin-search-placeholder": "#c4c7c8",
   "--admin-search-surface": "#2a2a2b",
   "--admin-search-text": "#c4c7c8",
+  "--admin-stage-hover-layer": "#9a201f",
+  "--admin-stage-on-surface": "#ffe2de",
+  "--admin-stage-on-surface-muted": "#e7b5b2",
+  "--admin-stage-surface": "#890000",
   "--admin-table-border": "#444748",
   "--admin-table-chip-border": "#8e9192",
   "--admin-table-chip-surface": "#353535",
@@ -131,7 +140,6 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
   "--m3-inverse-on-surface": "#1a1c1e",
   "--m3-inverse-primary": "#a5000a",
   "--m3-inverse-surface": "#fcf9f9",
-  "--m3-on-background": "#281715",
   "--m3-on-error": "#141c25",
   "--m3-on-error-container": "#ffffff",
   "--m3-on-primary": "#141c25",
@@ -171,6 +179,8 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
   "--oriso-app-chat-surface": "#ffffff",
   "--oriso-app-on-accent": "#141c25",
   "--oriso-app-on-action": "#141c25",
+  "--oriso-primary-text": "#ffe2de",
+  "--oriso-primary-text-hover": "#ffe6e3",
 }
 `;
 
@@ -197,6 +207,10 @@ exports[`personal contrast: standard and medium stay as they were > light > medi
   "--admin-search-placeholder": "#444748",
   "--admin-search-surface": "#eae7e8",
   "--admin-search-text": "#444748",
+  "--admin-stage-hover-layer": "#b2242c",
+  "--admin-stage-on-surface": "#ffffff",
+  "--admin-stage-on-surface-muted": "#eecfd0",
+  "--admin-stage-surface": "#a5000a",
   "--admin-table-border": "#eae7e8",
   "--admin-table-chip-border": "#c4c7c8",
   "--admin-table-chip-surface": "#e4e2e2",
@@ -209,7 +223,6 @@ exports[`personal contrast: standard and medium stay as they were > light > medi
   "--admin-table-text": "#444748",
   "--admin-workspace-background": "#fcf9f9",
   "--m3-error": "#b1005e",
-  "--m3-on-background": "#281715",
   "--m3-on-error": "#ffffff",
   "--m3-on-primary": "#ffffff",
   "--m3-on-primary-container": "#141c25",
@@ -242,6 +255,8 @@ exports[`personal contrast: standard and medium stay as they were > light > medi
   "--oriso-app-chat-surface": "#ffffff",
   "--oriso-app-on-accent": "#ffffff",
   "--oriso-app-on-action": "#ffffff",
+  "--oriso-primary-text": "#a5000a",
+  "--oriso-primary-text-hover": "#8c0009",
 }
 `;
 
@@ -264,6 +279,10 @@ exports[`personal contrast: standard and medium stay as they were > light > stan
   "--admin-search-placeholder": "#444748",
   "--admin-search-surface": "#eae7e8",
   "--admin-search-text": "#444748",
+  "--admin-stage-hover-layer": "#b2242c",
+  "--admin-stage-on-surface": "#ffffff",
+  "--admin-stage-on-surface-muted": "#edccce",
+  "--admin-stage-surface": "#a5000a",
   "--admin-table-border": "#eae7e8",
   "--admin-table-chip-border": "#c4c7c8",
   "--admin-table-chip-surface": "#e4e2e2",
@@ -276,7 +295,6 @@ exports[`personal contrast: standard and medium stay as they were > light > stan
   "--admin-table-text": "#444748",
   "--admin-workspace-background": "#fcf9f9",
   "--m3-error": "#b1005e",
-  "--m3-on-background": "#281715",
   "--m3-on-error": "#ffffff",
   "--m3-on-primary": "#ffffff",
   "--m3-on-primary-container": "#141c25",
@@ -309,5 +327,7 @@ exports[`personal contrast: standard and medium stay as they were > light > stan
   "--oriso-app-chat-surface": "#ffffff",
   "--oriso-app-on-accent": "#ffffff",
   "--oriso-app-on-action": "#ffffff",
+  "--oriso-primary-text": "#a5000a",
+  "--oriso-primary-text-hover": "#8c0009",
 }
 `;

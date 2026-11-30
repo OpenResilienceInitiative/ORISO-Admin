@@ -32,7 +32,7 @@
 
 /* The chosen option carries a frame in the primary colour; the pressed round button says it too. */
 .chosen {
-    border-color: var(--m3-primary, #a5000a);
+    border-color: var(--oriso-primary-text, #a5000a);
     box-shadow: inset 0 0 0 1px var(--m3-primary, #a5000a);
 }
 

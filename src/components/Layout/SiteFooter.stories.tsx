@@ -33,7 +33,7 @@ export const OnStagePanel: Story = {
         (Story) => (
             // Stand-in for the stage panel: same token, same 40vw footprint, so
             // the fixed desktop placement lands where it does on the real page.
-            <div style={{ width: '40vw', height: '100vh', background: 'var(--m3-on-background)' }}>
+            <div style={{ width: '40vw', height: '100vh', background: 'var(--admin-stage-surface)' }}>
                 <Story />
             </div>
         ),

@@ -32,7 +32,7 @@ import { TenantAdminOnboardingPage } from './pages/TenantOnboarding/TenantAdminO
 import { CounsellorOnboardingPage } from './pages/CounsellorOnboarding/CounsellorOnboardingPage';
 import { TenantFavicon } from './components/TenantFavicon/TenantFavicon';
 import { AdminDisplayProvider, useAdminDisplay } from './context/AdminDisplayContext';
-import { usePublicTenantData } from './hooks/usePublicTenantData.hook';
+import { usePlatformBranding } from './hooks/usePlatformBranding.hook';
 import { getAdminDisplaySessionScope } from './api/auth/adminDisplaySessionScope';
 import { readSeeds, type ThemingSeedFields } from './utils/themeSeeds';
 import { SnackbarHost } from './components/Snackbar';
@@ -137,13 +137,15 @@ export const AdminDisplayBoundary = ({
 };
 
 const ProtectedAdmin = () => {
-    const tenant = usePublicTenantData();
+    // The whole Admin inherits the platform colour (ORISO-TenantService#416), falling back to the
+    // tenant lookup it always used.
+    const branding = usePlatformBranding();
     return (
         <>
             <TenantFavicon />
             <AdminDisplayBoundary
-                theming={tenant.data?.theming}
-                isReady={tenant.isFetched || !tenant.isLoading}
+                theming={branding.theming}
+                isReady={branding.isReady}
                 sessionScope={getAdminDisplaySessionScope()}
             >
                 <App />

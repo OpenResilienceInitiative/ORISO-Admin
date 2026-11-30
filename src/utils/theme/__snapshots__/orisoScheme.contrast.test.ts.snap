@@ -19,6 +19,10 @@ exports[`computeOrisoPalette — contrast on the light brand container > leaves 
   "--admin-search-placeholder": "#444748",
   "--admin-search-surface": "#eae7e8",
   "--admin-search-text": "#444748",
+  "--admin-stage-hover-layer": "#b2242c",
+  "--admin-stage-on-surface": "#ffffff",
+  "--admin-stage-on-surface-muted": "#edccce",
+  "--admin-stage-surface": "#a5000a",
   "--admin-table-border": "#eae7e8",
   "--admin-table-chip-border": "#c4c7c8",
   "--admin-table-chip-surface": "#e4e2e2",
@@ -31,7 +35,6 @@ exports[`computeOrisoPalette — contrast on the light brand container > leaves 
   "--admin-table-text": "#444748",
   "--admin-workspace-background": "#fcf9f9",
   "--m3-error": "#b1005e",
-  "--m3-on-background": "#281715",
   "--m3-on-error": "#ffffff",
   "--m3-on-primary": "#ffffff",
   "--m3-on-primary-container": "#141c25",
@@ -64,5 +67,7 @@ exports[`computeOrisoPalette — contrast on the light brand container > leaves 
   "--oriso-app-chat-surface": "#ffffff",
   "--oriso-app-on-accent": "#ffffff",
   "--oriso-app-on-action": "#ffffff",
+  "--oriso-primary-text": "#a5000a",
+  "--oriso-primary-text-hover": "#8c0009",
 }
 `;

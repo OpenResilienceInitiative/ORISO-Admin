@@ -45,7 +45,7 @@
     text-transform: uppercase;
 
     &:focus-visible {
-        border-color: var(--admin-control-selected, var(--m3-primary, #a5000a));
+        border-color: var(--admin-control-selected, var(--oriso-primary-text, #a5000a));
         outline: var(--admin-focus-ring-width, 2px) solid var(--admin-focus-ring-color, #a5000a);
         outline-offset: 0;
     }

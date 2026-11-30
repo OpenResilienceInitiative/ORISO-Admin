@@ -48,7 +48,7 @@ describe('shared focus ring', () => {
     it('lets surfaces that follow the colour scheme or stay dark set their own ring colour', () => {
         // The dialog card follows the scheme through the contrast-checked runtime token (#1168).
         expect(read('../components/Card/styles.module.scss')).toMatch(
-            /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-surface,\s*var\(--m3-primary/,
+            /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-surface,\s*var\(--oriso-primary-text/,
         );
         // The editor's text surface is white in every scheme: its ring is the fixed brand accent.
         expect(read('../components/FormPluginEditor/M3RichTextEditor.module.scss')).toMatch(

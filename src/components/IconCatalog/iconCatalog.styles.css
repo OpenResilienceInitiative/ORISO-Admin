@@ -87,7 +87,7 @@
 }
 
 .adminIconCatalog__references a {
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 .adminIconCatalog__filters {

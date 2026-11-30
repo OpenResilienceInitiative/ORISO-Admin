@@ -416,7 +416,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     padding: 0 4px;
     border: 0;
     background: transparent;
-    color: var(--m3-primary, #b0001b);
+    color: var(--oriso-primary-text, #b0001b);
     cursor: pointer;
     font: inherit;
     font-weight: 500;
@@ -573,7 +573,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     border-radius: 50%;
     // Active primary (owner call 2026-07-30): the bare glyph at 22px read as
     // nothing in that empty band, so it carries the active tone at full size.
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 
     svg {
         width: 28px;
@@ -890,7 +890,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     gap: 8px;
     align-items: center;
     justify-content: space-between;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 
     button {
         display: inline-flex;
@@ -907,7 +907,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .comparisonDetail {
     padding: 4px 0 8px;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-size: 12px;
 }
 
@@ -1045,7 +1045,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     border: 1px solid $m3-outline-variant;
     background: transparent;
     border-radius: 100px;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     cursor: pointer;
     white-space: nowrap;
 }

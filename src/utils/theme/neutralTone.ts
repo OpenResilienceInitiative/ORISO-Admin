@@ -41,6 +41,9 @@ const fromLab = ([l, a, b]: [number, number, number]): string => {
     return `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 };
 
+/** The colour's tone (CIE L*, 0 black … 100 white). */
+export const lightnessOf = (hex: string): number => toLab(hex)[0];
+
 export const toneOf = (hex: string, tone: number): string => {
     if (tone <= 0) return '#000000';
     if (tone >= 100) return '#ffffff';
