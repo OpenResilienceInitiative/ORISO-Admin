@@ -3,6 +3,8 @@
 exports[`personal contrast: standard and medium stay as they were > dark > medium 1`] = `
 {
   "--admin-accent-on-container": "#ffe2de",
+  "--admin-alert-badge-on-surface": "#141c25",
+  "--admin-alert-badge-surface": "#ffb1c8",
   "--admin-dialog-scrim": "rgba(0, 0, 0, 0.7)",
   "--admin-field-focus": "#ffe2de",
   "--admin-field-outline": "#8e9192",
@@ -17,6 +19,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
   "--admin-form-label-text": "#c4c7c8",
   "--admin-form-muted-text": "#c4c7c8",
   "--admin-link-text": "#ffe2de",
+  "--admin-nav-indicator-accent": "#a5000a",
   "--admin-nav-indicator-icon": "#141c25",
   "--admin-nav-indicator-surface": "#ffe2de",
   "--admin-picture-filter": "invert(1) hue-rotate(180deg)",
@@ -96,6 +99,8 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
 exports[`personal contrast: standard and medium stay as they were > dark > standard 1`] = `
 {
   "--admin-accent-on-container": "#ffe2de",
+  "--admin-alert-badge-on-surface": "#141c25",
+  "--admin-alert-badge-surface": "#ffb1c8",
   "--admin-dialog-scrim": "rgba(0, 0, 0, 0.7)",
   "--admin-field-outline": "#8e9192",
   "--admin-field-selected-surface": "#ffe2de",
@@ -108,6 +113,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
   "--admin-form-field-text": "#e4e2e2",
   "--admin-form-label-text": "#c4c7c8",
   "--admin-form-muted-text": "#c4c7c8",
+  "--admin-nav-indicator-accent": "#a5000a",
   "--admin-nav-indicator-icon": "#141c25",
   "--admin-nav-indicator-surface": "#ffe2de",
   "--admin-picture-filter": "invert(1) hue-rotate(180deg)",
@@ -199,6 +205,7 @@ exports[`personal contrast: standard and medium stay as they were > light > medi
   "--admin-form-label-text": "#444748",
   "--admin-form-muted-text": "#444748",
   "--admin-link-text": "#a5000a",
+  "--admin-nav-indicator-accent": "#ffe2de",
   "--admin-nav-indicator-icon": "#ffffff",
   "--admin-nav-indicator-surface": "#410001",
   "--admin-picture-filter": "none",
@@ -271,6 +278,7 @@ exports[`personal contrast: standard and medium stay as they were > light > stan
   "--admin-form-card-surface": "#eae7e8",
   "--admin-form-field-surface": "#fcf9f9",
   "--admin-form-label-text": "#444748",
+  "--admin-nav-indicator-accent": "#ffe2de",
   "--admin-nav-indicator-icon": "#ffffff",
   "--admin-nav-indicator-surface": "#410001",
   "--admin-picture-filter": "none",

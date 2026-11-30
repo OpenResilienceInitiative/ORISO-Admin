@@ -16,6 +16,7 @@
 }
 
 .login .icon {
+    /* stylelint-disable-next-line oriso/brand-text-contrast -- the fixed ORISO navy on the always-light sign-in card, not a brand fill */
     color: var(--primary);
     opacity: 1;
 }

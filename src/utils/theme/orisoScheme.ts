@@ -143,10 +143,16 @@ const resolveErrorSeed = (seeds: TenantSeeds): string => normalizeHex(getSignal(
  */
 const DEFAULT_ACCENT_LIGHT = '#ffe2de';
 /**
- * Ink on `--m3-primary-fixed` (the sidebar's active pill). #410001 on the default rose; a tenant
- * that sets a dark light-accent gets it lifted until it reads at 4.5:1 (same rule as `keepReadableOn`).
+ * Ink on `--m3-primary-fixed` (the sidebar's active pill). #410001 on the default rose (Figma); every
+ * other brand gets the same depth of ITS colour (the brand 60% towards black, the nav-indicator tone),
+ * kept >= 4.5:1 on the pill. It used to be #410001 for every brand: dark red on a yellow or blue pill.
  */
 const DEFAULT_ON_PRIMARY_FIXED = '#410001';
+const onPrimaryFixed = (accentDark: string, fixed: string) =>
+    keepReadableOn(
+        accentDark === DEFAULT_ACCENT_DARK ? DEFAULT_ON_PRIMARY_FIXED : mix(accentDark, '#000000', 0.6),
+        fixed,
+    );
 const DEFAULT_ACCENT_DIM = '#ffb4aa';
 const DEFAULT_ACCENT_ACTION = '#cc1e1c';
 /**
@@ -305,9 +311,12 @@ export const readableOn = (background: string) =>
  * because the M3 nav bar normally uses `secondary-container` here and ORISO
  * deliberately deviates. Static fallbacks live in src/app.css.
  */
-const adminNavTokens = (navIndicator: string) => ({
+const adminNavTokens = (navIndicator: string, containerTone: string) => ({
     '--admin-nav-indicator-surface': navIndicator,
     '--admin-nav-indicator-icon': readableOn(navIndicator),
+    // The container tone drawn on the indicator (FAB menu): rose on deep red for the default seed;
+    // a yellow brand in dark (light pill, yellow tone) is lifted until it reads.
+    '--admin-nav-indicator-accent': keepReadableOn(containerTone, navIndicator),
 });
 
 const invertedTokens = (
@@ -329,16 +338,16 @@ const invertedTokens = (
         ...adminFieldTokens(accentLight, onAccentLightVariant),
         // Inverted scheme flips the indicator to the LIGHT accent: the deep red
         // pill of the light scheme would vanish against the dark surface.
-        ...adminNavTokens(accentLight),
+        ...adminNavTokens(accentLight, primaryContainer),
         '--m3-primary': primary,
         '--m3-on-primary': readableOn(primary),
         '--m3-primary-container': primaryContainer,
         '--m3-on-primary-container': readableOn(primaryContainer),
         '--admin-accent-on-container': keepReadableOn(primary, primaryContainer),
         '--m3-primary-fixed': accentLight,
-        '--m3-on-primary-fixed': keepReadableOn(DEFAULT_ON_PRIMARY_FIXED, accentLight),
+        '--m3-on-primary-fixed': onPrimaryFixed(accentDark, accentLight),
         '--m3-primary-fixed-dim': accentDim,
-        '--m3-on-primary-fixed-variant': onAccentLightVariant,
+        '--m3-on-primary-fixed-variant': keepReadableOn(onAccentLightVariant, accentLight),
         '--m3-secondary': '#cbd6e2',
         '--m3-on-secondary': DARK_TEXT,
         '--m3-secondary-container': '#39414b',
@@ -347,6 +356,10 @@ const invertedTokens = (
         '--m3-on-error': readableOn(error),
         '--m3-error-container': errorContainer,
         '--m3-on-error-container': readableOn(errorContainer),
+        // Count badges ("Centres without a contact person"): on a dark card the deep error container
+        // sank in (1.9:1); dark takes the light error tone with its own ink, as the Frontend's dark accents.
+        '--admin-alert-badge-surface': error,
+        '--admin-alert-badge-on-surface': readableOn(error),
         '--m3-surface': '#303030',
         '--m3-on-surface': '#f4eff0',
         '--m3-surface-container-lowest': '#252324',
@@ -523,7 +536,7 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
         tokens: {
             ...ADMIN_TABLE_TOKENS,
             ...adminFieldTokens(accentLight, onAccentLightVariant),
-            ...adminNavTokens(navIndicator),
+            ...adminNavTokens(navIndicator, accentLight),
             '--m3-primary': accentDark,
             '--m3-on-primary': onAccentDark,
             '--m3-primary-container': accentLight,
@@ -531,9 +544,10 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             // Brand-tinted text and icons ON the light container (mobile menu tiles).
             '--admin-accent-on-container': keepReadableOn(accentDark, accentLight),
             '--m3-primary-fixed': accentLight,
-            '--m3-on-primary-fixed': keepReadableOn(DEFAULT_ON_PRIMARY_FIXED, accentLight),
+            '--m3-on-primary-fixed': onPrimaryFixed(accentDark, accentLight),
             '--m3-primary-fixed-dim': accentDim,
-            '--m3-on-primary-fixed-variant': onAccentLightVariant,
+            // The brand's own deep tone on the pale fixed fill: a light brand (yellow) lands at 2.3:1, so lift it.
+            '--m3-on-primary-fixed-variant': keepReadableOn(onAccentLightVariant, accentLight),
             // Snackbar action text on the success and warning containers, whatever the brand seed.
             '--m3-success-action': keepReadableOn(accentDark, '#e7effc'),
             '--m3-warning-action': keepReadableOn(accentDark, '#ffdad6'),

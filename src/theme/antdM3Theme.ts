@@ -60,7 +60,8 @@ export const buildAdminAntdTheme = ({
     // fields share one source of truth.
     const primary = t('--m3-primary', '#a5000a');
     const fieldFocus = t('--admin-field-focus', primary);
-    const link = t('--admin-link-text', primary);
+    // Links are brand text: the legible ink, not the fill (yellow #f9a825 as a link on paper is 1.9:1).
+    const link = t('--admin-link-text', t('--oriso-primary-text', primary));
     const fieldSurface = t('--admin-field-surface', '#fcf9f9');
     const fieldOutline = t('--admin-field-outline', '#c4c7c8');
     const fieldSurfaceHover = t('--admin-field-surface-hover', '#f6f3f3');

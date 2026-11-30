@@ -154,6 +154,10 @@
     --m3-error-container: #de0077;
     --m3-on-error: #ffffff;
     --m3-on-error-container: #fff7f9;
+
+    /* Count badges: the error container in light; dark writes the light error tone (orisoScheme.ts). */
+    --admin-alert-badge-surface: var(--m3-error-container, #de0077);
+    --admin-alert-badge-on-surface: var(--m3-on-error-container, #fff7f9);
     --m3-outline-variant: #c4c7c8;
 
     /* M3 container/fixed roles (OrisoScheme, seed #A5000A). secondary-container is
@@ -199,7 +203,12 @@
     --oriso-primary-text: #a5000a;
     --oriso-primary-text-hover: #8c0009;
     --oriso-app-accent-dark: #a5000a;
-    --admin-control-selected: var(--oriso-app-accent-dark, var(--m3-primary, #a5000a));
+
+    /* The FILL of a selected control (checkbox box, switch track, slider): the scheme's primary, so its
+       own on-primary ink always reads on it. A selected control drawn as a stroke or glyph on the surface
+       (radio dot, selected tab line, outline) uses --oriso-primary-text instead. It used to point at
+       --oriso-app-accent-dark, which the engine never writes, so it stayed #a5000a in dark and for every brand. */
+    --admin-control-selected: var(--m3-primary, #a5000a);
 
     /* Workspace = M3 surface (lightest tier). Tiles, containers and dialogs sit ON it in
        surface-container-high, exactly like the M3 dialog over its light scrim. */
@@ -290,6 +299,9 @@
        these static values must match what it writes for the default seed. */
     --admin-nav-indicator-surface: #410001;
     --admin-nav-indicator-icon: #ffffff;
+
+    /* The brand container tone ON the indicator (FAB menu, Figma 1683:39454), kept >= 4.5:1 by the engine. */
+    --admin-nav-indicator-accent: #ffe2de;
     --admin-status-success: var(--tag-success, #0a882f);
     --admin-status-success-container: color-mix(
         in srgb,

@@ -237,7 +237,7 @@
 
     &:focus-visible {
         color: var(--m3-on-surface, #1b1b1c);
-        outline: 2px solid var(--admin-control-selected, #a5000a);
+        outline: 2px solid var(--oriso-primary-text, #a5000a);
         outline-offset: -2px;
     }
 }

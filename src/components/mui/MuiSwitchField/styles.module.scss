@@ -46,14 +46,17 @@
     }
 }
 
-.helperText {
+/* Two classes: MUI's own helper colour (rgba(0, 0, 0, 0.6), light-only) is injected after the CSS
+   modules and won with one class, so in dark the hint was black on the dark card (1.05:1). */
+
+.helperText:global(.MuiFormHelperText-root) {
     margin-inline: 0;
     margin-top: 4px;
-    color: var(--admin-form-muted-text);
+    color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
     font-family: var(--m3-body-font-family);
 }
 
-.helperTextError {
+.helperTextError:global(.MuiFormHelperText-root) {
     color: var(--form-error);
 }
 
@@ -164,7 +167,10 @@
         background-color: var(--m3-on-primary, #ffffff);
 
         .glyph {
-            color: var(--admin-control-selected, var(--oriso-primary-text, #a5000a));
+            /* The tick sits on the on-primary thumb inside the primary track: primary IS the ink made
+               for that thumb, in every scheme and for every brand. */
+            /* stylelint-disable-next-line oriso/brand-text-contrast -- glyph on the on-primary thumb */
+            color: var(--admin-control-selected, var(--m3-primary, #a5000a));
         }
     }
 

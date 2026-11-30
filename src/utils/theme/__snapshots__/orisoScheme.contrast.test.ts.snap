@@ -11,6 +11,7 @@ exports[`computeOrisoPalette — contrast on the light brand container > leaves 
   "--admin-form-card-surface": "#eae7e8",
   "--admin-form-field-surface": "#fcf9f9",
   "--admin-form-label-text": "#444748",
+  "--admin-nav-indicator-accent": "#ffe2de",
   "--admin-nav-indicator-icon": "#ffffff",
   "--admin-nav-indicator-surface": "#410001",
   "--admin-picture-filter": "none",

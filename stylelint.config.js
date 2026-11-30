@@ -6,6 +6,8 @@ module.exports = {
   "plugins": [
     "stylelint-order",
     "stylelint-no-unsupported-browser-features",
+    "./scripts/stylelint/brand-text-contrast.cjs",
+    "./scripts/stylelint/paired-ink.cjs",
   ],
   // Without these, .scss/.less files are parsed as plain CSS: a `//` comment
   // becomes a fatal CssSyntaxError and the whole file is skipped unlinted.
@@ -20,6 +22,11 @@ module.exports = {
     },
   ],
   "rules": {
+    // Brand fills are never text/icon/stroke colours: --oriso-primary-text is the legible ink
+    // (ORISO-Frontend#2618, ported for ORISO-Admin#1685).
+    "oriso/brand-text-contrast": true,
+    // Each Material fill carries its own on-ink (FE#1134, ported for ORISO-Admin#1685).
+    "oriso/paired-ink": true,
     "plugin/no-unsupported-browser-features": [
       true,
       {
