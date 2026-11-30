@@ -161,10 +161,11 @@ const fetchTopicNames = async () => {
 };
 
 // A Statistik-Leser·in reads names only from endpoints opened for it (ORISO-UserService#1666);
-// the topic admin list would answer 403, so it is not asked at all.
+// the topic admin list would answer 403, so it is not asked at all. The same goes for every role
+// without topic read access, such as a Träger admin (ORISO-Admin#1504).
 const fetchReaderTenantNames = () => fetchNameLookup(statisticsTenantNamesEndpoint);
 const fetchReaderAgencyNames = () => fetchNameLookup(statisticsAgencyNamesEndpoint);
-const fetchReaderTopicNames = () => fetchNameLookup(`${topicEndpoint}public`);
+const fetchPublicTopicNames = () => fetchNameLookup(`${topicEndpoint}public`);
 
 /**
  * Loads the real statistics for the admin dashboard and resolves display names for
@@ -175,10 +176,13 @@ const fetchReaderTopicNames = () => fetchNameLookup(`${topicEndpoint}public`);
 export const useStatisticDashboardData = ({
     drillTenantId,
     isStatisticsReader = false,
+    canReadTopics = true,
 }: {
     drillTenantId?: number;
     /** A Statistik-Leser·in: names come from the names-only endpoints (ORISO-UserService#1666). */
     isStatisticsReader?: boolean;
+    /** Without topic read access the topic admin list answers 403; only the public list is asked. */
+    canReadTopics?: boolean;
 } = {}): StatisticDashboardDataResult => {
     // Topic names are resolved server-side from Accept-Language (#564), so the UI language is part of the topic key.
     const { language } = useLanguage();
@@ -231,8 +235,8 @@ export const useStatisticDashboardData = ({
     });
 
     const topicsQuery = useQuery({
-        queryKey: ['ADMIN_STATISTICS_TOPIC_NAMES', lookupKey, language],
-        queryFn: isStatisticsReader ? fetchReaderTopicNames : fetchTopicNames,
+        queryKey: ['ADMIN_STATISTICS_TOPIC_NAMES', lookupKey, canReadTopics, language],
+        queryFn: isStatisticsReader || !canReadTopics ? fetchPublicTopicNames : fetchTopicNames,
         enabled: Boolean(dashboardQuery.data),
         staleTime: 5 * 60 * 1000,
         retry: false,

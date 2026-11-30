@@ -229,7 +229,8 @@ const linksFor = (
             // types they cover as secondary text; each type is a list this admin may open.
             const users = tree.counselors ?? [];
             const isCounsellorList = (sub: AdminNavSubsection) => sub.id === 'users:counsellors';
-            const admins = users.filter((sub) => !isCounsellorList(sub));
+            // Advice seekers are no admins: the Admins row left their raw key on Home (#1504).
+            const admins = users.filter((sub) => !isCounsellorList(sub) && sub.id !== 'users:advice-seekers');
             const counsellors = users.find(isCounsellorList);
             const firstPerson = links.length;
             if (admins.length > 0)
