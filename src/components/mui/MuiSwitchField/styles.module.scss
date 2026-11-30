@@ -97,7 +97,7 @@
 
         &:global(.Mui-checked) {
             transform: translateX(20px);
-            color: var(--m3-on-primary, #ffffff);
+            color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 
             & + :global(.MuiSwitch-track) {
                 border: 0;
@@ -164,7 +164,7 @@
     }
 
     .thumbOn {
-        background-color: var(--m3-on-primary, #ffffff);
+        background-color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 
         .glyph {
             /* The tick sits on the on-primary thumb inside the primary track: primary IS the ink made

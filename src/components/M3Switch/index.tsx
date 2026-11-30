@@ -18,7 +18,7 @@ interface M3SwitchProps {
 }
 
 const SELECTED_FILL = 'var(--admin-control-selected, var(--m3-primary, #A5000A))';
-const WHITE_THUMB = 'var(--m3-on-primary, #FFFFFF)';
+const WHITE_THUMB = 'var(--admin-on-control-active, var(--m3-on-primary, #FFFFFF))';
 /**
  * Same switch as the Frontend Storybook (`Atoms/Switch`, #1374): a tonal track with
  * a full-strength 2px outline (≥3:1 against the tile surface, WCAG 1.4.11) and an

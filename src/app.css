@@ -76,7 +76,9 @@
     --form-secondary: #3f373f;
     --form-success: #0dcd21;
     --form-medium: #ff9f00;
-    --form-error: #cc0000;
+
+    /* Engine-written per scheme (orisoScheme.ts): #cc0000 in light, a lighter red that reads on the dark card. */
+    --form-error: var(--admin-form-error, #cc0000);
     --form-disabled: #c4bfc4;
     --form-active: #3f373f;
     --light-grey: #787378;
@@ -207,20 +209,25 @@
     /* The FILL of a selected control (checkbox box, switch track, slider): the scheme's primary, so its
        own on-primary ink always reads on it. A selected control drawn as a stroke or glyph on the surface
        (radio dot, selected tab line, outline) uses --oriso-primary-text instead. It used to point at
-       --oriso-app-accent-dark, which the engine never writes, so it stayed #a5000a in dark and for every brand. */
-    --admin-control-selected: var(--m3-primary, #a5000a);
+       --oriso-app-accent-dark, which the engine never writes, so it stayed #a5000a in dark and for every brand.
+       Round 3: it is the engine's --admin-control-active, the brand fill in light and the brand's light accent
+       (tone 80) in dark, >= 3:1 on every surface, so an active control looks active in both schemes; its ink
+       (tick, thumb, FAB icon) is --admin-on-control-active. */
+    --admin-control-selected: var(--admin-control-active, var(--m3-primary, #a5000a));
 
     /* Workspace = M3 surface (lightest tier). Tiles, containers and dialogs sit ON it in
        surface-container-high, exactly like the M3 dialog over its light scrim. */
     --admin-workspace-background: #fcf9f9;
 
-    /* ONE keyboard focus ring for every control (one token, not three looks). The default colour is the
-       fixed brand accent: the workspace and the tiles are light in every scheme (7.7:1 on #fcf9f9).
-       Surfaces that DO follow the scheme (the dialog-variant card, the dark hint box) set only the colour
-       locally, to a light tone, so the ring stays >= 3:1 on them too. */
+    /* ONE keyboard focus ring for every control (one token, not three looks). Its colour is the legible
+       brand ink, like the Frontend's --oriso-focus-ring-color: a dark brand tone on light surfaces, a light
+       one on dark surfaces. The engine writes it per scheme and contrast level (orisoScheme.ts,
+       `withFocusRing`), >= 3:1 on every workspace surface; this is only the pre-theme default (7.7:1 on
+       #fcf9f9). Surfaces with their own colour (the brand sidebar, the always-white editor, the snackbar)
+       set only the colour locally. */
     --admin-focus-ring-width: 2px;
     --admin-focus-ring-offset: 2px;
-    --admin-focus-ring-color: var(--oriso-app-accent-dark, #a5000a);
+    --admin-focus-ring-color: var(--oriso-primary-text, #a5000a);
 
     /* One surface for every tile, container and dialog. A later "light" mode remaps only this. */
     --admin-form-card-surface: #eae7e8;

@@ -1,7 +1,7 @@
 import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../themeSeeds';
 import { brandSeedCannotYieldPalette } from './seedUsability';
 import { contrastRatio } from '../contrastRatio';
-import { lightnessOf, toneOf } from './neutralTone';
+import { brandTone, lightnessOf, toneOf } from './neutralTone';
 
 export type OrisoSchemeName = 'light' | 'inverted' | 'dark';
 export type AdminContrast = 'standard' | 'medium' | 'high';
@@ -629,14 +629,83 @@ const applyHighContrastInk = (tokens: Record<string, string>, scheme: 'light' | 
     return next;
 };
 
+/** Non-text minimum (WCAG 1.4.11) for the keyboard focus ring. */
+export const FOCUS_RING_MIN_CONTRAST = 3;
+
+/**
+ * The keyboard focus ring follows the brand ink, like the Frontend's `--oriso-focus-ring-color`:
+ * a dark tone of the brand on light surfaces, a light tone on dark ones. In light and dark it IS the
+ * legible brand ink (`--oriso-primary-text`, >= 4.5:1 on every workspace surface of the scheme and
+ * contrast level), so it clears 3:1 everywhere. The inverted shell keeps its tiles light, so its ring
+ * is the brand's dark tone for those. `--admin-focus-ring-on-light` is the ring for surfaces that stay
+ * white in every scheme (the editor's text surface).
+ */
+/** The surfaces a selected control sits on: workspace, card, field and their containers. */
+const controlSurfaces = (tokens: Record<string, string>, scheme: OrisoSchemeName): string[] =>
+    scheme === 'light'
+        ? LIGHT_TEXT_SURFACES
+        : [
+              tokens['--admin-workspace-background'],
+              tokens['--admin-form-card-surface'],
+              tokens['--admin-field-surface'],
+              tokens['--admin-field-surface-hover'],
+              tokens['--m3-surface'],
+              tokens['--m3-surface-container'],
+              tokens['--m3-surface-container-high'],
+          ].filter((value): value is string => Boolean(value) && /^#[0-9a-f]{6}$/i.test(value));
+
+/** The field error red the Admin always used (`--form-error`). */
+const FORM_ERROR = '#cc0000';
+
+/** Tone of the brand's light accent for active controls on dark surfaces (M3 dark primary, like the Frontend). */
+export const DARK_CONTROL_TONE = 80;
+
+/**
+ * Active controls (selected radio dot and ring, switch track when on, ticked checkbox, the help FAB) must LOOK
+ * active (Frank, round 3): in light the brand fill, in dark the brand's light accent (tone 80: a light pink-red
+ * for red, a light yellow for yellow), never a neutral pale grey (reads as inactive) and never the raw fill
+ * (red on dark). Kept >= 3:1 (WCAG 1.4.11) against every surface it sits on, in every scheme and contrast
+ * level; a fill that cannot reach it (yellow on light paper, 1.6:1) is moved toward black until it does.
+ * `--admin-on-control-active` is the tick/thumb/icon on that fill.
+ */
+const withActiveControl = (tokens: Record<string, string>, seeds: TenantSeeds, scheme: OrisoSchemeName) => {
+    if (scheme === 'inverted') return tokens;
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const preferred = scheme === 'dark' ? brandTone(brand, DARK_CONTROL_TONE) : brand;
+    const fill = keepReadableOn(preferred, controlSurfaces(tokens, scheme), FOCUS_RING_MIN_CONTRAST);
+
+    return {
+        ...tokens,
+        '--admin-control-active': fill,
+        '--admin-on-control-active': readableOn(fill),
+        // Field error state (label, outline, helper text, icon). It was a fixed #cc0000 in every scheme:
+        // 2.44:1 on the dark card ("Support address" with an invalid e-mail, Frank round 3). Light keeps
+        // #cc0000 (4.8:1 on the card); dark lifts it until it reads.
+        '--admin-form-error': keepReadableOn(FORM_ERROR, controlSurfaces(tokens, scheme), 4.5),
+    };
+};
+
+const withFocusRing = (tokens: Record<string, string>, seeds: TenantSeeds, scheme: OrisoSchemeName) => {
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const onLight = keepReadableOn(brand, LIGHT_TEXT_SURFACES, FOCUS_RING_MIN_CONTRAST);
+
+    return {
+        ...withActiveControl(tokens, seeds, scheme),
+        '--admin-focus-ring-color': scheme === 'inverted' ? onLight : tokens['--oriso-primary-text'],
+        '--admin-focus-ring-on-light': onLight,
+    };
+};
+
 export const computeOrisoPalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName = 'light',
     contrast: AdminContrast = 'standard',
 ): OrisoPaletteResult => {
     const palette = computeBasePalette(seeds, scheme);
-    if (contrast === 'standard' || scheme === 'inverted') return palette;
+    if (contrast === 'standard' || scheme === 'inverted') {
+        return { ...palette, tokens: withFocusRing(palette.tokens, seeds, scheme) };
+    }
     const inked = contrast === 'high' ? applyHighContrastInk(palette.tokens, scheme) : palette.tokens;
 
-    return { ...palette, tokens: applyPersonalContrast(inked, contrast, scheme) };
+    return { ...palette, tokens: withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme) };
 };

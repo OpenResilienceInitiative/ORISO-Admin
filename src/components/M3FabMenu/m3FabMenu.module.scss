@@ -297,9 +297,10 @@
     }
 
     .fab {
-        background: var(--m3-primary, #a5000a);
-        // The primary fill's own ink: the rose container tone sank to 1.9:1 on a yellow brand.
-        color: var(--m3-on-primary, #ffffff);
+        // The active-control colour: brand fill in light, the brand's light accent in dark (the pale primary
+        // read as inactive), >= 3:1 on the page. Its own ink: the rose container tone sank to 1.9:1 on yellow.
+        background: var(--admin-control-active, var(--m3-primary, #a5000a));
+        color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 
         svg[data-icon='switch-on'],
         svg[data-icon='switch-off'],

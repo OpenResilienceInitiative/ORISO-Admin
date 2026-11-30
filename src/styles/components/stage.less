@@ -22,6 +22,9 @@
     background-color: var(--admin-stage-surface, #a5000a) !important;
     color: var(--admin-stage-on-surface, #ffffff);
 
+    /* On the brand fill the brand ink would vanish: the ring takes the stage's own ink. */
+    --admin-focus-ring-color: var(--admin-stage-on-surface, #ffffff);
+
     /* The platform logo from Theme settings → Appearance (#594.14). It is the
        only artwork on the panel; the hardcoded Lottie fallback is gone. */
 

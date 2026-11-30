@@ -67,6 +67,9 @@ export const buildAdminAntdTheme = ({
     const fieldSurfaceHover = t('--admin-field-surface-hover', '#f6f3f3');
     const fieldSelectedSurface = t('--admin-field-selected-surface', '#ffdad5');
     const fieldSelectedText = t('--admin-field-selected-text', '#930008');
+    // Active controls (radio, checkbox, switch): brand fill in light, the brand's light accent in dark, >= 3:1.
+    const controlActive = t('--admin-control-active', primary);
+    const onControlActive = t('--admin-on-control-active', t('--m3-on-primary', '#ffffff'));
 
     return {
         algorithm: scheme === 'light' ? antdTheme.defaultAlgorithm : antdTheme.darkAlgorithm,
@@ -146,6 +149,9 @@ export const buildAdminAntdTheme = ({
                 hoverBorderColor: fieldFocus,
                 activeBorderColor: fieldFocus,
             },
+            Radio: { colorPrimary: controlActive, colorPrimaryHover: controlActive, colorWhite: onControlActive },
+            Checkbox: { colorPrimary: controlActive, colorPrimaryHover: controlActive, colorWhite: onControlActive },
+            Switch: { colorPrimary: controlActive, colorPrimaryHover: controlActive },
             Select: {
                 selectorBg: fieldSurface,
                 hoverBorderColor: fieldFocus,

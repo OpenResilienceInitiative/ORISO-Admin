@@ -9,6 +9,9 @@
         z-index: 80;
         height: @mobileNavHeight;
         background-color: var(--admin-stage-surface, #a5000a);
+
+        /* On the brand fill the brand ink would vanish: the ring takes the stage's own ink (>= 4.5:1). */
+        --admin-focus-ring-color: var(--admin-stage-on-surface, #ffffff);
     }
 
     .mainMenu {

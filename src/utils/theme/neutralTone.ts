@@ -50,3 +50,35 @@ export const toneOf = (hex: string, tone: number): string => {
     const [, a, b] = toLab(hex);
     return fromLab([tone, a, b]);
 };
+
+const inGamut = ([l, a, b]: [number, number, number]): boolean => {
+    const fy = (l + 16) / 116;
+    const x = fInverse(fy + a / 500) * WHITE[0];
+    const y = fInverse(fy) * WHITE[1];
+    const z = fInverse(fy - b / 200) * WHITE[2];
+    return [
+        3.2406 * x - 1.5372 * y - 0.4986 * z,
+        -0.9689 * x + 1.8758 * y + 0.0415 * z,
+        0.0557 * x - 0.204 * y + 1.057 * z,
+    ].every((v) => v >= -0.0005 && v <= 1.0005);
+};
+
+/**
+ * A brand colour at another tone (M3 tone = CIE L*), keeping its hue and as much colourfulness as sRGB allows:
+ * unlike {@link toneOf} it lowers the chroma until the colour exists instead of clipping a channel (which would
+ * shift the hue). Tone 80 of #a5000a is a light pink-red, of #f9a825 a light yellow, of #1565c0 a light blue.
+ */
+export const brandTone = (hex: string, tone: number): string => {
+    if (tone <= 0) return '#000000';
+    if (tone >= 100) return '#ffffff';
+    const [, a, b] = toLab(hex);
+    let low = 0;
+    let high = 1;
+    if (inGamut([tone, a, b])) return fromLab([tone, a, b]);
+    for (let step = 0; step < 24; step += 1) {
+        const mid = (low + high) / 2;
+        if (inGamut([tone, a * mid, b * mid])) low = mid;
+        else high = mid;
+    }
+    return fromLab([tone, a * low, b * low]);
+};

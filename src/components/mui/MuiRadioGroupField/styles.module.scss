@@ -24,9 +24,9 @@
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
 }
 
-/* The selected dot is a stroke on the card: the legible brand ink, light in dark (was #a5000a, 1.8:1). */
+/* Selected dot and ring: the active-control colour (brand fill in light, light brand accent in dark), 3:1 on the card. */
 .root :global(.MuiRadio-root.Mui-checked) {
-    color: var(--oriso-primary-text, #a5000a);
+    color: var(--admin-control-active, var(--oriso-primary-text, #a5000a));
 }
 
 /* The unselected ring follows the scheme too (it was #111 on the dark card). */
@@ -67,8 +67,9 @@
         color: var(--admin-form-muted-text);
     }
 
+    /* The card at rest shows its stored choice with read-only radios: the chosen one still looks active. */
     .option :global(.MuiRadio-root.Mui-checked.Mui-disabled) {
-        color: var(--oriso-primary-text, #a5000a);
+        color: var(--admin-control-active, var(--oriso-primary-text, #a5000a));
     }
 }
 

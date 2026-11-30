@@ -10,7 +10,8 @@ const FOCUS_RING_MIN_CONTRAST = 3;
 /**
  * The dialog card draws its focus ring in the scheme colour (`--m3-primary`, the Träger seed), and a pale
  * seed takes it below 3:1 on the card (#b4ddee: 1.18:1). Keep the Träger colour where it reads, otherwise
- * use the fixed ORISO accent the shared ring uses (#1168).
+ * use the shared ring's brand ink (`--admin-focus-ring-color`, the legible brand tone of the scheme), never a
+ * fixed red (#1168).
  */
 const cardFocusRing = (tokens: Record<string, string>, fallback: string): string => {
     const ring = tokens['--m3-primary'];
@@ -97,8 +98,7 @@ const applyAdminSchemeTheme = (
         clearAdminInvertedThemeTokens(root);
 
         if (scheme !== 'inverted') {
-            const fallback = scheme === 'dark' ? tokens['--m3-on-surface'] : DEFAULT_ADMIN_SEED.toLowerCase();
-            tokens['--admin-focus-ring-on-surface'] = cardFocusRing(tokens, fallback);
+            tokens['--admin-focus-ring-on-surface'] = cardFocusRing(tokens, tokens['--admin-focus-ring-color']);
         }
 
         const entries = Object.entries(tokens).filter(([name]) => isAdminRuntimeToken(name));
