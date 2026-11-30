@@ -195,10 +195,10 @@
     aspect-ratio: 500 / 1056;
 }
 
-/* Black glass behind the status bar. Measured against the PNG's clear area:
-   it reaches into the frame's rounded top corners and under the screen's
-   top edge, so no page colour shows between frame and status bar. */
 .phoneFrame:before {
+    /* Black glass behind the status bar. Measured against the PNG's clear
+       area: it reaches into the frame's rounded top corners and under the
+       screen's top edge, so no page colour shows between frame and bar. */
     position: absolute;
     z-index: 0;
     top: 1.6%;
