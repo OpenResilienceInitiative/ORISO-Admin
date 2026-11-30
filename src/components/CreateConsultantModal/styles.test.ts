@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
-import { contrastRatio } from '../../utils/contrastRatio';
 
 /*
  * Owner, 2026-09-19: "dann ist das popup halt in zwei columns designed fertig".
