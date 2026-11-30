@@ -1197,6 +1197,8 @@ const slugOf = (name: string) =>
         .replace(/ü/g, 'ue')
         .replace(/ß/g, 'ss')
         .normalize('NFKD')
+        // The accent NFKD splits off is dropped, not turned into a hyphen: crème → creme.
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
 
@@ -1340,17 +1342,23 @@ export const duplicateJourney = (journeys: Journey[], sourceId: string, id: stri
     const source = journeys.find((journey) => journey.id === sourceId);
     if (!source) return undefined;
     // Every step and question of the copy gets its own id: answers and chat events refer to them.
-    const reId = (old: string) => `${id}:${old}`;
+    // The ids are counted, not built from the old ones: UserService takes ids of at most 64
+    // characters, and `<copy id>:standard-AGENCY_COUNSELLING:suggestAlternative` is longer.
+    let count = 0;
+    const reId = (kind: string) => {
+        count += 1;
+        return `${id}:${kind}${count}`;
+    };
     const copyStep = (step: JourneyStep): JourneyStep => ({
         ...structuredClone(step),
-        id: reId(step.id),
+        id: reId('s'),
         questions: step.questions?.map((question) => ({
             ...structuredClone(question),
-            id: reId(question.id),
+            id: reId('q'),
             version: 1,
         })),
-        ratings: step.ratings?.map((rating) => ({ ...structuredClone(rating), id: reId(rating.id), version: 1 })),
-        aspects: step.aspects?.map((aspect) => ({ ...structuredClone(aspect), id: reId(aspect.id) })),
+        ratings: step.ratings?.map((rating) => ({ ...structuredClone(rating), id: reId('r'), version: 1 })),
+        aspects: step.aspects?.map((aspect) => ({ ...structuredClone(aspect), id: reId('a') })),
     });
     return {
         ...structuredClone(source),

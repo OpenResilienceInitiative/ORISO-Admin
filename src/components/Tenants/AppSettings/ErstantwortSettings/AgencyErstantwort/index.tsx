@@ -26,6 +26,10 @@ const htmlToPlainText = (html: string | undefined): string => {
     return (doc.body.textContent ?? '').trim();
 };
 
+/** Whether a centre already has a text in informal German. */
+const hasInformalText = (content: ErstantwortContentMap | undefined) =>
+    Object.values(content ?? {}).some((texts) => htmlToPlainText(texts?.['de@informal']) !== '');
+
 interface AgencyErstantwortSettingsProps {
     agencyId: string;
     /** The Träger's `languageFormal`: the centre writes the same single German variant. */
@@ -42,9 +46,9 @@ interface AgencyErstantwortSettingsProps {
  * built-in). Each text written here replaces the Träger's for this centre only; an empty field
  * keeps the Träger's text. Publishing follows the Träger editor (machine translation optional).
  */
-export const AgencyErstantwortSettings = ({
+const AgencyErstantwortEditor = ({
     agencyId,
-    languageFormal,
+    languageFormal: traegerLanguageFormal,
     activeLanguages,
     readOnly = false,
     traegerContent,
@@ -53,6 +57,9 @@ export const AgencyErstantwortSettings = ({
     const { data, isLoading, isError } = useAgencyErstantwort(agencyId);
     const { mutateAsync: save, isPending: isSaving } = useSaveAgencyErstantwort(agencyId);
     const { translate, isTranslating } = useTranslateLegalContent();
+    /* Without the Träger's setting (a centre admin may not read it), the centre goes on in the
+       German variant its texts are already written in; UserService reads `de@informal` before `de`. */
+    const languageFormal = traegerLanguageFormal ?? (hasInformalText(data) ? false : undefined);
     const { data: platformDefaults } = useErstantwortDefaults(languageFormal === false);
     const sourceLanguage = germanVariantFor(languageFormal);
     const targetLanguages = useMemo(() => translationTargetsFor(activeLanguages), [activeLanguages]);
@@ -183,3 +190,8 @@ export const AgencyErstantwortSettings = ({
         </>
     );
 };
+
+export const AgencyErstantwortSettings = (props: AgencyErstantwortSettingsProps) => (
+    // One editor per centre: unsaved texts of one Beratungsstelle never show on the next one.
+    <AgencyErstantwortEditor key={props.agencyId} {...props} />
+);

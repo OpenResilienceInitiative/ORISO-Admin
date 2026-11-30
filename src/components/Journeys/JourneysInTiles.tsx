@@ -79,7 +79,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 .map((topic) => ({ id: topic.id, name: topic.name })),
         [topicQuery.data],
     );
-    const workspace = useJourneyWorkspace(store, scope, topics, on);
+    const workspace = useJourneyWorkspace(store, scope, topics, on, false);
     // The dialog edits what was there when it opened, and saves against exactly those versions.
     const [opened, setOpened] = useState<{ type: ConversationType; base: JourneyBase; journeys: Journey[] }>();
     const setOpen = (type?: ConversationType) =>
