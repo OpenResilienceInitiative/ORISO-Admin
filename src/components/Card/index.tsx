@@ -106,6 +106,7 @@ export const Card = ({
                 </div>
             )}
             <div
+                data-admin-card-body
                 className={classNames(styles.container, {
                     [styles.isLoading]: isLoading,
                     [styles.dialogContainer]: isDialog,

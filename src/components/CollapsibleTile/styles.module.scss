@@ -22,14 +22,14 @@
     width: 100%;
     min-height: 72px;
     align-items: center;
-    padding: 12px 24px;
+    padding: 16px 24px;
     border: 0;
     background: none;
     border-radius: 28px;
     color: inherit;
     cursor: pointer;
     font: inherit;
-    gap: 16px;
+    gap: 20px;
     text-align: left;
 
     &:hover {
@@ -98,32 +98,11 @@
 }
 
 /*
- * Open, the header is laid out like every tile (Card): icon centred above the title, the state
- * under it, the chevron in the corner. Folded it is one row. The switch itself is instant; the
- * component slides icon and title between the two places (FLIP), and not at all with reduced motion.
- * A tile whose icon is its own button (#1558) keeps the row.
+ * Desktop and tablet: open or folded, the header is the same row — icon left, title, the state chip
+ * and the chevron at the right edge — so opening a tile never moves its header (Frank, 30 Nov 2026,
+ * ORISO-Admin#1208). Only on a phone does the open header stack (icon centred above the title, see
+ * the phone block below); there the component slides icon and title between the two places.
  */
-
-.open .heading:not(.withIconButton) .header {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px 64px 16px;
-    gap: 8px;
-    text-align: center;
-
-    .title {
-        flex: 0 0 auto;
-    }
-
-    .chevron {
-        position: absolute;
-        top: 24px;
-        right: 24px;
-    }
-}
 
 /* The tile's own header says what the card inside would say again. */
 .body {
@@ -133,6 +112,30 @@
 
     [data-admin-card-title] {
         display: none;
+    }
+}
+
+/* Opening, the body fades and drops in under the header that stays put; folding, it fades out
+   first. `hidden` stays the source of truth (display none), animated with allow-discrete. */
+
+.body:not(.motionClip .body) {
+    opacity: 1;
+    transform: none;
+    transition: opacity 220ms ease, transform 320ms cubic-bezier(0.2, 0, 0, 1), display 320ms allow-discrete;
+
+    &[hidden] {
+        display: none;
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
     }
 }
 
@@ -168,10 +171,29 @@
         padding: 0 8px 12px;
     }
 
+    /* Phone: open, the header stacks like a card head — icon centred above the title, the state
+       under it, the chevron in the corner. Folded it is one row again. */
+
     .open .heading:not(.withIconButton) .header {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         padding: 16px 48px 12px;
+        gap: 8px;
+        text-align: center;
+
+        .title {
+            flex: 0 0 auto;
+        }
+
+        .chip {
+            justify-self: auto;
+        }
 
         .chevron {
+            position: absolute;
             top: 16px;
             right: 16px;
         }
@@ -247,32 +269,6 @@
     display: contents;
 }
 
-.documentMotion .header {
-    display: grid;
-
-    /* The trailing track never gets narrower than chip and chevron, so they never run into the title. */
-    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
-    gap: 8px 12px;
-    text-align: center;
-}
-
-.documentMotion .label {
-    display: flex;
-    grid-column: 2;
-    min-width: 0;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-}
-
-.documentMotion .trailing {
-    display: flex;
-    grid-column: 3;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
-}
-
 .motionBody {
     display: grid;
     grid-template-rows: 0fr;
@@ -297,38 +293,9 @@
     transform: none;
 }
 
-@media (max-width: 860px) {
-    .documentMotion .header {
-        grid-template-columns: 24px minmax(0, 1fr) 24px;
-    }
-
-    .documentMotion .trailing {
-        display: contents;
-    }
-
-    .documentMotion .chip {
-        grid-column: 2;
-        grid-row: 2;
-        justify-self: center;
-    }
-
-    .documentMotion .chevron {
-        grid-column: 3;
-        grid-row: 1;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .motionBody,
     .motionClip {
         transition: none;
-    }
-}
-
-/* Open, a document tile uses the shared open header (icon above title); the centred grid is the folded row. */
-.documentMotion.open .heading:not(.withIconButton) {
-    .label,
-    .trailing {
-        display: contents;
     }
 }

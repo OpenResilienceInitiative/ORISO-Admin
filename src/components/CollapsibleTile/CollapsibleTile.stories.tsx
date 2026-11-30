@@ -50,11 +50,46 @@ const box = (element: Element | null) => {
 };
 
 /**
- * The designed fold (Frank, 2026-11-24): open, the icon sits centred above the title like on every
- * tile; folded, it slides to the left of the title into one row. With reduced motion it just jumps.
+ * Desktop and tablet (Frank, 30 Nov 2026, ORISO-Admin#1208): open or folded, the header stays one
+ * row — icon left, title, the state chip at the right, chevron — so opening a tile moves nothing.
+ */
+export const OpenKeepsTheRowOnWideScreens: Story = {
+    args: { status: 'Angaben fehlen', statusTone: 'attention' },
+    play: async ({ canvasElement, step }) => {
+        const canvas = within(canvasElement);
+        const header = canvas.getByRole('button', { name: /Impressum der Beratungsstelle/ });
+        const icon = canvasElement.querySelector('[data-collapsible-tile-icon]');
+        const title = canvasElement.querySelector('[data-collapsible-tile-title]');
+        const chip = canvas.getByText('Angaben fehlen');
+        const folded = { icon: box(icon), title: box(title) };
+
+        await step('open: the same row, nothing moved', async () => {
+            await userEvent.click(header);
+            await expect(header).toHaveAttribute('aria-expanded', 'true');
+            await expect(Math.abs(box(icon).left - folded.icon.left)).toBeLessThan(1);
+            await expect(Math.abs(box(title).top - folded.title.top)).toBeLessThan(1);
+            await expect(box(icon).right).toBeLessThanOrEqual(box(title).left);
+        });
+
+        await step('the state chip sits at the right, apart from the title', async () => {
+            await expect(box(chip).left).toBeGreaterThanOrEqual(box(title).right);
+            await expect(box(header).right - box(chip).right).toBeLessThan(96);
+        });
+    },
+};
+
+export const OpenKeepsTheRowOnWideScreensDark: Story = {
+    ...OpenKeepsTheRowOnWideScreens,
+    globals: { scheme: 'dark' },
+};
+
+/**
+ * Phone only: open, the icon sits centred above the title like a card head; folded, it slides to
+ * the left of the title into one row. With reduced motion it just jumps.
  */
 export const IconSlidesWhenFolding: Story = {
     args: { defaultOpen: true },
+    globals: { viewport: { value: 'phone', isRotated: false } },
     play: async ({ canvasElement, step }) => {
         const canvas = within(canvasElement);
         const header = canvas.getByRole('button', { name: /Impressum der Beratungsstelle/ });

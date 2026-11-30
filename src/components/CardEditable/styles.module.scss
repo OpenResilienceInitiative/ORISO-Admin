@@ -68,7 +68,7 @@
     align-items: center;
     margin-top: auto;
     padding: 8px 24px;
-    border-top: 1px solid rgb(0 0 0 / 12%);
+    border-top: 1px solid var(--m3-outline-variant, rgb(0 0 0 / 12%));
 
     :global {
         .button__wrapper {
