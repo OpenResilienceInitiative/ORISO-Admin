@@ -1,0 +1,81 @@
+/* "Zusatzchats" on the Mail-Beratung tile (ORISO-Admin#1561, Frank 2026-11-27): Supervision and
+   Team-Sidechat side by side, each a small box of its own with a dashed frame, a header with its
+   icon, the switch and a visible "Konfigurieren". One column when the tile is narrow. */
+
+.boxes {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @container (max-width: 720px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.box {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 16px;
+    border: 1.5px dashed var(--m3-outline-variant, #c4c7c5);
+    border-radius: 16px;
+    background: var(--m3-surface-container-lowest, #ffffff);
+}
+
+.boxHeader {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    color: var(--m3-on-surface, #1f1f1f);
+    font-size: 16px;
+    font-weight: 500;
+    gap: 12px;
+    line-height: 24px;
+}
+
+.boxIcon {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--m3-secondary-container, #e8def8);
+    color: var(--m3-on-secondary-container, #1d192b);
+
+    svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+.boxHelp {
+    display: inline-flex;
+    margin-left: auto;
+}
+
+/* The help button is placed for a tile corner; in the box header it sits in the row, beside the name. */
+.boxHeader .boxHelp button {
+    position: static;
+}
+
+.description {
+    margin: 4px 0 12px;
+    color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-top: 8px;
+    margin-top: auto;
+    gap: 12px;
+
+    > span {
+        margin-top: 0;
+    }
+}

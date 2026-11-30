@@ -59,9 +59,11 @@ export const FunctionalityAccess: Story = {
         await expect(canvas.getByTestId('permissions-intro').querySelectorAll(':scope > p')).toHaveLength(2);
         await expect(canvas.queryByTestId('supervision-tile')).not.toBeInTheDocument();
         await expect(
-            within(canvas.getByTestId('chat-type-card-oneOnOne')).getByRole('group', { name: /^Supervision$/ }),
+            within(canvas.getByTestId('chat-type-card-oneOnOne')).getByRole('group', {
+                name: /^(Zusatzchats|Side chats)$/,
+            }),
         ).toBeVisible();
-        await expect(canvas.getByTestId('team-chat-tile')).toBeVisible();
+        await expect(within(canvas.getByTestId('chat-type-card-oneOnOne')).getByTestId('team-chat-box')).toBeVisible();
         const page = canvasElement.ownerDocument.documentElement;
         await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
     },

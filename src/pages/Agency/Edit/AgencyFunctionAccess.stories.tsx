@@ -41,10 +41,10 @@ export const AgencyAdmin: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const mail = await canvas.findByTestId('chat-type-card-oneOnOne', {}, { timeout: 8000 });
-        await expect(within(mail).getByRole('group', { name: /^Supervision$/ })).toBeVisible();
+        await expect(within(mail).getByRole('group', { name: /^(Zusatzchats|Side chats)$/ })).toBeVisible();
         await expect(canvas.queryByTestId('supervision-tile')).not.toBeInTheDocument();
-        const teamChat = canvas.getByTestId('team-chat-tile');
-        const buttons = within(teamChat).getAllByRole('button', { name: /^(Aktiviert|Enabled): / });
+        const teamChat = within(mail).getByTestId('team-chat-box');
+        const buttons = within(teamChat).getAllByRole('button', { name: /(aktiviert|activated): / });
         await expect(buttons).toHaveLength(1);
         await expect(buttons[0]).toBeEnabled();
     },

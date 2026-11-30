@@ -12,7 +12,8 @@ import { TEAM_CHAT_AFTER_ACCEPT, TEAM_CHAT_FEATURES, TEAM_CHAT_MASTER } from './
 
 /**
  * ORISO-Frontend#2491 (Frank, 2026-11-23/24): the Team-Chat (the counsellors' side chat on an open enquiry) is
- * controlled exactly like supervision, as its own tile after the supervision tile (`TeamChatTile`). Its master is a permission policy on platform, Träger and
+ * controlled exactly like supervision. Since ORISO-Admin#1561 (Frank, 2026-11-27) it is the "Team-Sidechat" box next to
+ * supervision in the "Zusatzchats" of the Mail-Beratung tile (`TeamSideChatBox`). Its master is a permission policy on platform, Träger and
  * Beratungsstelle (`PermissionPolicyControl`), and "Konfigurieren" opens what the side chat offers, each
  * feature with its own "Anpassbar"/"Vorgabe", saved together on "Speichern".
  */
@@ -48,7 +49,7 @@ const meta = {
     args: {
         tenantId: '7',
         isLoading: false,
-        // Only the Mail Beratung tile above the tiles that follow the conversation types (supervision, Team-Chat).
+        // Only the Mail Beratung tile, which holds the Team-Sidechat box.
         excludeCardKeys: ['liveChat', 'group', 'groupInternal'],
         formStateKey: 'team-chat-story',
         restrictedFields: new Set<string>(),
@@ -71,8 +72,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The master in the tile is named like the supervision master: "Aktiviert". */
-const label = String(i18n.t('tenants.permissions.card.activated'));
+/** The master in the box says what it switches: "Team-Sidechat aktiviert". */
+const label = String(
+    i18n.t('tenants.permissions.sideChats.activated', { name: String(i18n.t('teamFunctions.chat.name')) }),
+);
 /** The round switch of a setting that is on, as `PermissionPolicyControl` names it. */
 const switchOff = (name: string) =>
     `${name}: ${String(i18n.t('tenants.permissions.policy.activated'))} – ${String(
@@ -87,7 +90,7 @@ const withName = () => ({ name: String(i18n.t('teamFunctions.chat.name')) });
 const afterAcceptLabel = () => String(i18n.t('tenants.permissions.teamChat.afterAccept.label', withName()));
 
 const teamChatTile = async (canvasElement: HTMLElement) => {
-    const tile = await within(canvasElement).findByTestId('team-chat-tile', {}, { timeout: 8000 });
+    const tile = await within(canvasElement).findByTestId('team-chat-box', {}, { timeout: 8000 });
     tile.scrollIntoView({ block: 'center' });
     return within(tile);
 };
@@ -134,7 +137,9 @@ export const TraegerSwitchedOff: Story = {
     play: async ({ canvasElement }) => {
         const tile = await teamChatTile(canvasElement);
         await expect(tile.getByRole('button', { name: configureName() })).toBeDisabled();
-        await expect(tile.getByText(String(i18n.t('tenants.permissions.teamChat.configureNeedsMaster')))).toBeVisible();
+        await expect(
+            tile.getByText(String(i18n.t('tenants.permissions.teamChat.configureNeedsMaster', withName()))),
+        ).toBeVisible();
     },
 };
 
@@ -202,7 +207,7 @@ export const AfterAcceptConfirm: Story = {
     },
 };
 
-/** Träger: confirmed and saved — the chip says the team chat continues after acceptance. */
+/** Träger: confirmed and saved — the dialog opens again with "after acceptance" on. */
 export const AfterAcceptOn: Story = {
     play: async ({ canvasElement, args }) => {
         const dialog = await openDialog(canvasElement);
@@ -221,16 +226,9 @@ export const AfterAcceptOn: Story = {
                 [TEAM_CHAT_AFTER_ACCEPT]: expect.objectContaining({ value: true }),
             }),
         );
-        const tile = await teamChatTile(canvasElement);
-        await expect(
-            tile.getByText(
-                String(
-                    i18n.t('tenants.permissions.teamChat.summary.on', {
-                        afterAccept: i18n.t('tenants.permissions.teamChat.summary.afterAcceptOn'),
-                    }),
-                ),
-            ),
-        ).toBeVisible();
+        await waitFor(() => expect(body.queryByTestId('team-chat-dialog')).not.toBeInTheDocument());
+        const again = await openDialog(canvasElement);
+        await expect(again.getByRole('button', { name: switchOff(afterAcceptLabel()) })).toBeInTheDocument();
     },
 };
 
