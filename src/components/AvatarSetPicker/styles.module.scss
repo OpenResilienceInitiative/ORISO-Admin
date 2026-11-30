@@ -1,0 +1,117 @@
+@use '../../styles/monochromeGlyph' as glyph;
+
+/* Avatar-Sets card (ORISO-Admin#1527): two audience rows, each pills + preview grid. */
+
+$tile-size: 48px;
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.row {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rowTitle {
+    margin: 0;
+    color: var(--m3-on-surface, #1b1b1c);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+}
+
+.rowHint {
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--m3-surface-container-low, #f6f3f3);
+    gap: 8px;
+}
+
+.previewTitle {
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 16px;
+}
+
+/* Packs like AvatarPickerGrid: as many tiles per row as fit, left-aligned. */
+.previewGrid {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fill, $tile-size);
+    list-style: none;
+}
+
+@mixin tile {
+    display: inline-flex;
+    width: $tile-size;
+    height: $tile-size;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+
+    @include glyph.recolour-to-current-color;
+
+    svg {
+        width: 65%;
+        height: 65%;
+    }
+}
+
+/* Advice seekers keep their 52 background colours in the app; the preview
+   only shows the artwork, on one neutral tonal pair. */
+
+.askerTile {
+    @include tile;
+
+    background: var(--m3-secondary-container, #646d78);
+    color: var(--m3-on-secondary-container, #e7effc);
+}
+
+/* Counsellors: light glyph on the brand colour, no name — the same pair
+   CounsellorAvatar uses, so the preview matches the real avatar. */
+
+.counsellorTile {
+    @include tile;
+
+    background: var(--m3-primary, #a5000a);
+    color: var(--m3-on-primary, #ffffff);
+}
+
+.pending {
+    padding: 12px;
+    border: 1px dashed var(--m3-outline, #747878);
+    border-radius: 8px;
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.sampleName {
+    margin: 0;
+    color: var(--m3-on-surface, #1b1b1c);
+    font-size: 14px;
+    line-height: 20px;
+}
