@@ -4982,7 +4982,6 @@
     "avatarSets.set.initials": "Initialen",
     "avatarSets.currentLabel": "{{label}} · aktuell",
     "avatarSets.previewTitle": "Vorschau: {{set}}",
-    "avatarSets.artworkPending": "Die Bilder dieses Sets werden gerade eingepflegt. Die Auswahl ist schon möglich.",
     "avatarSets.sampleNameLabel": "Beispielname:",
     "avatarSets.sampleName.animals": "freundliche Katze Mika",
     "avatarSets.sampleName.geometry": "Blauer Kreis 482",

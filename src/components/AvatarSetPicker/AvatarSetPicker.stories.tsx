@@ -84,12 +84,13 @@ export const PickAnotherSet: Story = {
     },
 };
 
-/** A set whose drawings are not in yet says so, instead of drawing empty circles. */
-export const ArtworkPending: Story = {
-    args: { value: { askers: 'persons', counsellors: 'geometry' } },
+/** Geometry for advice seekers, persons for counsellors: the pairing Frank named as his likely choice. */
+export const GeometryAndPersons: Story = {
+    args: { value: { askers: 'geometry', counsellors: 'persons' } },
     play: async ({ canvas }) => {
-        await expect(canvas.getAllByRole('note')).toHaveLength(2);
-        await expect(canvas.getByText('Blaue Mika 482')).toBeVisible();
+        await expect(canvas.getByRole('list', { name: 'Geometrie' }).children).toHaveLength(8);
+        await expect(canvas.getByRole('list', { name: 'Personen' }).children).toHaveLength(8);
+        await expect(canvas.getByText('Blauer Kreis 482')).toBeVisible();
     },
 };
 

@@ -4982,7 +4982,6 @@
     "avatarSets.set.initials": "Initials",
     "avatarSets.currentLabel": "{{label}} · current",
     "avatarSets.previewTitle": "Preview: {{set}}",
-    "avatarSets.artworkPending": "The pictures of this set are being added. You can already choose it.",
     "avatarSets.sampleNameLabel": "Example name:",
     "avatarSets.sampleName.animals": "friendly Cat Mika",
     "avatarSets.sampleName.geometry": "Blue Circle 482",

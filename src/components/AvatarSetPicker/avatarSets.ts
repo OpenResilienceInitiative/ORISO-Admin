@@ -39,9 +39,9 @@ const toGlyphs = (modules: Record<string, FC<SVGProps<SVGSVGElement>>>): AvatarG
         .sort((a, b) => a.id.localeCompare(b.id));
 
 /*
- * The geometry and persons drawings land in these folders with checkpoint 3 of
- * #1527 (Noun Project, Noun Pro licence). Until then the globs are empty and
- * the picker says so instead of showing empty circles.
+ * Geometry (45) and persons (153) drawings: Noun Project, Noun Pro licence
+ * (no attribution needed). Exact duplicates were dropped on import; the
+ * viewBox is the artist's 1200×1200 canvas, the renderer sizes the glyph.
  */
 const GEOMETRY_GLYPHS = toGlyphs(
     import.meta.glob('../../resources/img/svg/avatar-sets/geometry/*.svg', {
@@ -74,7 +74,6 @@ export type AvatarPreviewItem = { id: string; Icon: AvatarGlyph['Icon'] } | { id
 /**
  * The sample avatars for one set: an even spread across the whole set rather
  * than the first few alphabetically, so the preview shows its range.
- * Returns an empty list while a set has no artwork yet.
  */
 export const previewFor = (setId: AvatarSetId, count = PREVIEW_COUNT): AvatarPreviewItem[] => {
     if (setId === 'initials') {

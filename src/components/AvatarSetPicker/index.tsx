@@ -76,17 +76,11 @@ const AudienceRow = ({
                 <p className={styles.previewTitle}>
                     {t('avatarSets.previewTitle', { set: t(`avatarSets.set.${value}`) })}
                 </p>
-                {preview.length > 0 ? (
-                    <ul className={styles.previewGrid} aria-label={t(`avatarSets.set.${value}`)}>
-                        {preview.map((item) => (
-                            <PreviewTile key={item.id} item={item} audience={audience} />
-                        ))}
-                    </ul>
-                ) : (
-                    <p className={styles.pending} role="note">
-                        {t('avatarSets.artworkPending')}
-                    </p>
-                )}
+                <ul className={styles.previewGrid} aria-label={t(`avatarSets.set.${value}`)}>
+                    {preview.map((item) => (
+                        <PreviewTile key={item.id} item={item} audience={audience} />
+                    ))}
+                </ul>
                 {audience === 'askers' && (
                     <p className={styles.sampleName}>
                         {t('avatarSets.sampleNameLabel')} <strong>{t(`avatarSets.sampleName.${value}`)}</strong>

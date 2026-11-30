@@ -33,4 +33,11 @@ describe('avatar sets (ORISO-Admin#1527)', () => {
         expect(preview).toHaveLength(PREVIEW_COUNT);
         expect(preview.every((item) => 'initials' in item && /^[A-Z]{2}$/.test(item.initials))).toBe(true);
     });
+
+    it('ships the geometry and persons sets and previews eight of each', () => {
+        expect(previewFor('geometry', 1000)).toHaveLength(45);
+        expect(previewFor('persons', 1000)).toHaveLength(153);
+        expect(previewFor('geometry')).toHaveLength(PREVIEW_COUNT);
+        expect(previewFor('persons')).toHaveLength(PREVIEW_COUNT);
+    });
 });
