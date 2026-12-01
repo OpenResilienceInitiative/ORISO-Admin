@@ -35,16 +35,17 @@ export const useTenantAppearanceFormData = (
             return undefined;
         }
 
-        // A seed without stored extended settings cannot answer a card that shows them (A-W3).
-        if (readStoredSettings && tenantData.settings?.extendedSettings == null) {
-            return undefined;
-        }
-
         if (String(tenantData.id) !== String(tenantId)) {
             return undefined;
         }
 
-        return mapTenantDataToTenantAdminData(tenantData);
+        const seed = mapTenantDataToTenantAdminData(tenantData);
+        // A seed without stored extended settings cannot answer a card that shows them (A-W3).
+        if (readStoredSettings && seed.settings?.extendedSettings == null) {
+            return undefined;
+        }
+
+        return seed;
     }, [tenantData, tenantId, ownOverrides, readStoredSettings]);
 
     const shouldFetchTenantAdmin = !!tenantId && tenantId !== 'add' && !seedTenantAdminData;
