@@ -6,6 +6,12 @@ import { CaseHandoverLogsPage } from './index';
 
 const TRANSLATIONS: Record<string, string> = {
     'tenants.permissions.card.caseHandover.reason.UNPLANNED_ABSENCE': 'Ungeplant verhindert',
+    'caseHandoverLogs.status.GRANTED': 'Granted',
+    'caseHandoverLogs.status.PENDING_CLIENT_CONSENT': 'Waiting for the advice seeker',
+    'caseHandoverLogs.status.RECIPIENT_DECLINED': 'Declined by the colleague',
+    'caseHandoverLogs.auditOutcome.ACCESS_GRANTED': 'Access granted',
+    'caseHandoverLogs.auditOutcome.PENDING_CLIENT_CONSENT': 'Waiting for the advice seeker',
+    'caseHandoverLogs.auditOutcome.RECIPIENT_DECLINED': 'Declined by the colleague',
 };
 // Like i18next (returnEmptyString: false): an empty defaultValue falls through to the key.
 const t = (key: string, options?: { defaultValue?: string }) => TRANSLATIONS[key] ?? (options?.defaultValue || key);
@@ -83,8 +89,8 @@ vi.mock('../../../hooks/useCaseHandoverLogsData', () => ({
                 {
                     requestId: 2,
                     sessionId: 43,
-                    status: 'GRANTED',
-                    auditOutcome: 'AUTO_APPROVED',
+                    status: 'PENDING_CLIENT_CONSENT',
+                    auditOutcome: 'PENDING_CLIENT_CONSENT',
                     reasonCode: 'TENANT_CUSTOM_REASON',
                     reasonLabel: 'Custom backend label',
                     explanation: '',
@@ -96,8 +102,8 @@ vi.mock('../../../hooks/useCaseHandoverLogsData', () => ({
                 {
                     requestId: 3,
                     sessionId: 44,
-                    status: 'GRANTED',
-                    auditOutcome: 'AUTO_APPROVED',
+                    status: 'RECIPIENT_DECLINED',
+                    auditOutcome: 'RECIPIENT_DECLINED',
                     reasonCode: 'TENANT_EMPTY_LABEL',
                     reasonLabel: '',
                     explanation: '',
@@ -106,8 +112,21 @@ vi.mock('../../../hooks/useCaseHandoverLogsData', () => ({
                     requesterName: 'Third Requester',
                     previousName: 'Third Previous',
                 },
+                {
+                    requestId: 4,
+                    sessionId: 45,
+                    status: 'GRANTED',
+                    auditOutcome: 'ACCESS_GRANTED',
+                    reasonCode: 'UNPLANNED_ABSENCE',
+                    reasonLabel: 'Unplanned absence',
+                    explanation: '',
+                    clientConsentRequired: false,
+                    createdAt: '2026-07-04T10:00:00Z',
+                    requesterName: 'Fourth Requester',
+                    previousName: 'Fourth Previous',
+                },
             ],
-            total: 3,
+            total: 4,
             page: 1,
             perPage: 20,
         },
@@ -124,16 +143,34 @@ describe('CaseHandoverLogsPage', () => {
     it('renders the audit log entries (who, when, reason, outcome)', () => {
         render(<CaseHandoverLogsPage />);
 
-        expect(screen.getByText('Ungeplant verhindert')).toBeInTheDocument();
+        expect(screen.getAllByText('Ungeplant verhindert').length).toBeGreaterThan(0);
         expect(screen.getByText('Requesting Counsellor')).toBeInTheDocument();
         expect(screen.getByText('Previous Counsellor')).toBeInTheDocument();
+        expect(screen.getByText('GRANTED_WITHOUT_CONSENT')).toBeInTheDocument();
+    });
+
+    it('shows status and audit outcome as translated labels, not raw enum values (A-W9)', () => {
+        render(<CaseHandoverLogsPage />);
+
+        expect(screen.getAllByText('Granted').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Waiting for the advice seeker')).toHaveLength(2);
+        expect(screen.getAllByText('Declined by the colleague')).toHaveLength(2);
+        expect(screen.getByText('Access granted')).toBeInTheDocument();
+        expect(screen.queryByText('PENDING_CLIENT_CONSENT')).not.toBeInTheDocument();
+        expect(screen.queryByText('RECIPIENT_DECLINED')).not.toBeInTheDocument();
+        expect(screen.queryByText('ACCESS_GRANTED')).not.toBeInTheDocument();
+    });
+
+    it('falls back to the raw value for an outcome without a label', () => {
+        render(<CaseHandoverLogsPage />);
+
         expect(screen.getByText('GRANTED_WITHOUT_CONSENT')).toBeInTheDocument();
     });
 
     it('translates the reason from its code (retired codes via their neutral successor)', () => {
         render(<CaseHandoverLogsPage />);
 
-        expect(screen.getByText('Ungeplant verhindert')).toBeInTheDocument();
+        expect(screen.getAllByText('Ungeplant verhindert').length).toBeGreaterThan(0);
         expect(screen.queryByText('Counsellor is ill')).not.toBeInTheDocument();
     });
 
