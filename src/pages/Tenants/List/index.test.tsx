@@ -43,6 +43,7 @@ const translations: Record<string, string> = {
     'tenants.list.details.show': 'Show details of {{name}}',
     'tenants.list.details.hide': 'Hide details of {{name}}',
     'userTable.status.IN_DELETION': 'Being deleted',
+    'traegerApproval.listBadge': 'Waiting for approval',
     'tenants.list.deleteMessage.success': 'Tenant deleted.',
     'tenants.list.deleteMessage.error.title': 'Tenant could not be deleted.',
     'tenants.list.deleteMessage.error.description': 'Please try again later.',
@@ -413,6 +414,15 @@ describe('TenantsList in the accounts-table design (#1184)', () => {
         render(<TenantsList />);
 
         expect(within(rowOf('Caritas Nord')).getByText('Being deleted')).toBeInTheDocument();
+    });
+
+    it('marks a self-registered Träger that waits for the platform operator (T-W12)', () => {
+        withDesktopLayout();
+        withTenants([tenant({ approved: false })]);
+
+        render(<TenantsList />);
+
+        expect(within(rowOf('Caritas Nord')).getByText('Waiting for approval')).toBeInTheDocument();
     });
 
     it('keeps the main Träger of a single-domain installation from being deleted', () => {
