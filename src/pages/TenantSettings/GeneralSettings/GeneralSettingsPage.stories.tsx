@@ -46,13 +46,39 @@ export const MasterData: Story = {
         ];
         const shortTops = await Promise.all(short.map(async (title) => tileOf(await canvas.findByText(title)).top));
 
-        if (window.innerWidth >= 1200) {
+        // The raster is a container query: three columns from a 1020 px wide grid.
+        const grid = canvasElement.querySelector('[data-admin-card-grid]');
+        if (grid && grid.getBoundingClientRect().width >= 1020) {
             // The two tall tiles share the first row, the short ones the second.
             await expect(tileOf(contact).top).toBe(information.top);
+            // The information spans two raster columns, the contact person one, beside it on the right.
+            await expect(information.width).toBeGreaterThan(tileOf(contact).width * 1.8);
+            await expect(tileOf(contact).left).toBeGreaterThan(information.right);
             await expect(new Set(shortTops).size).toBe(1);
             await expect(shortTops[0]).toBeGreaterThan(information.bottom);
         }
         await expect(canvasElement.querySelector('[data-admin-card-grid-filler]')).toBeNull();
+    },
+};
+
+/**
+ * The same page in a 1440 px wide frame: the raster follows its container, so the three-column layout and the
+ * two-column span of the Träger information are measured even in a narrow test browser.
+ */
+export const MasterDataAt1440: Story = {
+    decorators: [
+        (Story) => (
+            <div style={{ width: 1440 }}>
+                <Story />
+            </div>
+        ),
+    ],
+    play: async (context) => {
+        const grid = await context.canvas.findByText(/Trägerinformationen|Provider information/i);
+        await expect(grid.closest('[data-admin-card-grid]')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+            1020,
+        );
+        await MasterData.play!(context);
     },
 };
 
