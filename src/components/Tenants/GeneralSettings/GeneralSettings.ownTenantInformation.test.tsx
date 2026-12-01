@@ -20,6 +20,7 @@ vi.mock('./components/LogoAndFavicon', () => ({ LogoAndFavicon: () => <i data-te
 vi.mock('./components/AssistantIdentity', () => ({ AssistantIdentity: () => <i data-testid="assistant" /> }));
 vi.mock('./components/Languages', () => ({ Languages: () => <i data-testid="languages" /> }));
 vi.mock('./components/ThemeBuilder', () => ({ ThemeBuilder: () => <i data-testid="theme" /> }));
+vi.mock('./components/AvatarSets', () => ({ AvatarSets: () => <i data-testid="avatar-sets" /> }));
 vi.mock('./components/NameAndSlogan', () => ({ NameAndSlogan: () => <i data-testid="name" /> }));
 vi.mock('./components/TypeOfLanguage', () => ({ TypeOfLanguage: () => <i data-testid="language-type" /> }));
 vi.mock('./components/EditingRightsCard', () => ({ EditingRightsCard: () => <i data-testid="rights" /> }));

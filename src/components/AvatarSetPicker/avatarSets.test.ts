@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
+import { DEFAULT_PRIMARY_SEED } from '../../utils/theme/orisoScheme';
 import {
     AVATAR_SETS_BY_AUDIENCE,
+    ASKER_AVATAR_COLOURS,
+    askerPreviewColours,
+    avatarPreviewColours,
+    avatarSetSelectionFromTheming,
     DEFAULT_AVATAR_SETS,
     isAvatarSetOffered,
     PREVIEW_COUNT,
@@ -39,5 +44,47 @@ describe('avatar sets (ORISO-Admin#1527)', () => {
         expect(previewFor('persons', 1000)).toHaveLength(153);
         expect(previewFor('geometry')).toHaveLength(PREVIEW_COUNT);
         expect(previewFor('persons')).toHaveLength(PREVIEW_COUNT);
+    });
+});
+
+describe('avatarSetSelectionFromTheming (ORISO-Admin#1527)', () => {
+    it('reads the chosen sets', () => {
+        expect(
+            avatarSetSelectionFromTheming({ avatarSetAskers: 'geometry', avatarSetCounsellors: 'initials' }),
+        ).toEqual({ askers: 'geometry', counsellors: 'initials' });
+    });
+
+    it('falls back to the animals when nothing is chosen or the value is unknown', () => {
+        expect(avatarSetSelectionFromTheming(undefined)).toEqual({ askers: 'animals', counsellors: 'animals' });
+        expect(avatarSetSelectionFromTheming({ avatarSetAskers: null, avatarSetCounsellors: 'dinosaurs' })).toEqual({
+            askers: 'animals',
+            counsellors: 'animals',
+        });
+    });
+
+    it('never gives advice seekers the initials, which are offered to counsellors only', () => {
+        expect(avatarSetSelectionFromTheming({ avatarSetAskers: 'initials' }).askers).toBe('animals');
+    });
+});
+
+describe('avatar preview colours (Frank, 1 Dec)', () => {
+    it('fills counsellor previews with the configured primary, as it is, ink by contrast', () => {
+        expect(avatarPreviewColours('#A5000A')).toEqual({ fill: '#a5000a', ink: '#ffffff' });
+        expect(avatarPreviewColours('#ffe082')).toEqual({ fill: '#ffe082', ink: '#1a1a1a' });
+    });
+
+    it('falls back to the default primary seed the installation ships with, the same in every mode', () => {
+        expect(avatarPreviewColours(undefined)).toEqual(avatarPreviewColours(DEFAULT_PRIMARY_SEED));
+        expect(avatarPreviewColours('red')).toEqual(avatarPreviewColours(DEFAULT_PRIMARY_SEED));
+    });
+
+    it("shows advice seekers a spread of the app's 52 background colours, each with a legible ink", () => {
+        expect(ASKER_AVATAR_COLOURS).toHaveLength(52);
+        const tiles = askerPreviewColours(8);
+        expect(tiles).toHaveLength(8);
+        expect(new Set(tiles.map((tile) => tile.fill)).size).toBe(8);
+        tiles.forEach((tile) => expect(ASKER_AVATAR_COLOURS).toContain(tile.fill));
+        expect(tiles.some((tile) => tile.ink === '#1a1a1a')).toBe(true);
+        expect(tiles.some((tile) => tile.ink === '#ffffff')).toBe(true);
     });
 });

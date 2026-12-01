@@ -13,6 +13,9 @@ export interface TenantAdminData extends BasicTenantData {
         secondaryColor?: string | null;
         accent?: string | null;
         signal?: string | null;
+        /** ORISO-Admin#1527. Null: not chosen here, the platform's choice applies. */
+        avatarSetAskers?: 'animals' | 'geometry' | 'persons' | null;
+        avatarSetCounsellors?: 'animals' | 'geometry' | 'persons' | 'initials' | null;
     };
     content: {
         impressum: Record<string, string>;

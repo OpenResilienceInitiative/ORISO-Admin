@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { AssistantIdentity } from './components/AssistantIdentity';
+import { AvatarSets } from './components/AvatarSets';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
 import { CardGrid } from '../../CardGrid';
@@ -33,6 +34,7 @@ type GeneralSettingsTile =
     | 'assistantIdentity'
     | 'languages'
     | 'themeBuilder'
+    | 'avatarSets'
     | 'nameAndSlogan'
     | 'typeOfLanguage'
     | 'editingRights';
@@ -43,6 +45,7 @@ export const APPEARANCE_TILE_ORDER: GeneralSettingsTile[] = [
     'assistantIdentity',
     'languages',
     'themeBuilder',
+    'avatarSets',
 ];
 
 /**
@@ -119,6 +122,11 @@ export const GeneralSettings = ({
         themeBuilder: (
             <CardGrid.Item tourTarget="appearance-themeBuilder" span={2}>
                 <ThemeBuilder tenantId={finalTenantId} readOnly={readOnly} />
+            </CardGrid.Item>
+        ),
+        avatarSets: (
+            <CardGrid.Item tourTarget="appearance-avatarSets" span={3}>
+                <AvatarSets tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         nameAndSlogan: <NameAndSlogan tenantId={finalTenantId} readOnly={readOnly} />,

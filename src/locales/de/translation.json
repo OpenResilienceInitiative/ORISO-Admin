@@ -5324,6 +5324,8 @@
     "avatarSets.sampleName.geometry": "Blauer Kreis 482",
     "avatarSets.sampleName.persons": "Blaue Mika 482",
     "avatarSets.sampleName.initials": "MK",
+    "avatarSets.loading": "Die Avatar-Sets werden geladen …",
+    "avatarSets.loadError": "Die Avatar-Sets konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
     "avatarSets.readOnlyHint": "Hier haben Sie nur Lesezugriff. Ändern kann das die Plattform-Administration oder ein Träger-Admin mit Bearbeitungsrechten für das Erscheinungsbild.",
     "traegerApproval.title": "Wartet auf Freischaltung",
     "traegerApproval.waitingTraeger": "Ihre Organisation wartet auf die Freischaltung durch den Plattformbetreiber. Sie können Beratungsstellen und Beratende schon einrichten; Ratsuchenden werden Ihre Beratungsstellen erst nach der Freischaltung angeboten.",
