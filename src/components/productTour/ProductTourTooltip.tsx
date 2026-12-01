@@ -17,6 +17,8 @@ interface TooltipStepData {
     advanceOn?: TourStep['advanceOn'];
     hideBack?: boolean;
     preview?: TourPreviewId;
+    /** Position among the steps actually shown (skipped steps left out). */
+    progress?: { position: number; total: number };
 }
 
 /**
@@ -64,6 +66,8 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
     const clickBlocked = useTargetDisabled(data.advanceOn ? clickTarget : undefined);
     const showNext = !data.advanceOn || clickBlocked;
     const showBack = index > 0 && !data.hideBack;
+    const position = data.progress?.position ?? index;
+    const total = data.progress?.total ?? size;
 
     return (
         <div className="productTourTooltip" role="alertdialog" aria-label={t(String(step.title))} {...tooltipProps}>
@@ -135,14 +139,14 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
             </div>
             <div className="productTourTooltip__footer">
                 <span className="productTourTooltip__progress" aria-live="polite">
-                    {`${t('productTour.step')} ${index + 1} ${t('productTour.of')} ${size}`}
+                    {`${t('productTour.step')} ${position + 1} ${t('productTour.of')} ${total}`}
                 </span>
                 <div className="productTourTooltip__bullets" aria-hidden="true">
-                    {Array.from({ length: size }, (_, bulletIndex) => (
+                    {Array.from({ length: total }, (_, bulletIndex) => (
                         <span
                             key={bulletIndex}
                             className={
-                                bulletIndex === index
+                                bulletIndex === position
                                     ? 'productTourTooltip__bullet productTourTooltip__bullet--active'
                                     : 'productTourTooltip__bullet'
                             }

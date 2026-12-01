@@ -64,6 +64,22 @@ describe('ProductTourTooltip (admin)', () => {
         expect(screen.getByRole('alertdialog').querySelectorAll('.productTourTooltip__bullet')).toHaveLength(4);
     });
 
+    it('counts only the steps actually shown when the adapter skipped some', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    index: 3,
+                    step: { title: 't.title', content: 't.content', data: { progress: { position: 2, total: 3 } } },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.getByText('Schritt 3 von 3')).toBeTruthy();
+        const bullets = screen.getByRole('alertdialog').querySelectorAll('.productTourTooltip__bullet');
+        expect(bullets).toHaveLength(3);
+        expect(bullets[2].classList.contains('productTourTooltip__bullet--active')).toBe(true);
+    });
+
     it('hides the back button on the first step and shows done on the last', () => {
         const { unmount } = render(<ProductTourTooltip {...(baseProps({ index: 0 }) as any)} />);
         expect(screen.queryByText('Zurück')).toBeNull();
