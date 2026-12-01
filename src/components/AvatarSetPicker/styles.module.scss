@@ -79,24 +79,17 @@ $tile-size: 48px;
     }
 }
 
-/* Advice seekers keep their 52 background colours in the app; the preview
-   only shows the artwork, on one neutral tonal pair. */
+/* Both audiences show the effective primary colour as it is, in every mode, with the ink that contrasts
+   more (set by the picker as --avatar-preview-fill / --avatar-preview-ink), so the two previews never
+   read as a choice between colours. Without a configured primary: the neutral pair, black in light mode
+   and inverted in dark mode. */
 
-.askerTile {
-    @include tile;
-
-    background: var(--m3-secondary-container, #646d78);
-    color: var(--m3-on-secondary-container, #e7effc);
-}
-
-/* Counsellors: light glyph on the brand colour, no name — the same pair
-   CounsellorAvatar uses, so the preview matches the real avatar. */
-
+.askerTile,
 .counsellorTile {
     @include tile;
 
-    background: var(--m3-primary, #a5000a);
-    color: var(--m3-on-primary, #ffffff);
+    background: var(--avatar-preview-fill, var(--m3-on-surface, #1b1b1c));
+    color: var(--avatar-preview-ink, var(--m3-surface, #fcf9f9));
 }
 
 .sampleName {

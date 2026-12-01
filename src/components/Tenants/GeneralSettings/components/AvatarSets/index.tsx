@@ -96,6 +96,7 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
             readOnly={locked || isPending}
             onChange={setDraft}
             footer={footer}
+            primaryColor={effectiveTheming?.primaryColor ?? data?.theming?.primaryColor}
         />
     );
 };

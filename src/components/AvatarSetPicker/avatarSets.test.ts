@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
 import {
     AVATAR_SETS_BY_AUDIENCE,
+    avatarPreviewColours,
     avatarSetSelectionFromTheming,
     DEFAULT_AVATAR_SETS,
     isAvatarSetOffered,
@@ -60,5 +61,21 @@ describe('avatarSetSelectionFromTheming (ORISO-Admin#1527)', () => {
 
     it('never gives advice seekers the initials, which are offered to counsellors only', () => {
         expect(avatarSetSelectionFromTheming({ avatarSetAskers: 'initials' }).askers).toBe('animals');
+    });
+});
+
+describe('avatar preview colours (Frank: one accent for both previews)', () => {
+    it('fills both audiences with the configured primary, as it is, in every mode', () => {
+        expect(avatarPreviewColours('#A5000A')).toEqual({ fill: '#a5000a', ink: '#ffffff' });
+    });
+
+    it('picks the ink that contrasts more, like the app does', () => {
+        expect(avatarPreviewColours('#ffe082')).toEqual({ fill: '#ffe082', ink: '#1a1a1a' });
+    });
+
+    it('falls back to the neutral pair when no usable primary is configured', () => {
+        expect(avatarPreviewColours(undefined)).toBeUndefined();
+        expect(avatarPreviewColours('')).toBeUndefined();
+        expect(avatarPreviewColours('red')).toBeUndefined();
     });
 });

@@ -1,4 +1,5 @@
 import type { FC, SVGProps } from 'react';
+import { contrastRatio } from '../../utils/contrastRatio';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
 
 /**
@@ -106,3 +107,19 @@ export const previewFor = (setId: AvatarSetId, count = PREVIEW_COUNT): AvatarPre
 
 export const isAvatarSetOffered = (audience: AvatarAudience, setId: string): setId is AvatarSetId =>
     (AVATAR_SETS_BY_AUDIENCE[audience] as readonly string[]).includes(setId);
+
+const HEX6 = /^#[0-9a-f]{6}$/i;
+/** The two inks the app's avatars use (ORISO-Frontend `pickIconColor`). */
+const INK_DARK = '#1a1a1a';
+const INK_LIGHT = '#ffffff';
+
+/**
+ * Preview colours for both audiences: the configured primary as it is (the same in every mode, like the
+ * app's counsellor avatars), with the ink that contrasts more. Without a usable primary: undefined, and
+ * the tiles fall back to the neutral pair (black in light mode, inverted in dark mode).
+ */
+export const avatarPreviewColours = (primary?: string | null): { fill: string; ink: string } | undefined => {
+    const fill = primary?.trim().toLowerCase();
+    if (!fill || !HEX6.test(fill)) return undefined;
+    return { fill, ink: contrastRatio(fill, INK_DARK) >= contrastRatio(fill, INK_LIGHT) ? INK_DARK : INK_LIGHT };
+};

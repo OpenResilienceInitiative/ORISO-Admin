@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import FaceOutlinedIcon from '@mui/icons-material/FaceOutlined';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../Card';
@@ -6,6 +6,7 @@ import { PillGroup } from '../PillGroup';
 import {
     AVATAR_AUDIENCES,
     AVATAR_SETS_BY_AUDIENCE,
+    avatarPreviewColours,
     type AvatarAudience,
     type AvatarPreviewItem,
     type AvatarSetId,
@@ -24,6 +25,11 @@ export interface AvatarSetPickerProps {
     readOnly?: boolean;
     /** The card's action row, e.g. Abbrechen / Speichern while the choice differs from the saved one. */
     footer?: ReactNode;
+    /**
+     * The effective primary colour of this platform or Träger. Both previews use it as their fill, as the
+     * app's avatars do; unset, they show the neutral pair (black in light mode, inverted in dark mode).
+     */
+    primaryColor?: string | null;
 }
 
 const PreviewTile = ({ item, audience }: { item: AvatarPreviewItem; audience: AvatarAudience }) => (
@@ -102,8 +108,20 @@ const AudienceRow = ({
  *
  * Presentational: the appearance tab's `AvatarSets` tile loads and saves the choice.
  */
-export const AvatarSetPicker = ({ value, current, onChange, readOnly = false, footer }: AvatarSetPickerProps) => {
+export const AvatarSetPicker = ({
+    value,
+    current,
+    onChange,
+    readOnly = false,
+    footer,
+    primaryColor,
+}: AvatarSetPickerProps) => {
     const { t } = useTranslation();
+    const colours = avatarPreviewColours(primaryColor);
+    // SAFETY: CSSProperties has no index signature for custom properties.
+    const colourStyle = colours
+        ? ({ '--avatar-preview-fill': colours.fill, '--avatar-preview-ink': colours.ink } as CSSProperties)
+        : undefined;
 
     return (
         <Card
@@ -113,7 +131,7 @@ export const AvatarSetPicker = ({ value, current, onChange, readOnly = false, fo
             dataTestId="avatar-set-picker"
             footer={footer}
         >
-            <div className={styles.rows}>
+            <div className={styles.rows} style={colourStyle} data-avatar-preview-fill={colours?.fill}>
                 {AVATAR_AUDIENCES.map((audience) => (
                     <AudienceRow
                         key={audience}

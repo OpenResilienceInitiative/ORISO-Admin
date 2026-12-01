@@ -165,4 +165,12 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
         expect(pill('askers', 'animals')).toBeChecked();
         expect(screen.queryByRole('button', { name: 'card.edit.save' })).not.toBeInTheDocument();
     });
+
+    it('colours both previews with the effective primary of this tenant', () => {
+        fixtures.effective = { id: 1, theming: { primaryColor: '#0a7a3c' } };
+        render(<AvatarSets tenantId="1" />);
+
+        const root = screen.getAllByTestId('avatar-set-preview-tile')[0].closest('[data-avatar-preview-fill]');
+        expect(root).toHaveAttribute('data-avatar-preview-fill', '#0a7a3c');
+    });
 });

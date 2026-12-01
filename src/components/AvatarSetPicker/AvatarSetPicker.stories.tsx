@@ -95,6 +95,29 @@ export const GeometryAndPersons: Story = {
     },
 };
 
+const tileColours = (canvasElement: HTMLElement) =>
+    Array.from(canvasElement.querySelectorAll('[data-testid="avatar-set-preview-tile"]')).map((tile) => {
+        const style = getComputedStyle(tile);
+        return `${style.backgroundColor} / ${style.color}`;
+    });
+
+/** Frank: both previews show the configured primary (here the default red), never grey beside red. */
+export const PrimaryConfigured: Story = {
+    args: { value: { askers: 'geometry', counsellors: 'initials' }, primaryColor: '#a5000a' },
+    play: async ({ canvasElement }) => {
+        const colours = new Set(tileColours(canvasElement));
+        await expect([...colours]).toEqual(['rgb(165, 0, 10) / rgb(255, 255, 255)']);
+    },
+};
+
+/** Without a configured primary both previews use the neutral pair: black in light mode, inverted in dark. */
+export const NoPrimaryConfigured: Story = {
+    args: { value: { askers: 'geometry', counsellors: 'initials' } },
+    play: async ({ canvasElement }) => {
+        await expect(new Set(tileColours(canvasElement)).size).toBe(1);
+    },
+};
+
 /** A Träger admin without appearance editing rights sees the choice but cannot change it. */
 export const ReadOnly: Story = {
     args: { readOnly: true },
