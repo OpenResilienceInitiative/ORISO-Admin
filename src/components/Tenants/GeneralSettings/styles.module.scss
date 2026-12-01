@@ -11,6 +11,22 @@
     padding-bottom: 24px;
 }
 
+/* Master data is a form page, not a centred deck: the tiles start under the tab bar instead of floating in
+   the middle of the screen with an empty band above them. */
+
+.masterDataPage {
+    justify-content: flex-start;
+}
+
+/* The row of short tiles sits in one raster cell spanning all columns (CardGrid brings the raster's 24px gap).
+   Its cards drop their own bottom margin like the raster's direct tiles do. */
+
+.shortTiles {
+    > [data-admin-card-grid-item] > * {
+        margin-bottom: 0;
+    }
+}
+
 .masterDataToggle {
     margin-top: 12px;
 
