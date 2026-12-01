@@ -43,6 +43,14 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     const setsKnown = isPlatform || effectiveTheming !== undefined || ownChoseBoth;
     const locked = readOnly || !data || !setsKnown;
     const [draft, setDraft] = useState<AvatarSetSelection | undefined>();
+    // Client-side navigation to another tenant reuses this component: its unsaved and just-saved
+    // choices belong to the previous tenant and are dropped.
+    const [stateTenantId, setStateTenantId] = useState(tenantId);
+    if (stateTenantId !== tenantId) {
+        setStateTenantId(tenantId);
+        setDraft(undefined);
+        setSaved(undefined);
+    }
     const value = draft ?? current;
     const dirty = draft !== undefined && !avatarSetSelectionsEqual(draft, current);
 

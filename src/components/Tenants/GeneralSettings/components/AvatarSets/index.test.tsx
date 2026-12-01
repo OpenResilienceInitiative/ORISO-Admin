@@ -151,4 +151,18 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
         expect(pill('counsellors', 'animals')).toBeChecked();
         expect(pill('counsellors', 'persons')).toBeEnabled();
     });
+
+    it('drops the unsaved choice of the previous tenant when another tenant opens', () => {
+        // review: client-side navigation between two tenants' theme settings reuses this component.
+        const { rerender } = render(<AvatarSets tenantId="1" />);
+        fireEvent.click(pill('askers', 'geometry'));
+        expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeInTheDocument();
+
+        fixtures.effective = { id: 2, theming: {} };
+        rerender(<AvatarSets tenantId="2" />);
+
+        expect(pill('askers', 'geometry')).toBeEnabled();
+        expect(pill('askers', 'animals')).toBeChecked();
+        expect(screen.queryByRole('button', { name: 'card.edit.save' })).not.toBeInTheDocument();
+    });
 });
