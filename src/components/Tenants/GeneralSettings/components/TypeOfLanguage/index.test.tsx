@@ -69,7 +69,7 @@ describe('TypeOfLanguage (A-W3)', () => {
 
         await waitFor(() => expect(radio('tenants.typeOfLanguage.radio.formal').checked).toBe(true));
         expect(radio('tenants.typeOfLanguage.radio.informal').checked).toBe(false);
-        expect(getSingleTenantDataMock).toHaveBeenCalledWith('1');
+        expect(getSingleTenantDataMock).toHaveBeenCalledWith('1', { keepPageOnError: true });
     });
 
     it('shows the stored informal address of the signed-in Träger', async () => {
@@ -95,6 +95,16 @@ describe('TypeOfLanguage (A-W3)', () => {
         renderCard('7');
 
         await waitFor(() => expect(radio('tenants.typeOfLanguage.radio.formal').checked).toBe(true));
-        expect(getSingleTenantDataMock).toHaveBeenCalledWith('7');
+        expect(getSingleTenantDataMock).toHaveBeenCalledWith('7', { keepPageOnError: true });
+    });
+
+    it('stays on the page and shows an inline error instead of an empty selection when the read fails', async () => {
+        getSingleTenantDataMock.mockRejectedValue(new Error('FORBIDDEN'));
+
+        renderCard('1');
+
+        await waitFor(() => expect(screen.getAllByText('notify.tile.notLoaded').length).toBeGreaterThan(0));
+        expect(screen.queryByRole('radio')).toBeNull();
+        expect(getSingleTenantDataMock).toHaveBeenCalledWith('1', { keepPageOnError: true });
     });
 });

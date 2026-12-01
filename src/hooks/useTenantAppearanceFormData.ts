@@ -56,6 +56,8 @@ export const useTenantAppearanceFormData = (
     } = useSingleTenantData({
         id: tenantId,
         enabled: shouldFetchTenantAdmin,
+        // A card reading stored settings shows its own error instead of leaving the page.
+        keepPageOnError: readStoredSettings,
     });
 
     const { mutate, mutateAsync, isPending } = useTenantAdminDataMutation({
