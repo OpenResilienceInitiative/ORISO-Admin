@@ -135,6 +135,8 @@ export interface TenantDataProtectionOfficer {
 
 export interface BasicTenantData {
     active?: boolean | null;
+    /** T-W12: false while a Träger from public onboarding waits for the platform operator. */
+    approved?: boolean | null;
     /** Set while the Träger is being deleted (ORISO-Admin#1525); absent otherwise. */
     deleteDate?: string | null;
     id: number | null;

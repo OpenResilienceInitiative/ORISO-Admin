@@ -28,6 +28,8 @@ import { isValidSubdomain } from '../../../../utils/isValidSubdomain';
 import { SUBDOMAINS_TECHNICALLY_FINISHED } from '../../../../config/subdomainFeature';
 import { TraegerFieldSections } from './TraegerFieldSections';
 import { TenantInformationCard } from './TenantInformationCard';
+import { TraegerApproval } from '../../../../components/Tenants/TraegerApproval';
+import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
 import { TenantUnitAdmins } from './TenantUnitAdmins';
 import { TraegerContactPersonTile } from './TraegerContactPersonTile';
 
@@ -45,7 +47,8 @@ export const GeneralTenantSettings = () => {
     const [form] = useForm();
     const { settings } = useAppConfigContext();
     const { t } = useTranslation();
-    const { data, isLoading } = useSingleTenantData({ id, enabled: isEditing });
+    const { data, isLoading, refetch } = useSingleTenantData({ id, enabled: isEditing });
+    const { isSuperAdmin } = useUserRoles();
     // Name & Slogan edits the same name in the neighbouring tile. Without this, saving this card would
     // send the name it loaded with and undo the rename.
     useEffect(() => {
@@ -191,6 +194,12 @@ export const GeneralTenantSettings = () => {
                                 onSave={handleSave}
                                 leading={
                                     <TileSections.Section wide id="traeger-status" title={t('entityStatus.title')}>
+                                        <TraegerApproval
+                                            tenantId={id}
+                                            approved={data?.approved}
+                                            canApprove={isSuperAdmin}
+                                            onApproved={() => refetch()}
+                                        />
                                         <ManagedEntityStatus
                                             embedded
                                             entityKind="tenant"
