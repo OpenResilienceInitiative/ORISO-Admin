@@ -182,35 +182,29 @@ export const GeneralTenantSettings = () => {
                     tenantId={id}
                     section="masterData"
                     leadingTiles={
-                        <>
-                            <CardGrid.Item span={3}>
-                                <TenantInformationCard
-                                    form={form}
-                                    initialValues={data ? (data as unknown as Record<string, unknown>) : {}}
-                                    isLoading={isLoading}
-                                    shouldShowSubdomainField={shouldShowSubdomainField}
-                                    requiredRule={requiredRule}
-                                    onSave={handleSave}
-                                    leading={
-                                        <TileSections.Section wide id="traeger-status" title={t('entityStatus.title')}>
-                                            <ManagedEntityStatus
-                                                embedded
-                                                entityKind="tenant"
-                                                entityName={data?.name}
-                                                entityId={id}
-                                                canManage
-                                            />
-                                        </TileSections.Section>
-                                    }
-                                />
-                            </CardGrid.Item>
-                            {Number(id) > 0 && (
-                                <CardGrid.Item>
-                                    <TraegerContactPersonTile tenantId={Number(id)} />
-                                </CardGrid.Item>
-                            )}
-                        </>
+                        <CardGrid.Item span={3}>
+                            <TenantInformationCard
+                                form={form}
+                                initialValues={data ? (data as unknown as Record<string, unknown>) : {}}
+                                isLoading={isLoading}
+                                shouldShowSubdomainField={shouldShowSubdomainField}
+                                requiredRule={requiredRule}
+                                onSave={handleSave}
+                                leading={
+                                    <TileSections.Section wide id="traeger-status" title={t('entityStatus.title')}>
+                                        <ManagedEntityStatus
+                                            embedded
+                                            entityKind="tenant"
+                                            entityName={data?.name}
+                                            entityId={id}
+                                            canManage
+                                        />
+                                    </TileSections.Section>
+                                }
+                            />
+                        </CardGrid.Item>
                     }
+                    contactPersonTile={Number(id) > 0 && <TraegerContactPersonTile tenantId={Number(id)} />}
                 />
                 {/* Keyed by tenant so an open removal dialog cannot survive a tenant change. */}
                 <TenantUnitAdmins key={id} tenantId={id} />
