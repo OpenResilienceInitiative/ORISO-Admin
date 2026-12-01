@@ -140,4 +140,15 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
         expect(pill('askers', 'geometry')).toBeChecked();
         expect(screen.queryByRole('button', { name: 'card.edit.save' })).not.toBeInTheDocument();
     });
+
+    it('lets the platform tenant make its first choice: it has no parent to inherit from', () => {
+        // review (P1): tenant 0 has no public by-ID read, so waiting for it would lock the tile forever.
+        fixtures.effective = undefined;
+        fixtures.own = { avatarSetAskers: 'geometry' };
+        render(<AvatarSets tenantId="0" />);
+
+        expect(pill('askers', 'geometry')).toBeChecked();
+        expect(pill('counsellors', 'animals')).toBeChecked();
+        expect(pill('counsellors', 'persons')).toBeEnabled();
+    });
 });

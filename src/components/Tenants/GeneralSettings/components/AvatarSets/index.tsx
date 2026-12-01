@@ -12,6 +12,8 @@ import { useTenantAppearanceFormData } from '../../../../../hooks/useTenantAppea
 import { usePublicTenantData } from '../../../../../hooks/usePublicTenantData.hook';
 import styles from './styles.module.scss';
 
+const PLATFORM_TENANT_ID = '0';
+
 /**
  * Avatar-Sets tile of the appearance tab (ORISO-Admin#1527, checkpoints 4 and 7).
  *
@@ -35,7 +37,10 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     // answered, or the tenant chose both sets itself. Otherwise the pills would show the fallback
     // animals, and a change in one row would save animals as an explicit choice for the other row.
     const ownChoseBoth = !!data?.theming?.avatarSetAskers && !!data?.theming?.avatarSetCounsellors;
-    const setsKnown = effectiveTheming !== undefined || ownChoseBoth;
+    // The platform tenant has no parent: its own read is the effective one (unset reads as the animals),
+    // and it has no public by-ID read to wait for.
+    const isPlatform = tenantId === PLATFORM_TENANT_ID;
+    const setsKnown = isPlatform || effectiveTheming !== undefined || ownChoseBoth;
     const locked = readOnly || !data || !setsKnown;
     const [draft, setDraft] = useState<AvatarSetSelection | undefined>();
     const value = draft ?? current;
