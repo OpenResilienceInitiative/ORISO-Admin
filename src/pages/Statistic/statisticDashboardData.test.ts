@@ -358,6 +358,21 @@ describe('statisticDashboardData', () => {
         expect(data.statisticsById['tenant-2'].metrics.activeAgencies).toBe(2);
     });
 
+    it('shows 0 active Beratungsstellen when the backend says 0, even with Beratungsstelle rows', () => {
+        // rows can exist for Beratungsstellen that only have old cases and no active counsellor
+        const data = buildStatisticData(
+            tenantScopeResponse([
+                agencyTarget({ targetType: 'TENANT', agencyId: null, activeAgencyCount: 0 }),
+                agencyTarget({ agencyId: 11 }),
+                agencyTarget({ agencyId: 12 }),
+            ]),
+            emptyLookups,
+            now,
+        );
+
+        expect(data.statisticsById['tenant-5'].metrics.activeAgencies).toBe(0);
+    });
+
     it('still counts the Beratungsstelle rows when an older backend sends no active count', () => {
         const data = buildStatisticData(
             tenantScopeResponse([
