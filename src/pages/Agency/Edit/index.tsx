@@ -6,10 +6,9 @@ import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { GdprIcon, ImprintIcon } from '../../../components/CustomIcons/LegalIcons';
 import { snackbar } from '../../../components/Snackbar';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { AgencyAccessError } from '../../../api/agency/getAgencyById';
 import { PostCodeRange } from '../../../api/agency/getAgencyPostCodeRange';
 import { normalizeTopicIds } from '../../../api/agency/normalizeTopicIds';
@@ -596,14 +595,14 @@ const AgencyPageEditForm = ({
             ];
 
             return (
-                <ThemeProvider theme={orisoMuiTheme}>
+                <OrisoMuiThemeProvider>
                     <AgencyTileGrid tiles={masterDataTiles} />
-                </ThemeProvider>
+                </OrisoMuiThemeProvider>
             );
         }
 
         return (
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     initialValues={initialValues}
                     labelAlign="left"
@@ -628,7 +627,7 @@ const AgencyPageEditForm = ({
                         <ContactPersonCreateCard />
                     </CardGrid>
                 </Form>
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         );
     };
 

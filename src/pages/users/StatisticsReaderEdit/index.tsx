@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Col, Form, Row } from 'antd';
-import { ThemeProvider } from '@mui/material/styles';
 import routePathNames from '../../../appConfig';
 import { FETCH_ERRORS } from '../../../api/fetchData';
 import { Card } from '../../../components/Card';
@@ -20,7 +19,7 @@ import {
 } from '../../../hooks/useStatisticsReaders';
 import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
 import { extractApiErrorMessage } from '../../../utils/extractApiErrorMessage';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
@@ -149,7 +148,7 @@ const StatisticsReaderEditor = () => {
                 )}
             </Page.BackWithActions>
 
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     className={profileStyles.form}
                     disabled={fieldsDisabled}
@@ -204,7 +203,7 @@ const StatisticsReaderEditor = () => {
                         </Col>
                     </Row>
                 </Form>
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         </Page>
     );
 };

@@ -331,7 +331,7 @@
 .elevated .segment {
     border-color: transparent;
     background: var(--m3-surface-container-low, #f6f3f3);
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     box-shadow: 0 1px 3px 1px color-mix(in srgb, var(--m3-shadow, #000000) 15%, transparent),
         0 1px 2px color-mix(in srgb, var(--m3-shadow, #000000) 30%, transparent);
 }
@@ -408,7 +408,7 @@
        slate-blue of the Figma sheet without adding a token the scheme has no
        role for. */
     background: color-mix(in srgb, var(--m3-secondary-container, #646d78) 18%, #ffffff) !important;
-    color: var(--m3-primary, #a5000a) !important;
+    color: var(--oriso-primary-text, #a5000a) !important;
     font-weight: 500;
 }
 

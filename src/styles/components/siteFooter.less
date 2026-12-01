@@ -21,7 +21,7 @@
     }
 
     .platformVersion {
-        color: @black-60-opacity;
+        color: var(--m3-on-surface-variant);
         font-size: @fontSize-s;
         white-space: nowrap;
     }
@@ -107,7 +107,7 @@
            one-line footer — the gutter gives way, the row does not. */
         padding: @spacing-m @stage-gutter;
         background: transparent;
-        color: @white;
+        color: var(--admin-stage-on-surface, #ffffff);
         gap: @spacing-m;
 
         .footerMenu {
@@ -118,7 +118,7 @@
             .ant-menu-submenu-title {
                 padding: 0;
                 margin-right: @spacing-m;
-                color: @white;
+                color: var(--admin-stage-on-surface, #ffffff);
                 font-size: @fontSize-m;
                 font-weight: 700;
                 text-transform: uppercase;
@@ -126,7 +126,7 @@
                 &:hover {
                     /* The only affordance available on a dark panel where the
                        brand red would disappear. */
-                    color: @white;
+                    color: var(--admin-stage-on-surface, #ffffff);
                     text-decoration: underline;
                 }
 
@@ -143,14 +143,14 @@
 
             .ant-menu-submenu-arrow,
             .ant-menu-submenu-expand-icon {
-                color: @white;
+                color: var(--admin-stage-on-surface, #ffffff);
             }
 
             a {
-                color: @white;
+                color: var(--admin-stage-on-surface, #ffffff);
 
                 &:hover {
-                    color: @white;
+                    color: var(--admin-stage-on-surface, #ffffff);
                 }
             }
         }
@@ -165,7 +165,7 @@
         }
 
         .platformVersion {
-            color: rgb(255 255 255 / 70%);
+            color: var(--admin-stage-on-surface-muted);
         }
     }
 }

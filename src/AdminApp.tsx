@@ -32,10 +32,12 @@ import { TenantAdminOnboardingPage } from './pages/TenantOnboarding/TenantAdminO
 import { CounsellorOnboardingPage } from './pages/CounsellorOnboarding/CounsellorOnboardingPage';
 import { TenantFavicon } from './components/TenantFavicon/TenantFavicon';
 import { AdminDisplayProvider, useAdminDisplay } from './context/AdminDisplayContext';
-import { usePublicTenantData } from './hooks/usePublicTenantData.hook';
+import { usePlatformBranding } from './hooks/usePlatformBranding.hook';
+import { useAdminTheme } from './hooks/useAdminTheme.hook';
 import { getAdminDisplaySessionScope } from './api/auth/adminDisplaySessionScope';
 import { readSeeds, type ThemingSeedFields } from './utils/themeSeeds';
 import { SnackbarHost } from './components/Snackbar';
+import { OrisoMuiThemeProvider } from './theme/OrisoMuiThemeProvider';
 
 interface LangMap {
     [key: string]: Locale;
@@ -106,14 +108,20 @@ const PersonalAdminTheme = ({ children, theming }: { children: JSX.Element; them
         scheme: display?.scheme,
         textScale: display?.textScale,
         contrast: display?.contrast,
-        seeds: display?.contrast === 'standard' ? undefined : readSeeds(theming),
+        // The tenant's validated seeds in every contrast. Standard contrast used to pass none, so antd drew
+        // its primary (icons, active tabs, focus) in the platform red #a5000a under any brand (ORISO-Admin#1685).
+        seeds: display?.seeds ?? readSeeds(theming),
     });
 
     // The inner AntdApp makes App.useApp() (modal.confirm, message, notification) render its holders inside
     // this provider, so confirm dialogs follow the personal scheme, text size and contrast too.
+    // MUI follows the same scheme: one provider for the whole Admin, so a control rendered without its own
+    // provider no longer falls back to MUI's light default and blue #1976d2 (ORISO-Admin#1685).
     return (
         <ConfigProvider theme={theme}>
-            <AntdApp component={false}>{children}</AntdApp>
+            <OrisoMuiThemeProvider>
+                <AntdApp component={false}>{children}</AntdApp>
+            </OrisoMuiThemeProvider>
         </ConfigProvider>
     );
 };
@@ -137,13 +145,15 @@ export const AdminDisplayBoundary = ({
 };
 
 const ProtectedAdmin = () => {
-    const tenant = usePublicTenantData();
+    // The whole Admin inherits the platform colour (ORISO-TenantService#416), falling back to the
+    // tenant lookup it always used.
+    const branding = usePlatformBranding();
     return (
         <>
             <TenantFavicon />
             <AdminDisplayBoundary
-                theming={tenant.data?.theming}
-                isReady={tenant.isFetched || !tenant.isLoading}
+                theming={branding.theming}
+                isReady={branding.isReady}
                 sessionScope={getAdminDisplaySessionScope()}
             >
                 <App />
@@ -152,12 +162,18 @@ const ProtectedAdmin = () => {
     );
 };
 
-const PublicAdminLayout = () => (
-    <>
-        <TenantFavicon />
-        <Outlet />
-    </>
-);
+const PublicAdminLayout = () => {
+    // The sign-in stage shares `--admin-stage-surface` with the sidebar, so the public pages are painted in the
+    // same platform colour. Light and standard contrast: personal display settings need a signed-in account.
+    const branding = usePlatformBranding();
+    useAdminTheme(branding.theming, branding.isReady);
+    return (
+        <>
+            <TenantFavicon />
+            <Outlet />
+        </>
+    );
+};
 
 /**
  * The admin's provider + route composition, extracted from `index.tsx` so it can

@@ -104,7 +104,7 @@
         margin: 0 auto 36px;
 
         .text {
-            color: var(--m3-primary, var(--skin-color-primary-contrast-safe, @primary));
+            color: var(--oriso-primary-text, var(--skin-color-primary-contrast-safe, @primary));
             text-transform: uppercase;
             display: none;
 
@@ -136,7 +136,7 @@
         svg {
             width: @overlay-icon-size-xs;
             height: @overlay-icon-size-xs;
-            fill: var(--m3-primary, var(--skin-color-primary, @primary));
+            fill: var(--oriso-primary-text, var(--skin-color-primary, @primary));
         }
 
         // Step labels use the admin font, not the legacy serif divider face (#1068).
@@ -178,7 +178,7 @@
     &__stepIcon {
         width: calc(~'@{overlay-icon-size-xs} * 2');
         height: calc(~'@{overlay-icon-size-xs} * 2');
-        border: 1px solid var(--m3-primary, var(--skin-color-primary, @primary));
+        border: 1px solid var(--oriso-primary-text, var(--skin-color-primary, @primary));
         border-radius: @overlay-icon-size-xs;
         display: flex;
         justify-content: center;

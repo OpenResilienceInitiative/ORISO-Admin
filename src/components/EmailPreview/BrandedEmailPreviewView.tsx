@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { ThemeProvider } from '@mui/material/styles';
 import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined';
 import { Card } from '../Card';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import type { InviteEmailPreviewDTO } from '../../api/accountInvites/accountInvites';
 import { EmailPreviewFrame } from './EmailPreviewFrame';
 import styles from './styles.module.scss';
@@ -27,7 +26,7 @@ export const BrandedEmailPreviewView = ({ preview, isLoading, isError, onRetry }
     const { t } = useTranslation();
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <Card
                 className={styles.previewCard}
                 variant="dialog"
@@ -82,6 +81,6 @@ export const BrandedEmailPreviewView = ({ preview, isLoading, isError, onRetry }
                     )}
                 </div>
             </Card>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

@@ -7,8 +7,9 @@ const appCss = read('../app.css');
 
 /** D13: one keyboard focus ring for every control, drawn from one token. */
 describe('shared focus ring', () => {
-    it('defines the ring token on :root with the fixed brand accent (7.7:1 on the light workspace)', () => {
-        expect(appCss).toMatch(/--admin-focus-ring-color:\s*var\(--oriso-app-accent-dark,\s*#a5000a\)/);
+    it('defines the ring token on :root as the legible brand ink, not a fixed red (the engine writes it per scheme)', () => {
+        expect(appCss).toMatch(/--admin-focus-ring-color:\s*var\(--oriso-primary-text,\s*#a5000a\)/);
+        expect(appCss).not.toMatch(/--admin-focus-ring-color:\s*var\(--oriso-app-accent-dark/);
     });
 
     it('has one :focus-visible rule that also covers MUI and antd buttons and the editors', () => {
@@ -48,12 +49,17 @@ describe('shared focus ring', () => {
     it('lets surfaces that follow the colour scheme or stay dark set their own ring colour', () => {
         // The dialog card follows the scheme through the contrast-checked runtime token (#1168).
         expect(read('../components/Card/styles.module.scss')).toMatch(
-            /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-surface,\s*var\(--m3-primary/,
+            /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-surface,\s*var\(--oriso-primary-text/,
         );
-        // The editor's text surface is white in every scheme: its ring is the fixed brand accent.
+        // The editor's text surface is white in every scheme: its ring is the brand's dark tone for light surfaces.
         expect(read('../components/FormPluginEditor/M3RichTextEditor.module.scss')).toMatch(
-            /--admin-focus-ring-color:\s*var\(--oriso-app-accent-dark,\s*#a5000a\)/,
+            /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-light,\s*#a5000a\)/,
         );
+        // On the brand fill (sidebar, sign-in stage) the ring is the stage's own ink.
+        expect(read('./components/protectedLayout.less')).toMatch(
+            /--admin-focus-ring-color:\s*var\(--admin-stage-on-surface/,
+        );
+        expect(read('./components/stage.less')).toMatch(/--admin-focus-ring-color:\s*var\(--admin-stage-on-surface/);
         // The editor hints are the shared pop-up now: it stays dark in every scheme and takes its ring from the
         // text colour of its own tone, a pair built to be readable on the container.
         expect(read('../components/Snackbar/Snackbar.module.scss')).toMatch(

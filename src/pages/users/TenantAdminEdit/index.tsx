@@ -2,10 +2,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Col, Row, Form } from 'antd';
-import { ThemeProvider } from '@mui/material/styles';
 import { snackbar } from '../../../components/Snackbar';
 import { MuiFormField, MuiPasswordFormField } from '../../../components/mui/MuiFormField';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
 import { Page } from '../../../components/Page';
 import { MuiSelectField } from '../../../components/mui/MuiSelectField';
@@ -163,7 +162,7 @@ const TenantAdminEditor = () => {
                 )}
             </Page.BackWithActions>
 
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     className={profileStyles.form}
                     disabled={isReadOnly || !canWrite}
@@ -266,7 +265,7 @@ const TenantAdminEditor = () => {
                         targetTenantId={data.tenantId}
                     />
                 )}
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         </Page>
     );
 };

@@ -384,6 +384,8 @@ export const MuiPasswordFormField = ({
                         onMouseDown={(event) => event.preventDefault()}
                         edge="end"
                         size="small"
+                        // MUI's default icon colour is light-only (rgba(0, 0, 0, 0.54)): 1.05:1 on the dark card.
+                        sx={{ color: 'var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748))' }}
                     >
                         {visible ? <VisibilityOff /> : <Visibility />}
                     </IconButton>

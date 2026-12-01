@@ -152,7 +152,7 @@
 
 .itemActive {
     background: var(--admin-nav-indicator-surface, #410001);
-    color: var(--m3-primary-container, #ffe2de);
+    color: var(--admin-nav-indicator-accent, #ffe2de);
 }
 
 // Account and sign-out are not places — a hairline sets them apart from the
@@ -193,7 +193,7 @@
     background: var(--admin-nav-indicator-surface, #410001);
     // M3/Elevation Light/3
     box-shadow: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
-    color: var(--m3-primary-container, #ffe2de);
+    color: var(--admin-nav-indicator-accent, #ffe2de);
     cursor: pointer;
     // The global focus style paints an orange ring that reads as a warning on a
     // round dark control. Keyboard users still get a ring — in the palette.
@@ -297,8 +297,10 @@
     }
 
     .fab {
-        background: var(--m3-primary, #a5000a);
-        color: var(--m3-fab-menu-on-primary-container);
+        // The active-control colour: brand fill in light, the brand's light accent in dark (the pale primary
+        // read as inactive), >= 3:1 on the page. Its own ink: the rose container tone sank to 1.9:1 on yellow.
+        background: var(--admin-control-active, var(--m3-primary, #a5000a));
+        color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 
         svg[data-icon='switch-on'],
         svg[data-icon='switch-off'],

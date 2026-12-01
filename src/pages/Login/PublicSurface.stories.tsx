@@ -5,12 +5,12 @@ import { LoginSurface } from './Login';
 /**
  * The public sign-in surface (#594.12–#594.17).
  *
- * It is the reference for "one surface language": the dark stage panel takes
- * the desktop sidebar's own `--m3-on-background` token, the page carries the
+ * It is the reference for "one surface language": the brand stage panel takes
+ * the desktop sidebar's own `--admin-stage-surface` token, the page carries the
  * product's single background tone (`--m3-surface-container-high` — the light
  * grey the onboarding completion screen already used), the fields are tonal
  * with it instead of white cut-outs, and the footer menu — Imprint, Privacy and
- * the language entry — sits in the bottom left of the dark panel in white.
+ * the language entry — sits in the bottom left of the stage panel in its label ink.
  *
  * {@link SideBySide} puts this next to the tenant-admin onboarding page so the
  * shared language is verifiable at a glance rather than by memory.
