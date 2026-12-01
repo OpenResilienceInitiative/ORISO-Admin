@@ -251,3 +251,128 @@ describe('ProductTourAdapter', () => {
         expect(onTerminal).not.toHaveBeenCalled();
     });
 });
+
+describe('ProductTourAdapter click steps (advanceOn)', () => {
+    const clickTour: TourDefinition = {
+        ...tour,
+        id: 'click-tour',
+        steps: [
+            { id: 'press', target: 'press-target', advanceOn: { type: 'click' }, titleKey: 't0', contentKey: 'c0' },
+            { id: 'after', target: 'after-target', titleKey: 't1', contentKey: 'c1' },
+            { id: 'last', target: 'last-target', titleKey: 't2', contentKey: 'c2' },
+        ],
+    };
+
+    const mountTargets = () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            '<button data-tour-target="press-target">Neu</button><div data-tour-target="after-target"></div>' +
+                '<div data-tour-target="last-target"></div><button id="elsewhere">x</button>',
+        );
+    };
+
+    const started = async () => {
+        await waitFor(() => expect(joyrideProps?.run).toBe(true));
+        expect(joyrideProps!.stepIndex).toBe(0);
+    };
+
+    it('advances exactly once when the admin clicks the target, also on a double click', async () => {
+        mountTargets();
+        renderAdapter({ tour: clickTour });
+        await started();
+
+        const target = document.querySelector<HTMLElement>('[data-tour-target="press-target"]')!;
+        act(() => {
+            target.click();
+            target.click();
+        });
+
+        await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+        expect(joyrideProps!.stepIndex).toBe(1);
+    });
+
+    it('still advances when the click removes the target (navigation)', async () => {
+        mountTargets();
+        renderAdapter({ tour: clickTour });
+        await started();
+
+        const target = document.querySelector<HTMLElement>('[data-tour-target="press-target"]')!;
+        target.addEventListener('click', () => target.remove());
+        act(() => target.click());
+
+        await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+    });
+
+    it('ignores clicks elsewhere on the page', async () => {
+        mountTargets();
+        renderAdapter({ tour: clickTour });
+        await started();
+
+        act(() => document.getElementById('elsewhere')!.click());
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+        expect(joyrideProps!.stepIndex).toBe(0);
+    });
+
+    it('drops a pending advance when the tour is closed right after the click', async () => {
+        mountTargets();
+        const { onTerminal } = renderAdapter({ tour: clickTour });
+        await started();
+
+        act(() => {
+            document.querySelector<HTMLElement>('[data-tour-target="press-target"]')!.click();
+            joyrideProps!.onEvent({ action: 'close', index: 0, status: 'running', type: 'step:after' });
+        });
+
+        await waitFor(() => expect(onTerminal).toHaveBeenCalledWith(expect.objectContaining({ status: 'skipped' })));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+        expect(joyrideProps!.run).toBe(false);
+        expect(joyrideProps!.stepIndex).toBe(0);
+    });
+
+    it('does not navigate when the tour is closed while the next route is still resolving', async () => {
+        mountTargets();
+        let finishResolve: (route: string) => void = () => {};
+        const resolveRoute = vi.fn(
+            () =>
+                new Promise<string>((resolve) => {
+                    finishResolve = resolve;
+                }),
+        );
+        const routedTour: TourDefinition = {
+            ...clickTour,
+            steps: clickTour.steps.map((step) => (step.id === 'after' ? { ...step, route: ':firstAgencyId' } : step)),
+        };
+        const { paths } = renderAdapter({ tour: routedTour, resolveRoute });
+        await started();
+
+        act(() => document.querySelector<HTMLElement>('[data-tour-target="press-target"]')!.click());
+        await waitFor(() => expect(resolveRoute).toHaveBeenCalled());
+        act(() => joyrideProps!.onEvent({ action: 'close', index: 0, status: 'running', type: 'step:after' }));
+        await act(async () => finishResolve('/agency/7/general'));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+
+        expect(paths).not.toContain('/agency/7/general');
+        expect(joyrideProps!.run).toBe(false);
+    });
+
+    it('pulses the control while the step waits and stops when it moves on', async () => {
+        mountTargets();
+        renderAdapter({ tour: clickTour });
+        await started();
+
+        const target = document.querySelector<HTMLElement>('[data-tour-target="press-target"]')!;
+        await waitFor(() => expect(target.hasAttribute('data-tour-pulse')).toBe(true));
+        act(() => target.click());
+        await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
+        expect(target.hasAttribute('data-tour-pulse')).toBe(false);
+    });
+});

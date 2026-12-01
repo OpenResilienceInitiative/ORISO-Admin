@@ -6,7 +6,9 @@ import {
     mapStepsToJoyride,
     OPTIONAL_SETTLED_TIMEOUT_MS,
     reduceTourCallback,
+    SIDE_ROOM_COVERAGE,
     targetWaitMs,
+    tourTargetSelector,
 } from './tourEngine';
 import type { TourStep } from './types';
 
@@ -287,5 +289,36 @@ describe('targetWaitMs', () => {
         expect(targetWaitMs({ optional: true }, true, 4000)).toBe(4000);
         expect(targetWaitMs({ optional: false }, false, 4000)).toBe(4000);
         expect(targetWaitMs({}, false, 4000)).toBe(4000);
+    });
+});
+
+describe('tour targets and step data (use-case tours)', () => {
+    it('scopes a spaced target to the anchor around it', () => {
+        expect(tourTargetSelector('legal-imprint legal-save')).toBe(
+            '[data-tour-target="legal-imprint"] [data-tour-target="legal-save"]',
+        );
+        expect(tourTargetSelector('users-new')).toBe('[data-tour-target="users-new"]');
+    });
+
+    it('keeps watch steps inert and lets click steps through without a focus trap', () => {
+        const [watch, click, example] = mapStepsToJoyride([
+            { id: 'watch', target: 'a', titleKey: 't', contentKey: 'c' },
+            { id: 'click', target: 'b', titleKey: 't', contentKey: 'c', advanceOn: { type: 'click' }, hideBack: true },
+            { id: 'example', target: 'c', titleKey: 't', contentKey: 'c', preview: 'legal-versions' },
+        ]);
+        expect(watch.blockTargetInteraction).toBe(true);
+        expect(watch.data).toBeUndefined();
+        expect(click.blockTargetInteraction).toBe(false);
+        expect(click.disableFocusTrap).toBe(true);
+        expect(click.data).toEqual({ advanceOn: { type: 'click' }, hideBack: true });
+        expect(example.disableFocusTrap).toBe(true);
+        expect(example.data).toEqual({ preview: 'legal-versions' });
+    });
+
+    it('centres the tooltip once a target covers more than 60 % of an axis', () => {
+        const viewport = { width: 1000, height: 800 };
+        expect(SIDE_ROOM_COVERAGE).toBe(0.6);
+        expect(effectivePlacement('right', { width: 700, height: 200 }, viewport)).toBe('center');
+        expect(effectivePlacement('right', { width: 300, height: 200 }, viewport)).toBe('right');
     });
 });

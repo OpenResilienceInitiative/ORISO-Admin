@@ -1,5 +1,6 @@
 import type { TourDefinition } from './types';
 import { adminIntroductionTour } from './tours/adminIntroductionTour';
+import { tenantAdminTours } from './tours/tenantAdminTours';
 
 /**
  * Representative Admin tour for Storybook review only. Concrete Admin tours
@@ -32,4 +33,4 @@ export const adminDemoTour: TourDefinition = {
 };
 
 /** Tours enabled in the running admin app, in the order the launcher lists them. */
-export const adminTours: TourDefinition[] = [adminIntroductionTour];
+export const adminTours: TourDefinition[] = [adminIntroductionTour, ...tenantAdminTours];

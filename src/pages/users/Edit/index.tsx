@@ -1025,7 +1025,12 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                     />
                 )}
                 {isReadOnly && (
-                    <Button type="text" className="admin-m3-text-button" onClick={() => setReadOnly(false)}>
+                    <Button
+                        type="text"
+                        className="admin-m3-text-button"
+                        onClick={() => setReadOnly(false)}
+                        data-tour-target="user-edit"
+                    >
                         {t('edit')}
                     </Button>
                 )}
@@ -1039,6 +1044,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                             className="admin-m3-text-button"
                             onClick={() => form.submit()}
                             disabled={submitted || savingContactRoles || storingNewPicture}
+                            data-tour-target="user-save"
                         >
                             {t('save')}
                         </Button>
@@ -1090,7 +1096,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                             singleData?.tenantId?.toString() || (userTenantId > 0 && userTenantId.toString()) || '',
                     }}
                 >
-                    <Row gutter={[20, 10]}>
+                    <Row gutter={[20, 10]} data-tour-target="user-form">
                         <Col xs={24} lg={12}>
                             <Card titleKey="agency.edit.general.general_information">
                                 <ConsultantPersonalFields

@@ -109,6 +109,7 @@ export const AgencyList = () => {
                             {/* The title explains a disabled button; a disabled button gets no hover itself. */}
                             <span
                                 className={styles.toolbarActions}
+                                data-tour-target="agency-new"
                                 title={isAgencyCreationDpaBlocked ? t('agency.dpaGate.title') : undefined}
                             >
                                 <M3Button

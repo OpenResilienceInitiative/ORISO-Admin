@@ -233,7 +233,12 @@ export const InvitePanel = ({
 
     if (collapsed) {
         return (
-            <section aria-label={title} className={classNames(styles.rail, className)} data-collapsed>
+            <section
+                aria-label={title}
+                className={classNames(styles.rail, className)}
+                data-collapsed
+                data-tour-target="invite-panel"
+            >
                 {toggle}
                 <span title={title}>{avatar}</span>
                 <span className={classNames(styles.railCount, { [styles.railCountMissing]: missing.length > 0 })}>
@@ -269,7 +274,7 @@ export const InvitePanel = ({
     }
 
     return (
-        <section aria-label={title} className={classNames(styles.panel, className)}>
+        <section aria-label={title} className={classNames(styles.panel, className)} data-tour-target="invite-panel">
             <header className={styles.header}>
                 {avatar}
                 <div className={styles.titleBlock}>
@@ -292,13 +297,19 @@ export const InvitePanel = ({
                     />
                 ))}
             </div>
-            <div ref={draft.row.ref} className={styles.body} onFocus={draft.row.onFocus}>
+            <div
+                ref={draft.row.ref}
+                className={styles.body}
+                onFocus={draft.row.onFocus}
+                data-tour-target="invite-fields"
+            >
                 <InviteBarFields clients={clients} draft={draft} variant="panel" />
                 <span aria-hidden className={styles.divider} />
                 <CollapsibleField
                     className={styles.slot}
                     collapsed={pills.isCollapsed('template')}
                     fieldKey="template"
+                    tourTarget="invite-template"
                     icon={<DescriptionOutlinedIcon />}
                     label={t('links.panel.check.template', 'E-Mail-Vorlage')}
                     layout="row"
@@ -316,7 +327,11 @@ export const InvitePanel = ({
                     />
                 </CollapsibleField>
                 {/* A blur on mousedown would collapse the edited field and move the button before mouseup. */}
-                <div className={styles.send} onMouseDownCapture={(event) => event.preventDefault()}>
+                <div
+                    className={styles.send}
+                    onMouseDownCapture={(event) => event.preventDefault()}
+                    data-tour-target="invite-send"
+                >
                     {bulkSend.active ? (
                         bulkSend.button
                     ) : (

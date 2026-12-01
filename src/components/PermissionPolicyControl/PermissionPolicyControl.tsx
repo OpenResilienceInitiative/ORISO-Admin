@@ -66,7 +66,11 @@ export const PermissionPolicyControl = ({
     );
 
     return (
-        <div className={classNames(styles.control, { [styles.compact]: compact })} data-feature-policy={featureKey}>
+        <div
+            className={classNames(styles.control, { [styles.compact]: compact })}
+            data-feature-policy={featureKey}
+            data-tour-target="permission-policy"
+        >
             <div className={styles.copy}>
                 <span className={styles.label}>{label}</span>
                 {!withoutRule && canSetRule && (

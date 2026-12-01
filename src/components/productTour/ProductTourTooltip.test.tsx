@@ -104,4 +104,65 @@ describe('ProductTourTooltip (admin)', () => {
         expect(props.controls.prev).toHaveBeenCalled();
         expect(props.controls.skip).toHaveBeenCalled();
     });
+
+    it('hides Next on a click step and tells the admin to click the highlight', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: { title: 't.title', content: 't.content', data: { advanceOn: { type: 'click' } } },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.queryByText('Weiter')).toBeNull();
+        expect(screen.getByText('productTour.clickToContinue')).toBeTruthy();
+    });
+
+    it('falls back to Next when the click target is disabled (e.g. licence limit)', () => {
+        const host = document.createElement('div');
+        host.innerHTML = '<span data-tour-target="users-new"><button type="button" disabled>Neu</button></span>';
+        document.body.appendChild(host);
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: {
+                        title: 't.title',
+                        content: 't.content',
+                        target: '[data-tour-target="users-new"]',
+                        data: { advanceOn: { type: 'click' } },
+                    },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.getByText('Weiter')).toBeTruthy();
+        expect(screen.getByText('productTour.clickUnavailable')).toBeTruthy();
+        host.remove();
+    });
+
+    it('hides Back when the step asks for it', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({ step: { title: 't.title', content: 't.content', data: { hideBack: true } } }) as any)}
+            />,
+        );
+
+        expect(screen.queryByText('Zurück')).toBeNull();
+        expect(screen.getByText('Weiter')).toBeTruthy();
+    });
+
+    it('opens the example dialog from the tooltip', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: { title: 't.title', content: 't.content', data: { preview: 'legal-ladder' } },
+                }) as any)}
+            />,
+        );
+
+        fireEvent.click(screen.getByText('productTour.preview.legal-ladder.button'));
+
+        expect(screen.getByTestId('tour-preview-dialog')).toBeTruthy();
+        expect(screen.getAllByText('productTour.preview.legal-ladder.title').length).toBeGreaterThan(0);
+    });
 });
