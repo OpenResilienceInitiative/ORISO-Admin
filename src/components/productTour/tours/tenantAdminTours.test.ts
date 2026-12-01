@@ -79,7 +79,7 @@ describe('tenant admin walkthroughs', () => {
         expect(clickTargets.length).toBeGreaterThan(0);
         clickTargets.forEach((target) => {
             expect(target).not.toMatch(/save|publish|send|delete|forward/);
-            expect(target).toMatch(/^(admin-nav-|tab-)|(-open|users-new|users-row-edit|legal-edit|split-menu)$/);
+            expect(target).toMatch(/^(admin-nav-|tab-)|(-open|users-new|-row-edit|legal-edit|split-menu)$/);
         });
     });
 

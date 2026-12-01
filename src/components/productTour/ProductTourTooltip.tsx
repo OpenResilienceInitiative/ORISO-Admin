@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CloseOutlined } from '@ant-design/icons';
 import DOMPurify from 'dompurify';
 import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined';
@@ -20,6 +20,32 @@ interface TooltipStepData {
 }
 
 /**
+ * Whether a click step's control is disabled right now. Checked on render and
+ * again whenever the page changes the control (e.g. the licence count rises
+ * while the step is open), so "Weiter" appears as soon as the click is not possible.
+ */
+const useTargetDisabled = (selector: string | undefined): boolean => {
+    const [disabled, setDisabled] = useState(() => (selector ? isTargetDisabled(selector) : false));
+    useEffect(() => {
+        if (!selector) {
+            setDisabled(false);
+            return undefined;
+        }
+        const check = () => setDisabled(isTargetDisabled(selector));
+        check();
+        const observer = new MutationObserver(check);
+        observer.observe(document.body, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ['disabled', 'aria-disabled'],
+        });
+        return () => observer.disconnect();
+    }, [selector]);
+    return disabled;
+};
+
+/**
  * Admin/M3-styled Joyride tooltip. Step titles and contents arrive as i18n
  * keys (set by mapStepsToJoyride) and are translated here; step copy may
  * contain static markup like <br /> from the translation bundles.
@@ -35,7 +61,7 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
     // disabled right now (licence limit, missing rights) falls back to "Weiter".
     const stepTarget = typeof step.target === 'string' ? step.target : undefined;
     const clickTarget = data.advanceOn?.target ? tourTargetSelector(data.advanceOn.target) : stepTarget;
-    const clickBlocked = Boolean(data.advanceOn && clickTarget && isTargetDisabled(clickTarget));
+    const clickBlocked = useTargetDisabled(data.advanceOn ? clickTarget : undefined);
     const showNext = !data.advanceOn || clickBlocked;
     const showBack = index > 0 && !data.hideBack;
 

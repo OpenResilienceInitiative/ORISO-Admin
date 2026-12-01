@@ -250,6 +250,10 @@ export const ProductTourAdapter = ({
                 prepareStep(state.stepIndex, state.stepIndex < prev.stepIndex ? -1 : 1);
                 return;
             }
+            if (prev.run && !state.run) {
+                // A pending preparation (e.g. the first-centre lookup) must not navigate after the tour closed.
+                prepareTokenRef.current += 1;
+            }
             applyRunState(state);
             if (prev.run && !state.run && state.status !== 'completed' && state.status !== 'skipped') {
                 // Joyride lost the last target: closed without a terminal status.
@@ -257,6 +261,14 @@ export const ProductTourAdapter = ({
             }
         },
         [applyRunState, emit, onAbort, prepareStep, reportTerminal, steps],
+    );
+
+    // Unmounting (tour closed from outside, page left) cancels a pending preparation too.
+    useEffect(
+        () => () => {
+            prepareTokenRef.current += 1;
+        },
+        [],
     );
 
     // A step with `advanceOn` finishes through the admin's own click instead

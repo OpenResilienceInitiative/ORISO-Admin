@@ -33,7 +33,7 @@ const CopyTextButton = ({ text }: { text: string }) => {
     }, [copied]);
     return (
         <div className={styles.copy}>
-            <LibCopyToClipboard text={text} onCopy={() => setCopied(true)}>
+            <LibCopyToClipboard text={text} onCopy={(_copiedText, ok) => setCopied(ok)}>
                 <M3Button variant="tonal" icon={copied ? <CheckIcon /> : <ContentCopyOutlinedIcon />}>
                     {t(copied ? 'productTour.preview.copiedShort' : 'productTour.preview.copy')}
                 </M3Button>
@@ -250,7 +250,8 @@ const Ladder = ({ kind }: { kind: 'legal' | 'feature' }) => {
     );
 };
 
-const GO_LIVE_STEPS = ['contract', 'legal', 'topics', 'counsellor', 'active', 'visible'] as const;
+// Same order as the go-live tour.
+const GO_LIVE_STEPS = ['contract', 'agency', 'topics', 'counsellor', 'legal', 'active'] as const;
 
 const AgencyGoLive = () => {
     const { t } = useTranslation();
