@@ -22,7 +22,7 @@ export const useTenantAppearanceFormData = (
         successMessageKey?: string | null;
         ownOverrides?: boolean;
         /**
-         * Read GET /service/tenantadmin/{id} even for the signed-in tenant. GET /service/tenant
+         * Read GET /service/tenantadmin/{id} for the signed-in tenant unless its data carries stored settings. GET /service/tenant
          * never carries `settings.extendedSettings` (form of address, welcome message), so a card
          * showing those must not be seeded from it (A-W3).
          */
@@ -31,7 +31,12 @@ export const useTenantAppearanceFormData = (
 ) => {
     const { data: tenantData, isLoading: isTenantLoading } = useTenantData();
     const seedTenantAdminData = useMemo(() => {
-        if (ownOverrides || readStoredSettings || tenantData?.id == null || tenantId === '' || tenantId === 'add') {
+        if (ownOverrides || tenantData?.id == null || tenantId === '' || tenantId === 'add') {
+            return undefined;
+        }
+
+        // A seed without stored extended settings cannot answer a card that shows them (A-W3).
+        if (readStoredSettings && tenantData.settings?.extendedSettings == null) {
             return undefined;
         }
 
