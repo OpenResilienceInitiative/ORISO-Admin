@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import FaceOutlinedIcon from '@mui/icons-material/FaceOutlined';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../Card';
@@ -21,6 +22,8 @@ export interface AvatarSetPickerProps {
     onChange?: (next: AvatarSetSelection) => void;
     /** A Träger admin without appearance editing rights sees the choice but cannot change it. */
     readOnly?: boolean;
+    /** The card's action row, e.g. Abbrechen / Speichern while the choice differs from the saved one. */
+    footer?: ReactNode;
 }
 
 const PreviewTile = ({ item, audience }: { item: AvatarPreviewItem; audience: AvatarAudience }) => (
@@ -97,9 +100,9 @@ const AudienceRow = ({
  * counsellors. Each row shows the same number of sample avatars for the
  * selected set, and the saved set is marked "aktuell".
  *
- * Presentational only: saving lands with checkpoint 4 (platform) and 7 (Träger).
+ * Presentational: the appearance tab's `AvatarSets` tile loads and saves the choice.
  */
-export const AvatarSetPicker = ({ value, current, onChange, readOnly = false }: AvatarSetPickerProps) => {
+export const AvatarSetPicker = ({ value, current, onChange, readOnly = false, footer }: AvatarSetPickerProps) => {
     const { t } = useTranslation();
 
     return (
@@ -108,6 +111,7 @@ export const AvatarSetPicker = ({ value, current, onChange, readOnly = false }: 
             subTitleKey="avatarSets.subtitle"
             headerIcon={<FaceOutlinedIcon />}
             dataTestId="avatar-set-picker"
+            footer={footer}
         >
             <div className={styles.rows}>
                 {AVATAR_AUDIENCES.map((audience) => (

@@ -51,6 +51,11 @@ vi.mock('./components/Languages', () => ({
 vi.mock('./components/ThemeBuilder', () => ({
     ThemeBuilder: ({ readOnly }: { readOnly?: boolean }) => <output data-testid="theme" data-readonly={!!readOnly} />,
 }));
+vi.mock('./components/AvatarSets', () => ({
+    AvatarSets: ({ readOnly }: { readOnly?: boolean }) => (
+        <output data-testid="avatar-sets" data-readonly={!!readOnly} />
+    ),
+}));
 vi.mock('./components/NameAndSlogan', () => ({
     NameAndSlogan: ({ readOnly }: { readOnly?: boolean }) => <output data-testid="name" data-readonly={!!readOnly} />,
 }));
@@ -204,6 +209,17 @@ describe('GeneralSettings editing-rights switch (ORISO-Admin#1339)', () => {
         expect(screen.getByTestId('name')).toHaveAttribute('data-readonly', 'true');
         expect(screen.getByTestId('language-type')).toHaveAttribute('data-readonly', 'true');
         expect(getTenantAdminControls).not.toHaveBeenCalled();
+    });
+
+    it('shows the avatar sets read-only to an organisation admin once the tenant service says locked', async () => {
+        // ORISO-Admin#1527, checkpoint 7: a Träger's own avatar sets follow the appearance switch
+        vi.mocked(useUserRoles).mockReturnValue(ORGANISATION_ADMIN_ROLES);
+        vi.mocked(getTenantPermissionPolicies).mockResolvedValue(tenantPolicies({ value: false, mode: 'ENFORCED' }));
+        renderPage('appearance');
+
+        await settledAfterPolicies();
+
+        expect(screen.getByTestId('avatar-sets')).toHaveAttribute('data-readonly', 'true');
     });
 
     it('makes the cards editable for an organisation admin only once the tenant service says allowed', async () => {

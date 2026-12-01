@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
 import {
     AVATAR_SETS_BY_AUDIENCE,
+    avatarSetSelectionFromTheming,
     DEFAULT_AVATAR_SETS,
     isAvatarSetOffered,
     PREVIEW_COUNT,
@@ -39,5 +40,25 @@ describe('avatar sets (ORISO-Admin#1527)', () => {
         expect(previewFor('persons', 1000)).toHaveLength(153);
         expect(previewFor('geometry')).toHaveLength(PREVIEW_COUNT);
         expect(previewFor('persons')).toHaveLength(PREVIEW_COUNT);
+    });
+});
+
+describe('avatarSetSelectionFromTheming (ORISO-Admin#1527)', () => {
+    it('reads the chosen sets', () => {
+        expect(
+            avatarSetSelectionFromTheming({ avatarSetAskers: 'geometry', avatarSetCounsellors: 'initials' }),
+        ).toEqual({ askers: 'geometry', counsellors: 'initials' });
+    });
+
+    it('falls back to the animals when nothing is chosen or the value is unknown', () => {
+        expect(avatarSetSelectionFromTheming(undefined)).toEqual({ askers: 'animals', counsellors: 'animals' });
+        expect(avatarSetSelectionFromTheming({ avatarSetAskers: null, avatarSetCounsellors: 'dinosaurs' })).toEqual({
+            askers: 'animals',
+            counsellors: 'animals',
+        });
+    });
+
+    it('never gives advice seekers the initials, which are offered to counsellors only', () => {
+        expect(avatarSetSelectionFromTheming({ avatarSetAskers: 'initials' }).askers).toBe('animals');
     });
 });

@@ -28,6 +28,25 @@ export const AVATAR_SETS_BY_AUDIENCE: Record<AvatarAudience, readonly AvatarSetI
 /** Without an admin choice nothing changes: both audiences keep the animals. */
 export const DEFAULT_AVATAR_SETS: AvatarSetSelection = { askers: 'animals', counsellors: 'animals' };
 
+const isSetFor = (audience: AvatarAudience, value: unknown): value is AvatarSetId =>
+    typeof value === 'string' && (AVATAR_SETS_BY_AUDIENCE[audience] as readonly string[]).includes(value);
+
+/**
+ * The selection a theming read stands for. An unset or unknown value is the default (animals),
+ * which is what every tenant showed before the sets existed.
+ */
+export const avatarSetSelectionFromTheming = (
+    theming?: { avatarSetAskers?: string | null; avatarSetCounsellors?: string | null } | null,
+): AvatarSetSelection => ({
+    askers: isSetFor('askers', theming?.avatarSetAskers) ? theming.avatarSetAskers : DEFAULT_AVATAR_SETS.askers,
+    counsellors: isSetFor('counsellors', theming?.avatarSetCounsellors)
+        ? theming.avatarSetCounsellors
+        : DEFAULT_AVATAR_SETS.counsellors,
+});
+
+export const avatarSetSelectionsEqual = (a: AvatarSetSelection, b: AvatarSetSelection) =>
+    AVATAR_AUDIENCES.every((audience) => a[audience] === b[audience]);
+
 export interface AvatarGlyph {
     id: string;
     Icon: FC<SVGProps<SVGSVGElement>>;

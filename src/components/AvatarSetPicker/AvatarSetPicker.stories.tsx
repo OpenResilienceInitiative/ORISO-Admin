@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
+import { M3Button } from '../M3Button';
 import { AvatarSetPicker } from './index';
 import { type AvatarSetSelection, DEFAULT_AVATAR_SETS } from './avatarSets';
 
@@ -102,5 +103,27 @@ export const ReadOnly: Story = {
         await expect(pills.filter((pill) => !(pill as HTMLButtonElement).disabled)).toHaveLength(0);
         await expect(canvas.getByText(/nur Lesezugriff/)).toBeVisible();
         await expect(args.onChange).not.toHaveBeenCalled();
+    },
+};
+
+/**
+ * Checkpoint 4/7: the appearance tab's tile once the admin changed a row. The
+ * pills differ from the saved choice ("aktuell"), so the card shows its action
+ * row; Speichern writes both audiences to the tenant's theming.
+ */
+export const UnsavedChange: Story = {
+    args: {
+        value: { askers: 'geometry', counsellors: 'initials' },
+        current: DEFAULT_AVATAR_SETS,
+        footer: (
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <M3Button variant="text">Abbrechen</M3Button>
+                <M3Button variant="filled">Speichern</M3Button>
+            </div>
+        ),
+    },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('button', { name: 'Speichern' })).toBeVisible();
+        await expect(canvas.getByText('Blauer Kreis 482')).toBeVisible();
     },
 };
