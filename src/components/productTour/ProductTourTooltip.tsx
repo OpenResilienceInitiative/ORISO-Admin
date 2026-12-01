@@ -75,12 +75,16 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
                     <TourPreviewDialog id={data.preview} open={previewOpen} onClose={() => setPreviewOpen(false)} />
                 </>
             )}
-            {data.advanceOn && (
-                <p className="productTourTooltip__actionHint">
-                    <TouchAppOutlinedIcon aria-hidden />
-                    {t(clickBlocked ? 'productTour.clickUnavailable' : 'productTour.clickToContinue')}
-                </p>
-            )}
+            {data.advanceOn &&
+                (clickBlocked ? (
+                    <p className="productTourTooltip__actionHint">
+                        <TouchAppOutlinedIcon aria-hidden />
+                        {t('productTour.clickUnavailable')}
+                    </p>
+                ) : (
+                    // The pulsing control shows where to click; screen readers get it in words.
+                    <p className="productTourTooltip__srOnly">{t('productTour.clickToContinue')}</p>
+                ))}
             <div className="productTourTooltip__actions">
                 {showBack && (
                     <Button

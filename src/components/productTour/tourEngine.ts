@@ -26,6 +26,10 @@ export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
         // admin reach and click it. The example dialog sits outside the
         // tooltip, so a step with one must not trap focus either.
         blockTargetInteraction: !step.advanceOn,
+        // Floating UI only shifts along the main axis by default: a tooltip
+        // under a target near the bottom edge ran off-screen and took "Weiter"
+        // with it. Shifting on the cross axis too keeps the whole card visible.
+        floatingOptions: { shiftOptions: { crossAxis: true, padding: 12 } },
         ...((step.advanceOn || step.preview) && { disableFocusTrap: true }),
         // Read by the tooltip: no Next on a self-advancing step, no Back after
         // a click that navigated, and the optional example button.

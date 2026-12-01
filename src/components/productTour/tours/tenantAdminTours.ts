@@ -10,6 +10,8 @@ import type { TourDefinition, TourStep } from '../types';
  *
  * Every step after a click carries its own route, so "Zurück", a phone layout
  * without the sidebar, or a role without that link still lands on the page.
+ * A tab click step carries none: the tabs exist on every page of the section,
+ * and a route would move the admin away from the page they just opened.
  * Role-, data- or layout-dependent anchors are optional: the tour completes
  * on any Träger account.
  */
@@ -41,22 +43,40 @@ export const tenantAdminsTour = tour('tenant-admins-add', 'tenantAdmins', [
         advanceOn: { type: 'click' },
         optional: true,
     },
-    { id: 'list', route: routePathNames.tenantAdmins, target: 'tab-tenant-admins', optional: true },
+    {
+        id: 'list',
+        target: 'tab-tenant-admins',
+        advanceOn: { type: 'click' },
+        optional: true,
+    },
     { id: 'new', route: routePathNames.tenantAdmins, target: 'users-new', advanceOn: { type: 'click' } },
     { id: 'form', route: `${routePathNames.tenantAdmins}/add`, target: 'user-form', placement: 'top' },
     { id: 'save', target: 'user-save', placement: 'bottom', optional: true },
     {
-        id: 'invite',
-        route: routePathNames.linksTenants,
-        target: 'tab-tenants',
-        preview: 'tenant-admin-invite-mail',
+        id: 'open-invite',
+        target: 'admin-nav-links',
+        placement: 'right',
+        advanceOn: { type: 'click' },
         optional: true,
     },
-    { id: 'invite-form', route: routePathNames.linksTenants, target: 'invite-panel', placement: 'right' },
+    {
+        id: 'invite',
+        target: 'tab-tenants',
+        advanceOn: { type: 'click' },
+        optional: true,
+    },
+    {
+        id: 'invite-form',
+        route: routePathNames.linksTenants,
+        target: 'invite-panel',
+        placement: 'right',
+        preview: 'tenant-admin-invite-mail',
+    },
+    { id: 'board', route: routePathNames.linksTenants, target: 'invite-board', placement: 'left', optional: true },
     done,
 ]);
 
-/** 2 — Counsellor accounts: from the invitation to direct creation. */
+/** 2 — Counsellor accounts: invite (with the send options and the overview), or create directly. */
 export const counsellorAccountsTour = tour('counsellor-accounts', 'counsellorAccounts', [
     intro(routePathNames.home),
     {
@@ -68,15 +88,48 @@ export const counsellorAccountsTour = tour('counsellor-accounts', 'counsellorAcc
     },
     { id: 'tab', route: routePathNames.linksCounsellor, target: 'tab-counsellor', optional: true },
     { id: 'who', route: routePathNames.linksCounsellor, target: 'invite-fields', placement: 'right' },
+    { id: 'role', route: routePathNames.linksCounsellor, target: 'invite-role', placement: 'right', optional: true },
     {
         id: 'template',
+        route: routePathNames.linksCounsellor,
         target: 'invite-template',
         placement: 'right',
         preview: 'counsellor-invite-mail',
         optional: true,
     },
-    { id: 'send', target: 'invite-send', placement: 'right' },
-    { id: 'direct', route: routePathNames.consultants, target: 'tab-counsellors', optional: true },
+    { id: 'send', route: routePathNames.linksCounsellor, target: 'invite-send', placement: 'right' },
+    {
+        id: 'send-menu',
+        route: routePathNames.linksCounsellor,
+        target: 'invite-send split-menu',
+        placement: 'right',
+        advanceOn: { type: 'click' },
+        optional: true,
+    },
+    { id: 'send-options', target: 'split-menu-list', placement: 'right', optional: true },
+    { id: 'board', route: routePathNames.linksCounsellor, target: 'invite-board', placement: 'left', optional: true },
+    { id: 'progress', route: routePathNames.linksCounsellor, target: 'invite-row-progress', optional: true },
+    { id: 'row-role', route: routePathNames.linksCounsellor, target: 'invite-row-role', optional: true },
+    {
+        id: 'row-actions',
+        route: routePathNames.linksCounsellor,
+        target: 'invite-row-actions',
+        placement: 'left',
+        optional: true,
+    },
+    {
+        id: 'open-accounts',
+        target: 'admin-nav-counselors',
+        placement: 'right',
+        advanceOn: { type: 'click' },
+        optional: true,
+    },
+    {
+        id: 'direct',
+        target: 'tab-counsellors',
+        advanceOn: { type: 'click' },
+        optional: true,
+    },
     { id: 'new', route: routePathNames.consultants, target: 'users-new', advanceOn: { type: 'click' } },
     { id: 'form', route: `${routePathNames.consultants}/add`, target: 'user-form', placement: 'top' },
     done,
@@ -107,7 +160,7 @@ const legalRoute = `${routePathNames.themeSettings}/legal`;
 const appearanceRoute = `${routePathNames.themeSettings}/general`;
 const agencyRoute = (section: string) => `${routePathNames.agency}/${FIRST_AGENCY_PARAM}/${section}`;
 
-/** 4 — Träger legal texts: template, save, publish for all, forward to centres. */
+/** 4 — Träger legal texts: what they are for, write, version, translate, publish, pass on. */
 export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
     { ...intro(legalRoute), preview: 'legal-ladder' },
     { id: 'tab', route: legalRoute, target: 'tab-legal', optional: true },
@@ -118,15 +171,15 @@ export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
         advanceOn: { type: 'click' },
         optional: true,
     },
+    { id: 'status', route: legalRoute, target: 'legal-imprint-head', optional: true },
     { id: 'edit', target: 'legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
     // The function bar is only on screen once the editor is open.
-    { id: 'tools', target: 'legal-imprint legal-tools', preview: 'legal-translation' },
-    { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample' },
+    { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
     { id: 'compare', target: 'legal-imprint legal-compare', optional: true },
     { id: 'save', target: 'legal-imprint legal-actions', preview: 'legal-versions', optional: true },
+    { id: 'translate', target: 'legal-imprint legal-language', preview: 'legal-translation', optional: true },
     { id: 'publish', target: 'legal-imprint legal-publish', optional: true },
-    { id: 'forward', target: 'legal-imprint legal-forward', optional: true },
-    { id: 'audience', target: 'legal-imprint legal-forward', preview: 'legal-send-audience', optional: true },
+    { id: 'forward', target: 'legal-imprint legal-forward', preview: 'legal-send-audience', optional: true },
     {
         id: 'open-privacy',
         route: legalRoute,
@@ -136,13 +189,13 @@ export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
     },
     { id: 'edit-privacy', target: 'legal-privacy legal-edit', advanceOn: { type: 'click' }, optional: true },
     { id: 'consent', target: 'legal-privacy legal-tools', preview: 'legal-privacy-sample', optional: true },
-    { id: 'for-agency', route: agencyRoute('legal-settings'), target: 'agency-legal-imprint', optional: true },
+    { id: 'for-agency', route: agencyRoute('legal-settings'), target: 'agency-legal-imprint-head', optional: true },
     done,
 ]);
 
-/** 5 — A centre's own legal texts: adopt the Träger template, consent, versions, translations. */
+/** 5 — A centre's own legal texts: adopt the Träger template, adapt, consent, versions, translations. */
 export const agencyLegalTour = tour('agency-legal-texts', 'agencyLegal', [
-    { ...intro(routePathNames.agency), preview: 'legal-ladder' },
+    intro(routePathNames.agency),
     { id: 'tab', route: agencyRoute('legal-settings'), target: 'tab-legal-settings', optional: true },
     {
         id: 'open-imprint',
@@ -151,10 +204,16 @@ export const agencyLegalTour = tour('agency-legal-texts', 'agencyLegal', [
         advanceOn: { type: 'click' },
         optional: true,
     },
-    { id: 'department', target: 'agency-legal-imprint legal-department', optional: true },
+    { id: 'status', route: agencyRoute('legal-settings'), target: 'agency-legal-imprint-head', optional: true },
     { id: 'adopt', target: 'agency-legal-imprint legal-proposal-adopt', placement: 'top', optional: true },
-    { id: 'template', target: 'agency-legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
+    { id: 'department', target: 'agency-legal-imprint legal-department', optional: true },
     { id: 'edit', target: 'agency-legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
+    {
+        id: 'template',
+        target: 'agency-legal-imprint legal-tools',
+        preview: 'legal-imprint-sample',
+        optional: true,
+    },
     { id: 'save', target: 'agency-legal-imprint legal-actions', preview: 'legal-versions', optional: true },
     {
         id: 'open-privacy',

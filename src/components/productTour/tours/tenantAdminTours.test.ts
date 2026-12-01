@@ -70,14 +70,16 @@ describe('tenant admin walkthroughs', () => {
         },
     );
 
-    it('lets the admin click only navigation and "edit", never save, publish, send or delete', () => {
+    it('lets the admin click only navigation, "edit" and menu openers, never save, publish, send or delete', () => {
+        // The clicked control is the last name of a scoped target (`invite-send split-menu` is the arrow that
+        // only opens the send options).
         const clickTargets = tenantAdminTours.flatMap((tour) =>
-            tour.steps.filter((step) => step.advanceOn).map((step) => step.target),
+            tour.steps.filter((step) => step.advanceOn).map((step) => step.target.split(' ').pop() ?? ''),
         );
         expect(clickTargets.length).toBeGreaterThan(0);
         clickTargets.forEach((target) => {
             expect(target).not.toMatch(/save|publish|send|delete|forward/);
-            expect(target).toMatch(/^admin-nav-|(-open|users-new|users-row-edit|legal-edit)$/);
+            expect(target).toMatch(/^(admin-nav-|tab-)|(-open|users-new|users-row-edit|legal-edit|split-menu)$/);
         });
     });
 
@@ -85,7 +87,9 @@ describe('tenant admin walkthroughs', () => {
         tenantAdminTours.forEach((tour) => {
             tour.steps.forEach((step, index) => {
                 const previous = tour.steps[index - 1];
-                if (previous?.advanceOn && previous.target.startsWith('admin-nav-')) {
+                // A tab click needs no route: the tabs exist on every page of the section.
+                const tabClick = step.advanceOn && step.target.startsWith('tab-');
+                if (previous?.advanceOn && previous.target.startsWith('admin-nav-') && !tabClick) {
                     expect(step.route, `${tour.id}/${step.id}`).toBeTruthy();
                 }
             });

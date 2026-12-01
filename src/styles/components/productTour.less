@@ -56,6 +56,15 @@
         align-self: flex-start;
     }
 
+    &__srOnly {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
     &__actionHint {
         display: flex;
         align-items: center;
@@ -206,5 +215,31 @@ body.productTour--running {
     .ant-message,
     .ant-notification {
         z-index: 950 !important;
+    }
+}
+
+// A click step's control pulses (attribute set by the tour adapter), so the
+// admin sees where to act. Reduced motion: a steady ring instead.
+@keyframes product-tour-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(165, 0, 10, 0.55);
+    }
+
+    70% {
+        box-shadow: 0 0 0 10px rgba(165, 0, 10, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(165, 0, 10, 0);
+    }
+}
+
+[data-tour-pulse] {
+    border-radius: 12px;
+    animation: product-tour-pulse 1.6s ease-out infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        box-shadow: 0 0 0 3px var(--oriso-app-accent-dark, #a5000a);
     }
 }

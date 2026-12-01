@@ -36,6 +36,8 @@ export interface PhaseStepperProps {
      */
     maxPerLine?: number;
     className?: string;
+    /** Product-tour anchor name (`data-tour-target`). */
+    tourTarget?: string;
 }
 
 const REACHED_STATES: readonly PhaseStepperState[] = ['done', 'current', 'warning', 'error'];
@@ -90,6 +92,7 @@ export const PhaseStepper = ({
     idleLabel,
     maxPerLine,
     className,
+    tourTarget,
 }: PhaseStepperProps) => {
     const { t } = useTranslation();
     const active = activePhase(phases);
@@ -100,7 +103,7 @@ export const PhaseStepper = ({
     const perLine = dated && maxPerLine != null && maxPerLine > 0 && phases.length > maxPerLine ? maxPerLine : null;
 
     return (
-        <div className={classNames(styles.stepper, className)}>
+        <div className={classNames(styles.stepper, className)} data-tour-target={tourTarget}>
             <ol
                 className={classNames(styles.track, { [styles.trackDated]: dated, [styles.trackWrapped]: perLine })}
                 style={perLine ? ({ '--phase-stepper-per-line': perLine } as CSSProperties) : undefined}

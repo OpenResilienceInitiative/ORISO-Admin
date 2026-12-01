@@ -622,7 +622,7 @@ export const InviteProgressBoard = ({
         />
     );
 
-    const renderRow = (invite: AccountInviteDTO) => {
+    const renderRow = (invite: AccountInviteDTO, first = false) => {
         const dead = isDeadInvite(invite);
         const actionable = isActionable(invite);
         // Same helper the "Empfänger" comparator uses, so the column
@@ -716,7 +716,8 @@ export const InviteProgressBoard = ({
         const copyLinkLabel = t('links.inviteProgress.action.copyLink', 'Einladungslink kopieren');
         const deleteLabel = t('links.inviteProgress.action.delete', 'Einladung löschen');
         const actions = (
-            <div className={styles.actions}>
+            // Product-tour anchor: the first row stands for every row.
+            <div className={styles.actions} data-tour-target={first ? 'invite-row-actions' : undefined}>
                 {isWaitingForUnit(invite) ? (
                     // Disable, don't hide: a manual send answers 409
                     // UNIT_NOT_CREATED until the unit exists.
@@ -794,7 +795,7 @@ export const InviteProgressBoard = ({
                     <div className={styles.identity}>
                         <span className={styles.identityName}>{displayName}</span>
                         {hasName && <span className={styles.identityEmail}>{invite.recipientEmail}</span>}
-                        <span className={styles.identityMeta}>
+                        <span className={styles.identityMeta} data-tour-target={first ? 'invite-row-role' : undefined}>
                             {isInviteRole(invite.targetRole) ? (
                                 <RoleChip
                                     invite={invite}
@@ -832,6 +833,7 @@ export const InviteProgressBoard = ({
                 </DataTableCell>
                 <DataTableCell className={styles.progressCell}>
                     <PhaseStepper
+                        tourTarget={first ? 'invite-row-progress' : undefined}
                         phases={phases}
                         className={styles.progressTrack}
                         idleLabel={
@@ -951,7 +953,7 @@ export const InviteProgressBoard = ({
                     </div>
                 </div>
 
-                <div className={styles.tableArea}>
+                <div className={styles.tableArea} data-tour-target="invite-board">
                     <DataTable
                         className={styles.dataTable}
                         ariaLabel={t('links.inviteProgress.tableLabel', 'Einladungen und Onboarding-Fortschritt')}
@@ -992,7 +994,7 @@ export const InviteProgressBoard = ({
                                   // eslint-disable-next-line react/no-array-index-key -- inert stand-ins without identity
                                   <PlaceholderRow key={index} compact={compact} />
                               ))
-                            : pageRows.map((invite) => renderRow(invite))}
+                            : pageRows.map((invite, index) => renderRow(invite, index === 0))}
                         {showNextHint && (
                             <tr className={styles.hintRow}>
                                 <td colSpan={columns.length}>

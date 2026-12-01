@@ -206,7 +206,8 @@ const LegalTranslation = () => {
     );
 };
 
-const LEGAL_LEVELS = ['platform', 'tenant', 'agency', 'department'] as const;
+// Träger and centre only: the platform and department levels overwhelmed a first look (Frank, 2026-12-01).
+const LEGAL_LEVELS = ['tenant', 'agency'] as const;
 const FEATURE_LEVELS = ['platform', 'tenant', 'agency'] as const;
 
 /** The inheritance ladder; legal texts fall back upwards, rules flow down. */

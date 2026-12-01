@@ -16,6 +16,9 @@ import {
 import { resetWindowScroll, revealTarget, waitForTarget } from './targetReadiness';
 import type { TourDefinition, TourEvent, TourPlacement, TourProgress, TourStep } from './types';
 
+/** Set on the control a click step waits for; productTour.less makes it pulse. */
+export const TOUR_PULSE_ATTRIBUTE = 'data-tour-pulse';
+
 export interface ProductTourAdapterProps {
     tour: TourDefinition;
     /** All app-level gates passed; the adapter renders nothing when false. */
@@ -310,9 +313,14 @@ export const ProductTourAdapter = ({
             }
         };
         document.addEventListener('click', onClick, true);
+        // The control to click pulses, so the admin sees where to act without
+        // reading an extra line of instructions.
+        const pulsed = document.querySelector(selector);
+        pulsed?.setAttribute(TOUR_PULSE_ATTRIBUTE, '');
         return () => {
             document.removeEventListener('click', onClick, true);
             window.clearTimeout(timer);
+            pulsed?.removeAttribute(TOUR_PULSE_ATTRIBUTE);
         };
     }, [advanceFrom, currentAdvanceOn, currentTarget, listening, readyIndex]);
 
