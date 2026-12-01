@@ -79,6 +79,16 @@ jobs:
                   npm ci --ignore-scripts
                   npm run prepare:runtime
 
+            # The depth-2 checkout holds the merge commit's parents, which are
+            # the base *at merge time*. Once dev moves after the push,
+            # pull_request.base.sha is no longer among them and `git ls-tree`
+            # fails with "not a tree object". Fetch that one commit explicitly.
+            - name: Fetch the pull request base commit
+              if: github.event_name == 'pull_request'
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
             - name: Verify configured lint failure controls
               run: |
                   if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
