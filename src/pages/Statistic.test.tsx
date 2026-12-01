@@ -147,6 +147,31 @@ describe('Statistic page', () => {
         expect(screen.queryByText('Caritas NRW')).toBeNull();
     });
 
+    it('shows no change badge when the previous month had no requests (A-B2)', async () => {
+        const firstMonth = structuredClone(response);
+        firstMonth.targets[0].metrics = {
+            ...firstMonth.targets[0].metrics!,
+            enquiriesCurrentMonth: 246,
+            enquiriesPreviousMonth: 0,
+        };
+        dashboardMock.mockResolvedValue(firstMonth);
+
+        renderStatistic();
+
+        await waitFor(() => expect(screen.getAllByText('246').length).toBeGreaterThan(0));
+        expect(screen.getAllByText(/Vormonat gesamt 0/).length).toBeGreaterThan(0);
+        // a growth "from nothing" has no percentage: "+100 %" would be made up
+        expect(screen.queryAllByLabelText(/^(Zunahme|Abnahme)/)).toHaveLength(0);
+    });
+
+    it('still shows the change badge when there is a previous month to compare with', async () => {
+        dashboardMock.mockResolvedValue(response);
+
+        renderStatistic();
+
+        await waitFor(() => expect(screen.getAllByLabelText(/^Zunahme .*20/).length).toBeGreaterThan(0));
+    });
+
     it('places metric and chart cards in the shared settings raster', async () => {
         dashboardMock.mockResolvedValue(response);
 
