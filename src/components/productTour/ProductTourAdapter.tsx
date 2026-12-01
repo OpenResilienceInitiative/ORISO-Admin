@@ -13,7 +13,7 @@ import {
     tourTargetSelector,
     TourRunState,
 } from './tourEngine';
-import { resetWindowScroll, revealTarget, waitForTarget } from './targetReadiness';
+import { resetWindowScroll, revealTarget, waitForStableTarget, waitForTarget } from './targetReadiness';
 import type { TourDefinition, TourEvent, TourPlacement, TourProgress, TourStep } from './types';
 
 /** Set on the control a click step waits for; productTour.less makes it pulse. */
@@ -167,6 +167,10 @@ export const ProductTourAdapter = ({
                     if (!found) {
                         emit('target_missing', step);
                         continue;
+                    }
+                    await waitForStableTarget(tourTargetSelector(step.target));
+                    if (prepareTokenRef.current !== token) {
+                        return false;
                     }
                     revealTarget(tourTargetSelector(step.target));
                     const rect = document.querySelector(tourTargetSelector(step.target))?.getBoundingClientRect();

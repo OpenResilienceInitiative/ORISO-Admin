@@ -100,3 +100,27 @@ export const isTargetDisabled = (selector: string): boolean => {
     }
     return control.matches(':disabled') || control.closest('[aria-disabled="true"]') !== null;
 };
+
+/**
+ * Resolves once the target has stopped moving (two equal frames in a row) or
+ * after `timeoutMs`. A tile that is still opening would otherwise be measured
+ * mid-animation, and the control the next step points at stays below the fold.
+ */
+export const waitForStableTarget = (selector: string, timeoutMs = 600): Promise<void> =>
+    new Promise((resolve) => {
+        const started = performance.now();
+        let last = '';
+        let still = 0;
+        const tick = () => {
+            const box = document.querySelector(selector)?.getBoundingClientRect();
+            const key = box ? `${Math.round(box.top)}:${Math.round(box.height)}` : '';
+            still = key === last ? still + 1 : 0;
+            last = key;
+            if (still >= 2 || performance.now() - started > timeoutMs) {
+                resolve();
+                return;
+            }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
