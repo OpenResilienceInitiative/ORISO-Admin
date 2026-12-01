@@ -101,14 +101,16 @@ const tileColours = (canvasElement: HTMLElement, audience: 'askers' | 'counsello
     ).map((tile) => getComputedStyle(tile).backgroundColor);
 
 /**
- * Frank, 1 Dec: counsellors show the configured primary (here the default red); advice seekers show a
- * spread of the 52 colours they get in the app.
+ * Frank, 1 Dec: counsellors show the configured primary (here a non-default green, so a hardcoded red
+ * would fail); advice seekers show a spread of the 52 colours they get in the app, not the primary.
  */
 export const PrimaryConfigured: Story = {
-    args: { value: { askers: 'geometry', counsellors: 'initials' }, primaryColor: '#a5000a' },
+    args: { value: { askers: 'geometry', counsellors: 'initials' }, primaryColor: '#0a7a3c' },
     play: async ({ canvasElement }) => {
-        await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set(['rgb(165, 0, 10)']));
-        await expect(new Set(tileColours(canvasElement, 'askers')).size).toBe(8);
+        await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set(['rgb(10, 122, 60)']));
+        const askers = tileColours(canvasElement, 'askers');
+        await expect(new Set(askers).size).toBe(8);
+        await expect(askers).not.toContain('rgb(10, 122, 60)');
     },
 };
 
@@ -117,6 +119,25 @@ export const NoPrimaryConfigured: Story = {
     args: { value: { askers: 'geometry', counsellors: 'initials' } },
     play: async ({ canvasElement }) => {
         await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set(['rgb(165, 0, 10)']));
+    },
+};
+
+/** The saved sets are still loading: nothing is marked "aktuell", the pills wait. */
+export const LoadingSets: Story = {
+    args: { current: undefined, readOnly: true, status: 'loading' },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('status')).toHaveTextContent(/geladen/);
+        await expect(canvas.queryByText(/nur Lesezugriff/)).not.toBeInTheDocument();
+        await expect(canvas.queryAllByRole('checkbox', { name: /aktuell/ })).toHaveLength(0);
+    },
+};
+
+/** The read failed: the admin is told so instead of seeing the fallback animals as "aktuell". */
+export const LoadError: Story = {
+    args: { current: undefined, readOnly: true, status: 'error' },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('alert')).toHaveTextContent(/nicht geladen/);
+        await expect(canvas.queryAllByRole('checkbox', { name: /aktuell/ })).toHaveLength(0);
     },
 };
 

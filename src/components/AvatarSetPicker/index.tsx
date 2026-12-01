@@ -31,6 +31,8 @@ export interface AvatarSetPickerProps {
      * Unset, the default primary seed the installation ships with. Advice seekers keep their own palette.
      */
     primaryColor?: string | null;
+    /** While the saved sets are unknown: still loading, or the read failed. Nothing is marked "aktuell" then. */
+    status?: 'loading' | 'error';
 }
 
 const ASKER_COLOURS = askerPreviewColours();
@@ -132,6 +134,7 @@ export const AvatarSetPicker = ({
     readOnly = false,
     footer,
     primaryColor,
+    status,
 }: AvatarSetPickerProps) => {
     const { t } = useTranslation();
     const colours = avatarPreviewColours(primaryColor);
@@ -160,7 +163,17 @@ export const AvatarSetPicker = ({
                         onChange={(setId) => onChange?.({ ...value, [audience]: setId })}
                     />
                 ))}
-                {readOnly && <p className={styles.rowHint}>{t('avatarSets.readOnlyHint')}</p>}
+                {status === 'loading' && (
+                    <p className={styles.rowHint} role="status">
+                        {t('avatarSets.loading')}
+                    </p>
+                )}
+                {status === 'error' && (
+                    <p className={styles.rowHint} role="alert">
+                        {t('avatarSets.loadError')}
+                    </p>
+                )}
+                {readOnly && !status && <p className={styles.rowHint}>{t('avatarSets.readOnlyHint')}</p>}
             </div>
         </Card>
     );

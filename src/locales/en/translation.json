@@ -5324,6 +5324,8 @@
     "avatarSets.sampleName.geometry": "Blue Circle 482",
     "avatarSets.sampleName.persons": "Blue Mika 482",
     "avatarSets.sampleName.initials": "MK",
+    "avatarSets.loading": "Loading the avatar sets …",
+    "avatarSets.loadError": "The avatar sets could not be loaded. Please reload the page.",
     "avatarSets.readOnlyHint": "You have read-only access here. The platform administration, or a Träger admin with appearance editing rights, can change it.",
     "traegerApproval.title": "Waiting for approval",
     "traegerApproval.waitingTraeger": "Your organisation is waiting for the platform operator to approve it. You can already set up counselling centres and counsellors; askers are offered your centres only after the approval.",

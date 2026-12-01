@@ -8,8 +8,9 @@ import { askerPreviewColours } from '../../../../AvatarSetPicker/avatarSets';
 const save = vi.fn();
 const fixtures = vi.hoisted(() => ({
     own: {} as { avatarSetAskers?: string | null; avatarSetCounsellors?: string | null },
-    effective: { id: 1, theming: {} } as undefined | { id: number; theming: Record<string, string | undefined> },
+    effective: { id: 1, theming: {} } as undefined | { id?: number; theming: Record<string, string | undefined> },
     pending: false,
+    ownError: false,
 }));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -20,7 +21,7 @@ vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
     useTenantAppearanceFormData: () => ({
         data: { id: 1, name: 'Tenant one', theming: { ...fixtures.own } },
         isLoading: false,
-        isError: false,
+        isError: fixtures.ownError,
         mutate: save,
         isPending: fixtures.pending,
     }),
@@ -34,6 +35,7 @@ afterEach(() => {
     fixtures.own = {};
     fixtures.effective = { id: 1, theming: {} };
     fixtures.pending = false;
+    fixtures.ownError = false;
 });
 
 const hexToRgb = (hex: string) =>
@@ -195,6 +197,39 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
 
         expect(pill('askers', 'animals')).not.toHaveAccessibleName(/currentLabel/);
         expect(pill('counsellors', 'animals')).not.toHaveAccessibleName(/currentLabel/);
+    });
+
+    it('says the sets are loading while the effective read is pending', () => {
+        fixtures.effective = undefined;
+        render(<AvatarSets tenantId="1" />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('avatarSets.loading');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('reports a failed public read instead of waiting forever', () => {
+        // The public read answers a failure with an empty tenant (no id).
+        fixtures.effective = { theming: {} };
+        render(<AvatarSets tenantId="1" />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('avatarSets.loadError');
+        expect(pill('askers', 'geometry')).toBeDisabled();
+        expect(pill('askers', 'animals')).not.toHaveAccessibleName(/currentLabel/);
+    });
+
+    it('reports a failed tenant read', () => {
+        fixtures.ownError = true;
+        render(<AvatarSets tenantId="1" />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('avatarSets.loadError');
+        expect(pill('askers', 'geometry')).toBeDisabled();
+    });
+
+    it('shows no status once the sets are known', () => {
+        render(<AvatarSets tenantId="1" />);
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('cannot cancel while a save is in flight', () => {

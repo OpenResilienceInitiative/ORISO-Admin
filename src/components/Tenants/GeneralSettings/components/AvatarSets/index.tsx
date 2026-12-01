@@ -23,7 +23,7 @@ const PLATFORM_TENANT_ID = '0';
  */
 export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; readOnly?: boolean }) => {
     const { t } = useTranslation();
-    const { data, mutate, isPending } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
+    const { data, mutate, isPending, isError } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
     const { data: effective } = usePublicTenantData(tenantId);
     // The public read is the effective one (own choice, else the platform's); the own read is the fallback
     // when the public read has not answered or belongs to another tenant.
@@ -52,7 +52,15 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     // and it has no public by-ID read to wait for.
     const isPlatform = tenantId === PLATFORM_TENANT_ID;
     const setsKnown = isPlatform || effectiveTheming !== undefined || ownChoseBoth;
-    const locked = readOnly || !data || !setsKnown;
+    const locked = readOnly || !data || !setsKnown || isError;
+    // The public read answers a failure with an empty tenant (no id); without the own choice of both
+    // sets, the effective sets then stay unknown.
+    const effectiveFailed = effective !== undefined && effective.id === undefined;
+    const status = (() => {
+        if (isError) return 'error' as const;
+        if (data && setsKnown) return undefined;
+        return effectiveFailed ? ('error' as const) : ('loading' as const);
+    })();
     const [draft, setDraft] = useState<AvatarSetSelection | undefined>();
     // Client-side navigation to another tenant reuses this component: its unsaved and just-saved
     // choices belong to the previous tenant and are dropped.
@@ -112,12 +120,13 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
         <AvatarSetPicker
             value={value}
             // Nothing is marked "aktuell" until the effective sets are known (read pending or failed).
-            current={data && setsKnown ? current : undefined}
+            current={status ? undefined : current}
             // Locked while a save is in flight, so a newer change cannot be dropped by its success.
             readOnly={locked || isPending}
             onChange={setDraft}
             footer={footer}
             primaryColor={effectiveTheming?.primaryColor ?? data?.theming?.primaryColor}
+            status={status}
         />
     );
 };
