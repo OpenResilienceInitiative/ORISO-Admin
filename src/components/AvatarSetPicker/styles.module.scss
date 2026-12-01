@@ -79,24 +79,19 @@ $tile-size: 48px;
     }
 }
 
-/* Advice seekers keep their 52 background colours in the app; the preview
-   only shows the artwork, on one neutral tonal pair. */
-
+/* Advice seekers: each tile gets one of the app's 52 per-pseudonym colours inline (Frank, 1 Dec). */
 .askerTile {
     @include tile;
-
-    background: var(--m3-secondary-container, #646d78);
-    color: var(--m3-on-secondary-container, #e7effc);
 }
 
-/* Counsellors: light glyph on the brand colour, no name — the same pair
-   CounsellorAvatar uses, so the preview matches the real avatar. */
+/* Counsellors: the configured primary as it is, ink by contrast (--avatar-preview-fill / -ink from the
+   picker); without one, the default primary seed the installation ships with, the same in every mode. */
 
 .counsellorTile {
     @include tile;
 
-    background: var(--m3-primary, #a5000a);
-    color: var(--m3-on-primary, #ffffff);
+    background: var(--avatar-preview-fill);
+    color: var(--avatar-preview-ink);
 }
 
 .sampleName {

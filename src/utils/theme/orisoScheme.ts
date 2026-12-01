@@ -76,6 +76,11 @@ const keepReadableOn = (foreground: string, background: string | string[], targe
 };
 
 const DEFAULT_ACCENT_DARK = '#a5000a';
+/**
+ * The primary seed the installation ships with, used wherever no platform or Träger primary is configured.
+ * Seeds are mode-independent; only the palette derived from them changes per scheme.
+ */
+export const DEFAULT_PRIMARY_SEED = DEFAULT_ACCENT_DARK;
 /** Default error/signal seed — matches Frontend `DEFAULT_SIGNAL.light.error`. */
 const SYSTEM_ERROR = '#b1005e';
 

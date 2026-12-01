@@ -1,3 +1,4 @@
+import type { CSSProperties, ReactNode } from 'react';
 import FaceOutlinedIcon from '@mui/icons-material/FaceOutlined';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../Card';
@@ -5,6 +6,8 @@ import { PillGroup } from '../PillGroup';
 import {
     AVATAR_AUDIENCES,
     AVATAR_SETS_BY_AUDIENCE,
+    askerPreviewColours,
+    avatarPreviewColours,
     type AvatarAudience,
     type AvatarPreviewItem,
     type AvatarSetId,
@@ -21,16 +24,41 @@ export interface AvatarSetPickerProps {
     onChange?: (next: AvatarSetSelection) => void;
     /** A Träger admin without appearance editing rights sees the choice but cannot change it. */
     readOnly?: boolean;
+    /** The card's action row, e.g. Abbrechen / Speichern while the choice differs from the saved one. */
+    footer?: ReactNode;
+    /**
+     * The effective primary colour of this platform or Träger: the counsellor preview's fill, as in the app.
+     * Unset, the default primary seed the installation ships with. Advice seekers keep their own palette.
+     */
+    primaryColor?: string | null;
+    /** While the saved sets are unknown: still loading, or the read failed. Nothing is marked "aktuell" then. */
+    status?: 'loading' | 'error';
 }
 
-const PreviewTile = ({ item, audience }: { item: AvatarPreviewItem; audience: AvatarAudience }) => (
-    <li
-        className={audience === 'counsellors' ? styles.counsellorTile : styles.askerTile}
-        data-testid="avatar-set-preview-tile"
-    >
-        {'Icon' in item ? <item.Icon aria-hidden="true" focusable="false" /> : item.initials}
-    </li>
-);
+const ASKER_COLOURS = askerPreviewColours();
+
+const PreviewTile = ({
+    item,
+    audience,
+    index,
+}: {
+    item: AvatarPreviewItem;
+    audience: AvatarAudience;
+    index: number;
+}) => {
+    // Advice seekers keep their per-pseudonym colours in the app; counsellors use the primary (CSS).
+    const asker = audience === 'askers' ? ASKER_COLOURS[index % ASKER_COLOURS.length] : undefined;
+    return (
+        <li
+            className={audience === 'counsellors' ? styles.counsellorTile : styles.askerTile}
+            data-audience={audience}
+            data-testid="avatar-set-preview-tile"
+            style={asker && { backgroundColor: asker.fill, color: asker.ink }}
+        >
+            {'Icon' in item ? <item.Icon aria-hidden="true" focusable="false" /> : item.initials}
+        </li>
+    );
+};
 
 const AudienceRow = ({
     audience,
@@ -77,8 +105,8 @@ const AudienceRow = ({
                     {t('avatarSets.previewTitle', { set: t(`avatarSets.set.${value}`) })}
                 </p>
                 <ul className={styles.previewGrid} aria-label={t(`avatarSets.set.${value}`)}>
-                    {preview.map((item) => (
-                        <PreviewTile key={item.id} item={item} audience={audience} />
+                    {preview.map((item, index) => (
+                        <PreviewTile key={item.id} item={item} audience={audience} index={index} />
                     ))}
                 </ul>
                 {audience === 'askers' && (
@@ -97,10 +125,24 @@ const AudienceRow = ({
  * counsellors. Each row shows the same number of sample avatars for the
  * selected set, and the saved set is marked "aktuell".
  *
- * Presentational only: saving lands with checkpoint 4 (platform) and 7 (Träger).
+ * Presentational: the appearance tab's `AvatarSets` tile loads and saves the choice.
  */
-export const AvatarSetPicker = ({ value, current, onChange, readOnly = false }: AvatarSetPickerProps) => {
+export const AvatarSetPicker = ({
+    value,
+    current,
+    onChange,
+    readOnly = false,
+    footer,
+    primaryColor,
+    status,
+}: AvatarSetPickerProps) => {
     const { t } = useTranslation();
+    const colours = avatarPreviewColours(primaryColor);
+    // SAFETY: CSSProperties has no index signature for custom properties.
+    const colourStyle = {
+        '--avatar-preview-fill': colours.fill,
+        '--avatar-preview-ink': colours.ink,
+    } as CSSProperties;
 
     return (
         <Card
@@ -108,8 +150,9 @@ export const AvatarSetPicker = ({ value, current, onChange, readOnly = false }: 
             subTitleKey="avatarSets.subtitle"
             headerIcon={<FaceOutlinedIcon />}
             dataTestId="avatar-set-picker"
+            footer={footer}
         >
-            <div className={styles.rows}>
+            <div className={styles.rows} style={colourStyle} data-avatar-preview-fill={colours.fill}>
                 {AVATAR_AUDIENCES.map((audience) => (
                     <AudienceRow
                         key={audience}
@@ -120,7 +163,17 @@ export const AvatarSetPicker = ({ value, current, onChange, readOnly = false }: 
                         onChange={(setId) => onChange?.({ ...value, [audience]: setId })}
                     />
                 ))}
-                {readOnly && <p className={styles.rowHint}>{t('avatarSets.readOnlyHint')}</p>}
+                {status === 'loading' && (
+                    <p className={styles.rowHint} role="status">
+                        {t('avatarSets.loading')}
+                    </p>
+                )}
+                {status === 'error' && (
+                    <p className={styles.rowHint} role="alert">
+                        {t('avatarSets.loadError')}
+                    </p>
+                )}
+                {readOnly && !status && <p className={styles.rowHint}>{t('avatarSets.readOnlyHint')}</p>}
             </div>
         </Card>
     );

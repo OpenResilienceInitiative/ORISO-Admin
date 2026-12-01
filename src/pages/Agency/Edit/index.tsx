@@ -820,7 +820,7 @@ const AgencyPageEditForm = ({
                     isReadOnly &&
                     !isEditing &&
                     !isLegalSection && (
-                        <Button type="text" className="admin-m3-text-button" onClick={() => setReadOnly(false)}>
+                        <Button type="primary" onClick={() => setReadOnly(false)}>
                             {t('edit')}
                         </Button>
                     )}
@@ -833,12 +833,8 @@ const AgencyPageEditForm = ({
                             <Button type="text" className="admin-m3-text-button" onClick={onCancel}>
                                 {t('btn.cancel')}
                             </Button>
-                            <Button
-                                type="text"
-                                className="admin-m3-text-button"
-                                onClick={() => form.submit()}
-                                disabled={submitted}
-                            >
+                            {/* T-W7: the page's main action, as in the other edit shells. */}
+                            <Button type="primary" onClick={() => form.submit()} disabled={submitted}>
                                 {t('save')}
                             </Button>
                         </>
