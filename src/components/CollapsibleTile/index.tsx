@@ -122,7 +122,11 @@ export const CollapsibleTile = ({
             data-collapsible-tile
             data-tour-target={tourTarget}
         >
-            <h3 className={classNames(styles.heading, { [styles.withIconButton]: onIconClick })}>
+            <h3
+                className={classNames(styles.heading, { [styles.withIconButton]: onIconClick })}
+                // Product-tour anchor for the header alone: a long open tile is taller than the screen.
+                data-tour-target={tourTarget ? `${tourTarget}-head` : undefined}
+            >
                 {onIconClick && (
                     <button type="button" className={styles.iconButton} aria-label={iconLabel} onClick={onIconClick}>
                         <span className={styles.icon} aria-hidden>

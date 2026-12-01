@@ -341,12 +341,15 @@ export const UserDataTable = ({
                             />
                         )}
                         {canEdit && (
-                            <IconButton
-                                icon={<EditOutlinedIcon />}
-                                ariaLabel={t('userTable.card.edit', '{{name}} bearbeiten', { name })}
-                                disabled={pending}
-                                onClick={() => onEdit(row)}
-                            />
+                            // Product-tour anchor: "open this account" click step.
+                            <span className={styles.tourAnchor} data-tour-target="users-row-edit">
+                                <IconButton
+                                    icon={<EditOutlinedIcon />}
+                                    ariaLabel={t('userTable.card.edit', '{{name}} bearbeiten', { name })}
+                                    disabled={pending}
+                                    onClick={() => onEdit(row)}
+                                />
+                            </span>
                         )}
                         {pending && onCancelDeletion && (
                             <IconButton

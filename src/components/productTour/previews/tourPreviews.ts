@@ -20,4 +20,6 @@ export const TOUR_PREVIEW_IDS: TourPreviewId[] = [
     'legal-ladder',
     'feature-ladder',
     'agency-go-live',
+    'legal-send-audience',
+    'account-delete',
 ];

@@ -109,7 +109,7 @@ export const PostCodeArea = () => {
     const rangesActive = useMuiFieldValue<boolean>('postCodeRangesActive');
 
     return (
-        <div className={styles.area}>
+        <div className={styles.area} data-tour-target="agency-postcodes">
             <MuiRadioGroupField
                 vertical
                 labelKey="agency.form.registrationSettings.postCodeTitle"

@@ -284,6 +284,87 @@ const AgencyGoLive = () => {
     );
 };
 
+const SAMPLE_AGENCIES = ['Beratungsstelle Nord', 'Beratungsstelle Mitte', 'Beratungsstelle Süd'] as const;
+
+/** The send dialog of a legal text: all centres, or only the ones you tick. */
+const SendAudience = () => {
+    const { t } = useTranslation();
+    const [audience, setAudience] = useState<'all' | 'selected'>('all');
+    const [picked, setPicked] = useState<string[]>([SAMPLE_AGENCIES[0]]);
+    const toggle = (name: string) =>
+        setPicked((current) => (current.includes(name) ? current.filter((item) => item !== name) : [...current, name]));
+    const count = audience === 'all' ? SAMPLE_AGENCIES.length : picked.length;
+    return (
+        <div className={styles.stack}>
+            <div className={styles.pills} role="group" aria-label={t('productTour.preview.audience.label')}>
+                <Pill
+                    label={t('productTour.preview.audience.all')}
+                    selected={audience === 'all'}
+                    onClick={() => setAudience('all')}
+                />
+                <Pill
+                    label={t('productTour.preview.audience.selected')}
+                    selected={audience === 'selected'}
+                    onClick={() => setAudience('selected')}
+                />
+            </div>
+            {audience === 'selected' && (
+                <ol className={styles.checklist}>
+                    {SAMPLE_AGENCIES.map((name, index) => {
+                        const id = `tour-audience-${index}`;
+                        return (
+                            <li key={name}>
+                                <M3Checkbox
+                                    id={id}
+                                    label={name}
+                                    checked={picked.includes(name)}
+                                    onChange={() => toggle(name)}
+                                />
+                                <label htmlFor={id}>{name}</label>
+                            </li>
+                        );
+                    })}
+                </ol>
+            )}
+            <p className={styles.status} aria-live="polite">
+                {t('productTour.preview.audience.result', { count })}
+            </p>
+        </div>
+    );
+};
+
+/** The delete confirmation with an invented account; nothing is deleted. */
+const AccountDelete = () => {
+    const { t } = useTranslation();
+    const [stage, setStage] = useState<'ask' | 'pending' | 'restored'>('ask');
+    return (
+        <div className={styles.stack}>
+            <div className={styles.consent}>
+                <span className={styles.label}>{t('productTour.preview.delete.account')}</span>
+                <p>Lisa Beispiel · lisa.beispiel@example.org</p>
+            </div>
+            <p className={styles.note}>{t(`productTour.preview.delete.stage.${stage}`)}</p>
+            <div className={styles.actions}>
+                {stage === 'ask' && (
+                    <M3Button variant="filled" onClick={() => setStage('pending')}>
+                        {t('productTour.preview.delete.confirm')}
+                    </M3Button>
+                )}
+                {stage === 'pending' && (
+                    <M3Button variant="outlined" onClick={() => setStage('restored')}>
+                        {t('productTour.preview.delete.restore')}
+                    </M3Button>
+                )}
+                {stage === 'restored' && (
+                    <M3Button variant="text" onClick={() => setStage('ask')}>
+                        {t('productTour.preview.delete.again')}
+                    </M3Button>
+                )}
+            </div>
+        </div>
+    );
+};
+
 /** The body of one tour example. Mock data only; nothing is saved or sent. */
 export const TourPreviewBody = ({ id }: { id: TourPreviewId }) => {
     switch (id) {
@@ -305,6 +386,10 @@ export const TourPreviewBody = ({ id }: { id: TourPreviewId }) => {
             return <Ladder kind="feature" />;
         case 'agency-go-live':
             return <AgencyGoLive />;
+        case 'legal-send-audience':
+            return <SendAudience />;
+        case 'account-delete':
+            return <AccountDelete />;
         default:
             return null;
     }

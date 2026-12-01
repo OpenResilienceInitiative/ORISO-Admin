@@ -87,8 +87,17 @@ export const editAccountsTour = tour('accounts-edit-delete', 'editAccounts', [
     intro(routePathNames.consultants),
     { id: 'list', route: routePathNames.consultants, target: 'users-list', placement: 'top' },
     { id: 'actions', route: routePathNames.consultants, target: 'users-row-actions', placement: 'left' },
-    { id: 'edit', target: '', placement: 'center' },
-    { id: 'delete', target: '', placement: 'center' },
+    {
+        id: 'open-account',
+        route: routePathNames.consultants,
+        target: 'users-row-edit',
+        placement: 'left',
+        advanceOn: { type: 'click' },
+        optional: true,
+    },
+    // The account page has an id in its route; after the click there is no way back.
+    { id: 'edit', target: 'user-edit', placement: 'bottom', hideBack: true, optional: true },
+    { id: 'delete', target: '', placement: 'center', preview: 'account-delete' },
     { id: 'restore', target: '', placement: 'center' },
     { id: 'other-roles', route: routePathNames.agencyAdmins, target: 'tab-agency-admins', optional: true },
     done,
@@ -109,13 +118,15 @@ export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
         advanceOn: { type: 'click' },
         optional: true,
     },
-    { id: 'tools', route: legalRoute, target: 'legal-imprint legal-tools', preview: 'legal-translation' },
-    { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample' },
     { id: 'edit', target: 'legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
+    // The function bar is only on screen once the editor is open.
+    { id: 'tools', target: 'legal-imprint legal-tools', preview: 'legal-translation' },
+    { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample' },
     { id: 'compare', target: 'legal-imprint legal-compare', optional: true },
     { id: 'save', target: 'legal-imprint legal-actions', preview: 'legal-versions', optional: true },
     { id: 'publish', target: 'legal-imprint legal-publish', optional: true },
     { id: 'forward', target: 'legal-imprint legal-forward', optional: true },
+    { id: 'audience', target: 'legal-imprint legal-forward', preview: 'legal-send-audience', optional: true },
     {
         id: 'open-privacy',
         route: legalRoute,
@@ -125,7 +136,7 @@ export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
     },
     { id: 'edit-privacy', target: 'legal-privacy legal-edit', advanceOn: { type: 'click' }, optional: true },
     { id: 'consent', target: 'legal-privacy legal-tools', preview: 'legal-privacy-sample', optional: true },
-    { id: 'for-agency', target: '', placement: 'center' },
+    { id: 'for-agency', route: agencyRoute('legal-settings'), target: 'agency-legal-imprint', optional: true },
     done,
 ]);
 
@@ -141,6 +152,7 @@ export const agencyLegalTour = tour('agency-legal-texts', 'agencyLegal', [
         optional: true,
     },
     { id: 'department', target: 'agency-legal-imprint legal-department', optional: true },
+    { id: 'adopt', target: 'agency-legal-imprint legal-proposal-adopt', placement: 'top', optional: true },
     { id: 'template', target: 'agency-legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
     { id: 'edit', target: 'agency-legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
     { id: 'save', target: 'agency-legal-imprint legal-actions', preview: 'legal-versions', optional: true },
@@ -166,7 +178,12 @@ export const appearanceTour = tour('tenant-appearance', 'appearance', [
     { id: 'assistant', route: appearanceRoute, target: 'appearance-assistantIdentity', optional: true },
     { id: 'languages', route: appearanceRoute, target: 'appearance-languages', optional: true },
     { id: 'colours', route: appearanceRoute, target: 'appearance-themeBuilder' },
-    { id: 'type-icons', route: routePathNames.permissionsSettings, target: 'permissions-oneOnOne', optional: true },
+    {
+        id: 'type-icons',
+        route: routePathNames.permissionsSettings,
+        target: 'permissions-oneOnOne-head',
+        optional: true,
+    },
     { id: 'locked', target: '', placement: 'center' },
     done,
 ]);
@@ -175,7 +192,7 @@ export const appearanceTour = tour('tenant-appearance', 'appearance', [
 export const featureAccessTour = tour('feature-access', 'featureAccess', [
     { ...intro(routePathNames.permissionsSettings), preview: 'feature-ladder' },
     { id: 'tab', route: routePathNames.permissionsSettings, target: 'tab-permissions', optional: true },
-    { id: 'tiles', route: routePathNames.permissionsSettings, target: 'permissions-oneOnOne' },
+    { id: 'tiles', route: routePathNames.permissionsSettings, target: 'permissions-oneOnOne-head' },
     {
         id: 'open-tile',
         route: routePathNames.permissionsSettings,
@@ -187,7 +204,12 @@ export const featureAccessTour = tour('feature-access', 'featureAccess', [
     { id: 'what', target: '', placement: 'center' },
     { id: 'cascade', target: '', placement: 'center' },
     { id: 'agency', route: agencyRoute('functionalities'), target: 'tab-functionalities', optional: true },
-    { id: 'agency-view', route: agencyRoute('functionalities'), target: 'permissions-oneOnOne', optional: true },
+    {
+        id: 'agency-view',
+        route: agencyRoute('functionalities'),
+        target: 'permissions-oneOnOne-head',
+        optional: true,
+    },
     done,
 ]);
 
@@ -195,11 +217,13 @@ export const featureAccessTour = tour('feature-access', 'featureAccess', [
 export const agencyGoLiveTour = tour('agency-go-live', 'goLive', [
     { ...intro(routePathNames.home), preview: 'agency-go-live' },
     { id: 'checklist', route: routePathNames.home, target: 'home-checklist', optional: true },
-    { id: 'contract', route: legalRoute, target: 'legal-dpa' },
+    { id: 'contract', route: legalRoute, target: 'legal-dpa-head' },
     { id: 'new', route: routePathNames.agency, target: 'agency-new', optional: true },
     { id: 'status', route: agencyRoute('general'), target: 'section-agency-status', optional: true },
-    { id: 'counsellors', route: agencyRoute('general'), target: 'section-agency-registration', optional: true },
+    { id: 'counsellors', route: agencyRoute('general'), target: 'agency-counsellors', optional: true },
+    { id: 'where', route: agencyRoute('general'), target: 'agency-postcodes', optional: true },
     { id: 'legal', route: agencyRoute('legal-settings'), target: 'tab-legal-settings', optional: true },
+    { id: 'agency-contracts', route: agencyRoute('legal-settings'), target: 'legal-dpa-head', optional: true },
     done,
 ]);
 

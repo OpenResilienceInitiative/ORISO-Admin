@@ -56,7 +56,9 @@ export type TourPreviewId =
     | 'legal-translation'
     | 'legal-ladder'
     | 'feature-ladder'
-    | 'agency-go-live';
+    | 'agency-go-live'
+    | 'legal-send-audience'
+    | 'account-delete';
 
 export interface TourDefinition {
     id: string;

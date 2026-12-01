@@ -71,7 +71,7 @@ const TileSection = ({
             })}
         >
             <div className={styles.main}>
-                <div className={styles.heading}>
+                <div className={styles.heading} data-tour-target={`section-${id}-head`}>
                     <h3 className={collapsible ? styles.collapsibleHeading : undefined}>
                         {collapsible ? (
                             <button
