@@ -62,6 +62,8 @@ const TileSection = ({
             role="group"
             aria-labelledby={headingId}
             data-search-tile={searchTile}
+            // Product-tour anchor: every section is reachable as `section-<id>`.
+            data-tour-target={`section-${id}`}
             className={classNames(styles.section, {
                 [styles.sectionBeside]: pictureBeside,
                 [styles.sectionWide]: wide,

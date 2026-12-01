@@ -2,7 +2,17 @@ import { ACTIONS, EVENTS, STATUS } from 'react-joyride';
 import type { Step } from 'react-joyride';
 import type { TourEvent, TourStatus, TourStep } from './types';
 
-export const tourTargetSelector = (target: string) => `[data-tour-target="${target}"]`;
+/**
+ * `[data-tour-target="<name>"]`. A space scopes a target to an anchor around
+ * it: `legal-imprint legal-save` is the save button inside the imprint tile,
+ * not the first save button on the page.
+ */
+export const tourTargetSelector = (target: string) =>
+    target
+        .split(' ')
+        .filter(Boolean)
+        .map((name) => `[data-tour-target="${name}"]`)
+        .join(' ');
 
 export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
     steps.map((step) => ({
@@ -11,6 +21,21 @@ export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
         placement: step.placement ?? (step.target ? 'bottom' : 'center'),
         title: step.titleKey,
         content: step.contentKey,
+        // Watch steps keep the highlighted control inert, so a tour never
+        // saves, sends or deletes by accident; an action step must let the
+        // admin reach and click it. The example dialog sits outside the
+        // tooltip, so a step with one must not trap focus either.
+        blockTargetInteraction: !step.advanceOn,
+        ...((step.advanceOn || step.preview) && { disableFocusTrap: true }),
+        // Read by the tooltip: no Next on a self-advancing step, no Back after
+        // a click that navigated, and the optional example button.
+        ...((step.advanceOn || step.hideBack || step.preview) && {
+            data: {
+                ...(step.advanceOn && { advanceOn: step.advanceOn }),
+                ...(step.hideBack && { hideBack: true }),
+                ...(step.preview && { preview: step.preview }),
+            },
+        }),
     }));
 
 /**
@@ -18,6 +43,9 @@ export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
  * viewport (e.g. the session list column on mobile) — the tooltip would be
  * positioned off-screen. Fall back to a centered overlay in that case.
  */
+/** Above this share of the viewport a target leaves no room for a side tooltip. */
+export const SIDE_ROOM_COVERAGE = 0.6;
+
 export const effectivePlacement = (
     placement: TourStep['placement'],
     targetRect: { width: number; height: number } | null,
@@ -38,7 +66,9 @@ export const effectivePlacement = (
     } else {
         coverage = Math.min(widthCoverage, heightCoverage);
     }
-    return coverage >= 0.85 ? 'center' : placement;
+    // A tooltip beside a target needs room on that side; a tall form or a
+    // wide panel leaves none, so the tooltip is centered over the highlight.
+    return coverage >= SIDE_ROOM_COVERAGE ? 'center' : placement;
 };
 
 export interface TourRunState {

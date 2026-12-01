@@ -27,6 +27,8 @@ export interface CollapsibleFieldProps {
     layout?: 'inline' | 'row';
     /** Trailing glyph inside the row pill, e.g. a chevron on select fields. */
     trailing?: ReactNode;
+    /** Product-tour anchor (`data-tour-target`) on the slot. */
+    tourTarget?: string;
 }
 
 const WIDTH_TRANSITION = 'width 200ms cubic-bezier(0.2, 0, 0, 1)';
@@ -88,6 +90,7 @@ export const CollapsibleField = ({
     icon,
     layout = 'inline',
     trailing,
+    tourTarget,
 }: CollapsibleFieldProps) => {
     const { t } = useTranslation();
     const slotRef = useRef<HTMLDivElement>(null);
@@ -160,6 +163,7 @@ export const CollapsibleField = ({
             className={classNames(styles.slot, { [styles.slotRow]: layout === 'row' }, className)}
             data-collapsed={collapsed || undefined}
             data-field-key={fieldKey}
+            data-tour-target={tourTarget}
         >
             {collapsed && (
                 <button

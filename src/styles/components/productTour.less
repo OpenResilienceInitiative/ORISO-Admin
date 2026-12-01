@@ -52,6 +52,27 @@
         overflow-wrap: anywhere;
     }
 
+    &__preview {
+        align-self: flex-start;
+    }
+
+    &__actionHint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 20px;
+        color: var(--m3-primary, #a5000a);
+
+        svg {
+            flex: none;
+            width: 20px;
+            height: 20px;
+        }
+    }
+
     &__actions {
         display: flex;
         flex-wrap: wrap;
@@ -175,5 +196,15 @@
             width: 100%;
             min-width: 0;
         }
+    }
+}
+
+// While a tour step shows, app snackbars stay below the tour card (the tour
+// layer is 960, see ProductTourAdapter).
+body.productTour--running {
+    .MuiSnackbar-root,
+    .ant-message,
+    .ant-notification {
+        z-index: 950 !important;
     }
 }

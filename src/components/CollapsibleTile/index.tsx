@@ -21,6 +21,8 @@ export interface CollapsibleTileProps {
     onOpenChange?: (open: boolean) => void;
     children: ReactNode;
     className?: string;
+    /** Product-tour anchor (`data-tour-target`) on the tile. */
+    tourTarget?: string;
     /**
      * Set: the icon is a button of its own (e.g. to rename the tile's subject, ORISO-Admin#1558);
      * the rest of the header still folds the tile.
@@ -77,6 +79,7 @@ export const CollapsibleTile = ({
     onOpenChange,
     children,
     className,
+    tourTarget,
     onIconClick,
     iconLabel,
 }: CollapsibleTileProps) => {
@@ -117,6 +120,7 @@ export const CollapsibleTile = ({
                 className,
             )}
             data-collapsible-tile
+            data-tour-target={tourTarget}
         >
             <h3 className={classNames(styles.heading, { [styles.withIconButton]: onIconClick })}>
                 {onIconClick && (
@@ -133,6 +137,9 @@ export const CollapsibleTile = ({
                     aria-expanded={open}
                     aria-controls={bodyId}
                     onClick={toggle}
+                    // Only while closed: a tour's "open this tile" click step is
+                    // skipped when the tile is already open, so it never closes it.
+                    data-tour-target={tourTarget && !open ? `${tourTarget}-open` : undefined}
                 >
                     <span className={styles.label}>
                         {!onIconClick && (

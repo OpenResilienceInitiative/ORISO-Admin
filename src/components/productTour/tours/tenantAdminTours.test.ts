@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vite-plus/test';
+import translationDe from '../../../locales/de/translation.json';
+import translationEn from '../../../locales/en/translation.json';
+import { tourPreviewKeys } from '../previews/tourPreviews';
+import { FIRST_AGENCY_PARAM } from '../tourRouteParams';
+import { tenantAdminTours } from './tenantAdminTours';
+
+// The UserService accepts only these step ids in progress writes (TutorialProgressService).
+const STEP_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+const de = translationDe as Record<string, string>;
+const en = translationEn as Record<string, string>;
+
+describe('tenant admin walkthroughs', () => {
+    it('ships the eight Träger journeys with unique ids', () => {
+        const ids = tenantAdminTours.map((tour) => tour.id);
+        expect(ids).toEqual([
+            'tenant-admins-add',
+            'counsellor-accounts',
+            'accounts-edit-delete',
+            'tenant-legal-texts',
+            'agency-legal-texts',
+            'tenant-appearance',
+            'feature-access',
+            'agency-go-live',
+        ]);
+    });
+
+    it.each(tenantAdminTours.map((tour) => [tour.id, tour] as const))(
+        '%s: step ids are unique and accepted by the progress API',
+        (_id, tour) => {
+            const stepIds = tour.steps.map((step) => step.id);
+            expect(new Set(stepIds).size).toBe(stepIds.length);
+            stepIds.forEach((stepId) => expect(stepId).toMatch(STEP_ID));
+        },
+    );
+
+    it.each(tenantAdminTours.map((tour) => [tour.id, tour] as const))(
+        '%s: every text exists in German and English',
+        (_id, tour) => {
+            const keys = [
+                tour.titleKey,
+                tour.summaryKey,
+                ...tour.steps.flatMap((step) => [step.titleKey, step.contentKey]),
+                ...tour.steps.flatMap((step) => {
+                    if (!step.preview) {
+                        return [];
+                    }
+                    const preview = tourPreviewKeys(step.preview);
+                    return [preview.buttonKey, preview.titleKey, preview.descriptionKey];
+                }),
+            ];
+            keys.forEach((key) => {
+                expect(typeof de[key], `missing DE key ${key}`).toBe('string');
+                expect(typeof en[key], `missing EN key ${key}`).toBe('string');
+            });
+        },
+    );
+
+    it.each(tenantAdminTours.map((tour) => [tour.id, tour] as const))(
+        '%s: opens with a centred intro and ends with a centred summary',
+        (_id, tour) => {
+            const first = tour.steps[0];
+            const last = tour.steps[tour.steps.length - 1];
+            expect(first.id).toBe('intro');
+            expect(first.route).toBeTruthy();
+            expect(first.target).toBe('');
+            expect(last.id).toBe('done');
+            expect(last.target).toBe('');
+        },
+    );
+
+    it('lets the admin click only navigation and "edit", never save, publish, send or delete', () => {
+        const clickTargets = tenantAdminTours.flatMap((tour) =>
+            tour.steps.filter((step) => step.advanceOn).map((step) => step.target),
+        );
+        expect(clickTargets.length).toBeGreaterThan(0);
+        clickTargets.forEach((target) => {
+            expect(target).not.toMatch(/save|publish|send|delete|forward/);
+            expect(target).toMatch(/^admin-nav-|(-open|users-new|legal-edit)$/);
+        });
+    });
+
+    it('gives the step after a sidebar click its own route, so Back and phones still land there', () => {
+        tenantAdminTours.forEach((tour) => {
+            tour.steps.forEach((step, index) => {
+                const previous = tour.steps[index - 1];
+                if (previous?.advanceOn && previous.target.startsWith('admin-nav-')) {
+                    expect(step.route, `${tour.id}/${step.id}`).toBeTruthy();
+                }
+            });
+        });
+    });
+
+    it('runs the per-centre tours on the first centre of the list', () => {
+        const centreRoutes = tenantAdminTours
+            .flatMap((tour) => tour.steps)
+            .map((step) => step.route)
+            .filter((route): route is string => Boolean(route?.includes(FIRST_AGENCY_PARAM)));
+        expect(centreRoutes.length).toBeGreaterThan(0);
+    });
+});

@@ -1,8 +1,21 @@
+import { useState } from 'react';
 import { CloseOutlined } from '@ant-design/icons';
 import DOMPurify from 'dompurify';
+import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { useTranslation } from 'react-i18next';
 import type { TooltipRenderProps } from 'react-joyride';
 import { Button, BUTTON_TYPES } from '../button/Button';
+import { M3Button } from '../M3Button';
+import { TourPreviewDialog } from './previews/TourPreviewDialog';
+import { tourPreviewKeys } from './previews/tourPreviews';
+import type { TourPreviewId, TourStep } from './types';
+
+interface TooltipStepData {
+    advanceOn?: TourStep['advanceOn'];
+    hideBack?: boolean;
+    preview?: TourPreviewId;
+}
 
 /**
  * Admin/M3-styled Joyride tooltip. Step titles and contents arrive as i18n
@@ -12,7 +25,13 @@ import { Button, BUTTON_TYPES } from '../button/Button';
 export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, tooltipProps }: TooltipRenderProps) => {
     const { t } = useTranslation();
 
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const data = (step.data ?? {}) as TooltipStepData;
     const nextLabel = isLastStep ? t('productTour.done') : t('productTour.next');
+    // A click step finishes through the highlighted control, not "Weiter";
+    // after a click that navigated there is no way back.
+    const showNext = !data.advanceOn;
+    const showBack = index > 0 && !data.hideBack;
 
     return (
         <div className="productTourTooltip" role="alertdialog" aria-label={t(String(step.title))} {...tooltipProps}>
@@ -37,8 +56,27 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
                     }),
                 }}
             />
+            {data.preview && (
+                <>
+                    <M3Button
+                        variant="tonal"
+                        icon={<VisibilityOutlinedIcon />}
+                        onClick={() => setPreviewOpen(true)}
+                        className="productTourTooltip__preview"
+                    >
+                        {t(tourPreviewKeys(data.preview).buttonKey)}
+                    </M3Button>
+                    <TourPreviewDialog id={data.preview} open={previewOpen} onClose={() => setPreviewOpen(false)} />
+                </>
+            )}
+            {data.advanceOn && (
+                <p className="productTourTooltip__actionHint">
+                    <TouchAppOutlinedIcon aria-hidden />
+                    {t('productTour.clickToContinue')}
+                </p>
+            )}
             <div className="productTourTooltip__actions">
-                {index > 0 && (
+                {showBack && (
                     <Button
                         item={{
                             label: t('productTour.back'),
@@ -48,14 +86,16 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
                         className="productTourTooltip__back"
                     />
                 )}
-                <Button
-                    item={{
-                        label: nextLabel,
-                        type: BUTTON_TYPES.PRIMARY,
-                    }}
-                    buttonHandle={() => controls.next()}
-                    className="productTourTooltip__next"
-                />
+                {showNext && (
+                    <Button
+                        item={{
+                            label: nextLabel,
+                            type: BUTTON_TYPES.PRIMARY,
+                        }}
+                        buttonHandle={() => controls.next()}
+                        className="productTourTooltip__next"
+                    />
+                )}
             </div>
             <div className="productTourTooltip__footer">
                 <span className="productTourTooltip__progress" aria-live="polite">

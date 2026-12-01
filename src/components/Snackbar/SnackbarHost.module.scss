@@ -89,3 +89,10 @@
         transform: none;
     }
 }
+
+// While a product tour runs (`productTour--running`, set by the tour adapter), pop-ups stay hidden:
+// they would cover the tour's targets and tooltip, and a tour never saves, so none of them is about
+// the admin's own action. They come back when the tour ends.
+:global(body.productTour--running) .host:not(.contained) {
+    visibility: hidden;
+}

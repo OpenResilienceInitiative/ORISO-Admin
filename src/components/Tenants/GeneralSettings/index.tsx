@@ -87,22 +87,22 @@ export const GeneralSettings = ({ tenantId, section = 'all', leadingTiles }: Gen
     };
     const tiles: Record<GeneralSettingsTile, ReactNode> = {
         logoAndFavicon: (
-            <CardGrid.Item span={3}>
+            <CardGrid.Item tourTarget="appearance-logoAndFavicon" span={3}>
                 <LogoAndFavicon tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         assistantIdentity: (
-            <CardGrid.Item span={3}>
+            <CardGrid.Item tourTarget="appearance-assistantIdentity" span={3}>
                 <AssistantIdentity tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         languages: can(PermissionAction.Update, Resource.Language) && (
-            <CardGrid.Item>
+            <CardGrid.Item tourTarget="appearance-languages">
                 <Languages tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         themeBuilder: (
-            <CardGrid.Item span={2}>
+            <CardGrid.Item tourTarget="appearance-themeBuilder" span={2}>
                 <ThemeBuilder tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),

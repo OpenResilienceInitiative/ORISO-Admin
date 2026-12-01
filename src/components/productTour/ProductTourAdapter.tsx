@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Joyride } from 'react-joyride';
+import { ACTIONS, EVENTS, Joyride, STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -13,7 +13,7 @@ import {
     tourTargetSelector,
     TourRunState,
 } from './tourEngine';
-import { waitForTarget } from './targetReadiness';
+import { resetWindowScroll, revealTarget, waitForTarget } from './targetReadiness';
 import type { TourDefinition, TourEvent, TourPlacement, TourProgress, TourStep } from './types';
 
 export interface ProductTourAdapterProps {
@@ -34,9 +34,17 @@ export interface ProductTourAdapterProps {
      * releases itself; nothing is persisted, so the tour stays resumable.
      */
     onAbort?: () => void;
+    /**
+     * Fills placeholders in a step route (e.g. the first counselling centre).
+     * Resolving to `undefined` skips the step like a missing target.
+     */
+    resolveRoute?: (route: string) => Promise<string | undefined>;
 }
 
 const DEFAULT_TARGET_TIMEOUT_MS = 4000;
+
+/** Set on `<body>` while a tour step shows. */
+export const TOUR_RUNNING_BODY_CLASS = 'productTour--running';
 
 export const ProductTourAdapter = ({
     tour,
@@ -47,6 +55,7 @@ export const ProductTourAdapter = ({
     onTerminalStatus,
     tooltipComponent,
     onAbort,
+    resolveRoute,
 }: ProductTourAdapterProps) => {
     const { t: translate } = useTranslation();
     const navigate = useNavigate();
@@ -131,9 +140,17 @@ export const ProductTourAdapter = ({
                 const step = steps[i];
                 let navigated = false;
                 if (step.route) {
+                    const route = resolveRoute ? await resolveRoute(step.route) : step.route;
+                    if (prepareTokenRef.current !== token) {
+                        return false;
+                    }
+                    if (!route) {
+                        emit('target_missing', step);
+                        continue;
+                    }
                     const current = locationRef.current.pathname + locationRef.current.search;
-                    if (current !== step.route) {
-                        navigate(step.route);
+                    if (current !== route) {
+                        navigate(route);
                         navigated = true;
                     }
                 }
@@ -148,6 +165,7 @@ export const ProductTourAdapter = ({
                         emit('target_missing', step);
                         continue;
                     }
+                    revealTarget(tourTargetSelector(step.target));
                     const rect = document.querySelector(tourTargetSelector(step.target))?.getBoundingClientRect();
                     const placement = effectivePlacement(
                         step.placement ?? 'bottom',
@@ -158,6 +176,8 @@ export const ProductTourAdapter = ({
                         },
                     );
                     setPlacementOverrides((prev) => (prev[i] === placement ? prev : { ...prev, [i]: placement }));
+                } else {
+                    resetWindowScroll();
                 }
                 setReadyIndex(i);
                 applyRunState({ ...runStateRef.current, stepIndex: i });
@@ -169,7 +189,7 @@ export const ProductTourAdapter = ({
             onAbort?.();
             return false;
         },
-        [applyRunState, emit, navigate, onAbort, steps, targetTimeoutMs],
+        [applyRunState, emit, navigate, onAbort, resolveRoute, steps, targetTimeoutMs],
     );
 
     // Gate the initial run: prepare step 0 (route + target) before Joyride
@@ -232,6 +252,70 @@ export const ProductTourAdapter = ({
         [applyRunState, emit, onAbort, prepareStep, reportTerminal, steps],
     );
 
+    // A step with `advanceOn` finishes through the admin's own click instead
+    // of "Weiter". It takes the same path as "Weiter" (events, progress,
+    // completion), once per shown step. The callback is read through a ref so
+    // the navigation the click causes cannot re-arm the listener and drop it.
+    const handleCallbackRef = useRef(handleCallback);
+    handleCallbackRef.current = handleCallback;
+    const advancedFromRef = useRef<number | null>(null);
+    useEffect(() => {
+        advancedFromRef.current = null;
+    }, [readyIndex]);
+
+    const advanceFrom = useCallback((index: number) => {
+        if (advancedFromRef.current === index || runStateRef.current.stepIndex !== index || !runStateRef.current.run) {
+            return;
+        }
+        advancedFromRef.current = index;
+        handleCallbackRef.current({
+            action: ACTIONS.NEXT,
+            index,
+            status: STATUS.RUNNING,
+            type: EVENTS.STEP_AFTER,
+        } as EventData);
+    }, []);
+
+    const currentStep = steps[readyIndex];
+    const currentAdvanceOn = currentStep?.advanceOn;
+    const currentTarget = currentStep?.target;
+    const listening = active && runState.run && !paused;
+
+    // App snackbars would otherwise cover the tour card; while a step shows
+    // they sit below the tour (see productTour.less).
+    useEffect(() => {
+        if (!listening) {
+            return undefined;
+        }
+        document.body.classList.add(TOUR_RUNNING_BODY_CLASS);
+        return () => document.body.classList.remove(TOUR_RUNNING_BODY_CLASS);
+    }, [listening]);
+
+    useEffect(() => {
+        if (!listening || currentAdvanceOn?.type !== 'click') {
+            return undefined;
+        }
+        const targetName = currentAdvanceOn.target ?? currentTarget;
+        if (!targetName) {
+            return undefined;
+        }
+        const index = readyIndex;
+        const selector = tourTargetSelector(targetName);
+        let timer: number | undefined;
+        // Capture phase: sees the click even if the target stops propagation.
+        const onClick = (event: MouseEvent) => {
+            if (timer === undefined && event.target instanceof Element && event.target.closest(selector)) {
+                // A macrotask later, so the target handles its own click first.
+                timer = window.setTimeout(() => advanceFrom(index), 0);
+            }
+        };
+        document.addEventListener('click', onClick, true);
+        return () => {
+            document.removeEventListener('click', onClick, true);
+            window.clearTimeout(timer);
+        };
+    }, [advanceFrom, currentAdvanceOn, currentTarget, listening, readyIndex]);
+
     if (!active) {
         return null;
     }
@@ -257,7 +341,10 @@ export const ProductTourAdapter = ({
                 // The app shell is a fixed-viewport layout; scrolling the
                 // window would break it and every tour target is in view.
                 skipScroll: true,
-                zIndex: 53,
+                // Above the sticky page header (900) and the phone nav bar
+                // (950), below dialogs (antd 1000), so a step's example
+                // dialog opens on top of the tour.
+                zIndex: 960,
             }}
         />
     );

@@ -46,12 +46,15 @@ interface CardGridItemProps {
     /** Columns this tile takes while the grid has that many. Default 1. */
     span?: 1 | 2 | 3;
     className?: string;
+    /** Product-tour anchor (`data-tour-target`) on the tile slot. */
+    tourTarget?: string;
 }
 
-const CardGridItem = ({ children, span = 1, className }: CardGridItemProps) => (
+const CardGridItem = ({ children, span = 1, className, tourTarget }: CardGridItemProps) => (
     <div
         className={classNames(styles.item, { [styles.span2]: span === 2, [styles.span3]: span === 3 }, className)}
         data-admin-card-grid-item
+        data-tour-target={tourTarget}
     >
         {children}
     </div>
