@@ -112,16 +112,11 @@ export const PrimaryConfigured: Story = {
     },
 };
 
-/** Without a configured primary, counsellor tiles take the default primary token, never a fixed colour. */
+/** Without a configured primary, counsellor tiles take the default primary seed, the same in every mode. */
 export const NoPrimaryConfigured: Story = {
     args: { value: { askers: 'geometry', counsellors: 'initials' } },
     play: async ({ canvasElement }) => {
-        const probe = document.createElement('span');
-        probe.style.backgroundColor = 'var(--m3-primary)';
-        canvasElement.appendChild(probe);
-        const token = getComputedStyle(probe).backgroundColor;
-        probe.remove();
-        await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set([token]));
+        await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set(['rgb(165, 0, 10)']));
     },
 };
 

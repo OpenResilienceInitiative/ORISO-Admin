@@ -28,7 +28,7 @@ export interface AvatarSetPickerProps {
     footer?: ReactNode;
     /**
      * The effective primary colour of this platform or Träger: the counsellor preview's fill, as in the app.
-     * Unset, the default primary token applies. Advice seekers keep their own palette.
+     * Unset, the default primary seed the installation ships with. Advice seekers keep their own palette.
      */
     primaryColor?: string | null;
 }
@@ -136,9 +136,10 @@ export const AvatarSetPicker = ({
     const { t } = useTranslation();
     const colours = avatarPreviewColours(primaryColor);
     // SAFETY: CSSProperties has no index signature for custom properties.
-    const colourStyle = colours
-        ? ({ '--avatar-preview-fill': colours.fill, '--avatar-preview-ink': colours.ink } as CSSProperties)
-        : undefined;
+    const colourStyle = {
+        '--avatar-preview-fill': colours.fill,
+        '--avatar-preview-ink': colours.ink,
+    } as CSSProperties;
 
     return (
         <Card
@@ -148,7 +149,7 @@ export const AvatarSetPicker = ({
             dataTestId="avatar-set-picker"
             footer={footer}
         >
-            <div className={styles.rows} style={colourStyle} data-avatar-preview-fill={colours?.fill}>
+            <div className={styles.rows} style={colourStyle} data-avatar-preview-fill={colours.fill}>
                 {AVATAR_AUDIENCES.map((audience) => (
                     <AudienceRow
                         key={audience}

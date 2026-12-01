@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { DEFAULT_PRIMARY_SEED } from '../../utils/theme/orisoScheme';
 import { AvatarSetPicker } from './index';
 
 vi.mock('react-i18next', () => ({
@@ -22,10 +23,11 @@ describe('AvatarSetPicker previews', () => {
         expect(root.style.getPropertyValue('--avatar-preview-ink')).toBe('#ffffff');
     });
 
-    it('sets no counsellor colour without a configured primary, so the default primary token applies', () => {
+    it('uses the default primary seed without a configured primary', () => {
         render(<AvatarSetPicker value={value} />);
 
-        expect(screen.getAllByTestId('avatar-set-preview-tile')[0].closest('[data-avatar-preview-fill]')).toBeNull();
+        const root = screen.getAllByTestId('avatar-set-preview-tile')[0].closest('[data-avatar-preview-fill]');
+        expect(root).toHaveAttribute('data-avatar-preview-fill', DEFAULT_PRIMARY_SEED);
     });
 
     it('colours asker tiles from the app palette, several colours side by side', () => {

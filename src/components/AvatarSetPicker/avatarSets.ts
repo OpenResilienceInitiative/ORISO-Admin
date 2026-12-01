@@ -1,5 +1,6 @@
 import type { FC, SVGProps } from 'react';
 import { contrastRatio } from '../../utils/contrastRatio';
+import { DEFAULT_PRIMARY_SEED } from '../../utils/theme/orisoScheme';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
 
 /**
@@ -119,12 +120,12 @@ const inkOn = (fill: string) =>
 
 /**
  * Counsellor previews: the configured primary as it is (the same in every mode, like the app's counsellor
- * avatars), with the ink that contrasts more. Without a usable primary: undefined, and the tiles fall back to
- * the default primary token the installation ships with, never a fixed colour.
+ * avatars), with the ink that contrasts more. Without a usable primary: the default primary seed the
+ * installation ships with, never a separate fixed colour.
  */
-export const avatarPreviewColours = (primary?: string | null): { fill: string; ink: string } | undefined => {
-    const fill = primary?.trim().toLowerCase();
-    if (!fill || !HEX6.test(fill)) return undefined;
+export const avatarPreviewColours = (primary?: string | null): { fill: string; ink: string } => {
+    const configured = primary?.trim().toLowerCase();
+    const fill = configured && HEX6.test(configured) ? configured : DEFAULT_PRIMARY_SEED;
     return { fill, ink: inkOn(fill) };
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
+import { DEFAULT_PRIMARY_SEED } from '../../utils/theme/orisoScheme';
 import {
     AVATAR_SETS_BY_AUDIENCE,
     ASKER_AVATAR_COLOURS,
@@ -72,9 +73,9 @@ describe('avatar preview colours (Frank, 1 Dec)', () => {
         expect(avatarPreviewColours('#ffe082')).toEqual({ fill: '#ffe082', ink: '#1a1a1a' });
     });
 
-    it('leaves the counsellor fallback to the default primary token when nothing usable is configured', () => {
-        expect(avatarPreviewColours(undefined)).toBeUndefined();
-        expect(avatarPreviewColours('red')).toBeUndefined();
+    it('falls back to the default primary seed the installation ships with, the same in every mode', () => {
+        expect(avatarPreviewColours(undefined)).toEqual(avatarPreviewColours(DEFAULT_PRIMARY_SEED));
+        expect(avatarPreviewColours('red')).toEqual(avatarPreviewColours(DEFAULT_PRIMARY_SEED));
     });
 
     it("shows advice seekers a spread of the app's 52 background colours, each with a legible ink", () => {
