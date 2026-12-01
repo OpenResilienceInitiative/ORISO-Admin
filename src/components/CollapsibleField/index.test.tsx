@@ -47,6 +47,17 @@ describe('CollapsibleField', () => {
         expect(screen.getByLabelText('E-Mail', { selector: 'input' })).not.toBeVisible();
     });
 
+    it('keeps the visible phone-row text inside the accessible name (axe label-content-name-mismatch)', () => {
+        render(<Harness initiallyCollapsed />);
+
+        const pill = screen.getByRole('button', { name: 'E-Mail bearbeiten: maria@example.org' });
+        // The row shows "E-Mail" beside the value; the label already leads the name, so CSS draws it
+        // and the visible text axe compares with the name is the value alone.
+        const rowLabel = pill.querySelector('[data-label]');
+        expect(rowLabel).toHaveAttribute('data-label', 'E-Mail');
+        expect(rowLabel).toHaveTextContent('');
+    });
+
     it('expands on click with focus and the caret at the end, and collapses again on blur', async () => {
         const user = userEvent.setup();
         render(<Harness initiallyCollapsed />);

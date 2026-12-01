@@ -451,8 +451,17 @@ export const ChecklistOnPhone: Story = {
         const tops = rows.map((row) => row.getBoundingClientRect().top);
         tops.slice(1).forEach((top, index) => expect(top).toBeGreaterThan(tops[index]));
 
-        // innerText skips hidden text: the row really shows label and value, and its ✓.
-        await expect(rows[0].innerText).toMatch(/E-Mail|E-mail/);
+        // innerText skips hidden text: the row really shows label and value, and its ✓. The label is
+        // drawn by CSS (data-label) so the visible text stays inside the accessible name.
+        const rowLabel = rows[0].querySelector('[data-label]');
+        await expect(rowLabel?.getAttribute('data-label')).toMatch(/E-Mail|E-mail/);
+        const drawnLabel = getComputedStyle(rowLabel as Element, '::before');
+        await expect(drawnLabel.content).toMatch(/E-Mail|E-mail/);
+        // The attribute and `content` alone would also pass with the label hidden: check it is drawn.
+        await expect(rowLabel).toBeVisible();
+        await expect(drawnLabel.display).not.toBe('none');
+        await expect(drawnLabel.visibility).toBe('visible');
+        await expect((rowLabel as HTMLElement).getBoundingClientRect().width).toBeGreaterThan(0);
         await expect(rows[0].innerText).toContain(PARTLY_FILLED_FOR_CHECKLIST.recipientEmail);
         await expect(rows[3].innerText).toContain('Caritas Südbaden');
         await expect(rows[0].querySelector('svg')).toBeVisible();
