@@ -73,6 +73,9 @@ export const ProductTourAdapter = ({
     // Per-step placement corrections measured against the real target size
     // (a full-viewport target falls back to a centered tooltip).
     const [placementOverrides, setPlacementOverrides] = useState<Record<number, TourPlacement | undefined>>({});
+    // Steps passed over because their target is missing here (optional anchors,
+    // empty lists). The counter leaves them out, so "Schritt 5 von 12" never jumps.
+    const [skippedSteps, setSkippedSteps] = useState<ReadonlySet<number>>(() => new Set());
 
     // Callback handling reads and writes through this ref so side effects
     // (events, navigation, persistence) never live inside a React state
@@ -93,10 +96,16 @@ export const ProductTourAdapter = ({
     const { steps } = tour;
     const joyrideSteps = useMemo(() => {
         const mapped = mapStepsToJoyride(steps);
-        return mapped.map((step, index) =>
-            placementOverrides[index] ? { ...step, placement: placementOverrides[index] } : step,
-        );
-    }, [placementOverrides, steps]);
+        const total = mapped.length - skippedSteps.size;
+        return mapped.map((step, index) => {
+            const skippedBefore = [...skippedSteps].filter((skipped) => skipped < index).length;
+            return {
+                ...step,
+                ...(placementOverrides[index] && { placement: placementOverrides[index] }),
+                data: { ...step.data, progress: { position: index - skippedBefore, total } },
+            };
+        });
+    }, [placementOverrides, skippedSteps, steps]);
 
     const emit = useCallback(
         (event: TourEvent, step?: TourStep) => {
@@ -128,6 +137,21 @@ export const ProductTourAdapter = ({
         [onTerminalStatus, tour.id, tour.version],
     );
 
+    const markSkipped = useCallback((index: number, skipped: boolean) => {
+        setSkippedSteps((current) => {
+            if (current.has(index) === skipped) {
+                return current;
+            }
+            const next = new Set(current);
+            if (skipped) {
+                next.add(index);
+            } else {
+                next.delete(index);
+            }
+            return next;
+        });
+    }, []);
+
     /**
      * Makes step `index` presentable: navigates to its route when needed and
      * waits (bounded) for its target. A missing target is skipped safely in
@@ -149,6 +173,7 @@ export const ProductTourAdapter = ({
                     }
                     if (!route) {
                         emit('target_missing', step);
+                        markSkipped(i, true);
                         continue;
                     }
                     const current = locationRef.current.pathname + locationRef.current.search;
@@ -166,6 +191,7 @@ export const ProductTourAdapter = ({
                     }
                     if (!found) {
                         emit('target_missing', step);
+                        markSkipped(i, true);
                         continue;
                     }
                     await waitForStableTarget(tourTargetSelector(step.target));
@@ -186,6 +212,7 @@ export const ProductTourAdapter = ({
                 } else {
                     resetWindowScroll();
                 }
+                markSkipped(i, false);
                 setReadyIndex(i);
                 applyRunState({ ...runStateRef.current, stepIndex: i });
                 return true;
@@ -196,7 +223,7 @@ export const ProductTourAdapter = ({
             onAbort?.();
             return false;
         },
-        [applyRunState, emit, navigate, onAbort, resolveRoute, steps, targetTimeoutMs],
+        [applyRunState, emit, markSkipped, navigate, onAbort, resolveRoute, steps, targetTimeoutMs],
     );
 
     // Gate the initial run: prepare step 0 (route + target) before Joyride
