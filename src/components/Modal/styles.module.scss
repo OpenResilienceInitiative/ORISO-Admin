@@ -207,7 +207,7 @@
 
 /* Primary/confirming action — brand primary colour. */
 .actionButtonPrimary {
-    color: var(--admin-link-text, var(--m3-primary, #a5000a));
+    color: var(--admin-link-text, var(--oriso-primary-text, #a5000a));
 }
 
 /* Destructive action (discard, delete) — the M3 error role, which in this

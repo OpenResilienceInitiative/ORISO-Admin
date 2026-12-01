@@ -19,19 +19,19 @@
     }
 
     &__primary {
-        background: #4c555f !important;
-        color: #ffffff !important;
+        background: var(--m3-secondary) !important;
+        color: var(--m3-on-secondary) !important;
         transition: all 0.3s ease;
 
         &:hover {
-            background-color: #3f4852 !important;
+            background-color: color-mix(in srgb, var(--m3-secondary) 88%, var(--m3-on-secondary)) !important;
             transition: all 0.3s ease;
         }
 
         &:disabled,
         &[disabled] {
-            background: #8b8b8f !important;
-            color: #ffffff !important;
+            background: color-mix(in srgb, var(--m3-on-surface) 12%, transparent) !important;
+            color: color-mix(in srgb, var(--m3-on-surface) 38%, transparent) !important;
         }
     }
 

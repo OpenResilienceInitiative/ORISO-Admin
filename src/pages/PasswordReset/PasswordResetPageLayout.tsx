@@ -1,9 +1,8 @@
 import { Col, Row } from 'antd';
 import clsx from 'clsx';
-import { ThemeProvider } from '@mui/material/styles';
 import PublicPageLayoutWrapper from '../../components/Layout/PublicPageLayoutWrapper';
 import { usePublicTenantData } from '../../hooks/usePublicTenantData.hook';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import Stage from '../Login/Stage';
 import styles from './PasswordResetPageLayout.module.scss';
 
@@ -56,7 +55,7 @@ export const PasswordResetPageLayout = ({ children, variant = 'login' }: Passwor
                     xl={isWizard ? { span: 16, offset: 4 } : { span: 6, offset: 5 }}
                     className={isLongForm ? styles.longFormColumn : undefined}
                 >
-                    <ThemeProvider theme={orisoMuiTheme}>{children}</ThemeProvider>
+                    <OrisoMuiThemeProvider>{children}</OrisoMuiThemeProvider>
                 </Col>
             </Row>
         </PublicPageLayoutWrapper>

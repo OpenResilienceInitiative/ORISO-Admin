@@ -1,7 +1,6 @@
 import { Button, Form } from 'antd';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,7 +11,7 @@ import { CardEditable } from '../../../CardEditable';
 import { MuiFormField, MuiNumberFormField, MuiPasswordFormField } from '../../../mui/MuiFormField';
 import { MuiSwitchField } from '../../../mui/MuiSwitchField/index';
 import { MuiColorField } from '../../../mui/MuiColorField';
-import { orisoMuiTheme } from '../../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import { MuiRadioGroupField } from '../../../mui/MuiRadioGroupField';
 import { useAppConfigContext } from '../../../../context/useAppConfig';
 import { useSingleTenantData, TENANT_QUERY_KEY } from '../../../../hooks/useSingleTenantData';
@@ -372,12 +371,12 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
     };
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardGrid raster>
                 {SMTP_TILE_ORDER.map((tile) => (
                     <Fragment key={tile}>{tiles[tile]}</Fragment>
                 ))}
             </CardGrid>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

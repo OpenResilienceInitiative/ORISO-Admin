@@ -131,7 +131,7 @@
         }
 
         .ant-form-item-label > label {
-            color: rgb(0 0 0 / 60%);
+            color: var(--m3-on-surface-variant);
             font-weight: 900;
             height: 40px;
         }
@@ -226,15 +226,15 @@
 .copyButton {
     border-color: var(--m3-outline, #747878) !important;
     background: transparent !important;
-    color: var(--m3-primary, #a5000a) !important;
+    color: var(--oriso-primary-text, #a5000a) !important;
     font-weight: 500;
     letter-spacing: 0.1px;
 
     &:hover,
     &:focus {
-        border-color: var(--m3-primary, #a5000a) !important;
+        border-color: var(--oriso-primary-text, #a5000a) !important;
         background: color-mix(in srgb, var(--m3-primary, #a5000a) 8%, transparent) !important;
-        color: var(--m3-primary, #a5000a) !important;
+        color: var(--oriso-primary-text, #a5000a) !important;
     }
 }
 

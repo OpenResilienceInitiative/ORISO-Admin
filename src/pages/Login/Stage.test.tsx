@@ -49,7 +49,7 @@ describe('Stage', () => {
     });
 
     it('takes the desktop sidebar token for its surface instead of a local colour', () => {
-        expect(stageLess).toMatch(/background-color:\s*var\(--m3-on-background/);
+        expect(stageLess).toMatch(/background-color:\s*var\(--admin-stage-surface/);
         expect(stageLess).not.toMatch(/background-color:\s*#1f1f1f/);
     });
 });

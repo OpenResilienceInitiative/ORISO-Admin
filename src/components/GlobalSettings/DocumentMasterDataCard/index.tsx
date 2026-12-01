@@ -1,13 +1,12 @@
 import { FormInstance } from 'antd';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ThemeProvider } from '@mui/material/styles';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { CardEditable } from '../../CardEditable';
 import { TileSections } from '../../TileSections';
 import { MuiFormField, MuiMultilineFormField, MuiNumberFormField } from '../../mui/MuiFormField';
 import { MuiSelectField } from '../../mui/MuiSelectField';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { DPIA_KEY_FIGURE_NAMES, DpiaMasterData } from '../../../types/dpiaMasterData';
 import { documentMasterDataHelp } from './help';
 import styles from './styles.module.scss';
@@ -115,7 +114,7 @@ export const DocumentMasterDataCard = ({ data, isLoading, onSave, disabled }: Do
     );
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardEditable
                 key={seedKey}
                 className={styles.card}
@@ -293,7 +292,7 @@ export const DocumentMasterDataCard = ({ data, isLoading, onSave, disabled }: Do
                     </>
                 )}
             </CardEditable>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };
 

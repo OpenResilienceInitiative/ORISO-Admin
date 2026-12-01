@@ -238,6 +238,7 @@
     align-items: center;
     justify-content: center;
     background: #e8eaed;
+    // stylelint-disable-next-line oriso/scheme-ink -- part of the fixed device mock in the theme preview (a picture of the phone, not Admin UI)
     color: #000000;
     font-family: Arial, sans-serif;
     font-size: clamp(9px, 1vw, 14px);

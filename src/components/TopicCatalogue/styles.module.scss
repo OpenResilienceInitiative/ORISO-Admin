@@ -68,7 +68,7 @@
     font-weight: 500;
 
     &:focus-visible {
-        border-color: var(--m3-primary, #a5000a);
+        border-color: var(--oriso-primary-text, #a5000a);
         outline: 2px solid var(--admin-focus-ring-color);
         outline-offset: -1px;
     }
@@ -540,7 +540,7 @@
     font-size: 16px;
 
     &:focus-visible {
-        border-color: var(--m3-primary, #a5000a);
+        border-color: var(--oriso-primary-text, #a5000a);
         outline: 2px solid var(--admin-focus-ring-color);
         outline-offset: -1px;
     }

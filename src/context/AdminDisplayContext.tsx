@@ -17,12 +17,15 @@ import {
     type AdminTextScale,
 } from '../utils/adminDisplayPreferences';
 import type { AdminContrast } from '../utils/theme/orisoScheme';
-import type { ThemingSeedFields } from '../utils/themeSeeds';
+import type { TenantSeeds, ThemingSeedFields } from '../utils/themeSeeds';
+import { adminPaletteSeeds } from '../utils/applyAdminTheme';
 
 interface AdminDisplaySettings extends AdminDisplayPreferences {
     setContrast: (value: AdminContrast) => void;
     setSchemeChoice: (value: AdminSchemeChoice) => void;
     scheme: 'light' | 'dark';
+    /** The seeds the CSS tokens were computed from, so component themes (MUI) follow the same palette. */
+    seeds: TenantSeeds;
     setTextScale: (value: AdminTextScale) => void;
 }
 
@@ -80,9 +83,10 @@ export const AdminDisplayProvider = ({
         };
     }, [contrast]);
 
+    const seeds = useMemo(() => adminPaletteSeeds(theming, contrast).seeds, [theming, contrast]);
     const value = useMemo(
-        () => ({ ...preferences, scheme, setContrast, setSchemeChoice, setTextScale }),
-        [preferences, scheme, setContrast, setSchemeChoice, setTextScale],
+        () => ({ ...preferences, scheme, seeds, setContrast, setSchemeChoice, setTextScale }),
+        [preferences, scheme, seeds, setContrast, setSchemeChoice, setTextScale],
     );
     return <AdminDisplayContext.Provider value={value}>{children}</AdminDisplayContext.Provider>;
 };

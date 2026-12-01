@@ -172,6 +172,24 @@ describe('ProductTourAdapter', () => {
         expect(paths).toContain('/third');
     });
 
+    it('leaves a skipped step out of the counter, so it does not jump', async () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-tour-target', 'third-target');
+        document.body.appendChild(el);
+
+        renderAdapter();
+        await waitFor(() => expect(joyrideProps).not.toBeNull());
+        expect(joyrideProps!.steps[0].data.progress).toEqual({ position: 0, total: 3 });
+
+        act(() => {
+            joyrideProps!.onEvent({ action: 'next', index: 0, status: 'running', type: 'step:after' });
+        });
+        await waitFor(() => expect(joyrideProps!.stepIndex).toBe(2), { timeout: 3000 });
+
+        // "Schritt 2 von 2", not "Schritt 3 von 3" after showing step 1.
+        expect(joyrideProps!.steps[2].data.progress).toEqual({ position: 1, total: 2 });
+    });
+
     it('persists completed through the terminal callback', async () => {
         const { onTerminal } = renderAdapter();
         await waitFor(() => expect(joyrideProps).not.toBeNull());

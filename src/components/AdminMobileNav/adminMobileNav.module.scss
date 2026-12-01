@@ -17,7 +17,7 @@
     --nav-tile-icon: var(--admin-accent-on-container, var(--m3-primary, #a5000a));
     --nav-selected: var(--admin-field-selected-surface, #ffe2de);
     --nav-selected-text: var(--admin-field-selected-text, #930008);
-    --nav-accent: var(--admin-control-selected, #a5000a);
+    --nav-accent: var(--oriso-primary-text, #a5000a);
     --nav-text: var(--m3-on-surface, #1b1b1c);
     --nav-muted: var(--m3-on-surface-variant, #444748);
     --nav-line: var(--m3-outline-variant, #c4c7c8);
@@ -337,7 +337,9 @@
         height: 6px;
         flex: 0 0 6px;
         border-radius: 50%;
-        background: var(--nav-accent);
+        // The dot sits on the selected pill, so it takes the pill's own ink: the brand ink matched the
+        // dark pill colour (1:1).
+        background: var(--nav-selected-text);
         content: '';
     }
 }
@@ -424,7 +426,7 @@
     border: 0;
     border-radius: 100px;
     background: var(--m3-secondary, #4c555f);
-    color: var(--m3-on-primary, #ffffff);
+    color: var(--m3-on-secondary, #ffffff);
     cursor: pointer;
     font-family: inherit;
     font-size: 16px;
