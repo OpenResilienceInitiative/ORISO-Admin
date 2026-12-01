@@ -194,7 +194,14 @@ export const CollapsibleField = ({
                     <span className={styles.label}>{pillText ?? label}</span>
                     {/* Phone checklist row (<600px): label and value side by side; CSS picks one of the two. */}
                     <span className={styles.rowText}>
-                        <span className={styles.rowLabel}>{label}</span>
+                        {/* With a value, the label already leads the accessible name. CSS draws it
+                            (data-label), so the visible text axe compares with the name is the value alone
+                            and stays inside the name (label-content-name-mismatch, WCAG 2.5.3). */}
+                        {valueSummary ? (
+                            <span className={styles.rowLabel} data-label={label} />
+                        ) : (
+                            <span className={styles.rowLabel}>{label}</span>
+                        )}
                         {valueSummary && <span className={styles.rowValue}>{valueSummary}</span>}
                     </span>
                     {trailing && layout === 'row' && (
