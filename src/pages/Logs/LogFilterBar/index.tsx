@@ -44,7 +44,7 @@ export const LogFilterBar = ({ search, children, activeCount, onReset }: LogFilt
                 activeCount > 0 && (
                     <Button
                         // No MUI theme in the app: without this the text falls back to MUI blue (4.39:1, fails AA).
-                        sx={{ color: 'var(--m3-primary, #a5000a)', textTransform: 'none' }}
+                        sx={{ color: 'var(--oriso-primary-text, #a5000a)', textTransform: 'none' }}
                         variant="text"
                         onClick={onReset}
                     >

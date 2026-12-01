@@ -1,14 +1,13 @@
 import { Button, Form, Tooltip } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { snackbar } from '../Snackbar';
 import { FETCH_ERRORS, X_REASON } from '../../api/fetchData';
 import { UnsavedChangesModal } from '../CardEditable/components/UnsavedChanges';
 import { ConsultantPersonalFields, ConsultantSettingsFields, type ConsultantFieldName } from '../ConsultantFields';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import { Modal, DialogButton } from '../Modal';
 import { TypeOfUser } from '../../enums/TypeOfUser';
 import { useAddOrUpdateConsultantOrAdmin } from '../../hooks/useAddOrUpdateConsultantOrAgencyAdmin';
@@ -269,7 +268,7 @@ export const CreateConsultantModal = ({
                     }
                     onClose={requestClose}
                 >
-                    <ThemeProvider theme={orisoMuiTheme}>
+                    <OrisoMuiThemeProvider>
                         {/* disabled={false} keeps the outer (read-only) form context from disabling these fields */}
                         <Form
                             form={form}
@@ -303,7 +302,7 @@ export const CreateConsultantModal = ({
                                 {t('agency.form.registrationSettings.createConsultant.confirm')}
                             </button>
                         </Form>
-                    </ThemeProvider>
+                    </OrisoMuiThemeProvider>
                 </Modal>
             )}
             {showUnsavedWarning && (

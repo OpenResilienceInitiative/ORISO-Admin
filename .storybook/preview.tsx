@@ -77,23 +77,26 @@ type StoryContrast = AdminContrast;
 const StoryScheme = ({
     scheme,
     contrast,
+    seed,
     children,
 }: {
     scheme: StoryScheme;
     contrast: StoryContrast;
+    /** A platform/Träger colour (`globals.seed` or `parameters.orisoSeed`); unset = the ORISO default. */
+    seed?: string;
     children: React.ReactNode;
 }) => {
-    const personal = scheme === 'dark' || contrast !== 'standard';
+    const personal = scheme === 'dark' || contrast !== 'standard' || Boolean(seed);
     React.useLayoutEffect(() => {
         if (!personal) return undefined;
         const root = document.documentElement;
-        applyAdminTheme(null, root, scheme, contrast);
+        applyAdminTheme(seed ? { primaryColor: seed } : null, root, scheme, contrast);
         if (contrast !== 'standard') root.dataset.adminPersonalContrast = contrast;
         return () => {
             clearAdminInvertedThemeTokens();
             delete root.dataset.adminPersonalContrast;
         };
-    }, [personal, scheme, contrast]);
+    }, [personal, scheme, contrast, seed]);
     if (scheme !== 'dark') return <>{children}</>;
     return (
         <div
@@ -105,6 +108,8 @@ const StoryScheme = ({
 };
 
 const readContrast = (value: unknown): StoryContrast => (value === 'medium' || value === 'high' ? value : 'standard');
+const readSeed = (value: unknown): string | undefined =>
+    typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
 
 const preview: Preview = {
     initialGlobals: { scheme: 'light', contrast: 'standard' },
@@ -117,6 +122,19 @@ const preview: Preview = {
                 items: [
                     { value: 'light', title: 'Light' },
                     { value: 'dark', title: 'Dark' },
+                ],
+                dynamicTitle: true,
+            },
+        },
+        seed: {
+            description: 'Platform / Träger colour the theme engine derives every token from',
+            toolbar: {
+                title: 'Brand',
+                icon: 'paintbrush',
+                items: [
+                    { value: 'default', title: 'ORISO red #a5000a' },
+                    { value: '#f9a825', title: 'Yellow #f9a825' },
+                    { value: '#1565c0', title: 'Blue #1565c0' },
                 ],
                 dynamicTitle: true,
             },
@@ -203,18 +221,20 @@ const preview: Preview = {
         (Story, context) => {
             const scheme: StoryScheme = context.globals.scheme === 'dark' ? 'dark' : 'light';
             const contrast = readContrast(context.globals.contrast);
-            const personal = scheme === 'dark' || contrast !== 'standard';
+            const seed = readSeed(context.parameters.orisoSeed) ?? readSeed(context.globals.seed);
+            const personal = scheme === 'dark' || contrast !== 'standard' || Boolean(seed);
+            const seeds = seed ? { accentDark: seed, primary: seed } : undefined;
             return (
                 <StoryProviders>
                     <ConfigProvider
                         locale={de_DE}
-                        theme={buildAdminAntdTheme(personal ? { scheme, contrast } : undefined)}
+                        theme={buildAdminAntdTheme(personal ? { scheme, contrast, seeds } : undefined)}
                         renderEmpty={() => <AdminEmpty />}
                     >
                         <AntdApp component={false}>
                             {/* `parameters.route` opens a story at an address, e.g. a list narrowed by `?q=`. */}
                             <MemoryRouter initialEntries={[context.parameters.route ?? '/']}>
-                                <StoryScheme scheme={scheme} contrast={contrast}>
+                                <StoryScheme scheme={scheme} contrast={contrast} seed={seed}>
                                     <Story />
                                 </StoryScheme>
                             </MemoryRouter>

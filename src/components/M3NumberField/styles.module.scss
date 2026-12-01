@@ -182,7 +182,7 @@
 
 /* Variant: tonal ("Elevated" in Figma) — surface-container-low fill, primary content, M3 elevation. */
 .tonal {
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 
     .main,
     .stepper {

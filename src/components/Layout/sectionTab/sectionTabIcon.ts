@@ -174,7 +174,7 @@ export const buildSectionTabIconSvg = (
     const tile = resolveTabColor(colors.tile, fallback.tile);
     const glyphColor = resolveTabColor(colors.glyph, fallback.glyph);
     const glyph = placeGlyph(renderToStaticMarkup(createElement(Icon)), fit, box);
-    // The navbar glyph files hard-code their fill (#141C25); the style recolours every filled shape.
+    // The navbar glyphs paint in currentColor (lint-guarded); the style recolours every filled shape.
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TILE_SIZE} ${TILE_SIZE}" width="${TILE_SIZE}" height="${TILE_SIZE}">`,
         `<rect width="${TILE_SIZE}" height="${TILE_SIZE}" rx="${TILE_RADIUS}" fill="${tile}"/>`,

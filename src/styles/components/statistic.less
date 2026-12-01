@@ -1128,7 +1128,8 @@
 }
 
 .statisticDashboard__donutTrack {
-    stroke: var(--m3-surface-container);
+    /* The empty ring is a graphic that must read (3:1), so it takes the outline role, not a surface. */
+    stroke: var(--m3-outline);
 }
 
 .statisticDashboard__donutSegment {
