@@ -6,9 +6,11 @@ FROM ${ADMIN_RUNTIME_IMAGE}
 # libxml2 2.13.9-r5 fixes CVE-2026-86144 (r3) and CVE-2026-11979, -86138,
 # -86139, -86140, -86142, -86143 (r5). Naming the floor here also misses a
 # cached upgrade layer that still contains an older libxml2.
-# OpenSSL 3.5.9-r2 fixes CVE-2026-124709 in both shared libraries.
+# libssl3/libcrypto3 3.5.9-r2 fix CVE-2026-124709 (OpenSSL QUIC memory leak,
+# HIGH). Same floor as ORISO-Frontend#2667; raise it with the next OpenSSL CVE.
 RUN apk upgrade --no-cache \
-    && apk add --no-cache nodejs 'libxml2>=2.13.9-r5' 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
+    && apk add --no-cache nodejs 'libxml2>=2.13.9-r5' \
+        'libssl3>=3.5.9-r2' 'libcrypto3>=3.5.9-r2' \
     && node --version
 
 COPY build /usr/share/nginx/html/admin

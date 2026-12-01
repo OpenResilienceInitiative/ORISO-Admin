@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import CloseIcon from '@mui/icons-material/Close';
+import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -223,15 +224,25 @@ export const TenantDataTable = ({
             </Link>
         ) : null;
 
-    const statusCell = (row: TenantRow) =>
+    const statusCell = (row: TenantRow) => {
         // A Träger in deletion is shown as such until the nightly run removes it (ORISO-Admin#1525).
-        row.deleteDate ? (
-            <ToneBadge tone="ended" Icon={CloseIcon}>
-                {t('userTable.status.IN_DELETION', 'Wird gelöscht')}
-            </ToneBadge>
-        ) : (
-            <span {...entityStatusListAttributes('tenant', row.id, row.active)}>{t(statusLabel(row.active))}</span>
-        );
+        if (row.deleteDate) {
+            return (
+                <ToneBadge tone="ended" Icon={CloseIcon}>
+                    {t('userTable.status.IN_DELETION', 'Wird gelöscht')}
+                </ToneBadge>
+            );
+        }
+        // T-W12: a self-registered Träger the platform operator has not approved yet.
+        if (row.approved === false) {
+            return (
+                <ToneBadge tone="pending" Icon={HourglassEmptyOutlinedIcon}>
+                    {t('traegerApproval.listBadge')}
+                </ToneBadge>
+            );
+        }
+        return <span {...entityStatusListAttributes('tenant', row.id, row.active)}>{t(statusLabel(row.active))}</span>;
+    };
 
     const details = (row: TenantRow, { withSummary }: { withSummary: boolean }) => {
         const admins = adminsOf(row);

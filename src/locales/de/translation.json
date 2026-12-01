@@ -5351,5 +5351,11 @@
     "avatarSets.sampleName.geometry": "Blauer Kreis 482",
     "avatarSets.sampleName.persons": "Blaue Mika 482",
     "avatarSets.sampleName.initials": "MK",
-    "avatarSets.readOnlyHint": "Hier haben Sie nur Lesezugriff. Ändern kann das die Plattform-Administration oder ein Träger-Admin mit Bearbeitungsrechten für das Erscheinungsbild."
+    "avatarSets.readOnlyHint": "Hier haben Sie nur Lesezugriff. Ändern kann das die Plattform-Administration oder ein Träger-Admin mit Bearbeitungsrechten für das Erscheinungsbild.",
+    "traegerApproval.title": "Wartet auf Freischaltung",
+    "traegerApproval.waitingTraeger": "Ihre Organisation wartet auf die Freischaltung durch den Plattformbetreiber. Sie können Beratungsstellen und Beratende schon einrichten; Ratsuchenden werden Ihre Beratungsstellen erst nach der Freischaltung angeboten.",
+    "traegerApproval.waitingPlatform": "Dieser Träger hat sich selbst registriert und wartet auf die Freischaltung durch den Plattformbetreiber. Bis dahin werden seine Beratungsstellen Ratsuchenden nicht angeboten.",
+    "traegerApproval.approve": "Träger freischalten",
+    "traegerApproval.failed": "Der Träger konnte nicht freigeschaltet werden. Bitte versuchen Sie es erneut.",
+    "traegerApproval.listBadge": "Wartet auf Freischaltung"
 }
