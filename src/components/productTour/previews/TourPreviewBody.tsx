@@ -286,15 +286,15 @@ const AgencyGoLive = () => {
     );
 };
 
-const SAMPLE_AGENCIES = ['Beratungsstelle Nord', 'Beratungsstelle Mitte', 'Beratungsstelle Süd'] as const;
+const SAMPLE_AGENCIES = ['north', 'centre', 'south'] as const;
 
 /** The send dialog of a legal text: all centres, or only the ones you tick. */
 const SendAudience = () => {
     const { t } = useTranslation();
     const [audience, setAudience] = useState<'all' | 'selected'>('all');
     const [picked, setPicked] = useState<string[]>([SAMPLE_AGENCIES[0]]);
-    const toggle = (name: string) =>
-        setPicked((current) => (current.includes(name) ? current.filter((item) => item !== name) : [...current, name]));
+    const toggle = (key: string) =>
+        setPicked((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
     const count = audience === 'all' ? SAMPLE_AGENCIES.length : picked.length;
     return (
         <div className={styles.stack}>
@@ -312,17 +312,18 @@ const SendAudience = () => {
             </div>
             {audience === 'selected' && (
                 <ol className={styles.checklist}>
-                    {SAMPLE_AGENCIES.map((name, index) => {
-                        const id = `tour-audience-${index}`;
+                    {SAMPLE_AGENCIES.map((key) => {
+                        const id = `tour-audience-${key}`;
+                        const label = t(`productTour.preview.audience.agency.${key}`);
                         return (
-                            <li key={name}>
+                            <li key={key}>
                                 <M3Checkbox
                                     id={id}
-                                    label={name}
-                                    checked={picked.includes(name)}
-                                    onChange={() => toggle(name)}
+                                    label={label}
+                                    checked={picked.includes(key)}
+                                    onChange={() => toggle(key)}
                                 />
-                                <label htmlFor={id}>{name}</label>
+                                <label htmlFor={id}>{label}</label>
                             </li>
                         );
                     })}
