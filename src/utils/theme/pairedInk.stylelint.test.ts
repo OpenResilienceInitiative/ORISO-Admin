@@ -62,6 +62,14 @@ describe('every fill carries its own ink', () => {
         expect(await errors(`.a { background: var(--m3-primary-fixed-dim); color: var(${recommended}); }`)).toEqual([]);
     });
 
+    it('recommends the defined inverse-on-surface ink for an inverse-surface fill', async () => {
+        const [text] = await errors('.a { background: var(--m3-inverse-surface); color: var(--m3-on-primary); }');
+        expect(text).toContain('var(--m3-inverse-on-surface)');
+        expect(
+            await errors('.a { background: var(--m3-inverse-surface); color: var(--m3-inverse-on-surface); }'),
+        ).toEqual([]);
+    });
+
     it('resolves a two-level SCSS alias', async () => {
         expect(
             await errors(

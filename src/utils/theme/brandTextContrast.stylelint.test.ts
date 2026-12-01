@@ -36,6 +36,22 @@ describe('brand colour as text lint rule', () => {
         expect(await errors('@brand: var(--m3-primary); .a { color: @brand; }', 'postcss-less')).toHaveLength(1);
     });
 
+    it('resolves a LESS alias lazily at the use site, a SCSS alias where it is defined', async () => {
+        // LESS: the local @brand shadows the outer one where @alias is used, so the ink is legible.
+        expect(
+            await errors(
+                '@brand: var(--m3-primary); @alias: @brand; .a { @brand: var(--oriso-primary-text); color: @alias; }',
+                'postcss-less',
+            ),
+        ).toEqual([]);
+        // SCSS: $alias was fixed to the outer $brand when it was defined, so it stays the fill token.
+        expect(
+            await errors(
+                '$brand: var(--m3-primary); $alias: $brand; .a { $brand: var(--oriso-primary-text); color: $alias; }',
+            ),
+        ).toHaveLength(1);
+    });
+
     it.each([
         '.a { color: var(--oriso-primary-text, var(--m3-primary)); }',
         '.a { background: var(--m3-primary); color: var(--m3-on-primary); }',

@@ -73,14 +73,17 @@ const lookup = (name, node) => {
 
 /**
  * `value` with every preprocessor variable replaced by what it resolves to at `node`'s scope and position,
- * following alias chains (`$alias: $brand`); unknown and cyclic variables stay as written.
+ * following alias chains (`$alias: $brand`); unknown and cyclic variables stay as written. SCSS evaluates an
+ * alias where it is defined; LESS is lazy, so the names inside a LESS alias resolve at the use site, where a
+ * local `@brand` shadows the outer one.
  */
 const resolveAt = (value, node, seen = new Set()) =>
     value.replace(/[$@][\w-]+/g, (name) => {
         if (seen.has(name)) return name;
         const definition = lookup(name, node);
         if (!definition) return name;
-        return resolveAt(definition.value, definition, new Set([...seen, name]));
+        const scope = name.startsWith('@') ? node : definition;
+        return resolveAt(definition.value, scope, new Set([...seen, name]));
     });
 
 const rule =

@@ -26,6 +26,8 @@ const roleOf = (fill) => fill.replace(/-fixed-dim$/, '-fixed');
 const recommendedInk = (fill) => {
     const fillRole = roleOf(fill);
     if (fillRole.startsWith('surface') || fillRole === 'background') return '--m3-on-surface';
+    // Material names this one inverse-on-surface; --m3-on-inverse-surface is not defined.
+    if (fillRole === 'inverse-surface') return '--m3-inverse-on-surface';
     return `--m3-on-${fillRole}`;
 };
 

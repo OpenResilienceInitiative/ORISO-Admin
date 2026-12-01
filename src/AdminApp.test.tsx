@@ -16,11 +16,15 @@ const PLATFORM_ICON = 'data:image/vnd.microsoft.icon;base64,AAABAAEAICAA';
 
 const mocks = vi.hoisted(() => ({
     getPublicTenantData: vi.fn(),
+    getPublicPlatformBranding: vi.fn(),
     apiServerSettings: vi.fn(),
     protectedRouteReady: true,
 }));
 
 vi.mock('./api/tenant/getPublicTenantData', () => ({ default: mocks.getPublicTenantData }));
+vi.mock('./api/tenant/getPublicPlatformBranding', () => ({
+    getPublicPlatformBranding: mocks.getPublicPlatformBranding,
+}));
 vi.mock('./api/settings/apiServerSettings', () => ({ apiServerSettings: mocks.apiServerSettings }));
 
 // The unit under test is where the favicon is mounted in the route tree, not what
@@ -111,6 +115,9 @@ describe('AdminApp', () => {
         await queryClient.cancelQueries();
         queryClient.clear();
         mocks.getPublicTenantData.mockReset();
+        // An older TenantService without the platform endpoint: the tenant lookup decides.
+        mocks.getPublicPlatformBranding.mockReset();
+        mocks.getPublicPlatformBranding.mockResolvedValue(null);
         mocks.protectedRouteReady = true;
         mocks.apiServerSettings.mockReset();
         mocks.apiServerSettings.mockResolvedValue({
@@ -168,13 +175,25 @@ describe('AdminApp', () => {
     });
 
     it('paints the public sign-in stage in the platform colour, like the sidebar', async () => {
-        mocks.getPublicTenantData.mockResolvedValue({ theming: { primaryColor: '#2b5797' } });
+        mocks.getPublicPlatformBranding.mockResolvedValue({ theming: { primaryColor: '#2b5797' } });
+        mocks.getPublicTenantData.mockResolvedValue({ theming: { primaryColor: '#c4007a' } });
 
         render(<AdminApp />);
 
         await waitFor(() =>
             expect(document.documentElement.style.getPropertyValue('--admin-stage-surface')).toBe('#2b5797'),
         );
+    });
+
+    it('falls back to the tenant colour on the sign-in stage when the platform gives none', async () => {
+        mocks.getPublicTenantData.mockResolvedValue({ theming: { primaryColor: '#c4007a' } });
+
+        render(<AdminApp />);
+
+        await waitFor(() =>
+            expect(document.documentElement.style.getPropertyValue('--admin-stage-surface')).toBe('#c4007a'),
+        );
+        expect(mocks.getPublicPlatformBranding).toHaveBeenCalled();
     });
 
     it('waits for the protected route to admit the document before fetching branding', async () => {

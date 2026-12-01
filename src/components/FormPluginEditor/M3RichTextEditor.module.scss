@@ -38,6 +38,9 @@ $m3-state-active: rgb(39 50 112 / 12%);
     --editor-card-brand-ink: var(--admin-brand-ink-on-light, #{$m3-publish});
     --editor-card-ink: #{$m3-on-surface};
     --editor-card-ring: var(--admin-focus-ring-on-light, #{$m3-publish});
+    // Toolbar and chips sit on the card too, so their focus rings take the card ring (the fluid reader
+    // overrides --editor-card-ring on this same element, so it follows there).
+    --admin-focus-ring-color: var(--editor-card-ring);
 
     display: flex;
     flex-direction: column;
