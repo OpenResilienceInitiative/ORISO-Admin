@@ -3,6 +3,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { AvatarSets } from './index';
+import { askerPreviewColours } from '../../../../AvatarSetPicker/avatarSets';
 
 const save = vi.fn();
 const fixtures = vi.hoisted(() => ({
@@ -34,6 +35,9 @@ afterEach(() => {
     fixtures.effective = { id: 1, theming: {} };
     fixtures.pending = false;
 });
+
+const hexToRgb = (hex: string) =>
+    `rgb(${[1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)).join(', ')})`;
 
 const row = (audience: 'askers' | 'counsellors') =>
     screen.getByRole('region', { name: `avatarSets.audience.${audience}` });
@@ -170,7 +174,68 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
         fixtures.effective = { id: 1, theming: { primaryColor: '#0a7a3c' } };
         render(<AvatarSets tenantId="1" />);
 
-        const root = screen.getAllByTestId('avatar-set-preview-tile')[0].closest('[data-avatar-preview-fill]');
+        const tiles = screen.getAllByTestId('avatar-set-preview-tile');
+        // The primary reaches the picker...
+        const root = tiles[0].closest('[data-avatar-preview-fill]') as HTMLElement;
         expect(root).toHaveAttribute('data-avatar-preview-fill', '#0a7a3c');
+        // ...counsellor tiles take it through the custom property, asker tiles their own palette colour.
+        expect(root.style.getPropertyValue('--avatar-preview-fill')).toBe('#0a7a3c');
+        const counsellorTile = tiles.find((tile) => tile.dataset.audience === 'counsellors')!;
+        expect(counsellorTile.style.backgroundColor).toBe('');
+        const askerTile = tiles.find((tile) => tile.dataset.audience === 'askers')!;
+        const [firstAsker] = askerPreviewColours();
+        expect(askerTile.style.backgroundColor).toBe(hexToRgb(firstAsker.fill));
+        expect(askerTile.style.backgroundColor).not.toBe(hexToRgb('#0a7a3c'));
+    });
+
+    it('marks no set as current while the effective sets are unknown (read pending or failed)', () => {
+        // review: the fallback animals must not be labelled "aktuell" before the real sets are known.
+        fixtures.effective = undefined;
+        render(<AvatarSets tenantId="1" />);
+
+        expect(pill('askers', 'animals')).not.toHaveAccessibleName(/currentLabel/);
+        expect(pill('counsellors', 'animals')).not.toHaveAccessibleName(/currentLabel/);
+    });
+
+    it('cannot cancel while a save is in flight', () => {
+        const { rerender } = render(<AvatarSets tenantId="1" />);
+        fireEvent.click(pill('askers', 'geometry'));
+        fixtures.pending = true;
+        rerender(<AvatarSets tenantId="1" />);
+
+        expect(screen.getByRole('button', { name: 'card.edit.cancel' })).toBeDisabled();
+    });
+
+    it('lets a later server change win once the read has caught up with the save', async () => {
+        // review: the temporary override must not resurrect the saved sets after another admin changes them back.
+        const { rerender } = render(<AvatarSets tenantId="1" />);
+        fireEvent.click(pill('askers', 'geometry'));
+        fireEvent.click(screen.getByRole('button', { name: 'card.edit.save' }));
+        await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+        act(() => save.mock.calls[0][1].onSuccess());
+
+        fixtures.effective = { id: 1, theming: { avatarSetAskers: 'geometry' } };
+        rerender(<AvatarSets tenantId="1" />);
+        fixtures.effective = { id: 1, theming: {} };
+        rerender(<AvatarSets tenantId="1" />);
+
+        expect(pill('askers', 'animals')).toBeChecked();
+    });
+
+    it('ignores a save that finishes after another tenant opened', async () => {
+        // review: the old tenant's saved sets must not show up as the new tenant's current sets.
+        const { rerender } = render(<AvatarSets tenantId="1" />);
+        fireEvent.click(pill('askers', 'geometry'));
+        fireEvent.click(screen.getByRole('button', { name: 'card.edit.save' }));
+        await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+        fixtures.effective = { id: 2, theming: {} };
+        rerender(<AvatarSets tenantId="2" />);
+        fireEvent.click(pill('counsellors', 'persons'));
+        act(() => save.mock.calls[0][1].onSuccess());
+
+        expect(pill('askers', 'animals')).toBeChecked();
+        expect(pill('counsellors', 'persons')).toBeChecked();
+        expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeInTheDocument();
     });
 });

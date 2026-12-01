@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvatarSetPicker } from '../../../../AvatarSetPicker';
 import {
@@ -30,9 +30,20 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     const effectiveTheming = String(effective?.id) === tenantId ? effective?.theming : undefined;
     const fetched = avatarSetSelectionFromTheming(effectiveTheming ?? data?.theming);
     // After a save the public read refetches in the background; until it answers, the saved sets
-    // stand in for it, so the pills do not flash back to the old choice.
-    const [saved, setSaved] = useState<{ selection: AvatarSetSelection; before: AvatarSetSelection }>();
-    const current = saved && avatarSetSelectionsEqual(saved.before, fetched) ? saved.selection : fetched;
+    // stand in for it, so the pills do not flash back to the old choice. Once the read shows the saved
+    // sets, the override is dropped, so a later server change stays authoritative.
+    const [saved, setSaved] = useState<{
+        tenantId: string;
+        selection: AvatarSetSelection;
+        before: AvatarSetSelection;
+    }>();
+    if (saved && saved.tenantId === tenantId && avatarSetSelectionsEqual(saved.selection, fetched)) {
+        setSaved(undefined);
+    }
+    const current =
+        saved && saved.tenantId === tenantId && avatarSetSelectionsEqual(saved.before, fetched)
+            ? saved.selection
+            : fetched;
     // Editable only once the shown sets are the real ones: the effective read for this tenant has
     // answered, or the tenant chose both sets itself. Otherwise the pills would show the fallback
     // animals, and a change in one row would save animals as an explicit choice for the other row.
@@ -46,6 +57,9 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     // Client-side navigation to another tenant reuses this component: its unsaved and just-saved
     // choices belong to the previous tenant and are dropped.
     const [stateTenantId, setStateTenantId] = useState(tenantId);
+    // The tenant shown now, read by a save that finishes later.
+    const shownTenantId = useRef(tenantId);
+    shownTenantId.current = tenantId;
     if (stateTenantId !== tenantId) {
         setStateTenantId(tenantId);
         setDraft(undefined);
@@ -57,7 +71,7 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     const footer =
         dirty && !locked ? (
             <div className={styles.actions}>
-                <M3Button variant="text" onClick={() => setDraft(undefined)}>
+                <M3Button variant="text" disabled={isPending} onClick={() => setDraft(undefined)}>
                     {t('card.edit.cancel')}
                 </M3Button>
                 <M3Button
@@ -66,6 +80,8 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
                     onClick={() => {
                         if (locked) return;
                         const submitted = value;
+                        const submittedTenantId = tenantId;
+                        const before = fetched;
                         mutate(
                             {
                                 theming: {
@@ -76,8 +92,12 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
                             },
                             {
                                 onSuccess: () => {
-                                    setSaved({ selection: submitted, before: fetched });
-                                    setDraft(undefined);
+                                    // Another tenant opened meanwhile: its form is not this save's.
+                                    if (shownTenantId.current !== submittedTenantId) return;
+                                    setSaved({ tenantId: submittedTenantId, selection: submitted, before });
+                                    setDraft((open) =>
+                                        open && avatarSetSelectionsEqual(open, submitted) ? undefined : open,
+                                    );
                                 },
                             },
                         );
@@ -91,7 +111,8 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     return (
         <AvatarSetPicker
             value={value}
-            current={current}
+            // Nothing is marked "aktuell" until the effective sets are known (read pending or failed).
+            current={data && setsKnown ? current : undefined}
             // Locked while a save is in flight, so a newer change cannot be dropped by its success.
             readOnly={locked || isPending}
             onChange={setDraft}
