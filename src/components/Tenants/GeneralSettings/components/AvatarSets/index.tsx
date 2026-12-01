@@ -27,6 +27,11 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     // when the public read has not answered or belongs to another tenant.
     const effectiveTheming = String(effective?.id) === tenantId ? effective?.theming : undefined;
     const current = avatarSetSelectionFromTheming(effectiveTheming ?? data?.theming);
+    // Editable only once the shown sets are the real ones: the effective read for this tenant has
+    // answered, or the tenant chose both sets itself. Otherwise the pills would show the fallback
+    // animals, and a change in one row would save animals as an explicit choice for the other row.
+    const ownChoseBoth = !!data?.theming?.avatarSetAskers && !!data?.theming?.avatarSetCounsellors;
+    const setsKnown = effectiveTheming !== undefined || ownChoseBoth;
     const [draft, setDraft] = useState<AvatarSetSelection | undefined>();
     const value = draft ?? current;
     const dirty = draft !== undefined && !avatarSetSelectionsEqual(draft, current);
@@ -61,7 +66,7 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
         <AvatarSetPicker
             value={value}
             current={current}
-            readOnly={readOnly || !data}
+            readOnly={readOnly || !data || !setsKnown}
             onChange={setDraft}
             footer={footer}
         />

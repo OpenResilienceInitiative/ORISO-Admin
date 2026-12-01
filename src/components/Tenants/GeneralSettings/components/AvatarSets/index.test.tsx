@@ -7,7 +7,7 @@ import { AvatarSets } from './index';
 const save = vi.fn();
 const fixtures = vi.hoisted(() => ({
     own: {} as { avatarSetAskers?: string | null; avatarSetCounsellors?: string | null },
-    effective: undefined as undefined | { id: number; theming: Record<string, string | undefined> },
+    effective: { id: 1, theming: {} } as undefined | { id: number; theming: Record<string, string | undefined> },
 }));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -29,7 +29,7 @@ afterEach(() => {
     cleanup();
     save.mockClear();
     fixtures.own = {};
-    fixtures.effective = undefined;
+    fixtures.effective = { id: 1, theming: {} };
 });
 
 const row = (audience: 'askers' | 'counsellors') =>
@@ -82,5 +82,30 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
 
         expect(pill('askers', 'geometry')).toBeDisabled();
         expect(screen.getByText('avatarSets.readOnlyHint')).toBeInTheDocument();
+    });
+
+    it('stays read-only until the inherited sets are known, so a save cannot pin the fallback animals', () => {
+        // review: with the public read still pending, the pills would show the fallback animals and a
+        // change in one row would save animals as an explicit choice for the other row as well.
+        fixtures.effective = undefined;
+        render(<AvatarSets tenantId="1" />);
+
+        expect(pill('askers', 'geometry')).toBeDisabled();
+    });
+
+    it('stays read-only while the public read belongs to another tenant', () => {
+        fixtures.effective = { id: 2, theming: { avatarSetAskers: 'persons' } };
+        render(<AvatarSets tenantId="1" />);
+
+        expect(pill('askers', 'geometry')).toBeDisabled();
+    });
+
+    it('is editable without the public read when the tenant chose both sets itself', () => {
+        fixtures.effective = undefined;
+        fixtures.own = { avatarSetAskers: 'persons', avatarSetCounsellors: 'initials' };
+        render(<AvatarSets tenantId="1" />);
+
+        expect(pill('askers', 'persons')).toBeChecked();
+        expect(pill('askers', 'geometry')).toBeEnabled();
     });
 });
