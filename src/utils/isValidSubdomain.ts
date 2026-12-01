@@ -8,9 +8,15 @@
  */
 export const SUBDOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 
+/**
+ * Names TenantService refuses because a literal `/tenant/public/<name>` route would shadow the
+ * tenant's lookup by subdomain. Mirrors `RESERVED_SUBDOMAINS` in TenantService `SubdomainValidator`.
+ */
+export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set(['platform', 'ids', 'single', 'dpia']);
+
 export const isValidSubdomain = (value: string | null | undefined): boolean => {
     if (value === null || value === undefined || value === '') {
         return true; // emptiness is handled by the separate `required` rule
     }
-    return SUBDOMAIN_PATTERN.test(value);
+    return SUBDOMAIN_PATTERN.test(value) && !RESERVED_SUBDOMAINS.has(value);
 };
