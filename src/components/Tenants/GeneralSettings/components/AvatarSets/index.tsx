@@ -26,47 +26,61 @@ export const AvatarSets = ({ tenantId, readOnly = false }: { tenantId: string; r
     // The public read is the effective one (own choice, else the platform's); the own read is the fallback
     // when the public read has not answered or belongs to another tenant.
     const effectiveTheming = String(effective?.id) === tenantId ? effective?.theming : undefined;
-    const current = avatarSetSelectionFromTheming(effectiveTheming ?? data?.theming);
+    const fetched = avatarSetSelectionFromTheming(effectiveTheming ?? data?.theming);
+    // After a save the public read refetches in the background; until it answers, the saved sets
+    // stand in for it, so the pills do not flash back to the old choice.
+    const [saved, setSaved] = useState<{ selection: AvatarSetSelection; before: AvatarSetSelection }>();
+    const current = saved && avatarSetSelectionsEqual(saved.before, fetched) ? saved.selection : fetched;
     // Editable only once the shown sets are the real ones: the effective read for this tenant has
     // answered, or the tenant chose both sets itself. Otherwise the pills would show the fallback
     // animals, and a change in one row would save animals as an explicit choice for the other row.
     const ownChoseBoth = !!data?.theming?.avatarSetAskers && !!data?.theming?.avatarSetCounsellors;
     const setsKnown = effectiveTheming !== undefined || ownChoseBoth;
+    const locked = readOnly || !data || !setsKnown;
     const [draft, setDraft] = useState<AvatarSetSelection | undefined>();
     const value = draft ?? current;
     const dirty = draft !== undefined && !avatarSetSelectionsEqual(draft, current);
 
-    const footer = dirty ? (
-        <div className={styles.actions}>
-            <M3Button variant="text" onClick={() => setDraft(undefined)}>
-                {t('card.edit.cancel')}
-            </M3Button>
-            <M3Button
-                variant="filled"
-                loading={isPending}
-                onClick={() =>
-                    mutate(
-                        {
-                            theming: {
-                                // The picker offers advice seekers no initials (AVATAR_SETS_BY_AUDIENCE).
-                                avatarSetAskers: value.askers as Exclude<AvatarSetId, 'initials'>,
-                                avatarSetCounsellors: value.counsellors,
+    const footer =
+        dirty && !locked ? (
+            <div className={styles.actions}>
+                <M3Button variant="text" onClick={() => setDraft(undefined)}>
+                    {t('card.edit.cancel')}
+                </M3Button>
+                <M3Button
+                    variant="filled"
+                    loading={isPending}
+                    onClick={() => {
+                        if (locked) return;
+                        const submitted = value;
+                        mutate(
+                            {
+                                theming: {
+                                    // The picker offers advice seekers no initials (AVATAR_SETS_BY_AUDIENCE).
+                                    avatarSetAskers: submitted.askers as Exclude<AvatarSetId, 'initials'>,
+                                    avatarSetCounsellors: submitted.counsellors,
+                                },
                             },
-                        },
-                        { onSuccess: () => setDraft(undefined) },
-                    )
-                }
-            >
-                {t('card.edit.save')}
-            </M3Button>
-        </div>
-    ) : undefined;
+                            {
+                                onSuccess: () => {
+                                    setSaved({ selection: submitted, before: fetched });
+                                    setDraft(undefined);
+                                },
+                            },
+                        );
+                    }}
+                >
+                    {t('card.edit.save')}
+                </M3Button>
+            </div>
+        ) : undefined;
 
     return (
         <AvatarSetPicker
             value={value}
             current={current}
-            readOnly={readOnly || !data || !setsKnown}
+            // Locked while a save is in flight, so a newer change cannot be dropped by its success.
+            readOnly={locked || isPending}
             onChange={setDraft}
             footer={footer}
         />

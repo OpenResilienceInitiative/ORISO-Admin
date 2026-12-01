@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { AvatarSets } from './index';
 
@@ -8,6 +8,7 @@ const save = vi.fn();
 const fixtures = vi.hoisted(() => ({
     own: {} as { avatarSetAskers?: string | null; avatarSetCounsellors?: string | null },
     effective: { id: 1, theming: {} } as undefined | { id: number; theming: Record<string, string | undefined> },
+    pending: false,
 }));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -20,6 +21,7 @@ vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
         isLoading: false,
         isError: false,
         mutate: save,
+        isPending: fixtures.pending,
     }),
 }));
 vi.mock('../../../../../hooks/usePublicTenantData.hook', () => ({
@@ -30,6 +32,7 @@ afterEach(() => {
     save.mockClear();
     fixtures.own = {};
     fixtures.effective = { id: 1, theming: {} };
+    fixtures.pending = false;
 });
 
 const row = (audience: 'askers' | 'counsellors') =>
@@ -107,5 +110,34 @@ describe('Avatar-Sets tile (ORISO-Admin#1527)', () => {
 
         expect(pill('askers', 'persons')).toBeChecked();
         expect(pill('askers', 'geometry')).toBeEnabled();
+    });
+
+    it('locks the pills while a save is in flight, so a newer change cannot be dropped', () => {
+        fixtures.pending = true;
+        render(<AvatarSets tenantId="1" />);
+
+        expect(pill('askers', 'geometry')).toBeDisabled();
+    });
+
+    it('drops the save action when the tile turns read-only after an edit', () => {
+        const { rerender } = render(<AvatarSets tenantId="1" />);
+        fireEvent.click(pill('askers', 'geometry'));
+        expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeInTheDocument();
+
+        rerender(<AvatarSets tenantId="1" readOnly />);
+
+        expect(screen.queryByRole('button', { name: 'card.edit.save' })).not.toBeInTheDocument();
+    });
+
+    it('keeps showing the saved sets until the public read catches up', async () => {
+        render(<AvatarSets tenantId="1" />);
+        fireEvent.click(pill('askers', 'geometry'));
+        fireEvent.click(screen.getByRole('button', { name: 'card.edit.save' }));
+        await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+        act(() => save.mock.calls[0][1].onSuccess());
+
+        expect(pill('askers', 'geometry')).toBeChecked();
+        expect(screen.queryByRole('button', { name: 'card.edit.save' })).not.toBeInTheDocument();
     });
 });
