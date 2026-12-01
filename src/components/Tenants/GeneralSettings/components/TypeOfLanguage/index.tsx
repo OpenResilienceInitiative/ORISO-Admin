@@ -9,7 +9,7 @@ import styles from './styles.module.scss';
 
 export const TypeOfLanguage = ({ tenantId, readOnly = false }: { tenantId: string; readOnly?: boolean }) => {
     const { t } = useTranslation();
-    const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
+    const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId, { readStoredSettings: true });
 
     return (
         <CardEditable

@@ -14,11 +14,24 @@ import { useTenantData } from './useTenantData.hook';
  */
 export const useTenantAppearanceFormData = (
     tenantId: string,
-    { successMessageKey, ownOverrides = false }: { successMessageKey?: string | null; ownOverrides?: boolean } = {},
+    {
+        successMessageKey,
+        ownOverrides = false,
+        readStoredSettings = false,
+    }: {
+        successMessageKey?: string | null;
+        ownOverrides?: boolean;
+        /**
+         * Read GET /service/tenantadmin/{id} even for the signed-in tenant. GET /service/tenant
+         * never carries `settings.extendedSettings` (form of address, welcome message), so a card
+         * showing those must not be seeded from it (A-W3).
+         */
+        readStoredSettings?: boolean;
+    } = {},
 ) => {
     const { data: tenantData, isLoading: isTenantLoading } = useTenantData();
     const seedTenantAdminData = useMemo(() => {
-        if (ownOverrides || tenantData?.id == null || tenantId === '' || tenantId === 'add') {
+        if (ownOverrides || readStoredSettings || tenantData?.id == null || tenantId === '' || tenantId === 'add') {
             return undefined;
         }
 
@@ -27,7 +40,7 @@ export const useTenantAppearanceFormData = (
         }
 
         return mapTenantDataToTenantAdminData(tenantData);
-    }, [tenantData, tenantId, ownOverrides]);
+    }, [tenantData, tenantId, ownOverrides, readStoredSettings]);
 
     const shouldFetchTenantAdmin = !!tenantId && tenantId !== 'add' && !seedTenantAdminData;
     const {
