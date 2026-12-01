@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CaseHandoverLogsPage } from './index';
 
@@ -135,6 +135,10 @@ vi.mock('../../../hooks/useCaseHandoverLogsData', () => ({
     }),
 }));
 
+/** The row of request 1, whose reason uses the retired code COUNSELLOR_IS_ILL. */
+const retiredReasonRow = () =>
+    screen.getByText('Requesting Counsellor').closest<HTMLElement>('[data-testid="log-row"]')!;
+
 describe('CaseHandoverLogsPage', () => {
     beforeEach(() => {
         mocks.logsState.isError = false;
@@ -143,7 +147,7 @@ describe('CaseHandoverLogsPage', () => {
     it('renders the audit log entries (who, when, reason, outcome)', () => {
         render(<CaseHandoverLogsPage />);
 
-        expect(screen.getAllByText('Ungeplant verhindert').length).toBeGreaterThan(0);
+        expect(within(retiredReasonRow()).getByText('Ungeplant verhindert')).toBeInTheDocument();
         expect(screen.getByText('Requesting Counsellor')).toBeInTheDocument();
         expect(screen.getByText('Previous Counsellor')).toBeInTheDocument();
         expect(screen.getByText('GRANTED_WITHOUT_CONSENT')).toBeInTheDocument();
@@ -170,8 +174,12 @@ describe('CaseHandoverLogsPage', () => {
     it('translates the reason from its code (retired codes via their neutral successor)', () => {
         render(<CaseHandoverLogsPage />);
 
-        expect(screen.getAllByText('Ungeplant verhindert').length).toBeGreaterThan(0);
-        expect(screen.queryByText('Counsellor is ill')).not.toBeInTheDocument();
+        // Request 1 carries the retired COUNSELLOR_IS_ILL code; request 4 renders the same
+        // label from its own code, so the check is scoped to request 1's row.
+        const row = retiredReasonRow();
+        expect(within(row).getByText('Ungeplant verhindert')).toBeInTheDocument();
+        expect(within(row).queryByText('Counsellor is ill')).not.toBeInTheDocument();
+        expect(within(row).queryByText('-')).not.toBeInTheDocument();
     });
 
     it('falls back to the backend label for a code without translation', () => {

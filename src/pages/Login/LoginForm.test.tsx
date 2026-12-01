@@ -345,6 +345,47 @@ describe('LoginForm', () => {
         });
     });
 
+    it('signs in with a typed username and an autofilled password', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<LoginForm />);
+        const passwordInput = screen.getByPlaceholderText('Password');
+        const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+        await user.type(screen.getByPlaceholderText('Username/Email'), 'typed@example.com');
+        browserAutofill(passwordInput);
+        expect(signInButton).toBeEnabled();
+        releaseAutofilledValue(passwordInput, 'correct-password');
+
+        await user.click(signInButton);
+
+        await waitFor(() => {
+            expect(mocks.loginAsync).toHaveBeenCalledWith(
+                expect.objectContaining({ username: 'typed@example.com', password: 'correct-password' }),
+            );
+        });
+    });
+
+    it('signs in with an autofilled username and a typed password', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<LoginForm />);
+        const usernameInput = screen.getByPlaceholderText('Username/Email');
+        const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+        browserAutofill(usernameInput);
+        expect(signInButton).toBeDisabled();
+        await user.type(screen.getByPlaceholderText('Password'), 'typed-password');
+        expect(signInButton).toBeEnabled();
+        releaseAutofilledValue(usernameInput, 'admin@example.com');
+
+        await user.click(signInButton);
+
+        await waitFor(() => {
+            expect(mocks.loginAsync).toHaveBeenCalledWith(
+                expect.objectContaining({ username: 'admin@example.com', password: 'typed-password' }),
+            );
+        });
+    });
+
     it('submits the entered username and password to the login mutation', async () => {
         render(<LoginForm />);
         const user = await fillRequiredFields();

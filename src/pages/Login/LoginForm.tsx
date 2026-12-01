@@ -68,7 +68,6 @@ const LoginForm = () => {
     const [form] = Form.useForm();
     const formContainerRef = useRef<HTMLDivElement>(null);
     const autofilled = useBrowserAutofill(formContainerRef);
-    const credentialsAutofilled = Boolean(autofilled.username && autofilled['current-password']);
     const { data: tenantData } = usePublicTenantData();
     const navigate = useNavigate();
     const { search } = useLocation();
@@ -226,16 +225,16 @@ const LoginForm = () => {
 
     /**
      * A-W1: the click is the user gesture that makes Chrome release autofilled
-     * values. Copy them into the form store before the submit validates, but never
-     * overwrite what the user typed.
+     * values. Copy each autofilled field into the form store before the submit
+     * validates, but never overwrite what the user typed: one field may be typed and
+     * the other autofilled.
      */
     const syncAutofilledCredentials = () => {
-        if (!credentialsAutofilled) return;
         const { username, password } = form.getFieldsValue();
         const dom = readInputValuesByAutocomplete(formContainerRef.current, ['username', 'current-password']);
         form.setFieldsValue({
-            username: username || dom.username,
-            password: password || dom['current-password'],
+            username: username || (autofilled.username ? dom.username : username),
+            password: password || (autofilled['current-password'] ? dom['current-password'] : password),
         });
     };
 
@@ -301,7 +300,9 @@ const LoginForm = () => {
                     <Form.Item shouldUpdate noStyle>
                         {({ getFieldsValue }) => {
                             const { username, password } = getFieldsValue();
-                            const formIsComplete = (!!username && !!password) || credentialsAutofilled;
+                            const formIsComplete =
+                                (!!username || !!autofilled.username) &&
+                                (!!password || !!autofilled['current-password']);
                             return (
                                 // The public surface's shared primary action — the same
                                 // control the tenant-admin onboarding submits with (see
