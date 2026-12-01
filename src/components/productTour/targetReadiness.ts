@@ -81,3 +81,22 @@ export const waitForTarget = (selector: string, { timeoutMs, pollMs = 50 }: Wait
         };
         check();
     });
+
+const CONTROL = 'button, [role="button"], input, select, a[href]';
+
+/**
+ * True when a click step's control cannot be used right now, e.g. "Neu" at
+ * the licence limit. The step then falls back to "Weiter" so the tour never
+ * strands the admin.
+ */
+export const isTargetDisabled = (selector: string): boolean => {
+    const target = document.querySelector(selector);
+    if (!target) {
+        return false;
+    }
+    const control = target.matches(CONTROL) ? target : target.querySelector(CONTROL);
+    if (!control) {
+        return false;
+    }
+    return control.matches(':disabled') || control.closest('[aria-disabled="true"]') !== null;
+};

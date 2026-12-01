@@ -2748,6 +2748,7 @@
     "productTour.adminIntroduction.step.done.title": "All done",
     "productTour.adminIntroduction.step.done.content": "That was the overview. Use the tour button (?) at the bottom right to open this tour again at any time.",
     "productTour.clickToContinue": "Click the highlighted control.",
+    "productTour.clickUnavailable": "Not available right now. Continue with “Next”.",
     "productTour.preview.close": "Close",
     "productTour.preview.copy": "Copy text",
     "productTour.preview.copied": "Text copied. Paste it into the editor and adapt it.",

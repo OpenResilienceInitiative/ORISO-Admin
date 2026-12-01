@@ -9,6 +9,8 @@ import { Button, BUTTON_TYPES } from '../button/Button';
 import { M3Button } from '../M3Button';
 import { TourPreviewDialog } from './previews/TourPreviewDialog';
 import { tourPreviewKeys } from './previews/tourPreviews';
+import { isTargetDisabled } from './targetReadiness';
+import { tourTargetSelector } from './tourEngine';
 import type { TourPreviewId, TourStep } from './types';
 
 interface TooltipStepData {
@@ -29,8 +31,12 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
     const data = (step.data ?? {}) as TooltipStepData;
     const nextLabel = isLastStep ? t('productTour.done') : t('productTour.next');
     // A click step finishes through the highlighted control, not "Weiter";
-    // after a click that navigated there is no way back.
-    const showNext = !data.advanceOn;
+    // after a click that navigated there is no way back. A control that is
+    // disabled right now (licence limit, missing rights) falls back to "Weiter".
+    const stepTarget = typeof step.target === 'string' ? step.target : undefined;
+    const clickTarget = data.advanceOn?.target ? tourTargetSelector(data.advanceOn.target) : stepTarget;
+    const clickBlocked = Boolean(data.advanceOn && clickTarget && isTargetDisabled(clickTarget));
+    const showNext = !data.advanceOn || clickBlocked;
     const showBack = index > 0 && !data.hideBack;
 
     return (
@@ -72,7 +78,7 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
             {data.advanceOn && (
                 <p className="productTourTooltip__actionHint">
                     <TouchAppOutlinedIcon aria-hidden />
-                    {t('productTour.clickToContinue')}
+                    {t(clickBlocked ? 'productTour.clickUnavailable' : 'productTour.clickToContinue')}
                 </p>
             )}
             <div className="productTourTooltip__actions">

@@ -226,7 +226,12 @@ export const SnackbarHost = ({ store = snackbarStore, container, contained = fal
             role="region"
             aria-label={t('snackbar.region')}
         >
-            <div role="status" aria-live="polite" aria-atomic="false" className={styles.region}>
+            <div
+                role="status"
+                aria-live="polite"
+                aria-atomic="false"
+                className={`${styles.region} ${styles.statusRegion}`}
+            >
                 {slots(false)}
             </div>
             <div role="alert" aria-atomic="false" className={styles.region}>

@@ -118,6 +118,28 @@ describe('ProductTourTooltip (admin)', () => {
         expect(screen.getByText('productTour.clickToContinue')).toBeTruthy();
     });
 
+    it('falls back to Next when the click target is disabled (e.g. licence limit)', () => {
+        const host = document.createElement('div');
+        host.innerHTML = '<span data-tour-target="users-new"><button type="button" disabled>Neu</button></span>';
+        document.body.appendChild(host);
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: {
+                        title: 't.title',
+                        content: 't.content',
+                        target: '[data-tour-target="users-new"]',
+                        data: { advanceOn: { type: 'click' } },
+                    },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.getByText('Weiter')).toBeTruthy();
+        expect(screen.getByText('productTour.clickUnavailable')).toBeTruthy();
+        host.remove();
+    });
+
     it('hides Back when the step asks for it', () => {
         render(
             <ProductTourTooltip

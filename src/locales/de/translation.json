@@ -2748,6 +2748,7 @@
     "productTour.adminIntroduction.step.done.title": "Geschafft",
     "productTour.adminIntroduction.step.done.content": "Das war der Überblick. Über den Rundgang-Knopf (?) unten rechts öffnen Sie diesen Rundgang jederzeit wieder.",
     "productTour.clickToContinue": "Klicken Sie auf das markierte Feld.",
+    "productTour.clickUnavailable": "Das geht hier gerade nicht. Weiter mit „Weiter“.",
     "productTour.preview.close": "Schließen",
     "productTour.preview.copy": "Text kopieren",
     "productTour.preview.copied": "Text kopiert. Fügen Sie ihn im Editor ein und passen Sie ihn an.",
