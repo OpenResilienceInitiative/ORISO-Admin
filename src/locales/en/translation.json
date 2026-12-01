@@ -5324,5 +5324,11 @@
     "avatarSets.sampleName.geometry": "Blue Circle 482",
     "avatarSets.sampleName.persons": "Blue Mika 482",
     "avatarSets.sampleName.initials": "MK",
-    "avatarSets.readOnlyHint": "You have read-only access here. The platform administration, or a Träger admin with appearance editing rights, can change it."
+    "avatarSets.readOnlyHint": "You have read-only access here. The platform administration, or a Träger admin with appearance editing rights, can change it.",
+    "traegerApproval.title": "Waiting for approval",
+    "traegerApproval.waitingTraeger": "Your organisation is waiting for the platform operator to approve it. You can already set up counselling centres and counsellors; askers are offered your centres only after the approval.",
+    "traegerApproval.waitingPlatform": "This organisation signed up by itself and is waiting for your approval. Until then its counselling centres are not offered to askers.",
+    "traegerApproval.approve": "Approve organisation",
+    "traegerApproval.failed": "The organisation could not be approved. Please try again.",
+    "traegerApproval.listBadge": "Waiting for approval"
 }
