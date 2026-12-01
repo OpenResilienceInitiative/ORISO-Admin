@@ -80,9 +80,13 @@ jobs:
                   npm run prepare:runtime
 
             - name: Verify configured lint failure controls
-              env:
-                  VERIFICATION_LINT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-              run: npm run test:lint-controls
+              run: |
+                  if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+                      # The base branch can advance after the event payload was created.
+                      VERIFICATION_LINT_BASE_SHA="$(git rev-parse --verify 'HEAD^1^{commit}')"
+                      export VERIFICATION_LINT_BASE_SHA
+                  fi
+                  npm run test:lint-controls
 
             - name: Verify native unit teardown errors and healthy controls
               run: node scripts/verify-native-unit-errors.mjs

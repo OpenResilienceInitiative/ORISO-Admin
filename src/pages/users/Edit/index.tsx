@@ -1025,12 +1025,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                     />
                 )}
                 {isReadOnly && (
-                    <Button
-                        type="text"
-                        className="admin-m3-text-button"
-                        onClick={() => setReadOnly(false)}
-                        data-tour-target="user-edit"
-                    >
+                    <Button type="primary" onClick={() => setReadOnly(false)} data-tour-target="user-edit">
                         {t('edit')}
                     </Button>
                 )}
@@ -1040,8 +1035,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                             {t('btn.cancel')}
                         </Button>
                         <Button
-                            type="text"
-                            className="admin-m3-text-button"
+                            type="primary"
                             onClick={() => form.submit()}
                             disabled={submitted || savingContactRoles || storingNewPicture}
                             data-tour-target="user-save"
