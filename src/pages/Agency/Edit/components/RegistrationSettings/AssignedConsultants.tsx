@@ -75,7 +75,7 @@ export const AssignedConsultants = ({ agencyId, editing }: AssignedConsultantsPr
     const title = t('agency.form.registrationSettings.assigned.title');
 
     return (
-        <div className={styles.assigned}>
+        <div className={styles.assigned} data-tour-target="agency-counsellors">
             <p className={styles.assignedTitle}>{title}</p>
             {isError && (
                 <Notify

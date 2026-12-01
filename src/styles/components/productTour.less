@@ -52,6 +52,36 @@
         overflow-wrap: anywhere;
     }
 
+    &__preview {
+        align-self: flex-start;
+    }
+
+    &__srOnly {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    &__actionHint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 20px;
+        color: var(--m3-primary, #a5000a);
+
+        svg {
+            flex: none;
+            width: 20px;
+            height: 20px;
+        }
+    }
+
     &__actions {
         display: flex;
         flex-wrap: wrap;
@@ -175,5 +205,41 @@
             width: 100%;
             min-width: 0;
         }
+    }
+}
+
+// While a tour step shows, app snackbars stay below the tour card (the tour
+// layer is 960, see ProductTourAdapter).
+body.productTour--running {
+    .MuiSnackbar-root,
+    .ant-message,
+    .ant-notification {
+        z-index: 950 !important;
+    }
+}
+
+// A click step's control pulses (attribute set by the tour adapter), so the
+// admin sees where to act. Reduced motion: a steady ring instead.
+@keyframes product-tour-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgb(165 0 10 / 55%);
+    }
+
+    70% {
+        box-shadow: 0 0 0 10px rgb(165 0 10 / 0%);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgb(165 0 10 / 0%);
+    }
+}
+
+[data-tour-pulse] {
+    border-radius: 12px;
+    animation: product-tour-pulse 1.6s ease-out infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        box-shadow: 0 0 0 3px var(--oriso-app-accent-dark, #a5000a);
     }
 }

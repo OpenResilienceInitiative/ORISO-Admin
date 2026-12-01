@@ -400,6 +400,7 @@ export const DataProcessingAgreementCard = ({
     return (
         <LegalDocumentTile
             icon={DpaIcon}
+            tourTarget="legal-dpa"
             title={title}
             status={tileStatus}
             help={contractHelp}

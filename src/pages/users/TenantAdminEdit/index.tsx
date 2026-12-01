@@ -147,7 +147,7 @@ const TenantAdminEditor = () => {
                     />
                 )}
                 {isReadOnly && canUpdate && (
-                    <Button type="primary" onClick={() => setReadOnly(false)}>
+                    <Button type="primary" onClick={() => setReadOnly(false)} data-tour-target="user-edit">
                         {t('edit')}
                     </Button>
                 )}
@@ -156,7 +156,7 @@ const TenantAdminEditor = () => {
                         <Button type="text" className="admin-m3-text-button" onClick={onCancel}>
                             {t('btn.cancel')}
                         </Button>
-                        <Button type="primary" onClick={() => form.submit()}>
+                        <Button type="primary" onClick={() => form.submit()} data-tour-target="user-save">
                             {t('save')}
                         </Button>
                     </>
@@ -174,7 +174,7 @@ const TenantAdminEditor = () => {
                     onFinish={onSave}
                     initialValues={{ tenantId, ...data }}
                 >
-                    <Row gutter={[24, 24]}>
+                    <Row gutter={[24, 24]} data-tour-target="user-form">
                         <Col xs={24} lg={12}>
                             <Card titleKey={`${labelScope}.card.personalDataTitle`}>
                                 <MuiFormField

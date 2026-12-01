@@ -125,6 +125,7 @@ export const LegalConsentField = ({
         <>
             {!hideTrigger && (
                 <button
+                    data-tour-target="legal-consent"
                     type="button"
                     className={classNames(styles.trigger, missingMandatoryToken && styles.triggerDanger)}
                     data-testid="consent-edit-trigger"

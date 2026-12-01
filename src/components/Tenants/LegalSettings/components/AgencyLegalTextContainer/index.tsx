@@ -515,7 +515,7 @@ export const AgencyLegalTextContainer = ({
         return (
             <div className={styles.fallbackCard}>
                 <Skeleton active title={false} paragraph={{ rows: 4 }} />
-                <div className={styles.fallbackSwitcher}>
+                <div className={styles.fallbackSwitcher} data-tour-target="legal-department">
                     <DepartmentSelect departments={departments} value={selected} onChange={setSelected} />
                 </div>
             </div>
@@ -544,7 +544,7 @@ export const AgencyLegalTextContainer = ({
                         name: selectedDepartment?.name ?? '',
                     })}
                 </Notify>
-                <div className={styles.fallbackSwitcher}>
+                <div className={styles.fallbackSwitcher} data-tour-target="legal-department">
                     <DepartmentSelect departments={departments} value={selected} onChange={setSelected} />
                 </div>
             </div>
@@ -727,14 +727,16 @@ export const AgencyLegalTextContainer = ({
             saving={saving || departmentPublish.isPending || draftActionPending}
             onTranslate={translate}
             departmentSlot={
-                <DepartmentSelect
-                    departments={departments}
-                    value={selected}
-                    onChange={setSelected}
-                    // Switching mid-save left a publish unfinished without a word, or locked the
-                    // next editor in a draft collision; the switch waits for the action instead.
-                    disabled={draftActionPending || departmentPublish.isPending}
-                />
+                <span data-tour-target="legal-department">
+                    <DepartmentSelect
+                        departments={departments}
+                        value={selected}
+                        onChange={setSelected}
+                        // Switching mid-save left a publish unfinished without a word, or locked the
+                        // next editor in a draft collision; the switch waits for the action instead.
+                        disabled={draftActionPending || departmentPublish.isPending}
+                    />
+                </span>
             }
             snackbarSlot={
                 showDraftSnackbar && (

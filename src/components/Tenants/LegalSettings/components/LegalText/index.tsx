@@ -1178,6 +1178,7 @@ export const LegalText = ({
             help={tileHelp}
             intro={helpSlotContent}
             defaultOpen={defaultOpen}
+            tourTarget={legalType ? `legal-${legalType}` : undefined}
         >
             {card}
         </LegalDocumentTile>

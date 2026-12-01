@@ -597,6 +597,7 @@ export const PermissionsSettingsView = ({
                     title={title}
                     onIconClick={onEditTypeAppearance ? () => onEditTypeAppearance(card.key) : undefined}
                     iconLabel={t('tenants.permissions.card.editAppearance', { name: title })}
+                    tourTarget={`permissions-${card.key}`}
                     status={tileSummary(card, getFieldValue, masterEnabled)}
                     defaultOpen
                 >

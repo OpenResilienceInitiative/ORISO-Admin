@@ -85,6 +85,7 @@ const SelectField = <V extends string>({
             collapsed={pills.isCollapsed(fieldKey) || (variant === 'panel' && disabled)}
             disabled={disabled}
             fieldKey={fieldKey}
+            tourTarget={variant === 'panel' ? `invite-${fieldKey}` : undefined}
             icon={variant === 'panel' ? icon : undefined}
             label={label}
             layout={variant === 'panel' ? 'row' : 'inline'}
