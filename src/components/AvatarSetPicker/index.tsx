@@ -6,6 +6,7 @@ import { PillGroup } from '../PillGroup';
 import {
     AVATAR_AUDIENCES,
     AVATAR_SETS_BY_AUDIENCE,
+    askerPreviewColours,
     avatarPreviewColours,
     type AvatarAudience,
     type AvatarPreviewItem,
@@ -26,20 +27,36 @@ export interface AvatarSetPickerProps {
     /** The card's action row, e.g. Abbrechen / Speichern while the choice differs from the saved one. */
     footer?: ReactNode;
     /**
-     * The effective primary colour of this platform or Träger. Both previews use it as their fill, as the
-     * app's avatars do; unset, they show the neutral pair (black in light mode, inverted in dark mode).
+     * The effective primary colour of this platform or Träger: the counsellor preview's fill, as in the app.
+     * Unset, the default primary token applies. Advice seekers keep their own palette.
      */
     primaryColor?: string | null;
 }
 
-const PreviewTile = ({ item, audience }: { item: AvatarPreviewItem; audience: AvatarAudience }) => (
-    <li
-        className={audience === 'counsellors' ? styles.counsellorTile : styles.askerTile}
-        data-testid="avatar-set-preview-tile"
-    >
-        {'Icon' in item ? <item.Icon aria-hidden="true" focusable="false" /> : item.initials}
-    </li>
-);
+const ASKER_COLOURS = askerPreviewColours();
+
+const PreviewTile = ({
+    item,
+    audience,
+    index,
+}: {
+    item: AvatarPreviewItem;
+    audience: AvatarAudience;
+    index: number;
+}) => {
+    // Advice seekers keep their per-pseudonym colours in the app; counsellors use the primary (CSS).
+    const asker = audience === 'askers' ? ASKER_COLOURS[index % ASKER_COLOURS.length] : undefined;
+    return (
+        <li
+            className={audience === 'counsellors' ? styles.counsellorTile : styles.askerTile}
+            data-audience={audience}
+            data-testid="avatar-set-preview-tile"
+            style={asker && { backgroundColor: asker.fill, color: asker.ink }}
+        >
+            {'Icon' in item ? <item.Icon aria-hidden="true" focusable="false" /> : item.initials}
+        </li>
+    );
+};
 
 const AudienceRow = ({
     audience,
@@ -86,8 +103,8 @@ const AudienceRow = ({
                     {t('avatarSets.previewTitle', { set: t(`avatarSets.set.${value}`) })}
                 </p>
                 <ul className={styles.previewGrid} aria-label={t(`avatarSets.set.${value}`)}>
-                    {preview.map((item) => (
-                        <PreviewTile key={item.id} item={item} audience={audience} />
+                    {preview.map((item, index) => (
+                        <PreviewTile key={item.id} item={item} audience={audience} index={index} />
                     ))}
                 </ul>
                 {audience === 'askers' && (

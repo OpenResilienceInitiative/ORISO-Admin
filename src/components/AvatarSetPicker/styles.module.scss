@@ -79,17 +79,19 @@ $tile-size: 48px;
     }
 }
 
-/* Both audiences show the effective primary colour as it is, in every mode, with the ink that contrasts
-   more (set by the picker as --avatar-preview-fill / --avatar-preview-ink), so the two previews never
-   read as a choice between colours. Without a configured primary: the neutral pair, black in light mode
-   and inverted in dark mode. */
+/* Advice seekers: each tile gets one of the app's 52 per-pseudonym colours inline (Frank, 1 Dec). */
+.askerTile {
+    @include tile;
+}
 
-.askerTile,
+/* Counsellors: the configured primary as it is, ink by contrast (--avatar-preview-fill / -ink from the
+   picker); without one, the default primary token the installation ships with, never a fixed colour. */
+
 .counsellorTile {
     @include tile;
 
-    background: var(--avatar-preview-fill, var(--m3-on-surface, #1b1b1c));
-    color: var(--avatar-preview-ink, var(--m3-surface, #fcf9f9));
+    background: var(--avatar-preview-fill, var(--m3-primary));
+    color: var(--avatar-preview-ink, var(--m3-on-primary));
 }
 
 .sampleName {

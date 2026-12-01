@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import { ANIMAL_AVATARS } from '../../resources/img/svg/avatars';
 import {
     AVATAR_SETS_BY_AUDIENCE,
+    ASKER_AVATAR_COLOURS,
+    askerPreviewColours,
     avatarPreviewColours,
     avatarSetSelectionFromTheming,
     DEFAULT_AVATAR_SETS,
@@ -64,18 +66,24 @@ describe('avatarSetSelectionFromTheming (ORISO-Admin#1527)', () => {
     });
 });
 
-describe('avatar preview colours (Frank: one accent for both previews)', () => {
-    it('fills both audiences with the configured primary, as it is, in every mode', () => {
+describe('avatar preview colours (Frank, 1 Dec)', () => {
+    it('fills counsellor previews with the configured primary, as it is, ink by contrast', () => {
         expect(avatarPreviewColours('#A5000A')).toEqual({ fill: '#a5000a', ink: '#ffffff' });
-    });
-
-    it('picks the ink that contrasts more, like the app does', () => {
         expect(avatarPreviewColours('#ffe082')).toEqual({ fill: '#ffe082', ink: '#1a1a1a' });
     });
 
-    it('falls back to the neutral pair when no usable primary is configured', () => {
+    it('leaves the counsellor fallback to the default primary token when nothing usable is configured', () => {
         expect(avatarPreviewColours(undefined)).toBeUndefined();
-        expect(avatarPreviewColours('')).toBeUndefined();
         expect(avatarPreviewColours('red')).toBeUndefined();
+    });
+
+    it("shows advice seekers a spread of the app's 52 background colours, each with a legible ink", () => {
+        expect(ASKER_AVATAR_COLOURS).toHaveLength(52);
+        const tiles = askerPreviewColours(8);
+        expect(tiles).toHaveLength(8);
+        expect(new Set(tiles.map((tile) => tile.fill)).size).toBe(8);
+        tiles.forEach((tile) => expect(ASKER_AVATAR_COLOURS).toContain(tile.fill));
+        expect(tiles.some((tile) => tile.ink === '#1a1a1a')).toBe(true);
+        expect(tiles.some((tile) => tile.ink === '#ffffff')).toBe(true);
     });
 });

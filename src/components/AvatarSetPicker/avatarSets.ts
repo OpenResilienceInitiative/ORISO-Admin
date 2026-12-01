@@ -113,13 +113,88 @@ const HEX6 = /^#[0-9a-f]{6}$/i;
 const INK_DARK = '#1a1a1a';
 const INK_LIGHT = '#ffffff';
 
+/** The ink with more contrast on `fill`, as the app picks it. */
+const inkOn = (fill: string) =>
+    contrastRatio(fill, INK_DARK) >= contrastRatio(fill, INK_LIGHT) ? INK_DARK : INK_LIGHT;
+
 /**
- * Preview colours for both audiences: the configured primary as it is (the same in every mode, like the
- * app's counsellor avatars), with the ink that contrasts more. Without a usable primary: undefined, and
- * the tiles fall back to the neutral pair (black in light mode, inverted in dark mode).
+ * Counsellor previews: the configured primary as it is (the same in every mode, like the app's counsellor
+ * avatars), with the ink that contrasts more. Without a usable primary: undefined, and the tiles fall back to
+ * the default primary token the installation ships with, never a fixed colour.
  */
 export const avatarPreviewColours = (primary?: string | null): { fill: string; ink: string } | undefined => {
     const fill = primary?.trim().toLowerCase();
     if (!fill || !HEX6.test(fill)) return undefined;
-    return { fill, ink: contrastRatio(fill, INK_DARK) >= contrastRatio(fill, INK_LIGHT) ? INK_DARK : INK_LIGHT };
+    return { fill, ink: inkOn(fill) };
+};
+
+/**
+ * The 52 background colours advice seekers get in the app, one per pseudonym. Copied from
+ * ORISO-Frontend `src/utils/anonName/engine.ts` (`AVATAR_COLORS`); keep both lists equal.
+ */
+export const ASKER_AVATAR_COLOURS: readonly string[] = [
+    '#FCE7E6',
+    '#F6BFBC',
+    '#EEBBCB',
+    '#F0908D',
+    '#FCE2C4',
+    '#EAD56B',
+    '#D6E9CA',
+    '#D8E698',
+    '#EBF6F7',
+    '#BBBCDE',
+    '#BCE2E8',
+    '#FABF14',
+    '#A3C1AD',
+    '#B0E0E6',
+    '#96C8A2',
+    '#B2AC88',
+    '#F0DC82',
+    '#F6DE9B',
+    '#F7CAC9',
+    '#C6D3E3',
+    '#C9E4DE',
+    '#C3B1D0',
+    '#165E83',
+    '#223A70',
+    '#1E50A2',
+    '#19448E',
+    '#4C6CB3',
+    '#007B43',
+    '#B7282E',
+    '#C9171E',
+    '#6C2C2F',
+    '#745399',
+    '#5E4491',
+    '#4F284B',
+    '#1D697C',
+    '#2C4F54',
+    '#181B39',
+    '#A22041',
+    '#211915',
+    '#004225',
+    '#002147',
+    '#003153',
+    '#7F1734',
+    '#800020',
+    '#355E3B',
+    '#005F6A',
+    '#1B1F3B',
+    '#472D47',
+    '#4B2E44',
+    '#48586A',
+    '#5C2A4B',
+    '#093824',
+];
+
+/**
+ * Asker previews: an even spread across the 52 colours (Frank, 1 Dec: askers keep them), so the preview
+ * shows the variety the app shows, each with the ink that contrasts more.
+ */
+export const askerPreviewColours = (count = PREVIEW_COUNT): { fill: string; ink: string }[] => {
+    const step = ASKER_AVATAR_COLOURS.length / count;
+    return Array.from({ length: count }, (_, index) => {
+        const fill = ASKER_AVATAR_COLOURS[Math.floor(index * step + step / 2)];
+        return { fill, ink: inkOn(fill) };
+    });
 };

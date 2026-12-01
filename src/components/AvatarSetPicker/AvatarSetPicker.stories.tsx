@@ -95,26 +95,33 @@ export const GeometryAndPersons: Story = {
     },
 };
 
-const tileColours = (canvasElement: HTMLElement) =>
-    Array.from(canvasElement.querySelectorAll('[data-testid="avatar-set-preview-tile"]')).map((tile) => {
-        const style = getComputedStyle(tile);
-        return `${style.backgroundColor} / ${style.color}`;
-    });
+const tileColours = (canvasElement: HTMLElement, audience: 'askers' | 'counsellors') =>
+    Array.from(
+        canvasElement.querySelectorAll(`[data-testid="avatar-set-preview-tile"][data-audience="${audience}"]`),
+    ).map((tile) => getComputedStyle(tile).backgroundColor);
 
-/** Frank: both previews show the configured primary (here the default red), never grey beside red. */
+/**
+ * Frank, 1 Dec: counsellors show the configured primary (here the default red); advice seekers show a
+ * spread of the 52 colours they get in the app.
+ */
 export const PrimaryConfigured: Story = {
     args: { value: { askers: 'geometry', counsellors: 'initials' }, primaryColor: '#a5000a' },
     play: async ({ canvasElement }) => {
-        const colours = new Set(tileColours(canvasElement));
-        await expect([...colours]).toEqual(['rgb(165, 0, 10) / rgb(255, 255, 255)']);
+        await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set(['rgb(165, 0, 10)']));
+        await expect(new Set(tileColours(canvasElement, 'askers')).size).toBe(8);
     },
 };
 
-/** Without a configured primary both previews use the neutral pair: black in light mode, inverted in dark. */
+/** Without a configured primary, counsellor tiles take the default primary token, never a fixed colour. */
 export const NoPrimaryConfigured: Story = {
     args: { value: { askers: 'geometry', counsellors: 'initials' } },
     play: async ({ canvasElement }) => {
-        await expect(new Set(tileColours(canvasElement)).size).toBe(1);
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--m3-primary)';
+        canvasElement.appendChild(probe);
+        const token = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        await expect(new Set(tileColours(canvasElement, 'counsellors'))).toEqual(new Set([token]));
     },
 };
 
