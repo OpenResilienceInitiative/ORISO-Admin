@@ -172,19 +172,17 @@ describe('OrganisationDpaStep — named sections, master data next to the signer
         ).not.toBeInTheDocument();
     });
 
-    it('greys the subdomain out with a hint and builds a technical name from the organisation name', async () => {
+    it('hides the subdomain and submits a technical name built from the organisation name', async () => {
         subdomainFeature.finished = false;
         const onSubmit = vi.fn();
         renderStep({ confirmed: true, onSubmit });
 
-        const subdomain = screen.getByLabelText('tenantOnboarding.organisation.subdomain');
-        expect(subdomain).toBeDisabled();
-        expect(screen.getByText('tenantOnboarding.organisation.subdomainHint')).toBeInTheDocument();
+        expect(screen.queryByLabelText('tenantOnboarding.organisation.subdomain')).not.toBeInTheDocument();
+        expect(screen.queryByText('tenantOnboarding.organisation.subdomainHint')).not.toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText('tenantOnboarding.organisation.name'), {
             target: { value: 'Träger Beispiel' },
         });
-        await waitFor(() => expect((subdomain as HTMLInputElement).value).toMatch(/^tr-ger-beispiel-\d{6}$/));
         fireEvent.change(screen.getByLabelText('tenantOnboarding.organisation.address'), {
             target: { value: 'Musterweg 1, 12345 Musterstadt' },
         });
@@ -195,8 +193,6 @@ describe('OrganisationDpaStep — named sections, master data next to the signer
             name: 'Träger Beispiel',
             subdomain: expect.stringMatching(/^tr-ger-beispiel-\d{6}$/),
         });
-        // The submitted name is the one shown in the greyed field.
-        expect(onSubmit.mock.calls[0][0].subdomain).toBe((subdomain as HTMLInputElement).value);
     });
 
     it('lets the Träger type its own subdomain once subdomains are technically finished', async () => {
@@ -232,7 +228,7 @@ describe('OrganisationDpaStep — named sections, master data next to the signer
         expect(
             screen.getByRole('heading', { name: 'tenantOnboarding.organisation.masterDataTitle' }),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('tenantOnboarding.organisation.subdomain')).toBeInTheDocument();
+        expect(screen.getByLabelText('tenantOnboarding.organisation.address')).toBeInTheDocument();
         expect(
             screen.queryByRole('heading', { name: 'tenantOnboarding.dpa.signerSectionTitle' }),
         ).not.toBeInTheDocument();

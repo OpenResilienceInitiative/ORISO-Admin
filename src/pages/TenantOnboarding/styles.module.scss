@@ -91,6 +91,13 @@
     gap: 16px;
 }
 
+/* Two stacks in a row (organisation fields, then the sender block) keep the same rhythm as the
+   fields inside one stack; without it an error under the address touched the next field. */
+
+.fieldStack + .fieldStack {
+    margin-top: 16px;
+}
+
 /* The two short organisation identifiers pair up once there is a reading
    measure — same reason as the signer fields: height the bounded sheet needs. */
 
