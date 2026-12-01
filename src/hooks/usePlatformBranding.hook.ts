@@ -31,8 +31,10 @@ export const usePlatformBranding = () => {
     });
     const tenant = usePublicTenantData();
 
+    const tenantSettled = tenant.isFetched || !tenant.isLoading;
     return {
         theming: pickPlatformTheming(platform.data, tenant.data?.theming),
-        isReady: platform.isFetched && (tenant.isFetched || !tenant.isLoading),
+        // The tenant answer only matters when the platform gives no theming, so wait for it only then.
+        isReady: platform.isFetched && (platform.data?.theming != null || tenantSettled),
     };
 };

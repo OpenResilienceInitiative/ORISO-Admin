@@ -43,20 +43,45 @@ const usedVars = (value) => {
     return names;
 };
 
-/** Top-level `$name: value` (SCSS) and `@name: value` (LESS) declarations, so `color: $ink` resolves. */
-const preprocessorVariables = (root) => {
-    const map = new Map();
-    root.walkDecls((decl) => {
-        if (decl.prop.startsWith('$')) map.set(decl.prop, decl.value);
-    });
-    // postcss-less parses `@name: value;` as an at-rule with `variable: true`.
-    root.walkAtRules((rule) => {
-        if (rule.variable) map.set(`@${rule.name}`, rule.value);
-    });
-    return map;
+const isVariable = (node) =>
+    (node.type === 'decl' && node.prop.startsWith('$')) || (node.type === 'atrule' && node.variable);
+const variableName = (node) => (node.type === 'decl' ? node.prop : `@${node.name}`);
+
+/**
+ * The `$name` (SCSS) or `@name` (LESS, an at-rule with `variable: true` in postcss-less) definition that
+ * `node` sees: the nearest enclosing scope wins, so a local assignment shadows the outer one only inside
+ * its block. SCSS reads the latest definition BEFORE the use; LESS is lazy and reads the last one in scope.
+ */
+const lookup = (name, node) => {
+    let child = node;
+    let scope = node.parent;
+    while (scope) {
+        const nodes = scope.nodes || [];
+        const at = nodes.indexOf(child);
+        let found;
+        nodes.forEach((candidate, index) => {
+            if (!isVariable(candidate) || variableName(candidate) !== name) return;
+            if (name.startsWith('$') && index > at) return;
+            found = candidate;
+        });
+        if (found) return found;
+        child = scope;
+        scope = scope.parent;
+    }
+    return undefined;
 };
 
-const resolve = (value, vars) => value.replace(/[$@][\w-]+/g, (name) => (vars.has(name) ? vars.get(name) : name));
+/**
+ * `value` with every preprocessor variable replaced by what it resolves to at `node`'s scope and position,
+ * following alias chains (`$alias: $brand`); unknown and cyclic variables stay as written.
+ */
+const resolveAt = (value, node, seen = new Set()) =>
+    value.replace(/[$@][\w-]+/g, (name) => {
+        if (seen.has(name)) return name;
+        const definition = lookup(name, node);
+        if (!definition) return name;
+        return resolveAt(definition.value, definition, new Set([...seen, name]));
+    });
 
 const rule =
     (enabled, options = {}) =>
@@ -64,10 +89,9 @@ const rule =
         if (!enabled) return;
         const file = (root.source && root.source.input.file) || '';
         if ((options.ignoreFiles || []).some((part) => file.includes(part))) return;
-        const vars = preprocessorVariables(root);
         root.walkDecls((decl) => {
             if (!INK_PROPERTIES.test(decl.prop)) return;
-            const token = usedVars(resolve(decl.value, vars)).find((name) => FILL_TOKEN.test(name));
+            const token = usedVars(resolveAt(decl.value, decl)).find((name) => FILL_TOKEN.test(name));
             if (!token) return;
             stylelint.utils.report({ ruleName, result, node: decl, message: messages.rejected(token) });
         });
@@ -77,5 +101,4 @@ rule.ruleName = ruleName;
 rule.messages = messages;
 module.exports = stylelint.createPlugin(ruleName, rule);
 module.exports.usedVars = usedVars;
-module.exports.preprocessorVariables = preprocessorVariables;
-module.exports.resolve = resolve;
+module.exports.resolveAt = resolveAt;

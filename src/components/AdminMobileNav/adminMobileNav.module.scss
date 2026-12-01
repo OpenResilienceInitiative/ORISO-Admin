@@ -337,7 +337,9 @@
         height: 6px;
         flex: 0 0 6px;
         border-radius: 50%;
-        background: var(--nav-accent);
+        // The dot sits on the selected pill, so it takes the pill's own ink: the brand ink matched the
+        // dark pill colour (1:1).
+        background: var(--nav-selected-text);
         content: '';
     }
 }

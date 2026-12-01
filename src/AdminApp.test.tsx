@@ -167,6 +167,16 @@ describe('AdminApp', () => {
         expect(mocks.getPublicTenantData).toHaveBeenCalledTimes(1);
     });
 
+    it('paints the public sign-in stage in the platform colour, like the sidebar', async () => {
+        mocks.getPublicTenantData.mockResolvedValue({ theming: { primaryColor: '#2b5797' } });
+
+        render(<AdminApp />);
+
+        await waitFor(() =>
+            expect(document.documentElement.style.getPropertyValue('--admin-stage-surface')).toBe('#2b5797'),
+        );
+    });
+
     it('waits for the protected route to admit the document before fetching branding', async () => {
         mocks.protectedRouteReady = false;
         mocks.getPublicTenantData.mockResolvedValue({ theming: { favicon: PLATFORM_ICON } });

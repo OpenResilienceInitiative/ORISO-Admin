@@ -14,7 +14,8 @@ export const getPublicPlatformBranding = (): Promise<TenantData | null> =>
         url: `${baseTenantPublicEndpoint}/platform`,
         method: FETCH_METHODS.GET,
         skipAuth: true,
-        responseHandling: [FETCH_ERRORS.NO_MATCH],
+        // Optional branding: a 403 must fall back silently, never redirect to access-denied.
+        responseHandling: [FETCH_ERRORS.NO_MATCH, FETCH_ERRORS.FORBIDDEN_SILENT],
     })
         .then((result: unknown) => (result ? (decodeTenantBrandingAssets(result) as TenantData) : null))
         .catch(() => null);

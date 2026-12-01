@@ -216,7 +216,8 @@
     }
 
     // White on the old grey-blue #9ba4b0 read 2.4:1 in every scheme; the tonal selection pair reads >= 4.5:1.
-    :global(.ant-select-item-option-selected .ant-select-item-option-content) {
+    // A selected DISABLED option keeps the popup surface, so it keeps the popup's own ink (`--m3-on-surface`).
+    :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled) .ant-select-item-option-content) {
         color: var(--admin-field-selected-text);
     }
 

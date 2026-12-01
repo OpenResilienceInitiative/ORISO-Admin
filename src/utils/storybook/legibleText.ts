@@ -26,14 +26,31 @@ const over = (top: Rgba, under: Rgba): Rgba => {
     return [top[0] * a + under[0] * (1 - a), top[1] * a + under[1] * (1 - a), top[2] * a + under[2] * (1 - a), 1];
 };
 
-/** The page colour behind an element: its background layers, composited. */
+/** The opacity an element is really drawn with, through its ancestors. */
+export const drawnOpacity = (element: Element) => {
+    let opacity = 1;
+    for (let node: Element | null = element; node; node = node.parentElement)
+        opacity *= +getComputedStyle(node).opacity;
+    return opacity;
+};
+
+/** A colour as `element` really draws it: CSS opacity (its own and its ancestors') fades it like alpha. */
+const drawn = (colour: Rgba, element: Element): Rgba => [
+    colour[0],
+    colour[1],
+    colour[2],
+    colour[3] * drawnOpacity(element),
+];
+
+/** The page colour behind an element: its background layers, faded by their opacity and composited. */
 const backdrop = (element: Element): Rgba => {
     const layers: Rgba[] = [];
     for (let node: Element | null = element; node; node = node.parentElement) {
         const fill = parseColour(getComputedStyle(node).backgroundColor);
         if (fill && fill[3] > 0) {
-            layers.push(fill);
-            if (fill[3] >= 1) break;
+            const layer = drawn(fill, node);
+            layers.push(layer);
+            if (layer[3] >= 1) break;
         }
     }
     return layers.reduceRight<Rgba>((under, layer) => over(layer, under), [255, 255, 255, 1]);
@@ -52,17 +69,12 @@ export const contrast = (a: Rgba, b: Rgba) => {
     return (hi + 0.05) / (lo + 0.05);
 };
 
-/** The opacity an element is really drawn with, through its ancestors. */
-export const drawnOpacity = (element: Element) => {
-    let opacity = 1;
-    for (let node: Element | null = element; node; node = node.parentElement)
-        opacity *= +getComputedStyle(node).opacity;
-    return opacity;
-};
-
-/** Faded on purpose or inactive (disabled controls, decoration); WCAG 1.4.3 / 1.4.11 exempt them. */
-const faded = (element: Element) =>
-    drawnOpacity(element) < 0.6 || Boolean(element.closest('.Mui-disabled, [aria-disabled="true"], :disabled'));
+/**
+ * Inactive controls: WCAG 1.4.3 / 1.4.11 exempt them. Opacity alone is no exemption: faded visible text is
+ * measured, with its opacity composited into the colours (see {@link drawn}).
+ */
+const inactive = (element: Element) =>
+    drawnOpacity(element) === 0 || Boolean(element.closest('.Mui-disabled, [aria-disabled="true"], :disabled'));
 
 const shown = (element: Element) => {
     const rect = element.getBoundingClientRect();
@@ -90,9 +102,9 @@ export const illegibleLabels = (root: Element): IllegibleLabel[] => {
         const label = text.textContent?.trim();
         const element = text.parentElement;
         if (!label || !element || element.closest('style, script, [aria-hidden="true"]')) return;
-        if (!shown(element) || faded(element)) return;
+        if (!shown(element) || inactive(element)) return;
         const style = getComputedStyle(element);
-        const ink = readInk(style.color);
+        const ink = drawn(readInk(style.color), element);
         const back = backdrop(element);
         const ratio = contrast(over(ink, back), back);
         const size = parseFloat(style.fontSize);
@@ -111,12 +123,12 @@ export const illegibleIcons = (root: Element): IllegibleLabel[] => {
     const found: IllegibleLabel[] = [];
     root.querySelectorAll('svg').forEach((svg) => {
         if (svg.parentElement?.closest('svg')) return;
-        if (!shown(svg) || faded(svg)) return;
+        if (!shown(svg) || inactive(svg)) return;
         const style = getComputedStyle(svg);
         const { fill } = style;
         // `none` = a stroke icon; an url(#gradient) or pattern is a picture, not an icon.
         const paint = fill && fill !== 'none' && !fill.startsWith('url(') ? fill : style.color;
-        const ink = readInk(paint);
+        const ink = drawn(readInk(paint), svg);
         if (ink[3] === 0) return;
         const back = backdrop(svg);
         const ratio = contrast(over(ink, back), back);
@@ -139,7 +151,7 @@ export const fillContrast = (element: Element): number => {
     const fill = parseColour(getComputedStyle(element).backgroundColor);
     if (!fill) throw new Error(`legibleText: cannot read colour "${getComputedStyle(element).backgroundColor}"`);
     const back = element.parentElement ? backdrop(element.parentElement) : ([255, 255, 255, 1] as Rgba);
-    return +contrast(over(fill, back), back).toFixed(2);
+    return +contrast(over(drawn(fill, element), back), back).toFixed(2);
 };
 
 /** Text colour of an element as `#rrggbb`, for asserting which token a stroke or glyph resolved to. */

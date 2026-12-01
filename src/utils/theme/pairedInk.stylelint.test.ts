@@ -44,6 +44,8 @@ describe('every fill carries its own ink', () => {
         '.a { background: color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)); color: var(--m3-on-surface); }',
         '.a { color: var(--m3-on-primary); }',
         '.a { background: var(--m3-primary); }',
+        // A later mixed background replaces the plain fill, so there is no single fill left to pair with.
+        '.a { background: var(--m3-primary); background: color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)); color: var(--m3-on-surface); }',
     ])('accepts a matching pair: %s', async (code) => {
         expect(await errors(code)).toEqual([]);
     });
@@ -51,6 +53,21 @@ describe('every fill carries its own ink', () => {
     it('names the right ink in the message', async () => {
         const [text] = await errors('.a { background: var(--m3-secondary); color: var(--m3-on-primary); }');
         expect(text).toContain('var(--m3-on-secondary)');
+    });
+
+    it('recommends an ink the rule then accepts, also for a -fixed-dim fill', async () => {
+        const [text] = await errors('.a { background: var(--m3-primary-fixed-dim); color: var(--m3-on-secondary); }');
+        const recommended = /Use var\((--[\w-]+)\)/.exec(text)?.[1];
+        expect(recommended).toBe('--m3-on-primary-fixed');
+        expect(await errors(`.a { background: var(--m3-primary-fixed-dim); color: var(${recommended}); }`)).toEqual([]);
+    });
+
+    it('resolves a two-level SCSS alias', async () => {
+        expect(
+            await errors(
+                '$fill: var(--m3-secondary); $alias: $fill; .a { background: $alias; color: var(--m3-on-primary); }',
+            ),
+        ).toHaveLength(1);
     });
 
     it('is registered in the repository config', async () => {

@@ -35,6 +35,11 @@ describe('scheme ink lint rule', () => {
         // A literal hidden in a preprocessor variable.
         '$ink: #1f1f1f; .a { color: $ink; }',
         '.a:hover { color: color-mix(in srgb, var(--oriso-primary-text) 84%, #000000); }',
+        // Any fixed named colour, not only white and black.
+        '.a { color: navy; }',
+        '.a { fill: RebeccaPurple; }',
+        // The outer variable at its own scope, although a later block shadows it.
+        '$ink: #fff; .a { color: $ink; } .b { $ink: var(--m3-on-surface); color: $ink; }',
     ])('rejects a fixed ink: %s', async (code) => {
         expect(await errors(code)).toHaveLength(1);
     });
@@ -51,6 +56,7 @@ describe('scheme ink lint rule', () => {
         '.a { color: currentColor; fill: none; stroke: transparent; }',
         '.a { color: color-mix(in srgb, var(--m3-on-surface) 38%, transparent); }',
         '.a { border-color: #c4c7c8; }',
+        '.a { color: inherit; fill: currentcolor; stroke: none; }',
     ])('accepts scheme roles and non-ink literals: %s', async (code) => {
         expect(await errors(code)).toEqual([]);
     });

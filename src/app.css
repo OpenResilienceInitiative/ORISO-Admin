@@ -38,7 +38,7 @@
     --admin-form-field-text: #1b1b1c;
     --admin-form-muted-text: #444748;
     --admin-form-disabled-text: #444748;
-    --input-active-border-color: var(--oriso-primary-text, #a5000a);
+    --input-active-border-color: var(--admin-input-active-border, var(--oriso-primary-text, #a5000a));
     --input-disabled-border-color: color-mix(in srgb, var(--admin-field-outline, #c4c7c8) 56%, transparent);
     --input-bg: var(--admin-form-field-surface, #fcf9f9);
     --input-disabled-bg: var(--input-bg);
@@ -447,6 +447,14 @@ body {
 
 .ant-pagination.ant-pagination .ant-pagination-item-link .ant-pagination-item-container .ant-pagination-item-ellipsis {
     color: var(--m3-on-surface-variant);
+}
+
+/* The checked Switch thumb sits on the active fill (the brand's light accent in dark), so it takes the ink on
+   that fill. antd has one handle colour for both states; the unchecked thumb keeps antd's white on the neutral
+   track (ORISO-Admin#1685). */
+
+.ant-switch.ant-switch-checked .ant-switch-handle:before {
+    background-color: var(--admin-on-control-active, var(--m3-on-primary));
 }
 
 /* antd's preset status tags paint fixed light colours (gold 2.76:1, green 3.37:1, and light on the dark

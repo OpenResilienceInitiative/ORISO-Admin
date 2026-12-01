@@ -73,6 +73,23 @@ describe('shared stage-surface and active-pill tokens', () => {
         });
     });
 
+    it('keeps the stage label readable on the hovered sidebar item, too', () => {
+        const levels = { standard: 4.5, medium: 5.5, high: 7 } as const;
+        [...SEEDS, '#777777', '#bb5555'].forEach((seed) => {
+            (['light', 'dark'] as const).forEach((scheme) => {
+                (Object.keys(levels) as Array<keyof typeof levels>).forEach((level) => {
+                    const t = computeOrisoPalette({ accentDark: seed, primary: seed }, scheme, level).tokens;
+                    expect(
+                        contrastRatio(t['--admin-stage-on-surface'], t['--admin-stage-hover-layer']),
+                    ).toBeGreaterThanOrEqual(levels[level]);
+                });
+            });
+        });
+        expect(computeOrisoPalette(DEFAULT_SEED, 'light').tokens['--admin-stage-hover-layer']).toBe(
+            staticToken('--admin-stage-hover-layer'),
+        );
+    });
+
     it('puts the Figma rose on the primary-container SURFACE, statically and computed', () => {
         expect(staticToken('--m3-primary-container')).toBe('#ffe2de');
         expect(computeOrisoPalette(DEFAULT_SEED, 'light').tokens['--m3-primary-container']).toBe('#ffe2de');

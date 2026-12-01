@@ -26,6 +26,8 @@ describe('brand colour as text lint rule', () => {
         '.a { outline-color: var(--m3-primary); }',
         // SCSS variable that hides the fill token.
         '$brand: var(--m3-primary, #a5000a); .a { color: $brand; }',
+        // Two-level alias.
+        '$brand: var(--m3-primary); $alias: $brand; .a { color: $alias; }',
     ])('rejects a brand fill token as ink: %s', async (code) => {
         expect(await errors(code)).toHaveLength(1);
     });
@@ -40,6 +42,10 @@ describe('brand colour as text lint rule', () => {
         '.a { background: var(--admin-control-selected, var(--m3-primary)); }',
         '.a { border: 1px solid var(--m3-primary-container); }',
         '.a { color: var(--m3-primary-fixed); }',
+        // A local assignment shadows the global variable only inside its own block.
+        '$ink: var(--oriso-primary-text); .a { $ink: var(--m3-primary); background: $ink; } .b { color: $ink; }',
+        // Self-reference does not loop.
+        '$ink: $ink; .a { color: $ink; }',
     ])('accepts legible inks and fills: %s', async (code) => {
         expect(await errors(code)).toEqual([]);
     });

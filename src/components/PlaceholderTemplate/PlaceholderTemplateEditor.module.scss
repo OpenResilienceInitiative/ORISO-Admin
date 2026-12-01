@@ -98,7 +98,8 @@
     padding: 2px 5px;
     border-radius: 4px;
     background: color-mix(in srgb, var(--m3-primary, #a5000a) 8%, #ffffff);
-    color: var(--oriso-primary-text, #a5000a);
+    // The chip stays near-white in every scheme, so its ink is the light-surface brand ink, not the scheme's.
+    color: var(--admin-brand-ink-on-light, #a5000a);
     font-family: SFMono-Regular, Consolas, 'Liberation Mono', monospace;
     font-size: 0.9em;
     font-weight: 700;

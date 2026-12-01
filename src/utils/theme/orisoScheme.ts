@@ -180,6 +180,20 @@ const STAGE_MUTED_MIX = 0.2;
 const blackOrWhiteOn = (fill: string) =>
     contrastRatio('#ffffff', fill) >= contrastRatio('#000000', fill) ? '#ffffff' : '#000000';
 
+/**
+ * The hover fill of an inactive sidebar item keeps its label (`ink`) at `threshold`: the 14% step
+ * towards the ink is shortened until the label still reads, down to the plain stage surface.
+ */
+const stageHoverLayer = (surface: string, ink: string, threshold: number): string => {
+    for (let step = 0; step <= 14; step += 1) {
+        const candidate = mix(surface, ink, STAGE_HOVER_LAYER * (1 - step / 14));
+        if (contrastRatio(ink, candidate) >= threshold) {
+            return candidate;
+        }
+    }
+    return surface;
+};
+
 export const adminStageTokens = (
     brand: string,
     scheme: OrisoSchemeName,
@@ -198,7 +212,7 @@ export const adminStageTokens = (
         '--admin-stage-surface': surface,
         '--admin-stage-on-surface': ink,
         '--admin-stage-on-surface-muted': keepReadableOn(mix(ink, surface, STAGE_MUTED_MIX), surface, threshold),
-        '--admin-stage-hover-layer': mix(surface, ink, STAGE_HOVER_LAYER),
+        '--admin-stage-hover-layer': stageHoverLayer(surface, ink, threshold),
     };
 };
 
@@ -207,7 +221,8 @@ export const adminStageTokens = (
  * Fills keep `--m3-primary`; the ink steps toward black (light) or white (dark) until it reads at
  * `threshold` on every surface it is drawn on. The default seed already passes and stays unchanged.
  */
-const LIGHT_TEXT_SURFACES = ['#ffffff', '#fcf9f9', '#f0edee', '#eae7e8'];
+// #e4e2e2: the search hover surface (`--admin-search-hover-surface`) that text buttons keep their brand ink on.
+const LIGHT_TEXT_SURFACES = ['#ffffff', '#fcf9f9', '#f0edee', '#eae7e8', '#e4e2e2'];
 const primaryTextTokens = (primary: string, surfaces: string[], threshold = 4.5) => {
     const text = keepReadableOn(primary, surfaces, threshold);
     const lighter = contrastRatio(text, '#000000') > contrastRatio(text, '#ffffff');
@@ -319,6 +334,15 @@ const adminNavTokens = (navIndicator: string, containerTone: string) => ({
     '--admin-nav-indicator-accent': keepReadableOn(containerTone, navIndicator),
 });
 
+/**
+ * Status words on their tinted containers (antd preset tags): light tones, >= 7:1 on the dark card. Both
+ * non-light schemes tint the containers from a dark `--m3-surface-container-low`, so both take them.
+ */
+const DARK_STATUS_INKS = {
+    '--admin-status-success-text': '#7fd88f',
+    '--admin-status-warning-text': '#ffb951',
+};
+
 const invertedTokens = (
     accentDark: string,
     accentLight: string,
@@ -391,6 +415,7 @@ const invertedTokens = (
         '--oriso-app-chat-surface': '#ffffff',
         '--oriso-app-action': action,
         '--oriso-app-on-action': readableOn(action),
+        ...DARK_STATUS_INKS,
     };
 };
 
@@ -455,9 +480,7 @@ const personalDarkSurfaceTokens = {
     '--admin-field-outline': darkOutline,
     '--admin-field-surface-hover': darkLow,
     '--admin-dialog-scrim': 'rgba(0, 0, 0, 0.7)',
-    // Status words on their tinted containers (antd preset tags): light tones, >= 7:1 on the dark card.
-    '--admin-status-success-text': '#7fd88f',
-    '--admin-status-warning-text': '#ffb951',
+    ...DARK_STATUS_INKS,
 };
 
 const applyPersonalContrast = (
@@ -492,7 +515,8 @@ const applyPersonalContrast = (
         '--admin-form-label-text': muted,
         '--admin-form-muted-text': muted,
         '--admin-link-text': link,
-        '--oriso-primary-text': link,
+        // Both brand inks (rest and hover) follow the personal threshold, not only the rest one.
+        ...primaryTextTokens(link, surfaces, minimum),
         ...adminStageTokens(tokens['--oriso-app-accent-dark'], scheme, minimum, tokens['--oriso-app-accent-light']),
         '--admin-field-outline': keepReadableOn(tokens['--admin-field-outline'], surfaces, 3),
         '--admin-field-focus': keepReadableOn(tokens['--m3-primary'], surfaces, 3),
@@ -699,6 +723,27 @@ const withFocusRing = (tokens: Record<string, string>, seeds: TenantSeeds, schem
     };
 };
 
+const CONTRAST_THRESHOLD: Record<AdminContrast, number> = { standard: 4.5, medium: 5.5, high: 7 };
+
+/**
+ * Inks for surfaces that do not follow the scheme:
+ * - `--admin-brand-ink-on-light`: brand text and icons on surfaces that stay light in every scheme (the
+ *   editor card, #eae7e8). `--oriso-primary-text` is checked against the scheme's own surfaces only, so in
+ *   dark it is a light tone that vanishes there.
+ * - `--admin-input-active-border`: the active field border, >= 3:1 (WCAG 1.4.11) on the field surface. In
+ *   the inverted scheme the fields stay light while `--oriso-primary-text` is lifted for the dark workspace.
+ */
+const withLightSurfaceInks = (tokens: Record<string, string>, seeds: TenantSeeds, threshold = 4.5) => {
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const field = tokens['--admin-field-surface'] ?? '#fcf9f9';
+
+    return {
+        ...tokens,
+        '--admin-brand-ink-on-light': keepReadableOn(brand, LIGHT_TEXT_SURFACES, threshold),
+        '--admin-input-active-border': keepReadableOn(tokens['--oriso-primary-text'], field, FOCUS_RING_MIN_CONTRAST),
+    };
+};
+
 export const computeOrisoPalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName = 'light',
@@ -706,9 +751,16 @@ export const computeOrisoPalette = (
 ): OrisoPaletteResult => {
     const palette = computeBasePalette(seeds, scheme);
     if (contrast === 'standard' || scheme === 'inverted') {
-        return { ...palette, tokens: withFocusRing(palette.tokens, seeds, scheme) };
+        return { ...palette, tokens: withLightSurfaceInks(withFocusRing(palette.tokens, seeds, scheme), seeds) };
     }
     const inked = contrast === 'high' ? applyHighContrastInk(palette.tokens, scheme) : palette.tokens;
 
-    return { ...palette, tokens: withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme) };
+    return {
+        ...palette,
+        tokens: withLightSurfaceInks(
+            withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+            seeds,
+            CONTRAST_THRESHOLD[contrast],
+        ),
+    };
 };

@@ -31,6 +31,14 @@ $m3-state-active: rgb(39 50 112 / 12%);
 }
 
 .module {
+    /* Inks for what sits directly on the card. The card stays light (#eae7e8) in every scheme, so its
+       brand ink, text ink and ring are the light-surface ones; the scheme's own inks (light tones in
+       dark) would vanish on it. The fluid reader drops the card and sits on the page, so it switches
+       back to the scheme's inks below (ORISO-Admin#1685). */
+    --editor-card-brand-ink: var(--admin-brand-ink-on-light, #{$m3-publish});
+    --editor-card-ink: #{$m3-on-surface};
+    --editor-card-ring: var(--admin-focus-ring-on-light, #{$m3-publish});
+
     display: flex;
     flex-direction: column;
     // Shared cards can be phone-width inside a desktop Storybook or split view.
@@ -146,6 +154,10 @@ $m3-state-active: rgb(39 50 112 / 12%);
 // bottom of the host scrollport. READ mode no longer works this way — see
 // `.module.fluid.readMode` below (owner demo 2026-08-19).
 .module.fluid:not(.inDialog) {
+    --editor-card-brand-ink: var(--oriso-primary-text, #{$m3-publish});
+    --editor-card-ink: var(--m3-on-surface, #{$m3-on-surface});
+    --editor-card-ring: var(--admin-focus-ring-on-surface, var(--oriso-primary-text, #{$m3-publish}));
+
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -573,7 +585,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     border-radius: 50%;
     // Active primary (owner call 2026-07-30): the bare glyph at 22px read as
     // nothing in that empty band, so it carries the active tone at full size.
-    color: var(--oriso-primary-text, #a5000a);
+    color: var(--editor-card-brand-ink);
 
     svg {
         width: 28px;
@@ -1045,7 +1057,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     border: 1px solid $m3-outline-variant;
     background: transparent;
     border-radius: 100px;
-    color: var(--oriso-primary-text, #a5000a);
+    color: var(--editor-card-brand-ink);
     cursor: pointer;
     white-space: nowrap;
 }
@@ -1512,14 +1524,14 @@ $m3-state-active: rgb(39 50 112 / 12%);
 // Read mode (Figma 1261-51137): text without box, outline or padding.
 .readMode {
     .editor {
-        // Read mode has no white text surface: the text sits on the card, so it takes the scheme's ink and
-        // ring (the fixed #1b1b1c read 1.12:1 on the dark card, ORISO-Admin#1685).
-        --admin-focus-ring-color: var(--admin-focus-ring-on-surface, var(--oriso-primary-text));
+        // Read mode has no white text surface: the text sits on whatever is behind it, so it takes that
+        // surface's ink and ring: the light card's, or the page's in the fluid reader (ORISO-Admin#1685).
+        --admin-focus-ring-color: var(--editor-card-ring);
 
         padding: 8px 0;
         background: transparent;
         border-color: transparent;
-        color: var(--m3-on-surface);
+        color: var(--editor-card-ink);
 
         &:focus-within {
             border-color: transparent;
@@ -1875,7 +1887,11 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .documentReader.readMode {
     .editor {
+        // The reader paints its own scheme surface behind the text, so the text takes the scheme's ink.
+        --admin-focus-ring-color: var(--admin-focus-ring-on-surface, var(--oriso-primary-text, #{$m3-publish}));
+
         margin-inline: 16px;
+        color: var(--m3-on-surface, #{$m3-on-surface});
         background: var(--m3-surface-container-lowest, #ffffff);
         border: 1px solid var(--m3-outline-variant, #c4c7c8);
     }

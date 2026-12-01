@@ -20,26 +20,53 @@ const walk = (dir: string): string[] =>
         return entry.isDirectory() ? walk(path) : [path];
     });
 
+const GEOMETRY = 'mask, clipPath, defs';
+const SHAPES = 'path, circle, rect, polygon, ellipse';
+
+/** The SVG parsed as XML, so quoting, self-closing elements and nesting are read as the browser reads them. */
+const parse = (svg: string): Element => {
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const error = doc.querySelector('parsererror');
+    if (error) throw new Error(`iconInk: cannot parse SVG: ${error.textContent}`);
+    return doc.documentElement;
+};
+
+/** Elements that are drawn: not mask/clipPath/defs geometry and not inside it. */
+const drawnElements = (root: Element): Element[] =>
+    [root, ...root.querySelectorAll('*')].filter((element) => !element.closest(GEOMETRY));
+
+/** The element's own fill or stroke: the presentation attribute, or the inline style that overrides it. */
+const ownPaint = (element: Element, property: 'fill' | 'stroke'): string | undefined => {
+    const style = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`).exec(element.getAttribute('style') ?? '');
+    return (style?.[1] ?? element.getAttribute(property) ?? undefined)?.trim();
+};
+
 /** Every literal paint (fill/stroke attribute or style) outside mask/clipPath/defs. `var(--token)` without a
  *  literal fallback, currentColor, none and url() are not literals. */
 export const literalPaints = (svg: string): string[] => {
-    const drawn = svg.replace(/<(mask|clipPath|defs)\b[\s\S]*?<\/\1>/g, '');
-    const values = [
-        ...[...drawn.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)].map((m) => m[1]),
-        ...[...drawn.matchAll(/\b(?:fill|stroke)\s*:\s*([^;"]+)/g)].map((m) => m[1]),
-    ].map((value) => value.trim());
-    return values.filter((value) => !/^(none|currentColor|inherit|url\(.*\)|var\(--[\w-]+\))$/i.test(value));
+    const values = drawnElements(parse(svg)).flatMap((element) => {
+        const style = element.getAttribute('style') ?? '';
+        return [
+            element.getAttribute('fill'),
+            element.getAttribute('stroke'),
+            ...[...style.matchAll(/(?:^|;)\s*(?:fill|stroke)\s*:\s*([^;]+)/g)].map((m) => m[1]),
+        ].filter((value): value is string => value != null);
+    });
+    return values
+        .map((value) => value.trim())
+        .filter((value) => !/^(none|currentColor|inherit|url\(.*\)|var\(--[\w-]+\))$/i.test(value));
 };
 
-/** A drawn shape with no fill of its own, under an <svg> with none: the browser paints it black. */
-export const paintsDefaultBlack = (svg: string): boolean => {
-    const root = /<svg\b[^>]*>/.exec(svg);
-    if (!root || /\bfill=/.test(root[0])) return false;
-    const drawn = svg.slice(root.index + root[0].length).replace(/<(mask|clipPath|defs)\b[\s\S]*?<\/\1>/g, '');
-    return [...drawn.matchAll(/<(path|circle|rect|polygon|ellipse)\b([^>]*)>/g)].some(
-        ([, , attributes]) => !/\bfill[=:]/.test(attributes),
-    );
-};
+/** A drawn shape with no fill of its own or from an ancestor: the browser paints it black. */
+export const paintsDefaultBlack = (svg: string): boolean =>
+    drawnElements(parse(svg))
+        .filter((element) => element.matches(SHAPES))
+        .some((shape) => {
+            for (let node: Element | null = shape; node; node = node.parentElement) {
+                if (ownPaint(node, 'fill') !== undefined) return false;
+            }
+            return true;
+        });
 
 /**
  * Icons that still carry a literal paint, each with its reason. The list may only shrink: a new icon with a
@@ -135,6 +162,19 @@ describe('icons paint in currentColor (ORISO-Admin#1685)', () => {
         expect(literalPaints('<svg><path fill="var(--m3-on-surface)"/></svg>')).toEqual([]);
         expect(paintsDefaultBlack('<svg viewBox="0 0 1 1"><path d="M0"/></svg>')).toBe(true);
         expect(paintsDefaultBlack('<svg fill="currentColor"><path d="M0"/></svg>')).toBe(false);
+    });
+
+    it('reads the markup structurally (quotes, self-closing definitions, inherited fill)', () => {
+        // A self-closing <defs/> must not swallow the painted siblings after it.
+        const afterDefs = '<svg><defs/><circle r="1" fill="white"/><defs></defs></svg>';
+        expect(literalPaints(afterDefs)).toEqual(['white']);
+        // Single-quoted attributes are attributes too.
+        expect(literalPaints("<svg><circle r='1' fill='white'/></svg>")).toEqual(['white']);
+        expect(paintsDefaultBlack("<svg><circle r='1' fill='currentColor'/></svg>")).toBe(false);
+        // A fill on a group is inherited by its shapes.
+        expect(paintsDefaultBlack('<svg><g fill="currentColor"><circle r="1"/></g></svg>')).toBe(false);
+        expect(paintsDefaultBlack('<svg><g><circle r="1"/></g></svg>')).toBe(true);
+        expect(paintsDefaultBlack('<svg><g style="fill: currentColor"><circle r="1"/></g></svg>')).toBe(false);
     });
 
     it('is anchored in src', () => {

@@ -3,6 +3,7 @@
 exports[`computeOrisoPalette — contrast on the light brand container > leaves the default seed exactly as it was 1`] = `
 {
   "--admin-accent-on-container": "#a5000a",
+  "--admin-brand-ink-on-light": "#a5000a",
   "--admin-control-active": "#a5000a",
   "--admin-field-outline": "#c4c7c8",
   "--admin-field-selected-surface": "#ffe2de",
@@ -15,6 +16,7 @@ exports[`computeOrisoPalette — contrast on the light brand container > leaves 
   "--admin-form-error": "#cc0000",
   "--admin-form-field-surface": "#fcf9f9",
   "--admin-form-label-text": "#444748",
+  "--admin-input-active-border": "#a5000a",
   "--admin-nav-indicator-accent": "#ffe2de",
   "--admin-nav-indicator-icon": "#ffffff",
   "--admin-nav-indicator-surface": "#410001",

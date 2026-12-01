@@ -33,6 +33,7 @@ import { CounsellorOnboardingPage } from './pages/CounsellorOnboarding/Counsello
 import { TenantFavicon } from './components/TenantFavicon/TenantFavicon';
 import { AdminDisplayProvider, useAdminDisplay } from './context/AdminDisplayContext';
 import { usePlatformBranding } from './hooks/usePlatformBranding.hook';
+import { useAdminTheme } from './hooks/useAdminTheme.hook';
 import { getAdminDisplaySessionScope } from './api/auth/adminDisplaySessionScope';
 import { readSeeds, type ThemingSeedFields } from './utils/themeSeeds';
 import { SnackbarHost } from './components/Snackbar';
@@ -161,12 +162,18 @@ const ProtectedAdmin = () => {
     );
 };
 
-const PublicAdminLayout = () => (
-    <>
-        <TenantFavicon />
-        <Outlet />
-    </>
-);
+const PublicAdminLayout = () => {
+    // The sign-in stage shares `--admin-stage-surface` with the sidebar, so the public pages are painted in the
+    // same platform colour. Light and standard contrast: personal display settings need a signed-in account.
+    const branding = usePlatformBranding();
+    useAdminTheme(branding.theming, branding.isReady);
+    return (
+        <>
+            <TenantFavicon />
+            <Outlet />
+        </>
+    );
+};
 
 /**
  * The admin's provider + route composition, extracted from `index.tsx` so it can

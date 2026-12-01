@@ -5,6 +5,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
   "--admin-accent-on-container": "#ffe2de",
   "--admin-alert-badge-on-surface": "#141c25",
   "--admin-alert-badge-surface": "#ffb1c8",
+  "--admin-brand-ink-on-light": "#a5000a",
   "--admin-control-active": "#ffb4a4",
   "--admin-dialog-scrim": "rgba(0, 0, 0, 0.7)",
   "--admin-field-focus": "#ffe2de",
@@ -22,6 +23,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > mediu
   "--admin-form-field-text": "#e4e2e2",
   "--admin-form-label-text": "#c4c7c8",
   "--admin-form-muted-text": "#c4c7c8",
+  "--admin-input-active-border": "#ffe2de",
   "--admin-link-text": "#ffe2de",
   "--admin-nav-indicator-accent": "#a5000a",
   "--admin-nav-indicator-icon": "#141c25",
@@ -108,6 +110,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
   "--admin-accent-on-container": "#ffe2de",
   "--admin-alert-badge-on-surface": "#141c25",
   "--admin-alert-badge-surface": "#ffb1c8",
+  "--admin-brand-ink-on-light": "#a5000a",
   "--admin-control-active": "#ffb4a4",
   "--admin-dialog-scrim": "rgba(0, 0, 0, 0.7)",
   "--admin-field-outline": "#8e9192",
@@ -124,6 +127,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
   "--admin-form-field-text": "#e4e2e2",
   "--admin-form-label-text": "#c4c7c8",
   "--admin-form-muted-text": "#c4c7c8",
+  "--admin-input-active-border": "#ffe2de",
   "--admin-nav-indicator-accent": "#a5000a",
   "--admin-nav-indicator-icon": "#141c25",
   "--admin-nav-indicator-surface": "#ffe2de",
@@ -207,6 +211,7 @@ exports[`personal contrast: standard and medium stay as they were > dark > stand
 exports[`personal contrast: standard and medium stay as they were > light > medium 1`] = `
 {
   "--admin-accent-on-container": "#a5000a",
+  "--admin-brand-ink-on-light": "#a5000a",
   "--admin-control-active": "#a5000a",
   "--admin-field-focus": "#a5000a",
   "--admin-field-outline": "#7f8182",
@@ -222,6 +227,7 @@ exports[`personal contrast: standard and medium stay as they were > light > medi
   "--admin-form-field-text": "#1a1c1e",
   "--admin-form-label-text": "#444748",
   "--admin-form-muted-text": "#444748",
+  "--admin-input-active-border": "#a5000a",
   "--admin-link-text": "#a5000a",
   "--admin-nav-indicator-accent": "#ffe2de",
   "--admin-nav-indicator-icon": "#ffffff",
@@ -289,6 +295,7 @@ exports[`personal contrast: standard and medium stay as they were > light > medi
 exports[`personal contrast: standard and medium stay as they were > light > standard 1`] = `
 {
   "--admin-accent-on-container": "#a5000a",
+  "--admin-brand-ink-on-light": "#a5000a",
   "--admin-control-active": "#a5000a",
   "--admin-field-outline": "#c4c7c8",
   "--admin-field-selected-surface": "#ffe2de",
@@ -301,6 +308,7 @@ exports[`personal contrast: standard and medium stay as they were > light > stan
   "--admin-form-error": "#cc0000",
   "--admin-form-field-surface": "#fcf9f9",
   "--admin-form-label-text": "#444748",
+  "--admin-input-active-border": "#a5000a",
   "--admin-nav-indicator-accent": "#ffe2de",
   "--admin-nav-indicator-icon": "#ffffff",
   "--admin-nav-indicator-surface": "#410001",
