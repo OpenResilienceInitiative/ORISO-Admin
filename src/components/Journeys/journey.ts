@@ -2,10 +2,13 @@ import {
     CONVERSATION_TYPES,
     MODULE_LANGUAGES,
     MODULE_SOURCE_LANGUAGE,
+    type AnswerUse,
     type ConversationType,
     type LangMap,
     type Question,
 } from '../ConversationModules/conversationModule';
+
+export type { AnswerUse } from '../ConversationModules/conversationModule';
 
 /**
  * Journeys (Frank, 2026-11-18; amends ADR-036 part C).
@@ -61,7 +64,7 @@ export const CORE_ELEMENTS = [
 export type CoreElementId = (typeof CORE_ELEMENTS)[number];
 
 /** Add-ons are programmed building blocks with their own fixed logic, added per installation. */
-export const ADDONS = ['age', 'state', 'accountCompletion'] as const;
+export const ADDONS = ['age', 'gender', 'topics', 'language', 'state', 'accountCompletion'] as const;
 export type AddonId = (typeof ADDONS)[number];
 
 interface ElementRule {
@@ -78,11 +81,10 @@ const MAIL: readonly ConversationType[] = ['AGENCY_COUNSELLING'];
 const ALL: readonly ConversationType[] = CONVERSATION_TYPES;
 
 const CORE_RULES: Record<CoreElementId, ElementRule> = {
-    // Always first: in the registration the topic picks the journey (Frank, 2026-11-18).
-    topic: { phases: ['departure'], types: COUNSELLING, must: true },
+    // May move within the check-in (ADR-040 decision 1); asking it later has a rule of its own.
+    topic: { phases: ['departure'], types: COUNSELLING, keep: true },
     postcode: { phases: ['departure'], types: MAIL },
-    // The postcode often finds several centres: the centre is fixed only by this step, or before it
-    // by a link or subdomain of its own (Frank, 2026-11-18).
+    // Matching offers the centres whose criteria fit; a link or subdomain may fix one beforehand.
     agency: { phases: ['departure'], types: MAIL, keep: true },
     username: { phases: ['departure'], types: MAIL, must: true },
     consent: { phases: ['departure'], types: COUNSELLING, must: true },
@@ -122,6 +124,9 @@ export const editablePhases = (level: JourneyLevel): readonly JourneyPhase[] =>
 
 const ADDON_RULES: Record<AddonId, ElementRule> = {
     age: { phases: ['departure'], types: MAIL },
+    gender: { phases: ['departure'], types: MAIL },
+    topics: { phases: ['departure'], types: MAIL },
+    language: { phases: ['departure'], types: MAIL },
     state: { phases: ['departure'], types: MAIL },
     accountCompletion: { phases: ['flight'], types: MAIL },
 };
@@ -239,6 +244,22 @@ export const keywordCoverage = (profile: BlockProfile | undefined) => {
     return { covered, total: MODULE_LANGUAGES.length, complete: covered.length === MODULE_LANGUAGES.length };
 };
 
+/** One test on something asked in an earlier check-in step (ADR-040 decision 2). */
+export type ConditionRule =
+    | { kind: 'topic'; topicIds: number[] }
+    | { kind: 'topics'; topicIds: number[] }
+    | { kind: 'answer'; stepId: string; questionId: string; optionIds: string[] };
+
+/** A step shows when all or any of its rules hold; without a condition it always does. */
+export interface StepCondition {
+    match: 'all' | 'any';
+    rules: ConditionRule[];
+}
+
+export const DEFAULT_ANSWER_USE: AnswerUse = { counsellor: true, statistics: false };
+
+export const answerUseOf = (item: { use?: AnswerUse }): AnswerUse => item.use ?? DEFAULT_ANSWER_USE;
+
 export interface JourneyStep {
     id: string;
     kind: StepKind;
@@ -264,6 +285,10 @@ export interface JourneyStep {
     profile?: BlockProfile;
     /** "Choose a topic" only: the topic is already set by the link, the screen is skipped. */
     preselected?: boolean;
+    /** Check-in only: the step shows only while this holds. */
+    when?: StepCondition;
+    /** Add-ons that ask something and the postcode: what the answer is used for. */
+    use?: AnswerUse;
 }
 
 /** A link of its own. Its name is the label an enquiry carries in the inbox. */
@@ -274,6 +299,8 @@ export interface JourneyLink {
     slug?: string;
     topicIds: number[];
     /** Preselected Beratungsstelle; without one the person is matched as in the registration. */
+    agencyId?: number;
+    /** The name of `agencyId`, for display. */
     agencyName?: string;
 }
 
@@ -373,6 +400,24 @@ const ADDON_TEXTS: Record<AddonId, { title: LangMap; description: LangMap }> = {
     age: {
         title: l('Alter', 'Age'),
         description: l('Wie alt sind Sie?', 'How old are you?'),
+    },
+    gender: {
+        title: l('Geschlecht', 'Gender'),
+        description: l('Welchem Geschlecht fühlen Sie sich zugehörig?', 'Which gender do you identify with?'),
+    },
+    topics: {
+        title: l('Weitere Themen', 'Further topics'),
+        description: l(
+            'Was trifft auf Sie zu? Kreuzen Sie alles an, was passt.',
+            'What applies to you? Tick everything that fits.',
+        ),
+    },
+    language: {
+        title: l('Sprache', 'Language'),
+        description: l(
+            'In welcher Sprache möchten Sie beraten werden?',
+            'In which language would you like to be counselled?',
+        ),
     },
     state: {
         title: l('Bundesland', 'Federal state'),
@@ -570,117 +615,47 @@ export const canRemoveStep = (step: JourneyStep) => {
     return !rule?.must && !rule?.keep;
 };
 
+/** The core steps a check-in can never do without, so they cannot carry a condition (ADR-040 decision 2). */
+const ALWAYS_SHOWN: readonly CoreElementId[] = ['topic', 'agency', 'username', 'consent'];
+
+export const canHaveCondition = (step: JourneyStep, phase: JourneyPhase) =>
+    phase === 'departure' && !(step.kind === 'core' && step.core !== undefined && ALWAYS_SHOWN.includes(step.core));
+
+const ADDONS_WITH_ANSWER: readonly AddonId[] = ['age', 'gender', 'topics', 'language', 'state'];
+
+/** An add-on that asks something, or the postcode: the step itself says what its answer is used for. */
+export const asksForAnswerUse = (step: JourneyStep) =>
+    (step.kind === 'addon' && step.addon !== undefined && ADDONS_WITH_ANSWER.includes(step.addon)) ||
+    (step.kind === 'core' && step.core === 'postcode');
+
+/** Free text never goes into the statistics (ADR-040 decision 7). */
+export const allowsStatistics = (question: Question) => question.type !== 'text' && question.type !== 'hint';
+
 const withPhase = (journey: Journey, phase: JourneyPhase, steps: JourneyStep[]): Journey => ({
     ...journey,
     phases: { ...journey.phases, [phase]: steps },
 });
 
-/** Nothing goes before "choose a topic": in the registration the topic picks the journey. */
-export const firstFreeIndex = (steps: JourneyStep[]) => (steps[0]?.core === 'topic' ? 1 : 0);
-
-/**
- * The order the registration depends on: the topic first, and the postcode before the
- * Beratungsstelle, because the postcode finds the centres to choose from.
- */
-export const hasValidOrder = (steps: JourneyStep[]) => {
-    const topic = steps.findIndex((step) => step.core === 'topic');
-    const postcode = steps.findIndex((step) => step.core === 'postcode');
-    const agency = steps.findIndex((step) => step.core === 'agency');
-    if (topic > 0) return false;
-    return postcode < 0 || agency < 0 || postcode < agency;
-};
-
 /** Why a step cannot go where it was moved; `edge` is a move that changes nothing. */
-export type MoveRefusal = 'mustStep' | 'topicFirst' | 'pairTogether' | 'edge';
+export type MoveRefusal = 'mustStep' | 'edge';
 
 type MovePlan = { ok: true; steps: JourneyStep[] } | { ok: false; reason: MoveRefusal };
-
-const isPairPart = (step: JourneyStep) => step.core === 'postcode' || step.core === 'agency';
-
-/** Postcode and Beratungsstelle, when the phase has both: they move as one block (Frank, 2026-11-24). */
-const pairOf = (steps: JourneyStep[]) => {
-    const postcode = steps.find((step) => step.core === 'postcode');
-    const agency = steps.find((step) => step.core === 'agency');
-    return postcode && agency ? { postcode, agency } : undefined;
-};
-
-/** True when `stepId` sits between the postcode and the Beratungsstelle, where nothing belongs. */
-const isBetweenPair = (steps: JourneyStep[], stepId: string) => {
-    const postcode = steps.findIndex((step) => step.core === 'postcode');
-    const agency = steps.findIndex((step) => step.core === 'agency');
-    const at = steps.findIndex((step) => step.id === stepId);
-    return postcode >= 0 && agency > postcode && at > postcode && at < agency;
-};
-
-/** The ids that move when `stepId` moves: the pair together, every other step alone. */
-export const movesWith = (steps: JourneyStep[], stepId: string): string[] => {
-    const step = steps.find((candidate) => candidate.id === stepId);
-    const pair = pairOf(steps);
-    return step && pair && isPairPart(step) ? [pair.postcode.id, pair.agency.id] : [stepId];
-};
-
-const sameOrder = (a: JourneyStep[], b: JourneyStep[]) => a.every((step, index) => step.id === b[index]?.id);
-
-/**
- * Moves postcode and Beratungsstelle together. `toIndex` is read like a single move: going up, the
- * pair lands before the step now at `toIndex`; going down, after it. A target inside the pair
- * itself (the arrow of the lower card going up) means the step next to the pair.
- */
-const planPairMove = (
-    steps: JourneyStep[],
-    from: number,
-    toIndex: number,
-    pair: { postcode: JourneyStep; agency: JourneyStep },
-): MovePlan => {
-    const up = toIndex < from;
-    const blockStart = Math.min(steps.indexOf(pair.postcode), steps.indexOf(pair.agency));
-    const blockEnd = Math.max(steps.indexOf(pair.postcode), steps.indexOf(pair.agency));
-    let anchorIndex = toIndex;
-    if (steps[anchorIndex] && isPairPart(steps[anchorIndex])) anchorIndex = up ? blockStart - 1 : blockEnd + 1;
-    const rest = steps.filter((step) => !isPairPart(step));
-    const anchor = steps[anchorIndex];
-    let insertAt: number;
-    if (anchorIndex < 0) insertAt = 0;
-    else if (!anchor) insertAt = rest.length;
-    else insertAt = rest.indexOf(anchor) + (up ? 0 : 1);
-    const firstFree = firstFreeIndex(rest);
-    const wantedBeforeTopic = insertAt < firstFree;
-    const next = [...rest];
-    next.splice(Math.max(firstFree, insertAt), 0, pair.postcode, pair.agency);
-    if (sameOrder(next, steps)) return { ok: false, reason: wantedBeforeTopic ? 'topicFirst' : 'edge' };
-    return { ok: true, steps: next };
-};
 
 const planIndexMove = (steps: JourneyStep[], stepId: string, toIndex: number): MovePlan => {
     const from = steps.findIndex((step) => step.id === stepId);
     if (from < 0 || toIndex === from) return { ok: false, reason: 'edge' };
     if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
-    const pair = pairOf(steps);
-    if (pair && isPairPart(steps[from])) return planPairMove(steps, from, toIndex, pair);
-    const firstFree = firstFreeIndex(steps);
-    const target = Math.max(firstFree, Math.min(steps.length - 1, toIndex));
-    if (target === from) return { ok: false, reason: toIndex < firstFree ? 'topicFirst' : 'edge' };
+    const target = Math.max(0, Math.min(steps.length - 1, toIndex));
+    if (target === from) return { ok: false, reason: 'edge' };
     const next = [...steps];
     const [moved] = next.splice(from, 1);
     next.splice(target, 0, moved);
-    if (!hasValidOrder(next)) return { ok: false, reason: 'topicFirst' };
-    // Nothing goes between the postcode and the Beratungsstelle it finds, adjacent or not (a journey
-    // stored before this rule may still have a gap; a step already in it may leave). One place up or
-    // down (the arrows) hops over the pair; any other move into the gap is refused.
-    if (isBetweenPair(next, moved.id) && !isBetweenPair(steps, moved.id)) {
-        if (Math.abs(toIndex - from) !== 1) return { ok: false, reason: 'pairTogether' };
-        const hopped = next.filter((step) => step.id !== moved.id);
-        const postcodeAt = hopped.findIndex((step) => step.core === 'postcode');
-        const agencyAt = hopped.findIndex((step) => step.core === 'agency');
-        hopped.splice(toIndex < from ? postcodeAt : agencyAt + 1, 0, moved);
-        return { ok: true, steps: hopped };
-    }
     return { ok: true, steps: next };
 };
 
 /**
- * A drag and drop: the dragged step (with its partner, for the pair) goes right before or after the
- * card the drop line was shown at. Unlike an index move, this is never read as "one step past".
+ * A drag and drop: the dragged step goes right before or after the card the drop line was shown
+ * at. Unlike an index move, this is never read as "one step past".
  */
 export interface StepDrop {
     targetId: string;
@@ -689,21 +664,15 @@ export interface StepDrop {
 
 const planDrop = (steps: JourneyStep[], stepId: string, drop: StepDrop): MovePlan => {
     const from = steps.findIndex((step) => step.id === stepId);
-    if (from < 0 || !steps.some((step) => step.id === drop.targetId)) return { ok: false, reason: 'edge' };
-    if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
-    const moving = movesWith(steps, stepId);
-    if (moving.includes(drop.targetId)) return { ok: false, reason: 'edge' };
-    const block = steps.filter((step) => moving.includes(step.id));
-    const rest = steps.filter((step) => !moving.includes(step.id));
-    const insertAt = rest.findIndex((step) => step.id === drop.targetId) + (drop.side === 'after' ? 1 : 0);
-    if (insertAt < firstFreeIndex(rest)) return { ok: false, reason: 'topicFirst' };
-    const next = [...rest];
-    next.splice(insertAt, 0, ...block);
-    if (sameOrder(next, steps)) return { ok: false, reason: 'edge' };
-    if (!hasValidOrder(next)) return { ok: false, reason: 'topicFirst' };
-    if (moving.length === 1 && isBetweenPair(next, stepId) && !isBetweenPair(steps, stepId)) {
-        return { ok: false, reason: 'pairTogether' };
+    if (from < 0 || stepId === drop.targetId || !steps.some((step) => step.id === drop.targetId)) {
+        return { ok: false, reason: 'edge' };
     }
+    if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
+    const rest = steps.filter((step) => step.id !== stepId);
+    const insertAt = rest.findIndex((step) => step.id === drop.targetId) + (drop.side === 'after' ? 1 : 0);
+    const next = [...rest];
+    next.splice(insertAt, 0, steps[from]);
+    if (next.every((step, index) => step.id === steps[index].id)) return { ok: false, reason: 'edge' };
     return { ok: true, steps: next };
 };
 
@@ -716,8 +685,7 @@ const planMove = (steps: JourneyStep[], stepId: string, to: MoveTarget): MovePla
 /**
  * Puts a step at index `to` of its phase, or right before/after the card it was dropped at. Must
  * steps do not move, and because only the other steps move, the must steps always keep their order
- * among themselves. Postcode and Beratungsstelle move together; a refused move returns the journey
- * unchanged ({@link moveRefusal} says why).
+ * among themselves. A refused move returns the journey unchanged ({@link moveRefusal} says why).
  */
 export const moveStep = (journey: Journey, phase: JourneyPhase, stepId: string, to: MoveTarget): Journey => {
     const plan = planMove(journey.phases[phase], stepId, to);
@@ -808,7 +776,7 @@ export const isSkipped = (step: JourneyStep, blocked: readonly string[]) =>
     (step.core !== undefined && blocked.includes(step.core)) ||
     (step.addon !== undefined && blocked.includes(step.addon));
 
-/** `afterStepId` for a new step at the start of a phase (after "choose a topic", if there is one). */
+/** `afterStepId` for a new step at the start of a phase. */
 export const START_OF_PHASE = '^start';
 
 export type NewStep =
@@ -821,7 +789,14 @@ const blankStep = (draft: NewStep, phase: JourneyPhase, id: string): JourneyStep
         case 'core':
             return { ...coreStep(id, draft.core), id };
         case 'addon':
-            return { id, kind: 'addon', addon: draft.addon, ...structuredClone(ADDON_TEXTS[draft.addon]) };
+            return {
+                id,
+                kind: 'addon',
+                addon: draft.addon,
+                ...structuredClone(ADDON_TEXTS[draft.addon]),
+                // The language only finds centres whose counsellors speak it; nothing of it is kept.
+                ...(draft.addon === 'language' ? { use: { counsellor: false, statistics: false } } : {}),
+            };
         case 'question':
             return {
                 id,
@@ -907,19 +882,11 @@ export const addStep = (
     }
     const steps = [...journey.phases[phase]];
     let at = steps.length;
-    if (afterStepId === START_OF_PHASE) at = firstFreeIndex(steps);
+    if (afterStepId === START_OF_PHASE) at = 0;
     else if (afterStepId) {
         const after = steps.findIndex((step) => step.id === afterStepId);
         if (after >= 0) at = after + 1;
     }
-    // A postcode added back goes before the Beratungsstelle it finds, wherever it was asked for.
-    const agency = steps.findIndex((step) => step.core === 'agency');
-    if (draft.kind === 'core' && draft.core === 'postcode' && agency >= 0 && at > agency) at = agency;
-    // Anything else asked for right below the postcode (or elsewhere inside the pair) goes below the
-    // Beratungsstelle: nothing is ever added between the two (CodeRabbit on ORISO-Admin#1654).
-    const postcode = steps.findIndex((step) => step.core === 'postcode');
-    const isPostcode = draft.kind === 'core' && draft.core === 'postcode';
-    if (!isPostcode && postcode >= 0 && agency > postcode && at > postcode && at <= agency) at = agency + 1;
     steps.splice(at, 0, blankStep(draft, phase, id));
     return withPhase(journey, phase, steps);
 };
@@ -1349,27 +1316,46 @@ export const duplicateJourney = (journeys: Journey[], sourceId: string, id: stri
         count += 1;
         return `${id}:${kind}${count}`;
     };
-    const copyStep = (step: JourneyStep): JourneyStep => ({
-        ...structuredClone(step),
-        id: reId('s'),
-        questions: step.questions?.map((question) => ({
-            ...structuredClone(question),
-            id: reId('q'),
-            version: 1,
-        })),
-        ratings: step.ratings?.map((rating) => ({ ...structuredClone(rating), id: reId('r'), version: 1 })),
-        aspects: step.aspects?.map((aspect) => ({ ...structuredClone(aspect), id: reId('a') })),
-    });
+    const stepIds = new Map<string, string>();
+    const questionIds = new Map<string, string>();
+    const copyStep = (step: JourneyStep): JourneyStep => {
+        const stepId = reId('s');
+        stepIds.set(step.id, stepId);
+        return {
+            ...structuredClone(step),
+            id: stepId,
+            questions: step.questions?.map((question) => {
+                const questionId = reId('q');
+                questionIds.set(`${step.id}/${question.id}`, questionId);
+                return { ...structuredClone(question), id: questionId, version: 1 };
+            }),
+            ratings: step.ratings?.map((rating) => ({ ...structuredClone(rating), id: reId('r'), version: 1 })),
+            aspects: step.aspects?.map((aspect) => ({ ...structuredClone(aspect), id: reId('a') })),
+        };
+    };
+    const copied = {
+        departure: source.phases.departure.map(copyStep),
+        flight: source.phases.flight.map(copyStep),
+        arrival: source.phases.arrival.map(copyStep),
+    };
+    // A condition of the copy reads the copied steps, not the ones of the original.
+    const reRule = (rule: ConditionRule): ConditionRule =>
+        rule.kind === 'answer'
+            ? {
+                  ...rule,
+                  stepId: stepIds.get(rule.stepId) ?? rule.stepId,
+                  questionId: questionIds.get(`${rule.stepId}/${rule.questionId}`) ?? rule.questionId,
+              }
+            : rule;
+    const departure = copied.departure.map((step) =>
+        step.when ? { ...step, when: { ...step.when, rules: step.when.rules.map(reRule) } } : step,
+    );
     return {
         ...structuredClone(source),
         id,
         name,
         number: nextNumber(journeys, source.conversationType),
-        phases: {
-            departure: source.phases.departure.map(copyStep),
-            flight: source.phases.flight.map(copyStep),
-            arrival: source.phases.arrival.map(copyStep),
-        },
+        phases: { ...copied, departure },
         routes: { registration: [], links: [] },
     };
 };
@@ -1401,6 +1387,7 @@ const questionMeaning = (question: Question) =>
         question.options.map((option) => [option.id, source(option.label)]),
         question.required,
         question.other ?? false,
+        answerUseOf(question),
     ]);
 
 /** Stars show no labels, so only a range's labels belong to its meaning. */
@@ -1418,7 +1405,7 @@ const ratingMeaning = (rating: RatingItem) =>
  * Raises the version of every question and rating whose meaning differs from the stored journey,
  * so stored answers keep the meaning they were given under (ADR-018 amendment). Items are found by
  * their own id anywhere in the stored journey, so a question moved into another step by splitting
- * keeps its history. A new translation never raises a version.
+ * keeps its history. A new translation never raises a version; a new use does (ADR-040 decision 5).
  */
 export const prepareJourneyForPublish = (edited: Journey, stored: Journey): Journey => {
     const storedSteps = JOURNEY_PHASES.flatMap((phase) => stored.phases[phase]);
