@@ -33,8 +33,8 @@ RUN apk upgrade --no-cache
 ARG PORT=80
 
 # libxml2 2.13.9-r5 fixes the HIGH CVEs the image scan reports for older builds.
-# libssl3/libcrypto3 3.5.9-r2 fix CVE-2026-124709 (same floor as ORISO-Frontend#2667).
-RUN apk add --no-cache 'libxml2>=2.13.9-r5' 'libssl3>=3.5.9-r2' 'libcrypto3>=3.5.9-r2'
+# libssl3/libcrypto3 3.5.10-r0 fix CVE-2026-107494 and CVE-2026-124709 (same floor as the Admin image).
+RUN apk add --no-cache 'libxml2>=2.13.9-r5' 'libssl3>=3.5.10-r0' 'libcrypto3>=3.5.10-r0'
 
 # Copy Storybook build output to nginx html directory
 COPY --from=storybookbuild /app/storybook-static /usr/share/nginx/html
