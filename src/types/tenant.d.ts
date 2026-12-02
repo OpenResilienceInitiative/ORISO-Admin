@@ -10,6 +10,7 @@ export interface TenantSettings {
     featureGroupChatV2Enabled?: boolean | null;
     featureTeamDiscussionEnabled?: boolean | null;
     /** ORISO-Frontend#2491: the team chat of a case stays open after the enquiry is accepted. */
+    featureMultipleSupervisorsEnabled?: boolean | null;
     featureTeamDiscussionAfterAcceptEnabled?: boolean | null;
     featureCentralDataProtectionTemplateEnabled?: boolean | null;
     featureAnonymousChatEnabled?: boolean | null;
@@ -113,6 +114,7 @@ interface TenantAdminPermissionToggles {
     voiceMessagesGroupChats?: boolean | null;
     voiceMessagesSupervisionChats?: boolean | null;
     teamDiscussion?: boolean | null;
+    multipleSupervisors?: boolean | null;
     teamDiscussionAfterAccept?: boolean | null;
     videoCallsTeamDiscussions?: boolean | null;
     audioCallsTeamDiscussions?: boolean | null;

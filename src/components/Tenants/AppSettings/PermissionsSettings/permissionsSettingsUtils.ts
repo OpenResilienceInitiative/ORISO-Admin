@@ -103,6 +103,7 @@ export const DEFAULT_PERMISSION_SETTINGS = {
     // (TenantService#405): on, AI scan off.
     featureTeamDiscussionEnabled: true,
     // Off by default: at acceptance the team chat closes and stays read-only (ADR-016).
+    featureMultipleSupervisorsEnabled: false,
     featureTeamDiscussionAfterAcceptEnabled: false,
     featureVideoCallsTeamDiscussionsEnabled: true,
     featureAudioCallsTeamDiscussionsEnabled: true,
@@ -167,6 +168,7 @@ export const PLATFORM_TOGGLE_FIELDS: Record<keyof PermissionToggleVisibility, st
         'featureThreadsTeamDiscussionsEnabled',
         'featureTeamDiscussionAfterAcceptEnabled',
     ],
+    multipleSupervisors: ['featureMultipleSupervisorsEnabled'],
     teamDiscussionAfterAccept: ['featureTeamDiscussionAfterAcceptEnabled'],
     audioCalls: [
         'featureAudioCallsEnabled',
