@@ -5,9 +5,10 @@ import ConnectingAirports from '@mui/icons-material/ConnectingAirports';
 import { Modal } from '../Modal';
 import { M3Button } from '../M3Button';
 import { FloatingLabelInput } from '../FloatingLabelInput';
-import type { ConversationType } from '../ConversationModules/conversationModule';
+import { MODULE_SOURCE_LANGUAGE, type ConversationType } from '../ConversationModules/conversationModule';
 import { FlightPath } from './FlightPath';
 import {
+    JOURNEY_PHASES,
     fixLinkSlugs,
     hasRegistrationRoute,
     isReachable,
@@ -24,9 +25,15 @@ import { DestinationsDialog } from './DestinationsDialog';
 import { nextId } from './ids';
 import { JourneyCard } from './JourneyCard';
 import { PhaseDialog } from './PhaseDialog';
-import { journeyLabel } from './stepText';
+import { journeyLabel, stepTitle } from './stepText';
 import type { KeywordSuggester, Translator } from './journeyTranslation';
-import { editJourneys, mayEditJourneys, type EditingContext, type JourneysCommand } from './journeyEditing';
+import {
+    editJourneys,
+    installationProblems,
+    mayEditJourneys,
+    type EditingContext,
+    type JourneysCommand,
+} from './journeyEditing';
 import { useDiscardGuard } from './useDiscardGuard';
 import styles from './styles.module.scss';
 
@@ -114,6 +121,24 @@ export const JourneysDialog = ({
         setDraft((current) => current.map((candidate) => (candidate.id === journey.id ? journey : candidate)));
 
     const phaseJourney = find(phaseOf?.id);
+    /** Rules a stored journey or a routing breaks; the server refuses them, so saving waits. */
+    const problems = isPlatform
+        ? installationProblems(draft).filter((problem) => own.some((journey) => journey.id === problem.journeyId))
+        : [];
+    const problemText = (problem: (typeof problems)[number]) => {
+        const journey = find(problem.journeyId);
+        const step =
+            journey &&
+            JOURNEY_PHASES.flatMap((phase) => journey.phases[phase]).find(
+                (candidate) => candidate.id === problem.stepId,
+            );
+        return t('journeys.problem.inJourney', {
+            journey: journey ? journeyLabel(journey, t) : problem.journeyId,
+            step: step ? stepTitle(step, MODULE_SOURCE_LANGUAGE, t) : '',
+            context: step ? 'step' : undefined,
+            problem: t(`journeys.problem.${problem.code}`),
+        });
+    };
     const removing = find(removingId);
 
     // Saving fixes the link addresses for good and raises the versions of changed questions.
@@ -138,7 +163,12 @@ export const JourneysDialog = ({
                         <M3Button variant="text" onClick={onClose}>
                             {t('journeys.action.cancel')}
                         </M3Button>
-                        <M3Button variant="filled" loading={saving} disabled={saving || saveBlocked} onClick={save}>
+                        <M3Button
+                            variant="filled"
+                            loading={saving}
+                            disabled={saving || saveBlocked || problems.length > 0}
+                            onClick={save}
+                        >
                             {t('journeys.action.save')}
                         </M3Button>
                     </div>
@@ -152,6 +182,20 @@ export const JourneysDialog = ({
                     {guard.confirm}
                     {notice}
                     <FlightPath available={phasesOf(type)} captions />
+                    {problems.length > 0 && (
+                        <div className={styles.warning} role="alert" data-testid="journeys-problems">
+                            <p className={styles.noticeTitle}>{t('journeys.problem.listTitle')}</p>
+                            {problems.map((problem) => (
+                                <p
+                                    key={`${problem.code}/${problem.journeyId}/${problem.stepId ?? ''}/${
+                                        problem.questionId ?? ''
+                                    }`}
+                                >
+                                    {problemText(problem)}
+                                </p>
+                            ))}
+                        </div>
+                    )}
                     {unrouted.length > 0 && (
                         <div className={styles.notice} data-testid="journeys-unrouted">
                             <p className={styles.noticeTitle}>
@@ -223,6 +267,8 @@ export const JourneysDialog = ({
                     suggester={suggester}
                     blocked={blocked}
                     level={level}
+                    journeys={draft}
+                    topics={topics}
                     initially={
                         initially?.journeyId === phaseOf.id && initially.phase === phaseOf.phase
                             ? { stepId: initially.stepId, adding: initially.adding, language: initially.language }

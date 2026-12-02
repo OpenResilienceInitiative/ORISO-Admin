@@ -177,10 +177,10 @@ export const Departure: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        // "Choose a topic" is fixed at the top; no plus line before it.
+        // "Choose a topic" may move (ADR-040 decision 1): a handle, and a plus line before it.
         const topic = await body.findByTestId('journey-step-topic');
-        await expect(within(topic).getByRole('img', { name: /Pflichtschritt/ })).toBeInTheDocument();
-        await expect(body.queryByRole('button', { name: 'Schritt am Anfang einfügen' })).not.toBeInTheDocument();
+        await expect(within(topic).getByRole('button', { name: /verschieben/ })).toBeInTheDocument();
+        await expect(body.getByRole('button', { name: 'Schritt am Anfang einfügen' })).toBeInTheDocument();
         const consent = await body.findByTestId('journey-step-consent');
         // A must step has a lock instead of the drag handle.
         await expect(within(consent).getByRole('img', { name: /Pflichtschritt/ })).toBeInTheDocument();
@@ -200,11 +200,10 @@ export const StepMovedWithKeyboard: Story = {
             .getByRole('button', { name: /verschieben/ })
             .focus();
         await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
-        // The third step up hops over postcode and Beratungsstelle: nothing goes between the two.
         await expect(stepOrder(body)).toEqual([
             'journey-step-topic',
-            'journey-step-email',
             'journey-step-postcode',
+            'journey-step-email',
             'journey-step-agency',
             'journey-step-username',
             'journey-step-consent',
@@ -212,11 +211,8 @@ export const StepMovedWithKeyboard: Story = {
     },
 };
 
-/**
- * Postcode and Beratungsstelle move as one pair (Frank, 2026-11-24): the postcode finds the centres
- * nearby, so it stays right before the Beratungsstelle. Moving either one takes the other along.
- */
-export const PostcodeAndCentreMoveTogether: Story = {
+/** The postcode is one step among others (ADR-040 decision 9): it moves alone, also below the centre. */
+export const PostcodeMovesAlone: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
@@ -229,72 +225,57 @@ export const PostcodeAndCentreMoveTogether: Story = {
         await userEvent.keyboard('{ArrowDown}');
         await expect(stepOrder(body)).toEqual([
             'journey-step-topic',
-            'journey-step-username',
-            'journey-step-postcode',
             'journey-step-agency',
+            'journey-step-postcode',
+            'journey-step-username',
             'journey-step-consent',
             'journey-step-email',
         ]);
-        await expect(
-            await body.findByText('Postleitzahl und Beratungsstelle sind jetzt Schritt 3 und 4 von 6.'),
-        ).toBeInTheDocument();
-        // Dragging the Beratungsstelle back above the user name brings the postcode along.
-        await dragStep(body.getByTestId('journey-step-agency'), body.getByTestId('journey-step-username'), 'before');
-        await waitFor(() =>
-            expect(stepOrder(body)).toEqual([
-                'journey-step-topic',
-                'journey-step-postcode',
-                'journey-step-agency',
-                'journey-step-username',
-                'journey-step-consent',
-                'journey-step-email',
-            ]),
-        );
-        // Review finding: a drop right BEFORE Benutzername keeps the pair before it (it is already
-        // there); only a drop AFTER Benutzername moves the pair below it.
-        const atDefault = stepOrder(body);
-        await dragStep(body.getByTestId('journey-step-postcode'), body.getByTestId('journey-step-username'), 'before');
-        await expect(stepOrder(body)).toEqual(atDefault);
-        await dragStep(body.getByTestId('journey-step-postcode'), body.getByTestId('journey-step-username'), 'after');
-        await waitFor(() =>
-            expect(stepOrder(body)).toEqual([
-                'journey-step-topic',
-                'journey-step-username',
-                'journey-step-postcode',
-                'journey-step-agency',
-                'journey-step-consent',
-                'journey-step-email',
-            ]),
-        );
+        await expect(await body.findByText('Postleitzahl ist jetzt Schritt 3 von 6.')).toBeInTheDocument();
     },
 };
 
-/** A move the registration cannot run is refused with a short, visible reason, not silently. */
+/** A move that breaks a rule of the journey is refused with a short, visible reason, not silently. */
 export const RefusedMoveIsExplained: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        // The dialog's list first: a cold start renders the step cards a moment later.
         await body.findByRole('list', { name: /Schritte der Phase/ });
-        const postcode = await body.findByTestId('journey-step-postcode');
         const before = stepOrder(body);
-        within(postcode)
+        // Another journey (U25) also runs the registration, so this one cannot ask the topic later.
+        within(await body.findByTestId('journey-step-topic'))
             .getByRole('button', { name: /verschieben/ })
             .focus();
-        await userEvent.keyboard('{ArrowUp}');
-        const topicFirst = await body.findByTestId('journey-move-refused');
-        await expect(topicFirst).toHaveTextContent('Schritt nicht verschoben');
-        await expect(topicFirst).toHaveTextContent('„Thema wählen“ bleibt Schritt 1');
+        await userEvent.keyboard('{ArrowDown}');
+        const refused = await body.findByTestId('journey-rule-refused');
+        await expect(refused).toHaveTextContent('Änderung nicht übernommen');
+        await expect(refused).toHaveTextContent('Eine Reise, die das Thema später fragt');
         await expect(stepOrder(body)).toEqual(before);
 
-        // The e-mail dropped right between postcode and Beratungsstelle.
-        await dragStep(body.getByTestId('journey-step-email'), body.getByTestId('journey-step-agency'), 'before');
+        // The centre dropped after consent: the registration needs it before.
+        await dragStep(body.getByTestId('journey-step-agency'), body.getByTestId('journey-step-consent'), 'after');
         await waitFor(() =>
-            expect(body.getAllByTestId('journey-move-refused').at(-1)).toHaveTextContent(
-                'Postleitzahl und Beratungsstelle bleiben zusammen',
+            expect(body.getAllByTestId('journey-rule-refused').at(-1)).toHaveTextContent(
+                '„Beratungsstelle wählen“ muss vor „Einwilligung“ stehen',
             ),
         );
         await expect(stepOrder(body)).toEqual(before);
+    },
+};
+
+/** A check-in step shown only for some answers (ADR-040 decision 2): the section and the card badge. */
+export const StepWithCondition: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure', stepId: 'debt-situation' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const dialog = await body.findByTestId('journey-step-dialog');
+        const section = within(dialog).getByTestId('journey-step-condition');
+        await userEvent.click(within(section).getByRole('button', { name: 'Bedingung hinzufügen' }));
+        await expect(within(section).getByTestId('journey-condition-rule')).toBeInTheDocument();
+        // A rule without values cannot be applied yet.
+        await expect(within(dialog).getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+        // Each question says what its answer is used for.
+        await expect(within(dialog).getByTestId('question-creditors-use')).toHaveTextContent('An die Beratung');
     },
 };
 
@@ -376,7 +357,7 @@ export const RemovingThePostcode: Story = {
         const postcode = await body.findByTestId('journey-step-postcode');
         await userEvent.click(within(postcode).getByRole('button', { name: /Weitere Aktionen für Postleitzahl/ }));
         await userEvent.click(await body.findByRole('menuitem', { name: 'Löschen' }));
-        await expect(await body.findByText(/Liste aller Beratungsstellen des Themas/)).toBeInTheDocument();
+        await expect(await body.findByText(/alle Beratungsstellen des Themas/)).toBeInTheDocument();
     },
 };
 
