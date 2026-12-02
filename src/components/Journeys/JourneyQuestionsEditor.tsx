@@ -22,7 +22,8 @@ import {
     type Question,
     type QuestionType,
 } from '../ConversationModules/conversationModule';
-import { moveItem } from './journey';
+import { allowsStatistics, answerUseOf, moveItem } from './journey';
+import { AnswerUseSwitches } from './AnswerUseSwitches';
 import { nextId } from './ids';
 import { TranslatableField, type TextChange } from './TranslatableField';
 import { TEXT_LIMITS } from './journeyTextLimits';
@@ -48,7 +49,12 @@ export const lookOf = (question: Question): QuestionLook => {
 const withLook = (question: Question, look: QuestionLook): Question => {
     const type: QuestionType = look === 'radio' || look === 'dropdown' ? 'single' : look;
     const changed = changeQuestionType(question, type);
-    return type === 'single' ? { ...changed, display: look === 'dropdown' ? 'dropdown' : 'radio' } : changed;
+    const looked: Question =
+        type === 'single' ? { ...changed, display: look === 'dropdown' ? 'dropdown' : 'radio' } : changed;
+    // Free text never goes into the statistics.
+    return question.use && !allowsStatistics(looked)
+        ? { ...looked, use: { ...question.use, statistics: false } }
+        : looked;
 };
 
 /** The mark in front of an answer, as the person will see it. */
@@ -80,6 +86,8 @@ interface JourneyQuestionsEditorProps {
     /** The translate button of the field at `path` (see `textEntries`); none without a translator. */
     translateAt?: (path: string) => (() => Promise<void>) | undefined;
     onChange: (questions: Question[], how: TextChange) => void;
+    /** Check-in: each question says what its answer is used for. */
+    askUse?: boolean;
 }
 
 /**
@@ -92,6 +100,7 @@ export const JourneyQuestionsEditor = ({
     machine,
     translateAt = () => undefined,
     onChange,
+    askUse = false,
 }: JourneyQuestionsEditorProps) => {
     const { t } = useTranslation();
     const isMachine = machine.includes(language);
@@ -304,6 +313,14 @@ export const JourneyQuestionsEditor = ({
                                 label={t('conversationModules.question.required')}
                                 checked={question.required}
                                 onCheckedChange={(required) => replace(index, { ...question, required })}
+                            />
+                        )}
+                        {askUse && look !== 'hint' && (
+                            <AnswerUseSwitches
+                                use={answerUseOf(question)}
+                                statisticsAllowed={allowsStatistics(question)}
+                                onChange={(use) => replace(index, { ...question, use })}
+                                testId={`question-${question.id}-use`}
                             />
                         )}
                     </section>

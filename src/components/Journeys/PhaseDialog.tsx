@@ -14,20 +14,21 @@ import {
     markChecked,
     missingSafetyAspects,
     moveRefusal,
-    movesWith,
     type MoveRefusal,
     type MoveTarget,
     START_OF_PHASE,
+    canHaveCondition,
     canPreselectTopic,
-    firstFreeIndex,
     isTopicPreselected,
     updateStep,
     type Journey,
     type JourneyLevel,
     type JourneyPhase,
     type JourneyStep,
+    type JourneyTopic,
     type NewStep,
 } from './journey';
+import { conditionSources } from './stepConditions';
 import { AddStepDialog } from './AddStepDialog';
 import { nextId } from './ids';
 import { PhaseIcon } from './PhaseIcon';
@@ -39,7 +40,13 @@ import {
     type KeywordSuggester,
     type Translator,
 } from './journeyTranslation';
-import { editJourney, mayEditJourney, type EditingContext, type JourneyCommand } from './journeyEditing';
+import {
+    editJourney,
+    mayEditJourney,
+    type EditingContext,
+    type JourneyCommand,
+    type JourneyProblemCode,
+} from './journeyEditing';
 import { BlockDialog } from './BlockDialog';
 import type { ProfileView } from './ProfileDialog';
 import { getTranslationErrorKey } from '../Tenants/LegalSettings/utils/translationErrors';
@@ -61,6 +68,10 @@ export interface PhaseDialogProps {
     level?: JourneyLevel;
     /** Opens one step, or the "add step" list, right away (stories). */
     initially?: { stepId?: string; adding?: boolean; language?: string };
+    /** The installation's journeys, for the rules across journeys. */
+    journeys?: Journey[];
+    /** The topics a condition may name. */
+    topics?: JourneyTopic[];
     onApply: (journey: Journey) => void;
     onClose: () => void;
 }
@@ -82,6 +93,8 @@ export const PhaseDialog = ({
     blocked = [],
     level = 'platform',
     initially,
+    journeys,
+    topics = [],
     onApply,
     onClose,
 }: PhaseDialogProps) => {
@@ -99,16 +112,40 @@ export const PhaseDialog = ({
     const [announcement, setAnnouncement] = useState('');
     const [translatingId, setTranslatingId] = useState<string>();
 
-    const context: EditingContext = { level, blocked };
+    const context: EditingContext = { level, blocked, journeys };
     const readOnly = !editablePhases(level).includes(phase);
-    /** Every change goes through the rules of `journeyEditing`; a refused one changes nothing. */
-    const edit = (...commands: JourneyCommand[]) =>
-        setDraft((current) =>
-            commands.reduce((before, command) => {
-                const result = editJourney(before, command, context);
-                return result.ok ? result.value : before;
-            }, current),
-        );
+
+    /** A change refused by a rule of the journey says which one (ADR-040). */
+    const explainProblem = (problem: JourneyProblemCode) => {
+        const text = t(`journeys.problem.${problem}`);
+        setAnnouncement(text);
+        snackbar.info({
+            title: t('journeys.problem.title'),
+            description: text,
+            causeKey: `journey-rule-${problem}`,
+            testId: 'journey-rule-refused',
+        });
+    };
+
+    /**
+     * Every change goes through the rules of `journeyEditing`; a refused one changes nothing and,
+     * when a rule refused it, says which. Returns whether every change went through.
+     */
+    const edit = (...commands: JourneyCommand[]) => {
+        let next = draft;
+        let refusedBy: JourneyProblemCode | undefined;
+        let applied = true;
+        commands.forEach((command) => {
+            const result = editJourney(next, command, context);
+            if (result.ok === false) {
+                applied = false;
+                refusedBy = refusedBy ?? result.problem;
+            } else next = result.value;
+        });
+        setDraft(next);
+        if (refusedBy) explainProblem(refusedBy);
+        return applied;
+    };
 
     const language = MODULE_SOURCE_LANGUAGE;
     const steps = draft.phases[phase];
@@ -139,6 +176,10 @@ export const PhaseDialog = ({
     const moveTo = (step: JourneyStep, toIndex: MoveTarget) => {
         const result = editJourney(draft, { type: 'moveStep', phase, stepId: step.id, toIndex }, context);
         if (result.ok === false) {
+            if (result.problem) {
+                explainProblem(result.problem);
+                return;
+            }
             explainRefusal(
                 step,
                 result.reason === 'againstTheRules' ? moveRefusal(draft, phase, step.id, toIndex) : undefined,
@@ -147,20 +188,12 @@ export const PhaseDialog = ({
         }
         const next = result.value;
         setDraft(next);
-        const together = movesWith(steps, step.id);
-        const position = (id: string) => next.phases[phase].findIndex((candidate) => candidate.id === id) + 1;
         setAnnouncement(
-            together.length > 1
-                ? t('journeys.step.movedPair', {
-                      position: position(together[0]),
-                      next: position(together[1]),
-                      total: steps.length,
-                  })
-                : t('journeys.step.moved', {
-                      name: stepTitle(step, language, t),
-                      position: position(step.id),
-                      total: steps.length,
-                  }),
+            t('journeys.step.moved', {
+                name: stepTitle(step, language, t),
+                position: next.phases[phase].findIndex((candidate) => candidate.id === step.id) + 1,
+                total: steps.length,
+            }),
         );
     };
 
@@ -178,8 +211,7 @@ export const PhaseDialog = ({
     };
 
     const onDragOver = (event: DragEvent<HTMLLIElement>, step: JourneyStep) => {
-        // The pair moves as one: its own partner is no drop target.
-        if (!draggedId || movesWith(steps, draggedId).includes(step.id)) return;
+        if (!draggedId || draggedId === step.id) return;
         event.preventDefault();
         const box = event.currentTarget.getBoundingClientRect();
         const side = event.clientY < box.top + box.height / 2 ? 'before' : 'after';
@@ -189,7 +221,7 @@ export const PhaseDialog = ({
     const onDrop = (event: DragEvent<HTMLLIElement>) => {
         event.preventDefault();
         const dragged = steps.find((step) => step.id === draggedId);
-        // Where the drop line was shown, not an index: the pair must land exactly there, too.
+        // Where the drop line was shown, not an index.
         if (dragged && drop) moveTo(dragged, { targetId: drop.stepId, side: drop.side });
         endDrag();
     };
@@ -278,7 +310,7 @@ export const PhaseDialog = ({
                         <p className={styles.intro}>{t('journeys.phase.empty')}</p>
                     ) : (
                         <>
-                            {!readOnly && firstFreeIndex(steps) === 0 && (
+                            {!readOnly && (
                                 <button
                                     type="button"
                                     className={classNames(styles.insertLine, styles.insertLineStart, {
@@ -304,9 +336,7 @@ export const PhaseDialog = ({
                                         position={index + 1}
                                         total={steps.length}
                                         language={language}
-                                        dragging={
-                                            draggedId !== undefined && movesWith(steps, draggedId).includes(step.id)
-                                        }
+                                        dragging={draggedId === step.id}
                                         dropLine={drop?.stepId === step.id ? drop.side : undefined}
                                         onOpen={() => setEditingId(step.id)}
                                         onAddBelow={() => setAddingAfter(step.id)}
@@ -449,9 +479,13 @@ export const PhaseDialog = ({
                     initialLanguage={initially?.stepId === editing.id ? initially.language : undefined}
                     translator={translator}
                     suggester={suggester}
+                    condition={
+                        canHaveCondition(editing, phase)
+                            ? { sources: conditionSources(draft, editing.id), topics }
+                            : undefined
+                    }
                     onApply={(step) => {
-                        edit({ type: 'replaceStep', phase, step });
-                        setEditingId(undefined);
+                        if (edit({ type: 'replaceStep', phase, step })) setEditingId(undefined);
                     }}
                     onSplit={(step) => {
                         edit(

@@ -1837,3 +1837,39 @@ button.keyword {
     justify-content: flex-start;
     margin-top: 8px;
 }
+
+/* ---- conditions and the use of an answer (ADR-040) ---- */
+.conditionRules {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: mui.$mui-unit * 1.5;
+}
+
+.conditionRule {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: mui.$mui-unit;
+}
+
+.conditionRuleHead {
+    display: grid;
+    width: 100%;
+    align-items: center;
+    gap: mui.$mui-unit;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.conditionJoin {
+    color: $muted;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.answerUse {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

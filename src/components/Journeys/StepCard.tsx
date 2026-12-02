@@ -11,6 +11,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
+import AltRoute from '@mui/icons-material/AltRoute';
 import { RowMenu } from '../UserTable/RowMenu';
 import { canMoveStep, canRemoveStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
 import { stepSummary, stepTitle } from './stepText';
@@ -181,6 +182,16 @@ export const StepCard = ({
                             <span className={styles.chip}>
                                 <LinkOutlined aria-hidden />
                                 {t('journeys.topic.preselected')}
+                            </span>
+                        )}
+                        {step.when && (
+                            <span
+                                className={styles.chip}
+                                title={t('journeys.condition.badgeHint')}
+                                data-testid="journey-step-condition-badge"
+                            >
+                                <AltRoute aria-hidden />
+                                {t('journeys.condition.badge')}
                             </span>
                         )}
                         {skipped && (
