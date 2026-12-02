@@ -5412,5 +5412,14 @@
     "journeys.problem.conditionEmpty": "Eine Bedingung braucht Regeln, und jede Regel mindestens eine Antwort oder ein Thema.",
     "journeys.problem.conditionReadsLater": "Eine Bedingung darf sich nur auf Schritte davor beziehen.",
     "journeys.problem.statisticsOnFreeText": "Freitext geht nie in die Statistik.",
-    "journeys.problem.agencyBeforeConsent": "„Beratungsstelle wählen“ muss vor „Einwilligung“ stehen, solange die Registrierung oder ein Link ohne Beratungsstelle zu dieser Reise führt."
+    "journeys.problem.agencyBeforeConsent": "„Beratungsstelle wählen“ muss vor „Einwilligung“ stehen, solange die Registrierung oder ein Link ohne Beratungsstelle zu dieser Reise führt.",
+    "agency.edit.matching.title": "Vermittlung",
+    "agency.edit.matching.text": "Wann die Registrierung diese Beratungsstelle anbietet, über ihre Themen und Postleitzahlbereiche hinaus. Die Regeln beziehen sich auf Auswahlfragen im Check-in der Registrierung und auf angekreuzte Themen.",
+    "agency.edit.matching.none": "Keine eigenen Kriterien: Die Beratungsstelle wird für alle Anfragen ihrer Themen angeboten.",
+    "agency.edit.matching.noSources": "Der Check-in der Registrierung fragt noch nichts, worauf sich Kriterien beziehen können.",
+    "agency.edit.matching.add": "Kriterium hinzufügen",
+    "agency.edit.matching.outdated_one": "{{count}} Regel ist veraltet: Ihre Frage oder Antwort hat sich geändert. Sie gilt erst wieder, wenn sie überarbeitet ist.",
+    "agency.edit.matching.outdated_other": "{{count}} Regeln sind veraltet: Ihre Frage oder Antwort hat sich geändert. Sie gelten erst wieder, wenn sie überarbeitet sind.",
+    "agency.edit.matching.loadFailed": "Die Kriterien oder der Check-in der Registrierung konnten nicht geladen werden.",
+    "agency.edit.matching.incomplete": "Jede Regel braucht mindestens eine Antwort oder ein Thema."
 }
