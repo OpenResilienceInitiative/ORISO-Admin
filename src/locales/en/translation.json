@@ -5627,5 +5627,14 @@
     "journeys.problem.conditionEmpty": "A condition needs rules, and every rule at least one answer or topic.",
     "journeys.problem.conditionReadsLater": "A condition may only read steps before it.",
     "journeys.problem.statisticsOnFreeText": "Free text never goes into the statistics.",
-    "journeys.problem.agencyBeforeConsent": "“Choose a counselling centre” must come before “Consent” while the registration or a link without a centre leads to this journey."
+    "journeys.problem.agencyBeforeConsent": "“Choose a counselling centre” must come before “Consent” while the registration or a link without a centre leads to this journey.",
+    "agency.edit.matching.title": "Matching",
+    "agency.edit.matching.text": "When the registration offers this centre, beyond its topics and postcode areas. The rules read choice questions of the registration check-in and ticked topics.",
+    "agency.edit.matching.none": "No criteria of its own: the centre is offered for every enquiry of its topics.",
+    "agency.edit.matching.noSources": "The registration check-in does not ask anything yet that criteria could read.",
+    "agency.edit.matching.add": "Add a criterion",
+    "agency.edit.matching.outdated_one": "{{count}} rule is outdated: its question or answer changed. It holds again only once it is revised.",
+    "agency.edit.matching.outdated_other": "{{count}} rules are outdated: their question or answer changed. They hold again only once they are revised.",
+    "agency.edit.matching.loadFailed": "The criteria or the registration check-in could not be loaded.",
+    "agency.edit.matching.incomplete": "Every rule needs at least one answer or topic."
 }
