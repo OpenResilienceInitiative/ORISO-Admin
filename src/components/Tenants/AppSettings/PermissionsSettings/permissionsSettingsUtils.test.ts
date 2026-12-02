@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     DEFAULT_PERMISSION_SETTINGS,
+    resolvePermissionPolicy,
     applyEnforcedOnFields,
     applyForcedOffFields,
     applyPermissionConstraintsToSettings,
@@ -16,6 +17,12 @@ import {
 } from './permissionsSettingsUtils';
 
 describe('permissions settings utils', () => {
+    it.each([null, undefined])('requires explicit multiple supervisor consent for %s', (value) => {
+        const field = 'featureMultipleSupervisorsEnabled';
+        expect(resolvePermissionPolicy(undefined, field, value, new Set()).value).toBe(false);
+        expect(resolvePermissionPolicy(undefined, field, value, new Set([field])).value).toBe(false);
+    });
+
     it('resolves all feature fields forced off by hidden platform toggles', () => {
         const forcedOffFields = getForcedOffFields({ anonymousChat: false } as any);
 

@@ -25,9 +25,11 @@ export const resolvePermissionPolicy = (
     ownValue?: unknown,
 ): EffectivePolicy => {
     const policy = permissionPolicies?.[fieldKey];
+    const effectiveValue =
+        fieldKey === 'featureMultipleSupervisorsEnabled' ? currentValue === true : currentValue !== false;
     // Inherited lock first, then a restriction from above, and only then an own requirement.
     if (policy?.mode === 'ENFORCED' && policy.inherited === true) return policy;
-    if (restrictedFields.has(fieldKey)) return { value: currentValue !== false, mode: 'ENFORCED', inherited: true };
+    if (restrictedFields.has(fieldKey)) return { value: effectiveValue, mode: 'ENFORCED', inherited: true };
     if (policy && policy.inherited !== true) return policy;
     if (typeof ownValue === 'boolean') {
         const differs = policy !== undefined && policy.value !== ownValue;
@@ -38,7 +40,7 @@ export const resolvePermissionPolicy = (
             ...(differs ? { suggestedValue: policy.value } : {}),
         };
     }
-    return policy ?? { value: currentValue !== false, mode: 'SUGGESTED', inherited: true };
+    return policy ?? { value: effectiveValue, mode: 'SUGGESTED', inherited: true };
 };
 
 export const permissionPolicySource = (policy: PolicyValue<boolean>): PermissionPolicySource => {
