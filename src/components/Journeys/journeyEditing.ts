@@ -2,11 +2,14 @@ import type { ConversationType } from '../ConversationModules/conversationModule
 import {
     JOURNEY_PHASES,
     addStep,
+    allowsStatistics,
+    answerUseOf,
     assignRegistrationTopic,
+    canHaveCondition,
     canRemoveStep,
     duplicateJourney,
     editablePhases,
-    hasValidOrder,
+    isTopicPreselected,
     moveStep,
     newJourney,
     removeStep,
@@ -23,6 +26,7 @@ import {
     type MoveTarget,
     type NewStep,
 } from './journey';
+import { withoutStaleConditions } from './stepConditions';
 
 /**
  * The one way to change journeys. Every dialog sends a command with the editing context and gets
@@ -34,6 +38,8 @@ import {
 export interface EditingContext {
     level: JourneyLevel;
     blocked: readonly string[];
+    /** The installation's journeys, for the rules that look across journeys (ADR-040 decision 1). */
+    journeys?: readonly Journey[];
 }
 
 export const PLATFORM_EDITING: EditingContext = { level: 'platform', blocked: [] };
@@ -68,9 +74,12 @@ export type JourneysCommand =
  */
 export type Refusal = 'phaseOfHigherLevel' | 'platformOnly' | 'againstTheRules' | 'unknownJourney';
 
-export type EditResult<T> = { ok: true; value: T } | { ok: false; reason: Refusal };
+export type EditResult<T> =
+    | { ok: true; value: T }
+    | { ok: false; reason: Refusal; /** The rule the change would break. */ problem?: JourneyProblemCode };
 
-const refuse = <T>(reason: Refusal): EditResult<T> => ({ ok: false, reason });
+const refuse = <T>(reason: Refusal, problem?: JourneyProblemCode): EditResult<T> =>
+    problem ? { ok: false, reason, problem } : { ok: false, reason };
 const accept = <T>(value: T): EditResult<T> => ({ ok: true, value });
 
 const phaseOf = (command: JourneyCommand): JourneyPhase | undefined => {
@@ -148,6 +157,126 @@ const run = (journey: Journey, command: JourneyCommand, context: EditingContext)
     }
 };
 
+// ---- the rules of a journey (ADR-036 decision 36, amended by ADR-040) ---------------------------
+
+export const JOURNEY_PROBLEMS = [
+    /** Decision 1: a check-in that asks the topic later must be the only registration journey. */
+    'topicLaterNotOnlyRegistration',
+    /** Decision 2: only check-in steps other than topic, centre, user name and consent have a condition. */
+    'conditionNotAllowed',
+    /** Decision 2: a condition has rules, and every rule has values. */
+    'conditionEmpty',
+    /** Decision 2: a rule reads only what a step before it asks. */
+    'conditionReadsLater',
+    /** Decision 7: free text never goes into the statistics. */
+    'statisticsOnFreeText',
+    /** Decision 14: without a preselected centre, the centre is chosen before consent. */
+    'agencyBeforeConsent',
+] as const;
+export type JourneyProblemCode = (typeof JOURNEY_PROBLEMS)[number];
+
+export interface JourneyProblem {
+    code: JourneyProblemCode;
+    journeyId: string;
+    stepId?: string;
+    questionId?: string;
+}
+
+const problemKey = (problem: JourneyProblem) =>
+    [problem.code, problem.journeyId, problem.stepId ?? '', problem.questionId ?? ''].join('/');
+
+/** Whether the check-in asks something before the topic. A topic set by the link is not asked. */
+export const asksTopicLater = (journey: Journey) => {
+    const at = journey.phases.departure.findIndex((step) => step.core === 'topic');
+    return at > 0 && !isTopicPreselected(journey);
+};
+
+const conditionProblems = (journey: Journey): JourneyProblem[] =>
+    JOURNEY_PHASES.flatMap((phase) =>
+        journey.phases[phase].flatMap((step, index): JourneyProblem[] => {
+            if (!step.when) return [];
+            const at = { journeyId: journey.id, stepId: step.id };
+            if (!canHaveCondition(step, phase)) return [{ code: 'conditionNotAllowed', ...at }];
+            const { rules } = step.when;
+            if (
+                rules.length === 0 ||
+                rules.some((rule) => (rule.kind === 'answer' ? rule.optionIds : rule.topicIds).length === 0)
+            ) {
+                return [{ code: 'conditionEmpty', ...at }];
+            }
+            const before = journey.phases.departure.slice(0, index);
+            const readsEarlier = rules.every((rule) => {
+                if (rule.kind === 'topic') return before.some((candidate) => candidate.core === 'topic');
+                if (rule.kind === 'topics') return before.some((candidate) => candidate.addon === 'topics');
+                return before.some(
+                    (candidate) =>
+                        candidate.id === rule.stepId &&
+                        (candidate.questions ?? []).some((question) => question.id === rule.questionId),
+                );
+            });
+            return readsEarlier ? [] : [{ code: 'conditionReadsLater', ...at }];
+        }),
+    );
+
+const statisticsProblems = (journey: Journey): JourneyProblem[] =>
+    JOURNEY_PHASES.flatMap((phase) =>
+        journey.phases[phase].flatMap((step) =>
+            (step.questions ?? [])
+                .filter((question) => answerUseOf(question).statistics && !allowsStatistics(question))
+                .map(
+                    (question): JourneyProblem => ({
+                        code: 'statisticsOnFreeText',
+                        journeyId: journey.id,
+                        stepId: step.id,
+                        questionId: question.id,
+                    }),
+                ),
+        ),
+    );
+
+const isRegistrationJourney = (journey: Journey) =>
+    journey.conversationType === 'AGENCY_COUNSELLING' && journey.routes.registration.length > 0;
+
+/**
+ * Everything that breaks a rule of this journey. `journeys` are the installation's journeys, for
+ * the rule across journeys; without them that rule is judged by this journey alone.
+ */
+export const journeyProblems = (journey: Journey, journeys: readonly Journey[] = [journey]): JourneyProblem[] => {
+    const problems: JourneyProblem[] = [];
+    // A journey reached by links alone is not chosen by the topic, so it may ask it anywhere.
+    if (asksTopicLater(journey) && isRegistrationJourney(journey)) {
+        if (journeys.some((other) => other.id !== journey.id && isRegistrationJourney(other))) {
+            problems.push({ code: 'topicLaterNotOnlyRegistration', journeyId: journey.id });
+        }
+    }
+    problems.push(...conditionProblems(journey), ...statisticsProblems(journey));
+    const { departure } = journey.phases;
+    const needsAgency =
+        journey.conversationType === 'AGENCY_COUNSELLING' &&
+        (journey.routes.registration.length > 0 || journey.routes.links.some((link) => link.agencyId === undefined));
+    if (needsAgency) {
+        const agency = departure.findIndex((step) => step.core === 'agency');
+        const consent = departure.findIndex((step) => step.core === 'consent');
+        if (agency < 0 || (consent >= 0 && consent < agency)) {
+            problems.push({ code: 'agencyBeforeConsent', journeyId: journey.id });
+        }
+    }
+    return problems;
+};
+
+/** The problems of every journey of an installation. */
+export const installationProblems = (journeys: readonly Journey[]): JourneyProblem[] =>
+    journeys.flatMap((journey) => journeyProblems(journey, journeys));
+
+/**
+ * The first rule a change breaks that was not broken before. A journey stored with a broken rule
+ * stays editable; only a change that adds a break is refused.
+ */
+const newProblem = (before: JourneyProblem[], after: JourneyProblem[]) => {
+    const known = new Set(before.map(problemKey));
+    return after.find((problem) => !known.has(problemKey(problem)));
+};
+
 /** Below the platform only the steps of the phases that level owns change; the rest is the platform's. */
 const allowedAtLevel = (command: JourneyCommand, context: EditingContext): Refusal | undefined => {
     if (context.level === 'platform') return undefined;
@@ -166,22 +295,25 @@ export const editJourney = (
     if (denied) return refuse(denied);
     const result = run(journey, command, context);
     if (!result.ok) return result;
-    return JOURNEY_PHASES.every((phase) => hasValidOrder(result.value.phases[phase]))
-        ? result
-        : refuse('againstTheRules');
+    const next = withoutStaleConditions(result.value);
+    const among = (candidate: Journey) =>
+        context.journeys?.some((other) => other.id === journey.id)
+            ? context.journeys.map((other) => (other.id === journey.id ? candidate : other))
+            : [...(context.journeys ?? []), candidate];
+    const broken = newProblem(journeyProblems(journey, among(journey)), journeyProblems(next, among(next)));
+    return broken ? refuse('againstTheRules', broken.code) : accept(next);
 };
 
-/** Applies one change to the journeys of an installation, or says why not. */
-export const editJourneys = (
+const runOnJourneys = (
     journeys: Journey[],
     command: JourneysCommand,
-    context: EditingContext = PLATFORM_EDITING,
+    context: EditingContext,
 ): EditResult<Journey[]> => {
     if (command.type === 'edit') {
         const journey = journeys.find((candidate) => candidate.id === command.journeyId);
         if (!journey) return refuse('unknownJourney');
-        const result = editJourney(journey, command.command, context);
-        if (result.ok === false) return refuse(result.reason);
+        const result = editJourney(journey, command.command, { ...context, journeys });
+        if (result.ok === false) return refuse(result.reason, result.problem);
         return accept(journeys.map((candidate) => (candidate.id === journey.id ? result.value : candidate)));
     }
     if (context.level !== 'platform') return refuse('platformOnly');
@@ -205,6 +337,18 @@ export const editJourneys = (
         default:
             return refuse('againstTheRules');
     }
+};
+
+/** Applies one change to the journeys of an installation, or says why not. */
+export const editJourneys = (
+    journeys: Journey[],
+    command: JourneysCommand,
+    context: EditingContext = PLATFORM_EDITING,
+): EditResult<Journey[]> => {
+    const result = runOnJourneys(journeys, command, context);
+    if (!result.ok) return result;
+    const broken = newProblem(installationProblems(journeys), installationProblems(result.value));
+    return broken ? refuse('againstTheRules', broken.code) : result;
 };
 
 /** Whether a change would be accepted: for showing or hiding the control that sends it. */

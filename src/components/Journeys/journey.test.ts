@@ -27,8 +27,11 @@ import {
     moveItem,
     moveStep,
     moveRefusal,
-    movesWith,
     canMoveBy,
+    canHaveCondition,
+    asksForAnswerUse,
+    answerUseOf,
+    DEFAULT_ANSWER_USE,
     newJourney,
     phasesOf,
     picksAgencyFromList,
@@ -152,14 +155,14 @@ describe('must steps', () => {
         expect(moveStep(journey, 'flight', enquiry.id, 1).phases.flight[1].core).toBe('enquiry');
     });
 
-    it('keeps "choose a topic" first and the must steps in their order when another step moves', () => {
+    it('keeps the must steps in their order when another step moves', () => {
         const journey = mail();
         const email = stepOf(journey, 'email');
         const moved = moveStep(journey, 'departure', email.id, 0);
-        expect(coresOf(moved, 'departure')).toEqual(['topic', 'email', 'postcode', 'agency', 'username', 'consent']);
+        expect(coresOf(moved, 'departure')).toEqual(['email', 'topic', 'postcode', 'agency', 'username', 'consent']);
     });
 
-    it('keeps "choose a centre": the postcode often finds several, so it is not removable', () => {
+    it('keeps "choose a centre": it is not removable, but it may move', () => {
         const journey = mail();
         const agency = stepOf(journey, 'agency');
         expect(canRemoveStep(agency)).toBe(false);
@@ -167,193 +170,124 @@ describe('must steps', () => {
     });
 });
 
-describe('postcode and Beratungsstelle move as one pair (Frank, 2026-11-24)', () => {
-    it('moves the Beratungsstelle along when the postcode goes down', () => {
+describe('the topic and the postcode move freely (ADR-040 decisions 1 and 9)', () => {
+    it('lets "choose a topic" move within the check-in, but not disappear', () => {
         const journey = mail();
-        const postcode = stepOf(journey, 'postcode');
-        const moved = moveStep(journey, 'departure', postcode.id, 2);
-        expect(coresOf(moved, 'departure')).toEqual(['topic', 'username', 'postcode', 'agency', 'consent', 'email']);
-    });
-
-    it('moves the postcode along when the Beratungsstelle goes down or up', () => {
-        const journey = mail();
-        const agency = stepOf(journey, 'agency');
-        const down = moveStep(journey, 'departure', agency.id, 3);
-        expect(coresOf(down, 'departure')).toEqual(['topic', 'username', 'postcode', 'agency', 'consent', 'email']);
-        const up = moveStep(down, 'departure', agency.id, 2);
-        expect(coresOf(up, 'departure')).toEqual(['topic', 'postcode', 'agency', 'username', 'consent', 'email']);
-    });
-
-    it('drags the pair below the last step', () => {
-        const journey = mail();
-        const moved = moveStep(journey, 'departure', stepOf(journey, 'postcode').id, 5);
-        expect(coresOf(moved, 'departure')).toEqual(['topic', 'username', 'consent', 'email', 'postcode', 'agency']);
-    });
-
-    it('offers the arrows the pair can really use', () => {
-        const journey = mail();
-        (['postcode', 'agency'] as const).forEach((core) => {
-            expect(canMoveBy(journey, 'departure', stepOf(journey, core).id, -1)).toBe(false);
-            expect(canMoveBy(journey, 'departure', stepOf(journey, core).id, 1)).toBe(true);
-        });
-    });
-
-    it('names the partner that moves along', () => {
-        const journey = mail();
-        expect(movesWith(journey.phases.departure, stepOf(journey, 'postcode').id)).toEqual([
-            stepOf(journey, 'postcode').id,
-            stepOf(journey, 'agency').id,
+        const topic = stepOf(journey, 'topic');
+        expect(canMoveStep(topic)).toBe(true);
+        expect(canRemoveStep(topic)).toBe(false);
+        expect(coresOf(moveStep(journey, 'departure', topic.id, 2), 'departure')).toEqual([
+            'postcode',
+            'agency',
+            'topic',
+            'username',
+            'consent',
+            'email',
         ]);
-        expect(movesWith(journey.phases.departure, stepOf(journey, 'email').id)).toEqual([stepOf(journey, 'email').id]);
+    });
+
+    it('moves the postcode alone, also below the Beratungsstelle', () => {
+        const journey = mail();
+        const moved = moveStep(journey, 'departure', stepOf(journey, 'postcode').id, 2);
+        expect(coresOf(moved, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
+        const agency = moveStep(journey, 'departure', stepOf(journey, 'agency').id, 0);
+        expect(coresOf(agency, 'departure')).toEqual(['agency', 'topic', 'postcode', 'username', 'consent', 'email']);
+    });
+
+    it('drops a step right where the drop line was shown', () => {
+        const journey = mail();
+        const email = stepOf(journey, 'email').id;
+        const before = moveStep(journey, 'departure', email, {
+            targetId: stepOf(journey, 'agency').id,
+            side: 'before',
+        });
+        expect(coresOf(before, 'departure')).toEqual(['topic', 'postcode', 'email', 'agency', 'username', 'consent']);
+        const first = moveStep(journey, 'departure', email, { targetId: stepOf(journey, 'topic').id, side: 'before' });
+        expect(coresOf(first, 'departure')).toEqual(['email', 'topic', 'postcode', 'agency', 'username', 'consent']);
     });
 
     it('says why a move is refused', () => {
         const journey = mail();
-        const postcode = stepOf(journey, 'postcode');
-        expect(moveRefusal(journey, 'departure', postcode.id, 0)).toBe('topicFirst');
-        expect(moveRefusal(journey, 'departure', stepOf(journey, 'email').id, 2)).toBe('pairTogether');
         expect(moveRefusal(journey, 'departure', stepOf(journey, 'username').id, 1)).toBe('mustStep');
-        expect(moveRefusal(journey, 'departure', postcode.id, 2)).toBeUndefined();
+        expect(moveRefusal(journey, 'departure', stepOf(journey, 'topic').id, 0)).toBe('edge');
+        expect(moveRefusal(journey, 'departure', stepOf(journey, 'postcode').id, 0)).toBeUndefined();
+        expect(canMoveBy(journey, 'departure', stepOf(journey, 'topic').id, -1)).toBe(false);
+        expect(canMoveBy(journey, 'departure', stepOf(journey, 'topic').id, 1)).toBe(true);
     });
 
-    it('keeps another step from being dropped between the pair', () => {
-        const journey = mail();
-        expect(moveStep(journey, 'departure', stepOf(journey, 'email').id, 2)).toBe(journey);
+    it('adds a step at the very start of the check-in, before the topic', () => {
+        const next = addStep(mail(), 'departure', { kind: 'question' }, 'q1', START_OF_PHASE);
+        expect(next.phases.departure[0].id).toBe('q1');
     });
 
-    it('lets a step moved one place by the arrows hop over the whole pair', () => {
-        const journey = mail();
-        const email = stepOf(journey, 'email').id;
-        const belowPair = moveStep(moveStep(journey, 'departure', email, 4), 'departure', email, 3);
-        expect(coresOf(belowPair, 'departure')).toEqual([
-            'topic',
-            'postcode',
-            'agency',
-            'email',
-            'username',
-            'consent',
+    it('adds a postcode where it was asked for, also below the Beratungsstelle', () => {
+        const journey = removeStep(mail(), 'departure', stepOf(mail(), 'postcode').id);
+        const next = addStep(
+            journey,
+            'departure',
+            { kind: 'core', core: 'postcode' },
+            'p',
+            stepOf(journey, 'agency').id,
+        );
+        expect(coresOf(next, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
+    });
+});
+
+describe('the add-ons of ADR-040', () => {
+    it('offers age, gender, further topics, language and state in the check-in of Mailberatung', () => {
+        expect(addonChoices(mail(), 'departure').map((choice) => choice.id)).toEqual([
+            'age',
+            'gender',
+            'topics',
+            'language',
+            'state',
         ]);
-        const hopped = moveStep(belowPair, 'departure', email, 2);
-        expect(coresOf(hopped, 'departure')).toEqual(['topic', 'email', 'postcode', 'agency', 'username', 'consent']);
-        const back = moveStep(hopped, 'departure', email, 2);
-        expect(coresOf(back, 'departure')).toEqual(['topic', 'postcode', 'agency', 'email', 'username', 'consent']);
+        expect(addonChoices(standardJourney('LIVE_CHAT', 'l', 1), 'departure')).toEqual([]);
     });
 
-    describe('drag and drop lands where the drop line was shown (review: drop sides around a must step)', () => {
-        const order = ['topic', 'postcode', 'agency', 'username', 'consent', 'email'];
-
-        it('dropping the postcode BEFORE Benutzername changes nothing: the pair is already there', () => {
-            const journey = mail();
-            const drop = { targetId: stepOf(journey, 'username').id, side: 'before' as const };
-            expect(moveStep(journey, 'departure', stepOf(journey, 'postcode').id, drop)).toBe(journey);
-            expect(moveStep(journey, 'departure', stepOf(journey, 'agency').id, drop)).toBe(journey);
-            expect(coresOf(journey, 'departure')).toEqual(order);
-        });
-
-        it('dropping either partner AFTER Benutzername puts the pair after it', () => {
-            const journey = mail();
-            const drop = { targetId: stepOf(journey, 'username').id, side: 'after' as const };
-            const expected = ['topic', 'username', 'postcode', 'agency', 'consent', 'email'];
-            expect(coresOf(moveStep(journey, 'departure', stepOf(journey, 'postcode').id, drop), 'departure')).toEqual(
-                expected,
-            );
-            expect(coresOf(moveStep(journey, 'departure', stepOf(journey, 'agency').id, drop), 'departure')).toEqual(
-                expected,
-            );
-        });
-
-        it('with the pair below Benutzername, dropping AFTER it changes nothing and BEFORE it moves the pair up', () => {
-            const journey = moveStep(mail(), 'departure', stepOf(mail(), 'postcode').id, 2);
-            const username = stepOf(journey, 'username').id;
-            (['postcode', 'agency'] as const).forEach((core) => {
-                const { id } = stepOf(journey, core);
-                expect(moveStep(journey, 'departure', id, { targetId: username, side: 'after' })).toBe(journey);
-                expect(
-                    coresOf(moveStep(journey, 'departure', id, { targetId: username, side: 'before' }), 'departure'),
-                ).toEqual(order);
-            });
-        });
-
-        it('refuses a drop before the topic and a drop between the pair, and says why', () => {
-            const journey = mail();
-            const topic = stepOf(journey, 'topic').id;
-            const email = stepOf(journey, 'email').id;
-            const agency = stepOf(journey, 'agency').id;
-            expect(
-                moveRefusal(journey, 'departure', stepOf(journey, 'postcode').id, { targetId: topic, side: 'before' }),
-            ).toBe('topicFirst');
-            expect(moveRefusal(journey, 'departure', email, { targetId: agency, side: 'before' })).toBe('pairTogether');
-            // A drop next to the pair, one place from the e-mail's slot, is never turned into a hop.
-            const below = moveStep(journey, 'departure', email, 3);
-            expect(
-                moveRefusal(below, 'departure', email, { targetId: stepOf(below, 'agency').id, side: 'before' }),
-            ).toBe('pairTogether');
+    it('ships their texts in German and English', () => {
+        (['gender', 'topics', 'language'] as const).forEach((addon) => {
+            const step = addStep(mail(), 'departure', { kind: 'addon', addon }, addon).phases.departure.at(-1);
+            expect(step?.title.de).toBeTruthy();
+            expect(step?.title.en).toBeTruthy();
+            expect(step?.description.de).toBeTruthy();
         });
     });
 
-    describe('nothing ever lands between postcode and Beratungsstelle (CodeRabbit on ORISO-Admin#1654)', () => {
-        const ids = (journey: ReturnType<typeof mail>) => journey.phases.departure.map((step) => step.core ?? step.id);
-        /** A journey stored before the pair rule: a question between postcode and Beratungsstelle. */
-        const withGap = () => {
-            const journey = mail();
-            const steps = [...journey.phases.departure];
-            const agencyAt = steps.findIndex((step) => step.core === 'agency');
-            const [question] = addStep(journey, 'departure', { kind: 'question' }, 'gap').phases.departure.filter(
-                (step) => step.id === 'gap',
-            );
-            steps.splice(agencyAt, 0, question);
-            return { ...journey, phases: { ...journey.phases, departure: steps } };
-        };
-
-        it('adds a step asked for below the postcode below the Beratungsstelle instead', () => {
-            const journey = mail();
-            const next = addStep(journey, 'departure', { kind: 'question' }, 'q1', stepOf(journey, 'postcode').id);
-            expect(ids(next)).toEqual(['topic', 'postcode', 'agency', 'q1', 'username', 'consent', 'email']);
-        });
-
-        it('refuses a drop or a jump into a gap left by an older journey, but lets the step in it leave', () => {
-            const journey = withGap();
-            const email = stepOf(journey, 'email').id;
-            const agency = stepOf(journey, 'agency').id;
-            expect(moveRefusal(journey, 'departure', email, { targetId: agency, side: 'before' })).toBe('pairTogether');
-            expect(moveRefusal(journey, 'departure', email, { targetId: 'gap', side: 'after' })).toBe('pairTogether');
-            expect(moveRefusal(journey, 'departure', email, 2)).toBe('pairTogether');
-            expect(ids(moveStep(journey, 'departure', 'gap', { targetId: email, side: 'after' }))).toEqual([
-                'topic',
-                'postcode',
-                'agency',
-                'username',
-                'consent',
-                'email',
-                'gap',
-            ]);
-        });
-
-        it('lets the arrow hop over a pair with a gap instead of landing inside it', () => {
-            const journey = withGap();
-            const email = stepOf(journey, 'email').id;
-            // The e-mail right below the Beratungsstelle, then one place up: over the whole pair.
-            const below = moveStep(journey, 'departure', email, {
-                targetId: stepOf(journey, 'agency').id,
-                side: 'after',
-            });
-            expect(ids(below)).toEqual(['topic', 'postcode', 'gap', 'agency', 'email', 'username', 'consent']);
-            expect(ids(moveStep(below, 'departure', email, 3))).toEqual([
-                'topic',
-                'email',
-                'postcode',
-                'gap',
-                'agency',
-                'username',
-                'consent',
-            ]);
-        });
+    it('keeps the language for matching only, unless the editor says otherwise', () => {
+        const language = addStep(mail(), 'departure', { kind: 'addon', addon: 'language' }, 'l').phases.departure.at(
+            -1,
+        );
+        expect(language?.use).toEqual({ counsellor: false, statistics: false });
+        const age = addStep(mail(), 'departure', { kind: 'addon', addon: 'age' }, 'a').phases.departure.at(-1);
+        expect(age && answerUseOf(age)).toEqual(DEFAULT_ANSWER_USE);
     });
 
-    it('moves the Beratungsstelle alone once the postcode is removed', () => {
-        const without = removeStep(mail(), 'departure', stepOf(mail(), 'postcode').id);
-        const moved = moveStep(without, 'departure', stepOf(without, 'agency').id, 2);
-        expect(coresOf(moved, 'departure')).toEqual(['topic', 'username', 'agency', 'consent', 'email']);
+    it('lets the add-ons that ask something and the postcode say what their answer is for', () => {
+        const journey = mail();
+        expect(asksForAnswerUse(stepOf(journey, 'postcode'))).toBe(true);
+        expect(asksForAnswerUse(stepOf(journey, 'email'))).toBe(false);
+        const gender = addStep(journey, 'departure', { kind: 'addon', addon: 'gender' }, 'g').phases.departure.at(-1);
+        expect(gender && asksForAnswerUse(gender)).toBe(true);
+        const completion = addStep(
+            journey,
+            'flight',
+            { kind: 'addon', addon: 'accountCompletion' },
+            'c',
+        ).phases.flight.at(-1);
+        expect(completion && asksForAnswerUse(completion)).toBe(false);
+    });
+});
+
+describe('which steps may carry a condition (ADR-040 decision 2)', () => {
+    it('allows it on check-in steps except topic, centre, user name and consent', () => {
+        const journey = mail();
+        expect(canHaveCondition(stepOf(journey, 'postcode'), 'departure')).toBe(true);
+        expect(canHaveCondition(stepOf(journey, 'email'), 'departure')).toBe(true);
+        (['topic', 'agency', 'username', 'consent'] as const).forEach((core) =>
+            expect(canHaveCondition(stepOf(journey, core), 'departure')).toBe(false),
+        );
+        expect(canHaveCondition(stepOf(journey, 'agencyGreeting'), 'flight')).toBe(false);
     });
 });
 
@@ -447,7 +381,13 @@ describe('core elements are used once per journey', () => {
 
     it('offers age and Bundesland as add-ons of the departure, each once', () => {
         const journey = mail();
-        expect(addonChoices(journey, 'departure').map((choice) => choice.id)).toEqual(['age', 'state']);
+        expect(addonChoices(journey, 'departure').map((choice) => choice.id)).toEqual([
+            'age',
+            'gender',
+            'topics',
+            'language',
+            'state',
+        ]);
         const withAge = addStep(journey, 'departure', { kind: 'addon', addon: 'age' }, 'age');
         expect(addonChoices(withAge, 'departure').find((choice) => choice.id === 'age')?.used).toBe(true);
         expect(addStep(withAge, 'departure', { kind: 'addon', addon: 'age' }, 'age2')).toBe(withAge);
@@ -740,13 +680,11 @@ describe('the language menu of a step', () => {
 });
 
 describe('the registration picks the journey by topic', () => {
-    it('keeps "choose a topic" first: a must step, and nothing can be placed before it', () => {
+    it('keeps "choose a topic" in every check-in, wherever it stands', () => {
         const journey = mail();
         const topic = stepOf(journey, 'topic');
         expect(canRemoveStep(topic)).toBe(false);
-        expect(canMoveStep(topic)).toBe(false);
-        const atStart = addStep(journey, 'departure', { kind: 'question' }, 'q', START_OF_PHASE);
-        expect(atStart.phases.departure.map((step) => step.id).slice(0, 2)).toEqual(['j1:topic', 'q']);
+        expect(removeStep(journey, 'departure', topic.id)).toBe(journey);
         expect(addStep(journey, 'flight', { kind: 'question' }, 'q', START_OF_PHASE).phases.flight[0].id).toBe('q');
     });
 

@@ -55,6 +55,14 @@ export interface Question {
     other?: boolean;
     /** Raised on publish when the meaning changed, so stored answers keep theirs. */
     version: number;
+    /** Check-in only: what the answer is used for (ADR-040 decision 5). Missing reads as counsellor only. */
+    use?: AnswerUse;
+}
+
+/** Where an answer goes: to the counsellor, into the anonymous statistics, both, or only into the check-in. */
+export interface AnswerUse {
+    counsellor: boolean;
+    statistics: boolean;
 }
 
 export interface ModuleSection {
