@@ -754,6 +754,8 @@ export const DARK_FAB_MENU_SURFACE_TONE = 30;
 export const DARK_FAB_MENU_INK_TONE = 90;
 const DARK_FAB_MENU_NEUTRAL_SURFACE = '#39414b';
 const DARK_FAB_MENU_NEUTRAL_INK = '#e7effc';
+/** The focus state layer of a pill: `color-mix(label 8%, fill)` in m3FabMenu.module.scss. */
+const FAB_MENU_FOCUS_LAYER = 0.08;
 
 /**
  * The FAB menu pills (tour launcher "?", policy menus) on a dark workspace. The shared tokens they use in
@@ -770,15 +772,22 @@ const withDarkFabMenu = (
     if (scheme === 'light') return tokens;
     const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
     const surface = brandTone(brand, DARK_FAB_MENU_SURFACE_TONE);
+    // A focused pill mixes 8% of its light label into the fill (m3FabMenu.module.scss). The label is checked
+    // against the fill mixed with white too, the lightest that focus layer can get.
+    const withFocus = (fill: string) => [fill, mix(fill, '#ffffff', FAB_MENU_FOCUS_LAYER)];
 
     return {
         ...tokens,
         '--admin-fab-menu-surface': surface,
-        '--admin-fab-menu-on-surface': keepReadableOn(brandTone(brand, DARK_FAB_MENU_INK_TONE), surface, threshold),
+        '--admin-fab-menu-on-surface': keepReadableOn(
+            brandTone(brand, DARK_FAB_MENU_INK_TONE),
+            withFocus(surface),
+            threshold,
+        ),
         '--admin-fab-menu-neutral-surface': DARK_FAB_MENU_NEUTRAL_SURFACE,
         '--admin-fab-menu-on-neutral-surface': keepReadableOn(
             DARK_FAB_MENU_NEUTRAL_INK,
-            DARK_FAB_MENU_NEUTRAL_SURFACE,
+            withFocus(DARK_FAB_MENU_NEUTRAL_SURFACE),
             threshold,
         ),
     };
