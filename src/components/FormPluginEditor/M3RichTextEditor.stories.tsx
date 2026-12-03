@@ -605,15 +605,21 @@ export const ImportedHighlightsInDarkMode: Story = {
             page.getByRole('textbox'),
             page.getByRole('complementary', { name: 'Vorlage des Plattformbetreibers' }),
         ];
-        for (const view of views) {
-            const content = within(view);
-            for (const [, pastel] of highlightedText.slice(0, -1)) {
-                await expect(content.getByText(pastel)).toHaveStyle({ color: 'rgb(27, 27, 28)' });
-            }
-            const imported = content.getByText('Importierte dunkle Markierung');
-            await expect(imported).toBeVisible();
-            await expect(imported).toHaveStyle({ color: getComputedStyle(imported.parentElement!).color });
-        }
+        await Promise.all(
+            views.map(async (view) => {
+                const content = within(view);
+                await Promise.all(
+                    highlightedText
+                        .slice(0, -1)
+                        .map(([, pastel]) =>
+                            expect(content.getByText(pastel)).toHaveStyle({ color: 'rgb(27, 27, 28)' }),
+                        ),
+                );
+                const imported = content.getByText('Importierte dunkle Markierung');
+                await expect(imported).toBeVisible();
+                await expect(imported).toHaveStyle({ color: getComputedStyle(imported.parentElement!).color });
+            }),
+        );
     },
 };
 
