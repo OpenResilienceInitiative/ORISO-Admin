@@ -1448,6 +1448,24 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 }
 
+.splitDropdownOverlay.versionHistoryOverlay {
+    :global(.ant-dropdown-menu) :global(.ant-dropdown-menu-item-selected) {
+        background-color: var(--admin-field-selected-surface);
+        color: var(--admin-field-selected-text);
+
+        &:hover,
+        &:global(.ant-dropdown-menu-item-active) {
+            background-color: var(--admin-field-selected-surface);
+        }
+
+        .versionMenuName,
+        .versionMenuRange,
+        .versionMenuItem svg {
+            color: inherit;
+        }
+    }
+}
+
 .versionLeading,
 .versionTrailing {
     display: inline-flex;

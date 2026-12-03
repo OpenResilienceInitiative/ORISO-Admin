@@ -1607,6 +1607,7 @@ export const M3RichTextEditor = ({
                                 }
                                 tooltip={versionTooltip}
                                 className={styles.versionHistoryControl}
+                                overlayClassName={styles.versionHistoryOverlay}
                                 label={displayedVersionName}
                                 menu={{
                                     selectable: true,
