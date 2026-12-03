@@ -559,7 +559,7 @@ export const LegalText = ({
             };
             try {
                 await publishSavedDraft(formData, saved.revision, operationIdentity);
-                void refetchLiveHistory();
+                refetchLiveHistory();
                 if (editorIdentityRef.current === operationIdentity) {
                     setJustPublished({
                         identity: operationIdentity,
