@@ -1,5 +1,6 @@
 import type { ConversationType } from '../ConversationModules/conversationModule';
 import {
+    ADDONS,
     JOURNEY_PHASES,
     addStep,
     allowsStatistics,
@@ -26,7 +27,8 @@ import {
     type MoveTarget,
     type NewStep,
 } from './journey';
-import { withoutStaleConditions } from './stepConditions';
+import { isDraftId } from './ids';
+import { OTHER_OPTION_ID, isChoiceQuestion, offersOption, withoutStaleConditions } from './stepConditions';
 
 /**
  * The one way to change journeys. Every dialog sends a command with the editing context and gets
@@ -168,6 +170,24 @@ export const JOURNEY_PROBLEMS = [
     'conditionEmpty',
     /** Decision 2: a rule reads only what a step before it asks. */
     'conditionReadsLater',
+    /** A rule on an answer reads a choice question. */
+    'conditionNotChoice',
+    /** A rule on an answer names only options of its question ("Etwas anderes" only where offered). */
+    'conditionUnknownOption',
+    /** A rule on the topic or the ticked topics names topic ids, positive integers. */
+    'conditionInvalidTopic',
+    /** An option id is letters, digits, `_` or `-` (at most 64), and never the id of "Etwas anderes". */
+    'optionIdInvalid',
+    /** An option id is unique within its question. */
+    'optionIdDuplicate',
+    /** A question id is unique within the whole journey. */
+    'questionIdDuplicate',
+    /** A question's version never goes below the stored one. */
+    'versionLowered',
+    /** An add-on step names an add-on the platform knows. */
+    'unknownAddon',
+    /** A Mailberatung check-in keeps "Thema wählen", "Benutzername und Passwort" and "Einwilligung". */
+    'mustStepMissing',
     /** Decision 7: free text never goes into the statistics. */
     'statisticsOnFreeText',
     /** Decision 14: without a preselected centre, the centre is chosen before consent. */
@@ -204,19 +224,113 @@ const conditionProblems = (journey: Journey): JourneyProblem[] =>
             ) {
                 return [{ code: 'conditionEmpty', ...at }];
             }
+            if (
+                rules.some(
+                    (rule) =>
+                        rule.kind !== 'answer' &&
+                        rule.topicIds.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id <= 0),
+                )
+            ) {
+                return [{ code: 'conditionInvalidTopic', ...at }];
+            }
             const before = journey.phases.departure.slice(0, index);
+            const questionBefore = (stepId: string, questionId: string) =>
+                before
+                    .find((candidate) => candidate.id === stepId)
+                    ?.questions?.find((question) => question.id === questionId);
             const readsEarlier = rules.every((rule) => {
                 if (rule.kind === 'topic') return before.some((candidate) => candidate.core === 'topic');
                 if (rule.kind === 'topics') return before.some((candidate) => candidate.addon === 'topics');
-                return before.some(
-                    (candidate) =>
-                        candidate.id === rule.stepId &&
-                        (candidate.questions ?? []).some((question) => question.id === rule.questionId),
-                );
+                return questionBefore(rule.stepId, rule.questionId) !== undefined;
             });
-            return readsEarlier ? [] : [{ code: 'conditionReadsLater', ...at }];
+            if (!readsEarlier) return [{ code: 'conditionReadsLater', ...at }];
+            const answerRules = rules.flatMap((rule) => {
+                if (rule.kind !== 'answer') return [];
+                const question = questionBefore(rule.stepId, rule.questionId);
+                return question ? [{ rule, question }] : [];
+            });
+            if (answerRules.some(({ question }) => !isChoiceQuestion(question))) {
+                return [{ code: 'conditionNotChoice', ...at }];
+            }
+            if (answerRules.some(({ rule, question }) => rule.optionIds.some((id) => !offersOption(question, id)))) {
+                return [{ code: 'conditionUnknownOption', ...at }];
+            }
+            return [];
         }),
     );
+
+const OPTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** A draft id is replaced by an id of the server before the server checks it. */
+const isValidOptionId = (id: string) => isDraftId(id) || (OPTION_ID.test(id) && id !== OTHER_OPTION_ID);
+
+const stepsOf = (journey: Journey) =>
+    JOURNEY_PHASES.flatMap((phase) => journey.phases[phase].map((step) => ({ phase, step })));
+
+const optionProblems = (journey: Journey): JourneyProblem[] =>
+    stepsOf(journey).flatMap(({ step }) =>
+        (step.questions ?? []).flatMap((question): JourneyProblem[] => {
+            const at = { journeyId: journey.id, stepId: step.id, questionId: question.id };
+            const ids = (question.options ?? []).map((option) => option.id);
+            const problems: JourneyProblem[] = [];
+            if (ids.some((id) => typeof id !== 'string' || !isValidOptionId(id))) {
+                problems.push({ code: 'optionIdInvalid', ...at });
+            }
+            if (new Set(ids).size !== ids.length) problems.push({ code: 'optionIdDuplicate', ...at });
+            return problems;
+        }),
+    );
+
+const questionIdProblems = (journey: Journey): JourneyProblem[] => {
+    const seen = new Set<string>();
+    return stepsOf(journey).flatMap(({ step }) =>
+        (step.questions ?? []).flatMap((question): JourneyProblem[] => {
+            if (!seen.has(question.id)) {
+                seen.add(question.id);
+                return [];
+            }
+            return [{ code: 'questionIdDuplicate', journeyId: journey.id, stepId: step.id, questionId: question.id }];
+        }),
+    );
+};
+
+/** Stored answers keep the meaning of their version, so a version only ever goes up (ADR-018 amendment). */
+const versionProblems = (journey: Journey, stored: Journey | undefined): JourneyProblem[] => {
+    if (!stored) return [];
+    const storedVersions = new Map(
+        stepsOf(stored).flatMap(({ step }) =>
+            (step.questions ?? []).map((question) => [`${step.id}/${question.id}`, question.version] as const),
+        ),
+    );
+    return stepsOf(journey).flatMap(({ step }) =>
+        (step.questions ?? [])
+            .filter((question) => question.version < (storedVersions.get(`${step.id}/${question.id}`) ?? 0))
+            .map(
+                (question): JourneyProblem => ({
+                    code: 'versionLowered',
+                    journeyId: journey.id,
+                    stepId: step.id,
+                    questionId: question.id,
+                }),
+            ),
+    );
+};
+
+const addonProblems = (journey: Journey): JourneyProblem[] =>
+    stepsOf(journey)
+        .filter(({ step }) => step.kind === 'addon' && !(ADDONS as readonly unknown[]).includes(step.addon))
+        .map(({ step }): JourneyProblem => ({ code: 'unknownAddon', journeyId: journey.id, stepId: step.id }));
+
+const REQUIRED_CHECK_IN = ['topic', 'username', 'consent'] as const;
+
+const mustStepProblems = (journey: Journey): JourneyProblem[] => {
+    const { departure } = journey.phases;
+    if (journey.conversationType !== 'AGENCY_COUNSELLING' || departure.length === 0) return [];
+    const missing = REQUIRED_CHECK_IN.some(
+        (core) => !departure.some((step) => step.kind === 'core' && step.core === core),
+    );
+    return missing ? [{ code: 'mustStepMissing', journeyId: journey.id }] : [];
+};
 
 const statisticsProblems = (journey: Journey): JourneyProblem[] =>
     JOURNEY_PHASES.flatMap((phase) =>
@@ -239,9 +353,14 @@ const isRegistrationJourney = (journey: Journey) =>
 
 /**
  * Everything that breaks a rule of this journey. `journeys` are the installation's journeys, for
- * the rule across journeys; without them that rule is judged by this journey alone.
+ * the rule across journeys; without them that rule is judged by this journey alone. `stored` is
+ * the journey as loaded, for the rule on versions.
  */
-export const journeyProblems = (journey: Journey, journeys: readonly Journey[] = [journey]): JourneyProblem[] => {
+export const journeyProblems = (
+    journey: Journey,
+    journeys: readonly Journey[] = [journey],
+    stored?: Journey,
+): JourneyProblem[] => {
     const problems: JourneyProblem[] = [];
     // A journey reached by links alone is not chosen by the topic, so it may ask it anywhere.
     if (asksTopicLater(journey) && isRegistrationJourney(journey)) {
@@ -249,7 +368,15 @@ export const journeyProblems = (journey: Journey, journeys: readonly Journey[] =
             problems.push({ code: 'topicLaterNotOnlyRegistration', journeyId: journey.id });
         }
     }
-    problems.push(...conditionProblems(journey), ...statisticsProblems(journey));
+    problems.push(
+        ...conditionProblems(journey),
+        ...statisticsProblems(journey),
+        ...optionProblems(journey),
+        ...questionIdProblems(journey),
+        ...versionProblems(journey, stored),
+        ...addonProblems(journey),
+        ...mustStepProblems(journey),
+    );
     const { departure } = journey.phases;
     const needsAgency =
         journey.conversationType === 'AGENCY_COUNSELLING' &&
@@ -264,9 +391,15 @@ export const journeyProblems = (journey: Journey, journeys: readonly Journey[] =
     return problems;
 };
 
-/** The problems of every journey of an installation. */
-export const installationProblems = (journeys: readonly Journey[]): JourneyProblem[] =>
-    journeys.flatMap((journey) => journeyProblems(journey, journeys));
+/** The problems of every journey of an installation; `stored` are the journeys as loaded. */
+export const installationProblems = (journeys: readonly Journey[], stored: readonly Journey[] = []): JourneyProblem[] =>
+    journeys.flatMap((journey) =>
+        journeyProblems(
+            journey,
+            journeys,
+            stored.find((candidate) => candidate.id === journey.id),
+        ),
+    );
 
 /**
  * The first rule a change breaks that was not broken before. A journey stored with a broken rule
