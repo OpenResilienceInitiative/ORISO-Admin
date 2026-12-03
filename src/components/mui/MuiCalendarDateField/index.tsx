@@ -21,8 +21,16 @@ export const calendarDateToIso = (text: string): string => {
     return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
 };
 
-const daysByKey: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
-const monthsByKey: Record<string, number> = { PageUp: -1, PageDown: 1 };
+const daysByKey = new Map([
+    ['ArrowLeft', -1],
+    ['ArrowRight', 1],
+    ['ArrowUp', -7],
+    ['ArrowDown', 7],
+]);
+const monthsByKey = new Map([
+    ['PageUp', -1],
+    ['PageDown', 1],
+]);
 const dayStyle = {
     width: '100%',
     aspectRatio: '1',
@@ -74,8 +82,8 @@ export const MuiCalendarDateField = ({ value, today, onSelect, disabled, ...fiel
     }, [focusedDate, anchor]);
 
     const onDayKey = (event: KeyboardEvent<HTMLButtonElement>, day: Dayjs) => {
-        const distance = daysByKey[event.key];
-        const monthDirection = monthsByKey[event.key];
+        const distance = daysByKey.get(event.key);
+        const monthDirection = monthsByKey.get(event.key);
         if (distance === undefined && monthDirection === undefined) return;
         event.preventDefault();
         focusDayOnRender.current = true;
