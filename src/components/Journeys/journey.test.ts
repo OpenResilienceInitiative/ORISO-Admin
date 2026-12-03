@@ -18,8 +18,10 @@ import {
     editablePhases,
     exampleInfoPanel,
     exampleSurveySteps,
+    isLinkable,
     isSkipped,
     languageStates,
+    mayShareScreen,
     markChecked,
     linkPath,
     matchesSearch,
@@ -40,6 +42,8 @@ import {
     removeStep,
     scaleOf,
     routeSummary,
+    screenNumbers,
+    setSameScreen,
     shippedJourneys,
     splitQuestionStep,
     standardJourney,
@@ -56,6 +60,7 @@ import {
     unassignRegistrationTopic,
     updateStep,
     withScale,
+    withValidScreenLinks,
     type Journey,
     type JourneyStep,
     type RatingItem,
@@ -801,5 +806,135 @@ describe('the profile card of a block', () => {
         expect(matchesSearch(step, 'köln situation', names)).toBe(true);
         expect(matchesSearch(step, 'jugendliche', names)).toBe(false);
         expect(matchesSearch(step, 'schulden sucht', names)).toBe(false);
+    });
+});
+
+describe('steps on one screen of the check-in (ADR-040)', () => {
+    /** topic | postcode | age | q1 | q2 | agency | username | consent | email */
+    const linkable = (): Journey => {
+        let journey = mail();
+        journey = addStep(journey, 'departure', { kind: 'addon', addon: 'age' }, 'age', 'j1:postcode');
+        journey = addStep(journey, 'departure', { kind: 'question' }, 'q1', 'age');
+        return addStep(journey, 'departure', { kind: 'question' }, 'q2', 'q1');
+    };
+    const link = (journey: Journey, ...stepIds: string[]) =>
+        stepIds.reduce((current, stepId) => setSameScreen(current, 'departure', stepId, true), journey);
+    const screens = (journey: Journey) =>
+        journey.phases.departure.reduce<string[][]>((groups, step, index) => {
+            const name = step.core ?? step.addon ?? step.id;
+            if (index > 0 && step.withPrevious) groups[groups.length - 1].push(name);
+            else groups.push([name]);
+            return groups;
+        }, []);
+
+    it('lets questions, add-ons that ask something and the postcode share a screen, nothing else', () => {
+        const steps = linkable().phases.departure;
+        expect(steps.map(isLinkable)).toEqual([false, true, true, true, true, false, false, false, false]);
+        expect(isLinkable({ ...steps[2], addon: 'accountCompletion' })).toBe(false);
+        expect(steps.map((_, index) => mayShareScreen(steps, index))).toEqual([
+            false,
+            false,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+        ]);
+    });
+
+    it('links a step to the step above only where both may share a screen', () => {
+        const journey = linkable();
+        const linked = link(journey, 'age', 'q1');
+        expect(screens(linked).slice(0, 3)).toEqual([['topic'], ['postcode', 'age', 'q1'], ['q2']]);
+        expect(screenNumbers(linked.phases.departure)).toEqual([1, 2, 2, 2, 3, 4, 5, 6, 7]);
+        expect(setSameScreen(journey, 'departure', 'j1:postcode', true)).toBe(journey);
+        expect(setSameScreen(journey, 'departure', 'j1:agency', true)).toBe(journey);
+        const unlinked = setSameScreen(linked, 'departure', 'age', false);
+        expect(screens(unlinked).slice(0, 3)).toEqual([['topic'], ['postcode'], ['age', 'q1']]);
+        expect('withPrevious' in unlinked.phases.departure[2]).toBe(false);
+    });
+
+    it('drops every link the save rules would refuse, and keeps a valid journey as it is', () => {
+        const valid = link(linkable(), 'age');
+        expect(withValidScreenLinks(valid)).toBe(valid);
+        const broken = {
+            ...valid,
+            phases: {
+                departure: valid.phases.departure.map((step) =>
+                    ['j1:topic', 'j1:agency', 'q1'].includes(step.id) ? { ...step, withPrevious: true } : step,
+                ),
+                flight: valid.phases.flight.map((step, index) =>
+                    index === 1 ? { ...step, withPrevious: true } : step,
+                ),
+                arrival: valid.phases.arrival,
+            },
+        };
+        const fixed = withValidScreenLinks(broken);
+        expect(screens(fixed).slice(0, 3)).toEqual([['topic'], ['postcode', 'age', 'q1'], ['q2']]);
+        expect(fixed.phases.departure.find((step) => step.id === 'j1:agency')?.withPrevious).toBeUndefined();
+        expect(fixed.phases.flight.some((step) => 'withPrevious' in step)).toBe(false);
+    });
+
+    it('keeps the rest of a screen together when its first step is deleted', () => {
+        const journey = link(linkable(), 'q1', 'q2');
+        expect(screens(removeStep(journey, 'departure', 'age')).slice(0, 4)).toEqual([
+            ['topic'],
+            ['postcode'],
+            ['q1', 'q2'],
+            ['agency'],
+        ]);
+        const postcodeGone = removeStep(link(linkable(), 'age'), 'departure', 'j1:postcode');
+        expect(screens(postcodeGone).slice(0, 3)).toEqual([['topic'], ['age'], ['q1']]);
+    });
+
+    it('moves a step within its screen without breaking the screen up', () => {
+        const journey = link(linkable(), 'age', 'q1');
+        expect(screens(moveStep(journey, 'departure', 'q1', 2)).slice(0, 3)).toEqual([
+            ['topic'],
+            ['postcode', 'q1', 'age'],
+            ['q2'],
+        ]);
+        expect(screens(moveStep(journey, 'departure', 'j1:postcode', 2)).slice(0, 3)).toEqual([
+            ['topic'],
+            ['age', 'postcode', 'q1'],
+            ['q2'],
+        ]);
+    });
+
+    it('takes a step out of its screen when it leaves it, and lets one join a screen it lands inside', () => {
+        const journey = link(linkable(), 'age', 'q1');
+        const out = moveStep(journey, 'departure', 'q1', { targetId: 'j1:email', side: 'after' });
+        expect(screens(out)).toEqual([
+            ['topic'],
+            ['postcode', 'age'],
+            ['q2'],
+            ['agency'],
+            ['username'],
+            ['consent'],
+            ['email'],
+            ['q1'],
+        ]);
+        const into = moveStep(journey, 'departure', 'q2', { targetId: 'age', side: 'before' });
+        expect(screens(into).slice(0, 2)).toEqual([['topic'], ['postcode', 'q2', 'age', 'q1']]);
+        const headLeaves = moveStep(journey, 'departure', 'j1:postcode', { targetId: 'j1:topic', side: 'before' });
+        expect(screens(headLeaves).slice(0, 3)).toEqual([['postcode'], ['topic'], ['age', 'q1']]);
+        const unlinkable = moveStep(journey, 'departure', 'j1:email', { targetId: 'age', side: 'after' });
+        expect(screens(unlinkable).slice(0, 4)).toEqual([['topic'], ['postcode', 'age'], ['email'], ['q1']]);
+    });
+
+    it('lets a new step join the screen it is inserted into, and a split step ask question by question', () => {
+        const journey = link(linkable(), 'age');
+        const inserted = addStep(journey, 'departure', { kind: 'question' }, 'q3', 'j1:postcode');
+        expect(screens(inserted).slice(0, 2)).toEqual([['topic'], ['postcode', 'q3', 'age']]);
+        const below = addStep(journey, 'departure', { kind: 'question' }, 'q3', 'age');
+        expect(screens(below).slice(0, 3)).toEqual([['topic'], ['postcode', 'age'], ['q3']]);
+        const question = { id: 'a', type: 'text' as const, required: false, label: { de: 'A' }, version: 1 };
+        const twoQuestions = updateStep(link(journey, 'q1'), 'departure', 'q1', {
+            questions: [question, { ...question, id: 'b', label: { de: 'B' } }],
+        });
+        const split = splitQuestionStep(twoQuestions, 'departure', 'q1', (index) => `q1-${index}`);
+        expect(screens(split).slice(0, 3)).toEqual([['topic'], ['postcode', 'age', 'q1'], ['q1-1']]);
     });
 });

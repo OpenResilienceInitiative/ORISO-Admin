@@ -13,6 +13,7 @@ import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import AltRoute from '@mui/icons-material/AltRoute';
 import { RowMenu } from '../UserTable/RowMenu';
+import { M3Tooltip } from '../M3Tooltip';
 import { canMoveStep, canRemoveStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
 import { stepSummary, stepTitle } from './stepText';
 import { TranslationPill } from './TranslationPill';
@@ -29,6 +30,14 @@ export interface StepCardProps {
     /** 1-based position in the phase. */
     position: number;
     total: number;
+    /** Check-in: the number of the screen the step is on, when it differs from its position. */
+    screenNumber?: number;
+    /** Check-in: on the screen of the step above. */
+    sameScreen?: boolean;
+    /** Check-in: the step below is on this step's screen. */
+    joinedBelow?: boolean;
+    /** Check-in: the toggle that puts the step on the screen of the step above. */
+    onToggleSameScreen?: () => void;
     language: string;
     dragging: boolean;
     /** Where the dragged step would land relative to this one. */
@@ -75,6 +84,10 @@ export const StepCard = ({
     skipped = false,
     position,
     total,
+    screenNumber,
+    sameScreen = false,
+    joinedBelow = false,
+    onToggleSameScreen,
     language,
     dragging,
     dropLine,
@@ -103,6 +116,9 @@ export const StepCard = ({
     const must = isMustStep(step);
     const movable = !readOnly && canMoveStep(step);
     const removable = !readOnly && canRemoveStep(step);
+    const linkLabel = t('journeys.step.linkScreen');
+    let unit = 'journeys.step.message';
+    if (phase === 'departure') unit = sameScreen ? 'journeys.step.sameScreen' : 'journeys.step.screen';
     let removeLabel = 'journeys.step.removeLocked';
     if (removable) removeLabel = 'journeys.step.remove';
     else if (readOnly) removeLabel = 'journeys.step.removeOfHigherLevel';
@@ -126,7 +142,7 @@ export const StepCard = ({
 
     return (
         <li
-            className={styles.stepItem}
+            className={classNames(styles.stepItem, { [styles.stepItemJoined]: sameScreen })}
             draggable={movable}
             onDragStart={onDragStart}
             onDragOver={onDragOver}
@@ -140,10 +156,24 @@ export const StepCard = ({
                     aria-hidden
                 />
             )}
-            <span className={styles.stepLabel}>
-                {t('journeys.step.number', { number: position })}
+            {onToggleSameScreen && (
+                <M3Tooltip text={linkLabel} nameOnly portal className={styles.screenLinkCell}>
+                    <button
+                        type="button"
+                        className={styles.screenLink}
+                        aria-label={linkLabel}
+                        aria-pressed={sameScreen}
+                        onClick={onToggleSameScreen}
+                        data-testid="journey-step-same-screen"
+                    >
+                        <LinkOutlined aria-hidden />
+                    </button>
+                </M3Tooltip>
+            )}
+            <span className={classNames(styles.stepLabel, { [styles.stepLabelJoined]: sameScreen })}>
+                {t('journeys.step.number', { number: screenNumber ?? position })}
                 {' · '}
-                {t(phase === 'departure' ? 'journeys.step.screen' : 'journeys.step.message')}
+                {t(unit)}
             </span>
             {movable ? (
                 <button
@@ -166,7 +196,14 @@ export const StepCard = ({
                     <LockOutlined aria-hidden />
                 </span>
             )}
-            <div className={classNames(styles.step, { [styles.stepMust]: must, [styles.stepDragging]: dragging })}>
+            <div
+                className={classNames(styles.step, {
+                    [styles.stepMust]: must,
+                    [styles.stepDragging]: dragging,
+                    [styles.stepJoinedAbove]: sameScreen,
+                    [styles.stepJoinedBelow]: joinedBelow,
+                })}
+            >
                 <div className={styles.stepTop}>
                     <span className={styles.chips}>
                         <TranslationPill
@@ -282,7 +319,10 @@ export const StepCard = ({
             {onInsertBelow && (
                 <button
                     type="button"
-                    className={classNames(styles.insertLine, { [styles.insertLineActive]: insertActive })}
+                    className={classNames(styles.insertLine, {
+                        [styles.insertLineActive]: insertActive,
+                        [styles.insertLineJoined]: joinedBelow,
+                    })}
                     aria-expanded={insertActive}
                     aria-label={t('journeys.insert.after', { name: title })}
                     title={t('journeys.insert.after', { name: title })}

@@ -512,6 +512,72 @@ ul.tileList {
     text-transform: uppercase;
 }
 
+/* Steps on one screen read as one outlined box: the band between the two cards carries the
+ * header of the lower one, and the plus line between them stays inside the box. */
+
+.stepItemJoined {
+    row-gap: 0;
+}
+
+.stepLabelJoined {
+    align-self: stretch;
+    padding: mui.$mui-unit * 0.5 mui.$mui-unit * 2;
+    border-right: 1px solid $outline;
+    border-left: 1px solid $outline;
+}
+
+.stepJoinedAbove {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.stepJoinedBelow {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.screenLinkCell {
+    display: inline-flex;
+    justify-content: center;
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.screenLink {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid $outline;
+    border-radius: 14px;
+    margin: -6px 0;
+    background: transparent;
+    color: $muted;
+    cursor: pointer;
+
+    svg {
+        width: 18px;
+        height: 18px;
+        transform: rotate(90deg);
+    }
+
+    &:hover {
+        @include hover-tint;
+    }
+
+    &:focus-visible {
+        @include focus-ring;
+    }
+
+    &[aria-pressed='true'] {
+        border-color: $primary-text;
+        background: $selected;
+        color: $primary-text;
+    }
+}
+
 .dropLine {
     position: absolute;
     top: -8px;
@@ -1607,6 +1673,11 @@ $secondary: var(--m3-secondary, #5d5f5f);
     &:focus-visible {
         @include focus-ring;
     }
+}
+
+.insertLineJoined {
+    border-right: 1px solid $outline;
+    border-left: 1px solid $outline;
 }
 
 .insertLineStart {

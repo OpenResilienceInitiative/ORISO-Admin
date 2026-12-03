@@ -12,12 +12,14 @@ import {
     editablePhases,
     isSkipped,
     markChecked,
+    mayShareScreen,
     missingSafetyAspects,
     moveRefusal,
     type MoveRefusal,
     type MoveTarget,
     START_OF_PHASE,
     canHaveCondition,
+    screenNumbers,
     canPreselectTopic,
     isTopicPreselected,
     updateStep,
@@ -153,6 +155,9 @@ export const PhaseDialog = ({
     const phaseName = t(`journeys.phase.${phase}`);
     const journeyName = journeyLabel(draft, t);
     const profileStep = profileOf && steps.find((step) => step.id === profileOf.id);
+    const checkIn = phase === 'departure';
+    const screens = checkIn ? screenNumbers(steps) : undefined;
+    const sameScreen = (index: number) => checkIn && index > 0 && steps[index]?.withPrevious === true;
     const missingSafety = phase === 'flight' ? missingSafetyAspects(draft) : [];
     const firstReplyPhase = phase === 'flight' && draft.conversationType === 'AGENCY_COUNSELLING';
 
@@ -335,6 +340,20 @@ export const PhaseDialog = ({
                                         skipped={isSkipped(step, blocked)}
                                         position={index + 1}
                                         total={steps.length}
+                                        screenNumber={screens?.[index]}
+                                        sameScreen={sameScreen(index)}
+                                        joinedBelow={sameScreen(index + 1)}
+                                        onToggleSameScreen={
+                                            checkIn && !readOnly && (sameScreen(index) || mayShareScreen(steps, index))
+                                                ? () =>
+                                                      edit({
+                                                          type: 'setSameScreen',
+                                                          phase,
+                                                          stepId: step.id,
+                                                          linked: !sameScreen(index),
+                                                      })
+                                                : undefined
+                                        }
                                         language={language}
                                         dragging={draggedId === step.id}
                                         dropLine={drop?.stepId === step.id ? drop.side : undefined}

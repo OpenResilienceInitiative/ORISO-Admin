@@ -11,10 +11,12 @@ import {
     duplicateJourney,
     editablePhases,
     isTopicPreselected,
+    mayShareScreen,
     moveStep,
     newJourney,
     removeStep,
     setRoutes,
+    setSameScreen,
     setTopicPreselected,
     splitQuestionStep,
     unassignRegistrationTopic,
@@ -56,6 +58,8 @@ export type JourneyCommand =
     | { type: 'replaceStep'; phase: JourneyPhase; step: JourneyStep }
     | { type: 'updateStep'; phase: JourneyPhase; stepId: string; patch: Partial<Omit<JourneyStep, 'id' | 'kind'>> }
     | { type: 'splitStep'; phase: JourneyPhase; stepId: string; ids: string[] }
+    /** Check-in: the step goes on the screen of the step before it, or on a screen of its own. */
+    | { type: 'setSameScreen'; phase: JourneyPhase; stepId: string; linked: boolean }
     | { type: 'preselectTopic'; on: boolean }
     | { type: 'rename'; name: string }
     | { type: 'setSurvey'; anonymous: boolean }
@@ -92,6 +96,7 @@ const phaseOf = (command: JourneyCommand): JourneyPhase | undefined => {
         case 'replaceStep':
         case 'updateStep':
         case 'splitStep':
+        case 'setSameScreen':
             return command.phase;
         case 'preselectTopic':
             return 'departure';
@@ -146,6 +151,8 @@ const run = (journey: Journey, command: JourneyCommand, context: EditingContext)
             );
             return changed(journey, next);
         }
+        case 'setSameScreen':
+            return changed(journey, setSameScreen(journey, command.phase, command.stepId, command.linked));
         case 'preselectTopic':
             return changed(journey, setTopicPreselected(journey, command.on));
         case 'rename':
@@ -192,6 +199,8 @@ export const JOURNEY_PROBLEMS = [
     'statisticsOnFreeText',
     /** Decision 14: without a preselected centre, the centre is chosen before consent. */
     'agencyBeforeConsent',
+    /** A check-in step shares the screen of the step before it only where both may share one. */
+    'sameScreenNotAllowed',
 ] as const;
 export type JourneyProblemCode = (typeof JOURNEY_PROBLEMS)[number];
 
@@ -348,6 +357,20 @@ const statisticsProblems = (journey: Journey): JourneyProblem[] =>
         ),
     );
 
+/**
+ * L1: the link to the step before is a boolean. L2: only in the check-in, never on its first step.
+ * L3: the step and the step before it both may share a screen.
+ */
+const sameScreenProblems = (journey: Journey): JourneyProblem[] =>
+    JOURNEY_PHASES.flatMap((phase) =>
+        journey.phases[phase].flatMap((step, index, steps): JourneyProblem[] => {
+            const linked: unknown = step.withPrevious;
+            if (linked === undefined || linked === false) return [];
+            if (linked === true && phase === 'departure' && mayShareScreen(steps, index)) return [];
+            return [{ code: 'sameScreenNotAllowed', journeyId: journey.id, stepId: step.id }];
+        }),
+    );
+
 const isRegistrationJourney = (journey: Journey) =>
     journey.conversationType === 'AGENCY_COUNSELLING' && journey.routes.registration.length > 0;
 
@@ -376,6 +399,7 @@ export const journeyProblems = (
         ...versionProblems(journey, stored),
         ...addonProblems(journey),
         ...mustStepProblems(journey),
+        ...sameScreenProblems(journey),
     );
     const { departure } = journey.phases;
     const needsAgency =

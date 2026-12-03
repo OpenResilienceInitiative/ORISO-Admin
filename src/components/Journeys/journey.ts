@@ -289,6 +289,8 @@ export interface JourneyStep {
     when?: StepCondition;
     /** Add-ons that ask something and the postcode: what the answer is used for. */
     use?: AnswerUse;
+    /** Check-in only: shown on the same screen as the step right before it (see {@link isLinkable}). */
+    withPrevious?: boolean;
 }
 
 /** A link of its own. Its name is the label an enquiry carries in the inbox. */
@@ -637,10 +639,111 @@ const withPhase = (journey: Journey, phase: JourneyPhase, steps: JourneyStep[]):
     phases: { ...journey.phases, [phase]: steps },
 });
 
+// ---- screens of the check-in (ADR-040) -------------------------------------------------------
+
+const LINKABLE_ADDONS: readonly AddonId[] = ['age', 'gender', 'language', 'state', 'topics'];
+
+/** Whether a step may share a screen with its neighbour. Topic, centre and the account page never do. */
+export const isLinkable = (step: JourneyStep) =>
+    step.kind === 'question' ||
+    (step.kind === 'addon' && step.addon !== undefined && LINKABLE_ADDONS.includes(step.addon)) ||
+    (step.kind === 'core' && step.core === 'postcode');
+
+/** Whether the step at `index` of the check-in may go on the screen of the step before it. */
+export const mayShareScreen = (steps: readonly JourneyStep[], index: number) =>
+    index > 0 && index < steps.length && isLinkable(steps[index]) && isLinkable(steps[index - 1]);
+
+const isLinked = (step: JourneyStep | undefined) => step?.withPrevious === true;
+
+const withoutLink = (step: JourneyStep): JourneyStep => {
+    const { withPrevious, ...rest } = step;
+    return rest;
+};
+
+const linkedOnly = (steps: JourneyStep[], phase: JourneyPhase): JourneyStep[] => {
+    let changes = false;
+    const next = steps.map((step, index) => {
+        if (step.withPrevious === undefined) return step;
+        const valid =
+            typeof step.withPrevious === 'boolean' &&
+            (!step.withPrevious || (phase === 'departure' && mayShareScreen(steps, index)));
+        if (valid) return step;
+        changes = true;
+        return withoutLink(step);
+    });
+    return changes ? next : steps;
+};
+
+/**
+ * Drops every link to the step before that the save rules would refuse, so no edit can leave an
+ * invalid journey behind. An unchanged journey comes back as the same object.
+ */
+export const withValidScreenLinks = (journey: Journey): Journey => {
+    let next = journey;
+    JOURNEY_PHASES.forEach((phase) => {
+        const steps = linkedOnly(next.phases[phase], phase);
+        if (steps !== next.phases[phase]) next = withPhase(next, phase, steps);
+    });
+    return next;
+};
+
+/** The screen number of each step of the check-in: linked steps share the number of their screen. */
+export const screenNumbers = (steps: readonly JourneyStep[]): number[] => {
+    let screen = 0;
+    return steps.map((step, index) => {
+        if (!(index > 0 && isLinked(step))) screen += 1;
+        return screen;
+    });
+};
+
+/** Puts a step on the screen of the step before it, or on a screen of its own. */
+export const setSameScreen = (journey: Journey, phase: JourneyPhase, stepId: string, linked: boolean): Journey => {
+    const steps = journey.phases[phase];
+    const index = steps.findIndex((step) => step.id === stepId);
+    if (index < 0 || isLinked(steps[index]) === linked) return journey;
+    if (linked && (phase !== 'departure' || !mayShareScreen(steps, index))) return journey;
+    return withPhase(
+        journey,
+        phase,
+        steps.map((step) => {
+            if (step.id !== stepId) return step;
+            return linked ? { ...step, withPrevious: true } : withoutLink(step);
+        }),
+    );
+};
+
+/**
+ * Takes the step at `from` out of the list. When it started a screen that goes on below it, the
+ * next step starts that screen now instead of joining the screen above.
+ */
+const takeOut = (steps: JourneyStep[], from: number): JourneyStep[] => {
+    const rest = [...steps];
+    const [leaving] = rest.splice(from, 1);
+    if (!isLinked(leaving) && isLinked(rest[from])) rest[from] = withoutLink(rest[from]);
+    return rest;
+};
+
+/** Puts a step in at `at`: inside a screen it joins that screen, elsewhere it gets a screen of its own. */
+const putIn = (steps: JourneyStep[], at: number, step: JourneyStep): JourneyStep[] => {
+    const next = [...steps];
+    next.splice(at, 0, isLinked(steps[at]) ? { ...step, withPrevious: true } : withoutLink(step));
+    return next;
+};
+
 /** Why a step cannot go where it was moved; `edge` is a move that changes nothing. */
 export type MoveRefusal = 'mustStep' | 'edge';
 
 type MovePlan = { ok: true; steps: JourneyStep[] } | { ok: false; reason: MoveRefusal };
+
+/** Two neighbours on one screen trade places; the screen stays as it is. */
+const swapWithinScreen = (steps: JourneyStep[], upper: number): JourneyStep[] => {
+    const next = [...steps];
+    const first = steps[upper];
+    const second = steps[upper + 1];
+    next[upper] = isLinked(first) ? { ...second, withPrevious: true } : withoutLink(second);
+    next[upper + 1] = { ...first, withPrevious: true };
+    return next;
+};
 
 const planIndexMove = (steps: JourneyStep[], stepId: string, toIndex: number): MovePlan => {
     const from = steps.findIndex((step) => step.id === stepId);
@@ -648,10 +751,10 @@ const planIndexMove = (steps: JourneyStep[], stepId: string, toIndex: number): M
     if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
     const target = Math.max(0, Math.min(steps.length - 1, toIndex));
     if (target === from) return { ok: false, reason: 'edge' };
-    const next = [...steps];
-    const [moved] = next.splice(from, 1);
-    next.splice(target, 0, moved);
-    return { ok: true, steps: next };
+    if (Math.abs(target - from) === 1 && isLinked(steps[Math.max(from, target)])) {
+        return { ok: true, steps: swapWithinScreen(steps, Math.min(from, target)) };
+    }
+    return { ok: true, steps: putIn(takeOut(steps, from), target, steps[from]) };
 };
 
 /**
@@ -669,12 +772,10 @@ const planDrop = (steps: JourneyStep[], stepId: string, drop: StepDrop): MovePla
         return { ok: false, reason: 'edge' };
     }
     if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
-    const rest = steps.filter((step) => step.id !== stepId);
+    const rest = takeOut(steps, from);
     const insertAt = rest.findIndex((step) => step.id === drop.targetId) + (drop.side === 'after' ? 1 : 0);
-    const next = [...rest];
-    next.splice(insertAt, 0, steps[from]);
-    if (next.every((step, index) => step.id === steps[index].id)) return { ok: false, reason: 'edge' };
-    return { ok: true, steps: next };
+    if (insertAt === from) return { ok: false, reason: 'edge' };
+    return { ok: true, steps: putIn(rest, insertAt, steps[from]) };
 };
 
 /** An index (the arrows: one place up or down) or a drop at a card. */
@@ -690,7 +791,7 @@ const planMove = (steps: JourneyStep[], stepId: string, to: MoveTarget): MovePla
  */
 export const moveStep = (journey: Journey, phase: JourneyPhase, stepId: string, to: MoveTarget): Journey => {
     const plan = planMove(journey.phases[phase], stepId, to);
-    return plan.ok ? withPhase(journey, phase, plan.steps) : journey;
+    return plan.ok ? withValidScreenLinks(withPhase(journey, phase, plan.steps)) : journey;
 };
 
 /** Why {@link moveStep} would refuse this move, or `undefined` when it goes through. */
@@ -713,11 +814,8 @@ export const canMoveBy = (journey: Journey, phase: JourneyPhase, stepId: string,
 export const removeStep = (journey: Journey, phase: JourneyPhase, stepId: string): Journey => {
     const step = journey.phases[phase].find((candidate) => candidate.id === stepId);
     if (!step || !canRemoveStep(step)) return journey;
-    return withPhase(
-        journey,
-        phase,
-        journey.phases[phase].filter((candidate) => candidate.id !== stepId),
-    );
+    const steps = journey.phases[phase];
+    return withValidScreenLinks(withPhase(journey, phase, takeOut(steps, steps.indexOf(step))));
 };
 
 export const updateStep = (
@@ -888,8 +986,7 @@ export const addStep = (
         const after = steps.findIndex((step) => step.id === afterStepId);
         if (after >= 0) at = after + 1;
     }
-    steps.splice(at, 0, blankStep(draft, phase, id));
-    return withPhase(journey, phase, steps);
+    return withValidScreenLinks(withPhase(journey, phase, putIn(steps, at, blankStep(draft, phase, id))));
 };
 
 /**
@@ -914,7 +1011,8 @@ export const splitQuestionStep = (
         description: position === 0 ? structuredClone(step.description) : {},
         questions: [structuredClone(question)],
     }));
-    return withPhase(journey, phase, [...steps.slice(0, index), ...parts, ...steps.slice(index + 1)]);
+    const ownScreens = parts.map((part, position) => (position === 0 ? part : withoutLink(part)));
+    return withPhase(journey, phase, [...steps.slice(0, index), ...ownScreens, ...steps.slice(index + 1)]);
 };
 
 /** Without a postcode step the person picks the Beratungsstelle from the topic's list. */

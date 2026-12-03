@@ -279,6 +279,41 @@ export const StepWithCondition: Story = {
     },
 };
 
+/** The standard check-in with the age asked right after the postcode, so the two can share a screen. */
+const withAgeAfterPostcode = addStep(
+    standard,
+    'departure',
+    { kind: 'addon', addon: 'age' },
+    'standard-age',
+    standard.phases.departure.find((step) => step.core === 'postcode')?.id,
+);
+
+/** Two check-in steps put on one screen with the link toggle between them (ADR-040). */
+export const StepsOnOneScreen: Story = {
+    args: {
+        journeys: [withAgeAfterPostcode, debt, u25, liveChat, otherTypes[1], otherTypes[2]],
+        initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }),
+    },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const age = await body.findByTestId('journey-step-age');
+        // Topic and centre never share a screen: only the age gets a toggle here.
+        await expect(body.getAllByTestId('journey-step-same-screen')).toHaveLength(1);
+        const toggle = within(age).getByRole('button', { name: 'Auf demselben Bildschirm wie der Schritt darüber' });
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        await expect(age).toHaveTextContent(/Schritt 3\W+Bildschirm/);
+
+        await userEvent.click(toggle);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        await expect(age).toHaveTextContent(/Schritt 2\W+gleicher Bildschirm/);
+        await expect(body.getByTestId('journey-step-agency')).toHaveTextContent(/Schritt 3\W+Bildschirm/);
+
+        await userEvent.click(toggle);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        await expect(age).toHaveTextContent(/Schritt 3\W+Bildschirm/);
+    },
+};
+
 /** "Add step": the kinds, and the core elements with the ones already used marked. */
 export const AddStepCoreAlreadyUsed: Story = {
     args: { initiallyOpen: mail({ journeyId: 'u25', phase: 'departure', adding: true }) },
