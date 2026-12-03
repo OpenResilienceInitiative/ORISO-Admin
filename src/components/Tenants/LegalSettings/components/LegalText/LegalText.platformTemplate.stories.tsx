@@ -105,24 +105,37 @@ const draftSave = http.put(DRAFT_ENDPOINT, async ({ request }) => {
     return HttpResponse.json({ ...savedPlatformDraft, content: body.content, revision: '9:3' });
 });
 
-const withSavedDraft = (distribute: 'created' | 'conflict' = 'created') => [
-    ...baseHandlers,
-    templateHistory(),
-    draftSave,
-    http.get('*/service/tenantadmin/:id', ({ params }) =>
-        String(params.id) === String(MAIN_TENANT_ID)
-            ? HttpResponse.json(mainTenant)
-            : new HttpResponse(null, { status: 404 }),
-    ),
-    http.get(DRAFT_ENDPOINT, () => HttpResponse.json(savedPlatformDraft)),
-    http.post(DISTRIBUTE_ENDPOINT, async ({ request }) => {
-        const body = (await request.json()) as DistributeTenantLegalProposal;
-        sent.push(body);
-        if (distribute === 'conflict') return new HttpResponse(null, { status: 409 });
-        const recipientTenantIds = body.audience === 'ALL' ? traeger.map((t) => t.id) : body.tenantIds ?? [];
-        return HttpResponse.json({ requestKey: body.requestKey, recipientTenantIds, proposals: [] }, { status: 201 });
-    }),
-];
+const withSavedDraft = (distribute: 'created' | 'conflict' = 'created') => {
+    const versions = [...sentTemplates];
+    return [
+        ...baseHandlers,
+        templateHistory(versions),
+        draftSave,
+        http.get('*/service/tenantadmin/:id', ({ params }) =>
+            String(params.id) === String(MAIN_TENANT_ID)
+                ? HttpResponse.json(mainTenant)
+                : new HttpResponse(null, { status: 404 }),
+        ),
+        http.get(DRAFT_ENDPOINT, () => HttpResponse.json(savedPlatformDraft)),
+        http.post(DISTRIBUTE_ENDPOINT, async ({ request }) => {
+            const body = (await request.json()) as DistributeTenantLegalProposal;
+            sent.push(body);
+            if (distribute === 'conflict') return new HttpResponse(null, { status: 409 });
+            const recipientTenantIds = body.audience === 'ALL' ? traeger.map((t) => t.id) : body.tenantIds ?? [];
+            versions.unshift({
+                distributionId: body.requestKey,
+                sourceRevision: body.sourceRevision,
+                createdAt: '2026-09-21T11:00:00+02:00',
+                recipientCount: recipientTenantIds.length,
+                content: savedPlatformDraft.content,
+            });
+            return HttpResponse.json(
+                { requestKey: body.requestKey, recipientTenantIds, proposals: [] },
+                { status: 201 },
+            );
+        }),
+    ];
+};
 
 const meta = {
     title: 'Settings/Einstellungen/Rechtliches/LegalText/Platform template',
@@ -174,7 +187,7 @@ const enabledTemplateButton = async (canvas: ReturnType<typeof within>) => {
 };
 
 const PUBLISH_PLATFORM = { name: /Impressum \(Plattform\) veröffentlichen|Publish imprint \(platform\)/ };
-const SAVE_DRAFT = { name: /Speichern|Save$/ };
+const SAVE_DRAFT = { name: /speichern|save$/i };
 const EDIT_DRAFT = { name: /Bearbeiten|Edit$/ };
 
 const footerLabels = (button: HTMLElement) =>
@@ -260,6 +273,87 @@ export const NewPlatformTextOffersOnlyPublish: Story = {
     },
 };
 
+/** Publish the platform Imprint from a saved draft, then return to the live version. */
+export const PlatformImprintPublishedFromDraft: Story = {
+    parameters: {
+        msw: {
+            handlers: (() => {
+                let stored = mainTenant;
+                let livePublished = false;
+                let draft: TenantLegalDraft | null = savedPlatformDraft;
+                return [
+                    http.get('*/service/tenantadmin/:id', () => HttpResponse.json(stored)),
+                    http.get('*/service/tenant/:id', () => HttpResponse.json(stored)),
+                    http.get('*/service/tenantadmin/:id/legal-versions', () =>
+                        HttpResponse.json(
+                            livePublished
+                                ? [
+                                      {
+                                          id: 21,
+                                          kind: 'IMPRINT',
+                                          ownerLevel: 'PLATFORM',
+                                          ownerId: MAIN_TENANT_ID,
+                                          publishedAt: '2026-09-21T11:00:00+02:00',
+                                          content: JSON.stringify(stored.content.impressum),
+                                      },
+                                  ]
+                                : [],
+                        ),
+                    ),
+                    http.get(DRAFT_ENDPOINT, () =>
+                        draft ? HttpResponse.json(draft) : new HttpResponse(null, { status: 404 }),
+                    ),
+                    http.put(DRAFT_ENDPOINT, async ({ request }) => {
+                        const body = (await request.json()) as Pick<TenantLegalDraft, 'content'>;
+                        draft = { ...savedPlatformDraft, content: body.content, revision: '9:3' };
+                        return HttpResponse.json(draft);
+                    }),
+                    http.put('*/service/tenantadmin/1', async ({ request }) => {
+                        stored = (await request.json()) as typeof mainTenant;
+                        livePublished = true;
+                        return HttpResponse.json(stored);
+                    }),
+                    http.delete(DRAFT_ENDPOINT, () => {
+                        draft = null;
+                        return new HttpResponse(null, { status: 204 });
+                    }),
+                    ...baseHandlers,
+                    templateHistory(),
+                ];
+            })(),
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const page = within(canvasElement.ownerDocument.body);
+        await enabledTemplateButton(canvas);
+        await userEvent.click(canvas.getByRole('button', PUBLISH_PLATFORM));
+        await waitFor(
+            () => expect(canvas.getByTestId('legal-publication-status')).toHaveTextContent(/Veröffentlicht am/),
+            LOAD,
+        );
+        await expect(canvas.getByRole('heading', { name: 'Muster-Impressum für Träger' })).toBeVisible();
+        const version = canvas.getByRole('button', { name: /Versionsverlauf|Version history/ });
+        await expect(version).toHaveTextContent(/Veröffentlicht.*Impressum \(Plattform\)/);
+        await userEvent.click(version);
+        const menu = await page.findByRole('menu');
+        await expect(within(menu).getByText('Impressum (Vorlagen)')).toBeInTheDocument();
+        const rows = within(menu).getAllByRole('menuitem');
+        await expect(rows.findIndex((row) => row.textContent?.startsWith('Vorlage 2'))).toBeLessThan(
+            rows.findIndex((row) => row.textContent?.startsWith('Impressum (Plattform)')),
+        );
+        await expect(await within(menu).findByText(/Variante #1/)).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('button', { name: 'Entwurf speichern' })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', EDIT_DRAFT));
+        const editor = await canvas.findByRole('textbox', { name: /Impressum/ }, LOAD);
+        await waitFor(() => expect(editor).toHaveAttribute('contenteditable', 'true'), LOAD);
+        await userEvent.click(editor);
+        await userEvent.keyboard(' Neue Änderung.');
+        await expect(await canvas.findByRole('button', { name: 'Entwurf speichern' })).toBeEnabled();
+    },
+};
+
 /** A narrow card: long action labels are cut with an ellipsis, the full text stays in the title. */
 export const NarrowFooterTruncatesLabels: Story = {
     parameters: { msw: { handlers: withSavedDraft() } },
@@ -302,6 +396,14 @@ export const SendToAllTraeger: Story = {
         await waitFor(() => expect(sent).toHaveLength(1));
         await expect(sent[0]).toMatchObject({ kind: 'IMPRINT', sourceRevision: '9:2', audience: 'ALL' });
         await expect(await page.findByText(/an 3 Träger gesendet|sent to 3 providers/)).toBeInTheDocument();
+        await waitFor(
+            () =>
+                expect(canvas.getByRole('button', { name: /Versionsverlauf|Version history/ })).toHaveTextContent(
+                    /Vorlage 3|Template 3/,
+                ),
+            LOAD,
+        );
+        await expect(canvas.queryByTestId('legal-publication-status')).toBeNull();
     },
 };
 

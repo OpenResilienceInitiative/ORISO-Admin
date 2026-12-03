@@ -134,6 +134,8 @@ export type M3RichTextEditorProps = {
     versionHistoryState?: 'loading' | 'available' | 'unsupported' | 'unavailable';
     /** Honest status shown when history is loading, unsupported or unavailable. */
     versionHistoryStatusLabel?: string;
+    /** Display name of the text in the editor when no history entry is selected. */
+    currentVersionLabel?: string;
     /** Called with a version's content when the admin restores it as a new draft (copy). */
     onRestoreVersion?: (content: string) => void;
     /**
@@ -298,6 +300,8 @@ export type M3RichTextEditorProps = {
     /** Whether the host has unsaved changes. When omitted, the editor tracks its own changes. */
     dirty?: boolean;
     onPublish?: (html: string) => void;
+    /** Document-specific label for the draft save action. */
+    saveDraftLabel?: string;
     /** Return false when storage failed; the edited draft then stays saveable. */
     onSaveDraft?: (html: string) => void | boolean | Promise<void | boolean>;
 };
@@ -878,6 +882,7 @@ export const M3RichTextEditor = ({
     versionSections,
     versionHistoryState = 'available',
     versionHistoryStatusLabel,
+    currentVersionLabel,
     onRestoreVersion,
     onViewVersionChange,
     onChange,
@@ -915,6 +920,7 @@ export const M3RichTextEditor = ({
     dirty,
     onPublish,
     onSaveDraft,
+    saveDraftLabel,
 }: M3RichTextEditorProps) => {
     // Every look-back path (select, restore, label) works on one list; sections only
     // change how the menu groups it.
@@ -1324,7 +1330,7 @@ export const M3RichTextEditor = ({
         ];
     };
     const sectionedMenuItems: MenuProps['items'] = versionSections && [
-        { key: 'current', label: t('legal.m3Editor.versionCurrentDraft') },
+        { key: 'current', label: currentVersionLabel ?? t('legal.m3Editor.versionCurrentDraft') },
         ...versionSections.flatMap(sectionRows),
     ];
     const historyUnavailable = versionHistoryState !== 'available';
@@ -1339,10 +1345,10 @@ export const M3RichTextEditor = ({
     const selectedVersionList = viewingVersion
         ? versionSections?.find((section) => section.versions.includes(viewingVersion))?.versions ?? versions
         : versions;
-    const displayedVersion = viewingVersion ?? latestOnline;
+    const displayedVersion = viewingVersion ?? (currentVersionLabel ? undefined : latestOnline);
     const displayedVersionName = displayedVersion
         ? versionName(displayedVersion, viewingVersion ? selectedVersionList : liveVersions)
-        : versionLabel;
+        : currentVersionLabel ?? versionLabel;
     const displayedVersionDate = displayedVersion && versionDate(displayedVersion);
     const versionTooltip = displayedVersionDate
         ? `${displayedVersionName} · ${formatVersionDate(displayedVersionDate)}`
@@ -1794,7 +1800,9 @@ export const M3RichTextEditor = ({
                                 }}
                             >
                                 {canSaveDraft ? <SaveDraftIcon /> : <EditIcon />}
-                                <span className={styles.actionLabel}>{canSaveDraft ? t('save') : t('edit')}</span>
+                                <span className={styles.actionLabel}>
+                                    {canSaveDraft ? saveDraftLabel ?? t('save') : t('edit')}
+                                </span>
                             </button>
                         )}
                     </div>

@@ -215,7 +215,11 @@ export const LegalText = ({
     // older than #1070 has no collection: that must not be phrased as "never published" or turn
     // the persisted current body into an "Entwurf". A genuine failure (403, 500, network) remains
     // separate from both states.
-    const { data: versions, historyState } = useLegalTextVersions(
+    const {
+        data: versions,
+        historyState,
+        refetch: refetchLiveHistory,
+    } = useLegalTextVersions(
         { level: 'tenant', tenantId: Number(tenantId), kind: legalType === 'imprint' ? 'IMPRINT' : 'DPP' },
         !!legalType,
     );
@@ -555,6 +559,7 @@ export const LegalText = ({
             };
             try {
                 await publishSavedDraft(formData, saved.revision, operationIdentity);
+                refetchLiveHistory();
                 if (editorIdentityRef.current === operationIdentity) {
                     setJustPublished({
                         identity: operationIdentity,
@@ -578,6 +583,7 @@ export const LegalText = ({
             editorIdentity,
             fieldName,
             publishSavedDraft,
+            refetchLiveHistory,
             saveCurrentDraft,
             showConfirmationModal,
             t,
@@ -800,6 +806,13 @@ export const LegalText = ({
         ? 'legal.m3Editor.versionEmpty'
         : 'legal.versions.noneRecorded';
     const liveSectionTitle = t(`legal.versionMenu.live.${liveLevelKey}.${documentKey}`);
+    const matchesSentTemplate =
+        !!latestTemplate &&
+        latestTemplate.sourceRevision === savedServerDraft?.revision &&
+        !hasUnsavedChanges &&
+        !templateIsNew &&
+        publishIntent !== 'live' &&
+        (publishIntent === 'template' || !isPublished);
     let templateEmptyKey = 'legal.versionMenu.templatesUnavailable';
     if (templateHistory.state === 'available') templateEmptyKey = 'legal.versionMenu.templatesEmpty';
     else if (templateHistory.state === 'loading') templateEmptyKey = 'legal.versions.loading';
@@ -837,17 +850,27 @@ export const LegalText = ({
                   },
               ]
             : undefined;
-    let draftVersionLabel = t('legal.m3Editor.versionLabel');
-    if (versionSections && publishIntent === 'template') {
-        draftVersionLabel = t('legal.versionMenu.draftFor', { target: templateSectionTitle });
-    } else if (versionSections && publishIntent === 'live') {
-        draftVersionLabel = t('legal.versionMenu.draftFor', { target: liveSectionTitle });
-    }
+    const currentVersionLabel = (() => {
+        if (matchesSentTemplate) {
+            return t('legal.versionMenu.templateVersion', { n: templateHistory.versions.length });
+        }
+        if (versionSections && publishIntent === 'template' && showTemplateAction) {
+            return t('legal.versionMenu.draftFor', { target: templateSectionTitle });
+        }
+        if (isPublished) return `${t('legal.status.published')}: ${versionSections ? liveSectionTitle : t(titleKey)}`;
+        if (versionSections && publishIntent === 'live') {
+            return t('legal.versionMenu.draftFor', { target: liveSectionTitle });
+        }
+        return t('legal.m3Editor.versionCurrentDraft');
+    })();
 
     const draftSnackbarKey = `draft:${serverBase.draft?.updatedAt ?? ''}:${savedAt ?? ''}`;
     const showDraftSnackbar =
         canEditLegalText &&
         !!legalType &&
+        !draftActionPending &&
+        !templateDialogOpen &&
+        !matchesSentTemplate &&
         closedDraftSnackbar !== draftSnackbarKey &&
         isDraftInfoState({
             savedAt: serverBase.draft?.updatedAt,
@@ -989,7 +1012,7 @@ export const LegalText = ({
                     }
                     readOnly={!canEditLegalText}
                     publishing={isPending || draftActionPending}
-                    versionLabel={draftVersionLabel}
+                    currentVersionLabel={legalType ? currentVersionLabel : undefined}
                     versions={editorVersions}
                     versionSections={versionSections}
                     versionHistoryState={historyState}
@@ -1113,6 +1136,7 @@ export const LegalText = ({
                     onPublish={showLiveAction ? onPublish : undefined}
                     publishLabel={versionSections ? t(`legal.publishAction.${liveLevelKey}.${documentKey}`) : undefined}
                     dirty={hasUnsavedChanges}
+                    saveDraftLabel={legalType ? t('legal.m3Editor.saveDraft') : undefined}
                     onSaveDraft={
                         canEditLegalText &&
                         legalType &&

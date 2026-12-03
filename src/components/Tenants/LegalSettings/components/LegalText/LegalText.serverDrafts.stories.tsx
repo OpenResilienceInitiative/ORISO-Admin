@@ -168,7 +168,7 @@ export const PersistedServerDraft: Story = {
 
         // The loaded draft IS the saved one: nothing to save, but it differs from the
         // live text, so publishing is offered.
-        await expect(canvas.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Entwurf speichern' })).not.toBeInTheDocument();
         await expect(canvas.getByRole('button', { name: 'Veröffentlichen' })).toBeVisible();
         await expect(canvas.queryByRole('button', { name: /teilen|share/i })).not.toBeInTheDocument();
     },
@@ -181,9 +181,9 @@ export const LocalAndServerCollision: Story = {
         const canvas = within(canvasElement);
         const body = within(canvasElement.ownerDocument.body);
         await waitFor(async () => expect(await body.findByText('Zwei Entwürfe gefunden')).toBeVisible());
-        await expect(canvas.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Entwurf speichern' })).not.toBeInTheDocument();
         await userEvent.click(body.getByRole('button', { name: 'Entwurf aus diesem Browser verwenden' }));
-        await expect(canvas.getByRole('button', { name: 'Speichern' })).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'Entwurf speichern' })).toBeVisible();
         await expect(canvas.getByRole('button', { name: 'Veröffentlichen' })).toBeVisible();
     },
 };
@@ -199,7 +199,7 @@ export const ConflictRefresh: Story = {
         await userEvent.click(await canvas.findByRole('button', { name: /Bearbeiten|Speichern/ }));
         await userEvent.click(canvasElement.querySelector('.ProseMirror') as HTMLElement);
         await userEvent.keyboard(' Geändert.');
-        await userEvent.click(await canvas.findByRole('button', { name: 'Speichern' }));
+        await userEvent.click(await canvas.findByRole('button', { name: 'Entwurf speichern' }));
         await waitFor(async () =>
             expect(await body.findByText('Der Entwurf wurde zwischenzeitlich geändert')).toBeVisible(),
         );
@@ -208,7 +208,7 @@ export const ConflictRefresh: Story = {
             timeout: 3000,
         });
         await expect(body.getByRole('button', { name: 'Eigene Fassung weiterbearbeiten' })).toBeVisible();
-        await expect(canvas.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Entwurf speichern' })).not.toBeInTheDocument();
     },
 };
 
@@ -268,7 +268,7 @@ export const CollisionPopupClosedKeepsQuietLine: Story = {
 
         await userEvent.click(within(popup).getByRole('button', { name: 'Meldung schließen' }));
         await waitFor(() => expect(body.queryByTestId('tenant-draft-source-choice')).not.toBeInTheDocument());
-        await expect(canvas.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Entwurf speichern' })).not.toBeInTheDocument();
 
         await userEvent.click(await canvas.findByRole('button', { name: 'Entscheidung öffnen' }));
         const again = await body.findByTestId('tenant-draft-source-choice');
