@@ -451,6 +451,13 @@ describe('routes and destinations', () => {
         expect(topicsWithoutRoute([standard], 'AGENCY_COUNSELLING', topics).map((topic) => topic.id)).toEqual([3]);
     });
 
+    it('leaves inactive topics out of the topics without a route', () => {
+        const withInactive = [...topics, { id: 99, name: 'Retired', active: false }];
+        expect(topicsWithoutRoute([standard], 'AGENCY_COUNSELLING', withInactive).map((topic) => topic.id)).toEqual([
+            3,
+        ]);
+    });
+
     it('shows a topic in the registration of one journey only: assigning it moves it', () => {
         const next = assignRegistrationTopic(all, 'j3', 4);
         expect(next.find((journey) => journey.id === 'j3')?.routes.registration).toEqual([4]);
