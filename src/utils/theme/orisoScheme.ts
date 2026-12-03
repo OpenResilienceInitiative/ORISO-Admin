@@ -749,6 +749,41 @@ const withLightSurfaceInks = (tokens: Record<string, string>, seeds: TenantSeeds
     };
 };
 
+/** M3 dark tones of the FAB menu pills: primary container (tone 30) with its tone-90 label. */
+export const DARK_FAB_MENU_SURFACE_TONE = 30;
+export const DARK_FAB_MENU_INK_TONE = 90;
+const DARK_FAB_MENU_NEUTRAL_SURFACE = '#39414b';
+const DARK_FAB_MENU_NEUTRAL_INK = '#e7effc';
+
+/**
+ * The FAB menu pills (tour launcher "?", policy menus) on a dark workspace. The shared tokens they use in
+ * light are inverted in dark (`--admin-accent-on-container` becomes the pale accent), so the pills turned
+ * into light rose cards with dark red text, and the neutral pill into pale grey with near-white text.
+ * Dark gets the M3 dark container roles instead; light writes nothing and keeps its own fallbacks.
+ */
+const withDarkFabMenu = (
+    tokens: Record<string, string>,
+    seeds: TenantSeeds,
+    scheme: OrisoSchemeName,
+    threshold = 4.5,
+) => {
+    if (scheme === 'light') return tokens;
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const surface = brandTone(brand, DARK_FAB_MENU_SURFACE_TONE);
+
+    return {
+        ...tokens,
+        '--admin-fab-menu-surface': surface,
+        '--admin-fab-menu-on-surface': keepReadableOn(brandTone(brand, DARK_FAB_MENU_INK_TONE), surface, threshold),
+        '--admin-fab-menu-neutral-surface': DARK_FAB_MENU_NEUTRAL_SURFACE,
+        '--admin-fab-menu-on-neutral-surface': keepReadableOn(
+            DARK_FAB_MENU_NEUTRAL_INK,
+            DARK_FAB_MENU_NEUTRAL_SURFACE,
+            threshold,
+        ),
+    };
+};
+
 export const computeOrisoPalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName = 'light',
@@ -756,15 +791,27 @@ export const computeOrisoPalette = (
 ): OrisoPaletteResult => {
     const palette = computeBasePalette(seeds, scheme);
     if (contrast === 'standard' || scheme === 'inverted') {
-        return { ...palette, tokens: withLightSurfaceInks(withFocusRing(palette.tokens, seeds, scheme), seeds) };
+        return {
+            ...palette,
+            tokens: withDarkFabMenu(
+                withLightSurfaceInks(withFocusRing(palette.tokens, seeds, scheme), seeds),
+                seeds,
+                scheme,
+            ),
+        };
     }
     const inked = contrast === 'high' ? applyHighContrastInk(palette.tokens, scheme) : palette.tokens;
 
     return {
         ...palette,
-        tokens: withLightSurfaceInks(
-            withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+        tokens: withDarkFabMenu(
+            withLightSurfaceInks(
+                withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+                seeds,
+                CONTRAST_THRESHOLD[contrast],
+            ),
             seeds,
+            scheme,
             CONTRAST_THRESHOLD[contrast],
         ),
     };

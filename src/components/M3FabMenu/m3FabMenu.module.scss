@@ -224,10 +224,20 @@
     // Träger theme (#992). The fill is the seeded brand colour, guarded so the
     // rose `--m3-primary-container` on top of it stays readable for light
     // Träger colours (#1322; see src/app.css for the inverted naming).
-    --m3-fab-menu-primary-container: var(--admin-accent-on-container, var(--m3-primary, #a5000a));
-    --m3-fab-menu-on-primary-container: var(--m3-primary-container, #ffe2de);
-    --m3-fab-menu-secondary: var(--m3-secondary, #4c555f);
-    --m3-fab-menu-on-secondary-container: var(--m3-on-secondary-container, #e7effc);
+    //
+    // Dark schemes write `--admin-fab-menu-*` (orisoScheme.ts): there the shared
+    // tokens below are inverted and painted light rose / pale grey pills on the
+    // dark workspace. Light writes none and keeps the shared roles.
+    --m3-fab-menu-primary-container: var(
+        --admin-fab-menu-surface,
+        var(--admin-accent-on-container, var(--m3-primary, #a5000a))
+    );
+    --m3-fab-menu-on-primary-container: var(--admin-fab-menu-on-surface, var(--m3-primary-container, #ffe2de));
+    --m3-fab-menu-secondary: var(--admin-fab-menu-neutral-surface, var(--m3-secondary, #4c555f));
+    --m3-fab-menu-on-secondary-container: var(
+        --admin-fab-menu-on-neutral-surface,
+        var(--m3-on-secondary-container, #e7effc)
+    );
 
     align-items: flex-end;
 
