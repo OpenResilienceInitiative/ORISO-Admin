@@ -187,7 +187,7 @@ const enabledTemplateButton = async (canvas: ReturnType<typeof within>) => {
 };
 
 const PUBLISH_PLATFORM = { name: /Impressum \(Plattform\) veröffentlichen|Publish imprint \(platform\)/ };
-const SAVE_DRAFT = { name: /Speichern|Save$/ };
+const SAVE_DRAFT = { name: /speichern|save$/i };
 const EDIT_DRAFT = { name: /Bearbeiten|Edit$/ };
 
 const footerLabels = (button: HTMLElement) =>
