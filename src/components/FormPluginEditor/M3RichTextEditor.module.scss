@@ -1245,11 +1245,19 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     }
 }
 
-// The built-in marker colours are pale in every scheme. Tiptap writes
-// color: inherit inline, including in saved documents and template previews.
-.editor :global(.ProseMirror mark[data-color]),
-.comparisonDocument mark[data-color] {
-    color: #1b1b1c !important;
+// Tiptap serializes color: inherit inline. Only the pale HIGHLIGHT_COLORS
+// palette needs dark ink in every scheme. Imported marks retain their ink.
+.editor :global(.ProseMirror),
+.comparisonDocument {
+    mark:is(
+            [data-color='#fff176' i],
+            [data-color='#b9f6ca' i],
+            [data-color='#b3e5fc' i],
+            [data-color='#f8bbd0' i],
+            [data-color='#ffcc80' i]
+        ) {
+        color: #1b1b1c !important;
+    }
 }
 
 // Bottom action rows
