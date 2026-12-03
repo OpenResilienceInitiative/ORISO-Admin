@@ -1,8 +1,8 @@
 import LockIcon from '@mui/icons-material/Lock';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import type { ComponentType, SVGProps } from 'react';
+import { useEffect, useRef, type ComponentType, type SVGProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { revealTile } from '../../../../AdminSearch/tileTarget';
+import { prefersReducedMotion, revealTile } from '../../../../AdminSearch/tileTarget';
 import { ReactComponent as LockOpenRightFilledIcon } from '../../../../../resources/img/svg/oriso/lock_open_right_filled_20px.svg';
 import type { ChatTypeCardKey } from '../types';
 import styles from './styles.module.scss';
@@ -22,9 +22,6 @@ export type PermissionsIntroProps = {
     cards: PermissionsIntroCard[];
 };
 
-const prefersReducedMotion = () =>
-    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * ORISO-Admin#1558: the page's own explanation, on the page background (it is not a tile).
  * One overview card per conversation type, with the icon of its tile and what it is meant for; choosing
@@ -32,6 +29,13 @@ const prefersReducedMotion = () =>
  */
 export const PermissionsIntro = ({ cards }: PermissionsIntroProps) => {
     const { t } = useTranslation();
+    // A reveal may wait for its tile; a new choice or leaving the page stops the previous one.
+    const cancelReveal = useRef<(() => void) | undefined>(undefined);
+    useEffect(() => () => cancelReveal.current?.(), []);
+    const reveal = (tileKey: string) => {
+        cancelReveal.current?.();
+        cancelReveal.current = revealTile(tileKey, { reducedMotion: prefersReducedMotion() });
+    };
     return (
         <section
             className={styles.intro}
@@ -42,11 +46,7 @@ export const PermissionsIntro = ({ cards }: PermissionsIntroProps) => {
             <ul className={styles.types}>
                 {cards.map(({ key, name, Icon, tileKey }) => (
                     <li key={key} className={styles.typeItem}>
-                        <button
-                            type="button"
-                            className={styles.type}
-                            onClick={() => revealTile(tileKey, { reducedMotion: prefersReducedMotion() })}
-                        >
+                        <button type="button" className={styles.type} onClick={() => reveal(tileKey)}>
                             <span className={styles.typeIcon} aria-hidden>
                                 <Icon width={24} height={24} />
                             </span>

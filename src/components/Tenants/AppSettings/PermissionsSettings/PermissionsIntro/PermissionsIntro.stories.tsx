@@ -45,7 +45,7 @@ export const AllConversationTypes: Story = {
         await expect(canvas.getAllByRole('listitem')).toHaveLength(4);
         await expect(canvas.getByText(String(i18n.t('tenants.permissions.intro.legend.enforced')))).toBeVisible();
         const last = args.cards[3];
-        await userEvent.click(canvas.getByRole('button', { name: new RegExp(last.name) }));
+        await userEvent.click(canvas.getByRole('button', { name: (name) => name.includes(last.name) }));
         const tile = canvasElement.querySelector<HTMLElement>(`[data-search-tile="${last.tileKey}"]`)!;
         await expect(tile).toHaveAttribute('data-search-highlight');
     },

@@ -4,7 +4,16 @@
  * result works as a link too (reload, new tab) and no page needs to know about
  * the search. Cards carry `data-search-tile="<titleKey>"` (see `Card`).
  */
+// The glow belongs to revealTile, so every caller (search, Funktionszugriff overview) gets it.
+import './tileHighlight.module.scss';
+
 const PREFIX = '#tile=';
+
+/** Whether the person asked the system for less motion: reveal tiles without a smooth scroll then. */
+export const prefersReducedMotion = (): boolean =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const withTileTarget = (to: string, tileKey?: string): string =>
     tileKey ? `${to.split('#')[0]}${PREFIX}${encodeURIComponent(tileKey)}` : to;
