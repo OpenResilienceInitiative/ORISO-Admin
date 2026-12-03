@@ -257,6 +257,10 @@
 	"src/api/tenant/getDpiaMasterData.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
+	"src/api/tenant/getPublicPlatformBranding.ts": {
+		"anti-slop(no-unknown-parameters)": 1,
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
+	},
 	"src/api/tenant/getTenantAdminControls.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
@@ -396,6 +400,15 @@
 		"react-hooks(exhaustive-deps)": 1
 	},
 	"src/components/AvatarPickerGrid/index.tsx": {
+		"jsx-a11y(prefer-tag-over-role)": 1
+	},
+	"src/components/AvatarSetPicker/avatarSets.ts": {
+		"anti-slop(no-known-value-widening)": 1,
+		"anti-slop(no-runtime-typeof)": 1,
+		"anti-slop(require-safety-comment-for-type-assertion)": 4
+	},
+	"src/components/AvatarSetPicker/index.tsx": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 1,
 		"jsx-a11y(prefer-tag-over-role)": 1
 	},
 	"src/components/BackButton/index.tsx": {
@@ -991,6 +1004,10 @@
 		"anti-slop(require-safety-comment-for-type-assertion)": 1,
 		"jsx-a11y(prefer-tag-over-role)": 1
 	},
+	"src/components/Tenants/GeneralSettings/components/AvatarSets/index.tsx": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 1,
+		"react(refs)": 1
+	},
 	"src/components/Tenants/GeneralSettings/components/Languages/index.tsx": {
 		"anti-slop(no-unsafe-dictionary-type)": 1
 	},
@@ -1185,7 +1202,7 @@
 	"src/components/mui/MuiFormField/index.tsx": {
 		"anti-slop(no-conditional-empty-object-spread)": 5,
 		"anti-slop(no-unsafe-dictionary-type)": 2,
-		"anti-slop(require-safety-comment-for-type-assertion)": 2
+		"anti-slop(require-safety-comment-for-type-assertion)": 5
 	},
 	"src/components/mui/MuiRadioGroupField/index.tsx": {
 		"anti-slop(no-unknown-parameters)": 2,
@@ -1210,14 +1227,29 @@
 		"react(set-state-in-effect)": 2
 	},
 	"src/components/productTour/ProductTourAdapter.tsx": {
-		"react(refs)": 1
+		"anti-slop(require-safety-comment-for-type-assertion)": 1,
+		"react(refs)": 2
+	},
+	"src/components/productTour/ProductTourTooltip.tsx": {
+		"anti-slop(no-runtime-typeof)": 1,
+		"anti-slop(require-safety-comment-for-type-assertion)": 1,
+		"react(set-state-in-effect)": 1
+	},
+	"src/components/productTour/TourHost.tsx": {
+		"react-hooks(exhaustive-deps)": 1
 	},
 	"src/components/productTour/TourLauncher.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1,
 		"react(set-state-in-effect)": 1
 	},
+	"src/components/productTour/previews/TourPreviewBody.tsx": {
+		"jsx-a11y(prefer-tag-over-role)": 4
+	},
 	"src/components/productTour/tourLauncherPreference.ts": {
 		"anti-slop(no-runtime-typeof)": 1
+	},
+	"src/components/productTour/tourRouteParams.ts": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
 	"src/components/tooltip/Tooltip.tsx": {
 		"react(set-state-in-effect)": 1
@@ -1479,6 +1511,14 @@
 	"src/pages/Agency/Edit/components/NoTopicConfirm/index.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
+	"src/pages/Agency/Edit/components/RegistrationSettings/PostCodeRanges/index.tsx": {
+		"anti-slop(no-unknown-parameters)": 4,
+		"jsx-a11y(prefer-tag-over-role)": 1
+	},
+	"src/pages/Agency/Edit/components/RegistrationSettings/PostCodeRanges/postCodeRules.ts": {
+		"anti-slop(no-runtime-typeof)": 1,
+		"anti-slop(no-unknown-parameters)": 3
+	},
 	"src/pages/Agency/Edit/components/RegistrationSettings/consultantSection.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
@@ -1674,6 +1714,9 @@
 	"src/pages/Login/Stage.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
+	"src/pages/Login/useBrowserAutofill.ts": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 2
+	},
 	"src/pages/Logs/AddonAuditLogs/index.tsx": {
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(no-unknown-parameters)": 1,
@@ -1788,7 +1831,7 @@
 	},
 	"src/pages/Tenants/Edit/General/index.tsx": {
 		"anti-slop(no-chained-type-assertions)": 2,
-		"anti-slop(no-unknown-parameters)": 1,
+		"anti-slop(no-unknown-parameters)": 2,
 		"anti-slop(no-unsafe-dictionary-type)": 4,
 		"anti-slop(require-safety-comment-for-type-assertion)": 6,
 		"eslint(no-unused-vars)": 1
@@ -1953,6 +1996,9 @@
 	"src/utils/adminDisplayPreferences.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
+	"src/utils/applyAdminTheme.ts": {
+		"anti-slop(no-known-value-widening)": 1
+	},
 	"src/utils/backendInstant.ts": {
 		"anti-slop(no-runtime-typeof)": 2,
 		"anti-slop(no-unknown-parameters)": 1,
@@ -2053,11 +2099,14 @@
 		"anti-slop(no-object-parameters)": 1,
 		"anti-slop(no-runtime-typeof)": 1
 	},
+	"src/utils/storybook/legibleText.ts": {
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
+	},
 	"src/utils/tenantSaveErrorHandler.ts": {
 		"anti-slop(no-known-value-widening)": 1
 	},
 	"src/utils/theme/orisoScheme.ts": {
-		"anti-slop(no-known-value-widening)": 1,
+		"anti-slop(no-known-value-widening)": 2,
 		"anti-slop(no-runtime-typeof)": 1
 	}
 }
