@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import EditorHintSnackbar from '../../../../FormPluginEditor/EditorHintSnackbar';
 import type { TenantLegalDraftNoticeProps } from '../TenantLegalDraftNotice';
 import { toIntlLocale } from '../../../../../utils/language';
+import { formatLegalDateTime } from '../../utils/legalDateTime';
 
 /** Whether the notice would only inform (no decision pending) — the case that becomes a snackbar. */
 export const isDraftInfoState = ({
@@ -32,12 +33,7 @@ export const DraftStatusSnackbar = ({
     pending?: boolean;
 }) => {
     const { t, i18n } = useTranslation();
-    const raw = localSavedAt ?? savedAt;
-    const parsed = raw ? new Date(raw) : undefined;
-    const label =
-        parsed && !Number.isNaN(parsed.getTime())
-            ? parsed.toLocaleString(toIntlLocale(i18n.language), { dateStyle: 'medium', timeStyle: 'short' })
-            : raw;
+    const label = formatLegalDateTime(localSavedAt ?? savedAt, toIntlLocale(i18n.language));
     return (
         <div data-testid="legal-draft-snackbar">
             <EditorHintSnackbar

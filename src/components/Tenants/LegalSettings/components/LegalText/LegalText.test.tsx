@@ -76,7 +76,7 @@ const tenantFormData = () => {
 
 // The version history is an independent react-query call; this suite has no client.
 vi.mock('../../../../../hooks/useLegalTextVersions.hook', () => ({
-    useLegalTextVersions: () => ({ data: mocks.versions, historyState: mocks.historyState }),
+    useLegalTextVersions: () => ({ data: mocks.versions, historyState: mocks.historyState, refetch: async () => ({}) }),
 }));
 vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
     useTenantAppearanceFormData: () => ({
