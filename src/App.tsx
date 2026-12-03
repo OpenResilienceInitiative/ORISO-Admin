@@ -8,6 +8,7 @@ import { AdminNotFound } from './pages/ErrorPages/AdminNotFound';
 import ProtectedPageLayoutWrapper from './components/Layout/ProtectedPageLayoutWrapper';
 import { PageLoader } from './components/Layout/PageLoader';
 import routePathNames from './appConfig';
+import { runtimeConfig } from './config/runtimeConfig';
 import { canOpenTenantLegalSettings } from './constants/agencyAdminLanding';
 import { Initialization } from './components/Layout/Initialization';
 import { useTenantData } from './hooks/useTenantData.hook';
@@ -170,12 +171,20 @@ export const App = () => {
         {
             path: `${routePathNames.themeSettings}/greeting`,
             allowed: isSuperAdmin && can(PermissionAction.Update, Resource.Tenant),
-            page: <LazyGreetingSettingsPage />,
+            page: runtimeConfig.journeysEnabled ? (
+                <Navigate to={routePathNames.permissionsSettings} replace />
+            ) : (
+                <LazyGreetingSettingsPage />
+            ),
         },
         {
             path: `${routePathNames.themeSettings}/erstantwort`,
             allowed: !isSuperAdmin && canReadTenant,
-            page: <LazyErstantwortSettingsPage />,
+            page: runtimeConfig.journeysEnabled ? (
+                <Navigate to={routePathNames.permissionsSettings} replace />
+            ) : (
+                <LazyErstantwortSettingsPage />
+            ),
         },
         {
             path: `${routePathNames.themeSettings}/topics`,
@@ -472,7 +481,21 @@ export const App = () => {
                                     />
                                     <Route
                                         path={`${routePathNames.tenants}/:id/erstantwort`}
-                                        element={<LazyTenantErstantwortSettings />}
+                                        element={
+                                            runtimeConfig.journeysEnabled ? (
+                                                <Navigate
+                                                    to={
+                                                        isSuperAdmin
+                                                            ? '../global-settings'
+                                                            : routePathNames.permissionsSettings
+                                                    }
+                                                    relative="path"
+                                                    replace
+                                                />
+                                            ) : (
+                                                <LazyTenantErstantwortSettings />
+                                            )
+                                        }
                                     />
                                     <Route
                                         path={`${routePathNames.tenants}/:id/smtp`}

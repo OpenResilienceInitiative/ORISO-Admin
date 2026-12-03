@@ -196,6 +196,11 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
         });
     });
 
+    const permissions = parents.get('settings:permissions');
+    if (!context.isSuperAdmin && permissions) {
+        parents.set('settings:tenant-permissions', permissions);
+    }
+
     if (context.navTo.account) {
         parents.set('page:account', {
             to: context.navTo.account,
