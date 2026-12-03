@@ -1,0 +1,102 @@
+@use '../../styles/monochromeGlyph' as glyph;
+
+/* Avatar-Sets card (ORISO-Admin#1527): two audience rows, each pills + preview grid. */
+
+$tile-size: 48px;
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.row {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rowTitle {
+    margin: 0;
+    color: var(--m3-on-surface, #1b1b1c);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+}
+
+.rowHint {
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--m3-surface-container-low, #f6f3f3);
+    gap: 8px;
+}
+
+.previewTitle {
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 16px;
+}
+
+/* Packs like AvatarPickerGrid: as many tiles per row as fit, left-aligned. */
+.previewGrid {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fill, $tile-size);
+    list-style: none;
+}
+
+@mixin tile {
+    display: inline-flex;
+    width: $tile-size;
+    height: $tile-size;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+
+    @include glyph.recolour-to-current-color;
+
+    svg {
+        width: 65%;
+        height: 65%;
+    }
+}
+
+/* Advice seekers: each tile gets one of the app's 52 per-pseudonym colours inline (Frank, 1 Dec). */
+.askerTile {
+    @include tile;
+}
+
+/* Counsellors: the configured primary as it is, ink by contrast (--avatar-preview-fill / -ink from the
+   picker); without one, the default primary seed the installation ships with, the same in every mode. */
+
+.counsellorTile {
+    @include tile;
+
+    background: var(--avatar-preview-fill);
+    color: var(--avatar-preview-ink);
+}
+
+.sampleName {
+    margin: 0;
+    color: var(--m3-on-surface, #1b1b1c);
+    font-size: 14px;
+    line-height: 20px;
+}

@@ -12,7 +12,7 @@ const SidebarStandIn = ({ children }: { children: React.ReactNode }) => (
             style={{
                 width: 128,
                 flex: '0 0 128px',
-                background: 'var(--m3-on-background, #281715)',
+                background: 'var(--admin-stage-surface, #a5000a)',
             }}
             aria-hidden
         />

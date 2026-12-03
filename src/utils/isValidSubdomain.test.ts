@@ -31,6 +31,13 @@ describe('isValidSubdomain', () => {
         expect(isValidSubdomain(value)).toBe(false);
     });
 
+    it.each(['platform', 'ids', 'single', 'dpia'])(
+        'rejects "%s", reserved by a public TenantService route',
+        (value) => {
+            expect(isValidSubdomain(value)).toBe(false);
+        },
+    );
+
     it('exports the same pattern the form rule uses', () => {
         expect(SUBDOMAIN_PATTERN.test('caritas-online')).toBe(true);
         expect(SUBDOMAIN_PATTERN.test('-bad-')).toBe(false);

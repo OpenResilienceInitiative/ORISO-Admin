@@ -58,9 +58,8 @@ export const SupervisionDialog: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const mail = await canvas.findByTestId('chat-type-card-oneOnOne', {}, { timeout: 8000 });
-        // Folded at first, like case sharing.
-        await userEvent.click(within(mail).getByRole('button', { name: /^Supervision$/ }));
-        const section = within(mail).getByTestId('supervision-section');
+        // The "Zusatzchats" are open at first (ORISO-Admin#1561).
+        const section = within(mail).getByTestId('supervision-box');
         await userEvent.click(within(section).getByRole('button', { name: /Konfigurieren|Configure/ }));
         const body = within(canvasElement.ownerDocument.body);
         const dialog = await body.findByRole('dialog');

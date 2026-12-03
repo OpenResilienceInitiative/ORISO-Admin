@@ -1,10 +1,10 @@
 import { Col, Row } from 'antd';
 import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlined';
 import { useTranslation } from 'react-i18next';
-import Paragraph from 'antd/lib/typography/Paragraph';
 import { Card } from '../../../../../components/Card';
 import { FormInputField } from '../../../../../components/FormInputField';
 import { CardEditable } from '../../../../../components/CardEditable';
+import { HintText } from '../../../../../components/HintText';
 import styles from './styles.module.scss';
 
 interface ResponsibleSettingsProps {
@@ -17,9 +17,7 @@ const ResponsibleSettingsFields = () => {
 
     return (
         <>
-            <Paragraph className={`text desc ${styles.intro}`}>
-                {t('agency.edit.settings.legal.responsible.text')}
-            </Paragraph>
+            <HintText className={styles.intro}>{t('agency.edit.settings.legal.responsible.text')}</HintText>
             <Row gutter={[20, 10]}>
                 <Col xs={24}>
                     <FormInputField

@@ -154,10 +154,19 @@ export const SnackbarHost = ({ store = snackbarStore, container, contained = fal
         };
         const onKeyDown = (event: globalThis.KeyboardEvent) => {
             if (!event.altKey || event.code !== 'KeyT') return;
-            const newest = store.getState().visible.at(-1);
-            const element = Array.from(
-                hostRef.current?.querySelectorAll<HTMLElement>('[data-snackbar-key]') ?? [],
-            ).find((node) => node.dataset.snackbarKey === newest?.key);
+            // The newest pop-up that is actually shown: during a product tour status pop-ups are hidden,
+            // and a hidden element cannot take focus, so Alt+T must reach the visible error instead.
+            const nodes = Array.from(hostRef.current?.querySelectorAll<HTMLElement>('[data-snackbar-key]') ?? []);
+            const shown = (key: string) => {
+                const node = nodes.find((candidate) => candidate.dataset.snackbarKey === key);
+                return node && window.getComputedStyle(node).visibility !== 'hidden' ? node : undefined;
+            };
+            const element = store
+                .getState()
+                .visible.map((item) => item.key)
+                .reverse()
+                .map(shown)
+                .find(Boolean);
             const button = element?.querySelector<HTMLElement>('button');
             if (!button) return;
             event.preventDefault();
@@ -226,7 +235,12 @@ export const SnackbarHost = ({ store = snackbarStore, container, contained = fal
             role="region"
             aria-label={t('snackbar.region')}
         >
-            <div role="status" aria-live="polite" aria-atomic="false" className={styles.region}>
+            <div
+                role="status"
+                aria-live="polite"
+                aria-atomic="false"
+                className={`${styles.region} ${styles.statusRegion}`}
+            >
                 {slots(false)}
             </div>
             <div role="alert" aria-atomic="false" className={styles.region}>

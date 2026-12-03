@@ -114,7 +114,7 @@ const translations: Record<string, string> = {
     'agency.form.registrationSettings.noTopicConfirm.cancel': 'Abbrechen',
     'agency.form.registrationSettings.noTopicConfirm.confirm': 'Trotzdem aktivieren',
     'topics.title': 'Themen',
-    'agency.edit.settings.departments': 'Fachbereich(e)',
+    'agency.edit.settings.departments': 'Themen',
     'agency.form.registrationSettings.postCodeTitle': 'Für welches Gebiet ist die Beratungsstelle sichtbar?',
     'agency.form.registrationSettings.allPostCode': 'Für alle PLZ-Gebiete',
     'agency.form.registrationSettings.onlySelectedPostCodes': 'PLZ-Gebiete definieren',
@@ -481,6 +481,15 @@ describe('AgencyPageEdit create flow', () => {
         expect(screen.queryByRole('heading', { name: 'Schade!' })).not.toBeInTheDocument();
     });
 
+    // T-W7 (Dev flow test, 30 Nov): "Cancel / Save" were two small text links in the header.
+    // Save is the page's main action and takes the filled primary button, as in the other edit shells.
+    it('shows Save as the filled primary action and Cancel as a secondary text action', () => {
+        renderWithClient(<AgencyPageEdit />);
+
+        expect(screen.getByRole('button', { name: 'Speichern' })).toHaveClass('ant-btn-primary');
+        expect(screen.getByRole('button', { name: 'Abbrechen' })).not.toHaveClass('ant-btn-primary');
+    });
+
     it('does not submit a new agency without a selected tenant', async () => {
         renderWithClient(<AgencyPageEdit />);
 
@@ -827,7 +836,7 @@ describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () =
         const user = setupUser();
         await goLiveWithTopicsAvailable(user);
 
-        await user.click(screen.getByRole('combobox', { name: /Fachbereich/ }));
+        await user.click(screen.getByRole('combobox', { name: /^Themen$/ }));
         await user.click(await screen.findByRole('option', { name: 'Debt counselling' }));
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 

@@ -82,7 +82,8 @@
         }
 
         path {
-            fill: gray;
+            // M3 disabled ink (on-surface at 38%), not a fixed grey: it follows the scheme.
+            fill: color-mix(in srgb, var(--m3-on-surface) 38%, transparent);
         }
     }
 

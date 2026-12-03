@@ -1,9 +1,8 @@
-import { Divider, Form } from 'antd';
+import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { useEffect, useMemo, useRef } from 'react';
 import { Card } from '../../../../../components/Card';
-import { MuiRadioGroupField } from '../../../../../components/mui/MuiRadioGroupField';
 import { MuiSelectField } from '../../../../../components/mui/MuiSelectField';
 import { MuiSwitchField } from '../../../../../components/mui/MuiSwitchField';
 import { TypeOfUser } from '../../../../../enums/TypeOfUser';
@@ -12,7 +11,7 @@ import { useAgencyData } from '../../../../../hooks/useAgencyData';
 import { useAgencyConsultants } from '../../../../../hooks/useAgencyConsultants';
 import { useConsultantsOrAdminsData } from '../../../../../hooks/useConsultantsOrAdminsData';
 import { useUserRoles } from '../../../../../hooks/useUserRoles.hook';
-import { PostCodeRanges } from './PostCodeRanges';
+import { PostCodeArea } from './PostCodeRanges';
 import styles from './styles.module.scss';
 import { convertToOptions } from '../../../../../utils/convertToOptions';
 import { CreateConsultantModal } from '../../../../../components/CreateConsultantModal';
@@ -33,7 +32,6 @@ export const RegistrationSettings = ({ asFields, editing }: RegistrationSettings
     const { t } = useTranslation();
     const { id } = useParams();
     const form = Form.useFormInstance();
-    const postCodeRangesActive = Form.useWatch('postCodeRangesActive');
     const selectedTenantId = Form.useWatch('tenantId') ?? form.getFieldValue('tenantId');
     const selectedTopicIds = Form.useWatch('topicIds') ?? form.getFieldValue('topicIds');
     const selectedConsultants = Form.useWatch('consultantIds') || [];
@@ -234,23 +232,9 @@ export const RegistrationSettings = ({ asFields, editing }: RegistrationSettings
                     ]}
                 />
             )}
-            {!hasPersistedAgency && <Divider />}
+            {!hasPersistedAgency && <hr className={styles.divider} />}
 
-            <MuiRadioGroupField
-                className={styles.radioGroup}
-                vertical
-                labelKey="agency.form.registrationSettings.postCodeTitle"
-                name="postCodeRangesActive"
-            >
-                <MuiRadioGroupField.Radio value={false}>
-                    {t('agency.form.registrationSettings.allPostCode')}
-                </MuiRadioGroupField.Radio>
-                <MuiRadioGroupField.Radio value>
-                    {t('agency.form.registrationSettings.onlySelectedPostCodes')}
-                </MuiRadioGroupField.Radio>
-            </MuiRadioGroupField>
-
-            {postCodeRangesActive && <PostCodeRanges />}
+            <PostCodeArea />
         </>
     );
 

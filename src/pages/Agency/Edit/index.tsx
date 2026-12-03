@@ -6,10 +6,9 @@ import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { GdprIcon, ImprintIcon } from '../../../components/CustomIcons/LegalIcons';
 import { snackbar } from '../../../components/Snackbar';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { AgencyAccessError } from '../../../api/agency/getAgencyById';
 import { PostCodeRange } from '../../../api/agency/getAgencyPostCodeRange';
 import { normalizeTopicIds } from '../../../api/agency/normalizeTopicIds';
@@ -596,14 +595,14 @@ const AgencyPageEditForm = ({
             ];
 
             return (
-                <ThemeProvider theme={orisoMuiTheme}>
+                <OrisoMuiThemeProvider>
                     <AgencyTileGrid tiles={masterDataTiles} />
-                </ThemeProvider>
+                </OrisoMuiThemeProvider>
             );
         }
 
         return (
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     initialValues={initialValues}
                     labelAlign="left"
@@ -628,7 +627,7 @@ const AgencyPageEditForm = ({
                         <ContactPersonCreateCard />
                     </CardGrid>
                 </Form>
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         );
     };
 
@@ -821,7 +820,7 @@ const AgencyPageEditForm = ({
                     isReadOnly &&
                     !isEditing &&
                     !isLegalSection && (
-                        <Button type="text" className="admin-m3-text-button" onClick={() => setReadOnly(false)}>
+                        <Button type="primary" onClick={() => setReadOnly(false)}>
                             {t('edit')}
                         </Button>
                     )}
@@ -834,12 +833,8 @@ const AgencyPageEditForm = ({
                             <Button type="text" className="admin-m3-text-button" onClick={onCancel}>
                                 {t('btn.cancel')}
                             </Button>
-                            <Button
-                                type="text"
-                                className="admin-m3-text-button"
-                                onClick={() => form.submit()}
-                                disabled={submitted}
-                            >
+                            {/* T-W7: the page's main action, as in the other edit shells. */}
+                            <Button type="primary" onClick={() => form.submit()} disabled={submitted}>
                                 {t('save')}
                             </Button>
                         </>

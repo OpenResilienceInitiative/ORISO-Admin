@@ -35,7 +35,7 @@ const SidebarStandIn = ({ children }: { children: ReactNode }) => {
         <div style={{ display: 'flex', minHeight: '100vh' }}>
             {isDesktop && (
                 <div
-                    style={{ width: 128, flex: '0 0 128px', background: 'var(--m3-on-background, #281715)' }}
+                    style={{ width: 128, flex: '0 0 128px', background: 'var(--admin-stage-surface, #a5000a)' }}
                     aria-hidden
                 />
             )}

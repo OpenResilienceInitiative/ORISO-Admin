@@ -253,7 +253,11 @@ export const HomePage = () => {
 
             <div className={styles.startRow}>
                 {showChecklist && (
-                    <section className={styles.checklist} aria-labelledby="home-checklist-title">
+                    <section
+                        className={styles.checklist}
+                        aria-labelledby="home-checklist-title"
+                        data-tour-target="home-checklist"
+                    >
                         <div className={styles.cardHeader}>
                             <h2 className={styles.cardTitle} id="home-checklist-title">
                                 {t('home.checklist.title')}

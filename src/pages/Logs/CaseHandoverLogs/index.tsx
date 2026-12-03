@@ -7,21 +7,12 @@ import { useCaseHandoverLogsData } from '../../../hooks/useCaseHandoverLogsData'
 import { CaseHandoverLogEntry } from '../../../types/caseHandoverLogs';
 import { reasonTranslationKey } from '../../../components/Tenants/AppSettings/PermissionsSettings/CaseHandoverCard/caseHandoverCardUtils';
 import { Notify } from '../../../components/Notify';
-
-const statusColor = (status: string) => {
-    switch (status) {
-        case 'GRANTED':
-            return 'green';
-        case 'PENDING':
-        case 'PENDING_CLIENT_CONSENT':
-            return 'gold';
-        case 'DENIED':
-        case 'CLIENT_CONSENT_DECLINED':
-            return 'red';
-        default:
-            return 'default';
-    }
-};
+import {
+    auditOutcomeColor,
+    auditOutcomeTranslationKey,
+    statusColor,
+    statusTranslationKey,
+} from './caseHandoverLogLabels';
 
 /** Results only: the audit trail of case-handover requests (who, when, reason,
  *  outcome — 2026-07-04 decision, see ORISO-UserService/CONTEXT.md). The reason
@@ -45,8 +36,12 @@ export const CaseHandoverLogsPage = () => {
                 title: t('caseHandoverLogs.table.status'),
                 dataIndex: 'status',
                 key: 'status',
-                width: 180,
-                render: (value: string) => <Tag color={statusColor(value)}>{value}</Tag>,
+                // Room for the longest translated label ("Waiting for the advice seeker").
+                width: 260,
+                // A-W9: translated label; an unknown backend value still shows (raw, grey).
+                render: (value: string) => (
+                    <Tag color={statusColor(value)}>{t(statusTranslationKey(value), { defaultValue: value })}</Tag>
+                ),
             },
             {
                 title: t('caseHandoverLogs.table.sessionId'),
@@ -83,6 +78,14 @@ export const CaseHandoverLogsPage = () => {
                 // leftover scroll budget (~50px) so "Audit outcome" / values wrap badly.
                 width: 280,
                 ellipsis: true,
+                render: (value: string | null) =>
+                    value ? (
+                        <Tag color={auditOutcomeColor(value)}>
+                            {t(auditOutcomeTranslationKey(value), { defaultValue: value })}
+                        </Tag>
+                    ) : (
+                        '-'
+                    ),
             },
         ],
         [t],
@@ -106,7 +109,7 @@ export const CaseHandoverLogsPage = () => {
                 loading={isLoading}
                 columns={columns}
                 dataSource={data?.data ?? []}
-                scroll={{ x: 1500 }}
+                scroll={{ x: 1580 }}
                 pagination={{
                     current: page,
                     pageSize: perPage,

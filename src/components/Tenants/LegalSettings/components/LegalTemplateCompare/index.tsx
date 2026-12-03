@@ -218,14 +218,16 @@ export const LegalTemplateCompare = ({
                                 {t('legal.proposal.dismiss')}
                             </M3Button>
                         )}
-                        <M3Button
-                            variant="filled"
-                            disabled={adoptDisabled}
-                            loading={pending === 'adopt'}
-                            onClick={adopt}
-                        >
-                            {t('legal.proposal.adopt')}
-                        </M3Button>
+                        <span data-tour-target="legal-proposal-adopt">
+                            <M3Button
+                                variant="filled"
+                                disabled={adoptDisabled}
+                                loading={pending === 'adopt'}
+                                onClick={adopt}
+                            >
+                                {t('legal.proposal.adopt')}
+                            </M3Button>
+                        </span>
                     </>
                 ),
             },

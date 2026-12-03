@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { Form } from 'antd';
 import { useLayoutEffect } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
-import { orisoMuiTheme } from '../../../../../theme/orisoMuiTheme';
+import { buildOrisoMuiTheme } from '../../../../../theme/orisoMuiTheme';
 import { UseAppConfigProvider, useAppConfigContext } from '../../../../../context/useAppConfig';
 import { AgencySettings } from '.';
 
@@ -35,10 +35,11 @@ const meta: Meta<typeof AgencySettings> = {
         msw: { handlers: [http.get('*/service/topic*', () => HttpResponse.json(topics))] },
     },
     decorators: [
-        (Story, { parameters }) => (
+        // MUI follows the scheme as in the Admin (OrisoMuiThemeProvider), so the dark story shows the real list.
+        (Story, { parameters, globals }) => (
             <UseAppConfigProvider>
                 <SeedSwitch on={Boolean(parameters.oneTopicPerAgency)} />
-                <ThemeProvider theme={orisoMuiTheme}>
+                <ThemeProvider theme={buildOrisoMuiTheme({ scheme: globals.scheme === 'dark' ? 'dark' : 'light' })}>
                     <div style={{ maxWidth: 440 }}>
                         <Form layout="vertical" initialValues={{ topicIds: parameters.topicIds ?? [] }}>
                             <Story />
@@ -53,7 +54,8 @@ export default meta;
 type Story = StoryObj<typeof AgencySettings>;
 
 // Exact label: the counsellor-permission select in edit mode also says "Themen & Fachbereiche …".
-const TOPIC_PICKER = 'Fachbereich(e)';
+// T-W8: the picker lists topics, so it is labelled "Themen" / "Topics", not "Fachbereich(e)".
+const TOPIC_PICKER = /^(Themen|Topics)$/;
 
 const pick = async (canvasElement: HTMLElement, name: string) => {
     const combobox = await within(canvasElement).findByRole('combobox', { name: TOPIC_PICKER });
@@ -104,5 +106,33 @@ export const SwitchOnLegacyMultiTopicAgency: Story = {
         await userEvent.click(canvas.getByRole('combobox', { name: TOPIC_PICKER }));
         const extra = await within(document.body).findByRole('option', { name: 'Suchtberatung' });
         await expect(extra).toHaveAttribute('aria-disabled', 'true');
+    },
+};
+
+/** Relative luminance (WCAG) of an `rgb(...)` colour. */
+const luminance = (rgb: string) => {
+    const [r, g, b] = (rgb.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map((channel) => {
+        const c = Number(channel) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+};
+
+/** T-W8 (Dev flow test, 30 Nov): in the dark Admin the topic list opened white. */
+export const DarkSchemeList: Story = {
+    globals: { scheme: 'dark' },
+    parameters: { oneTopicPerAgency: false },
+    play: async ({ canvasElement }) => {
+        await userEvent.click(await within(canvasElement).findByRole('combobox', { name: TOPIC_PICKER }));
+        const listbox = await within(document.body).findByRole('listbox');
+        const paper = listbox.closest<HTMLElement>('.MuiPaper-root') ?? listbox;
+        const { backgroundColor, color } = getComputedStyle(paper);
+        // A dark surface, and its text readable on it.
+        await expect(luminance(backgroundColor)).toBeLessThan(0.2);
+        await expect(contrast(backgroundColor, color)).toBeGreaterThanOrEqual(4.5);
     },
 };

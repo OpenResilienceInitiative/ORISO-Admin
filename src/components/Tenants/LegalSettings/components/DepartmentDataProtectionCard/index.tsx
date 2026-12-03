@@ -483,6 +483,7 @@ export const DepartmentDataProtectionCard = ({
                                 // like any other and follows the same gate (#609).
                                 disabled={fieldTranslateDisabled || readOnly}
                                 onClick={translateActiveField}
+                                data-tour-target="legal-translate"
                             >
                                 {t('legal.translation.field.button')}
                             </Button>
@@ -543,6 +544,7 @@ export const DepartmentDataProtectionCard = ({
     return (
         <LegalDocumentTile
             icon={Icon}
+            tourTarget={`agency-legal-${documentType}`}
             title={t(`${documentKeyPrefix}${documentKeySuffix}.title`)}
             status={
                 publicationStatus

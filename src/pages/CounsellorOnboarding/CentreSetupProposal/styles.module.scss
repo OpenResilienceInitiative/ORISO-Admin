@@ -159,7 +159,7 @@
     }
 
     li[aria-current='step'] {
-        color: var(--m3-primary);
+        color: var(--oriso-primary-text);
         font-weight: 600;
 
         span {
@@ -222,7 +222,7 @@
 
     > svg {
         flex: 0 0 auto;
-        color: var(--m3-primary);
+        color: var(--oriso-primary-text);
     }
 
     h2 {

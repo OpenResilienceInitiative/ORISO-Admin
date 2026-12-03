@@ -64,6 +64,22 @@ describe('ProductTourTooltip (admin)', () => {
         expect(screen.getByRole('alertdialog').querySelectorAll('.productTourTooltip__bullet')).toHaveLength(4);
     });
 
+    it('counts only the steps actually shown when the adapter skipped some', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    index: 3,
+                    step: { title: 't.title', content: 't.content', data: { progress: { position: 2, total: 3 } } },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.getByText('Schritt 3 von 3')).toBeTruthy();
+        const bullets = screen.getByRole('alertdialog').querySelectorAll('.productTourTooltip__bullet');
+        expect(bullets).toHaveLength(3);
+        expect(bullets[2].classList.contains('productTourTooltip__bullet--active')).toBe(true);
+    });
+
     it('hides the back button on the first step and shows done on the last', () => {
         const { unmount } = render(<ProductTourTooltip {...(baseProps({ index: 0 }) as any)} />);
         expect(screen.queryByText('Zurück')).toBeNull();
@@ -103,5 +119,66 @@ describe('ProductTourTooltip (admin)', () => {
         expect(props.controls.next).toHaveBeenCalled();
         expect(props.controls.prev).toHaveBeenCalled();
         expect(props.controls.skip).toHaveBeenCalled();
+    });
+
+    it('hides Next on a click step and tells the admin to click the highlight', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: { title: 't.title', content: 't.content', data: { advanceOn: { type: 'click' } } },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.queryByText('Weiter')).toBeNull();
+        expect(screen.getByText('productTour.clickToContinue')).toBeTruthy();
+    });
+
+    it('falls back to Next when the click target is disabled (e.g. licence limit)', () => {
+        const host = document.createElement('div');
+        host.innerHTML = '<span data-tour-target="users-new"><button type="button" disabled>Neu</button></span>';
+        document.body.appendChild(host);
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: {
+                        title: 't.title',
+                        content: 't.content',
+                        target: '[data-tour-target="users-new"]',
+                        data: { advanceOn: { type: 'click' } },
+                    },
+                }) as any)}
+            />,
+        );
+
+        expect(screen.getByText('Weiter')).toBeTruthy();
+        expect(screen.getByText('productTour.clickUnavailable')).toBeTruthy();
+        host.remove();
+    });
+
+    it('hides Back when the step asks for it', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({ step: { title: 't.title', content: 't.content', data: { hideBack: true } } }) as any)}
+            />,
+        );
+
+        expect(screen.queryByText('Zurück')).toBeNull();
+        expect(screen.getByText('Weiter')).toBeTruthy();
+    });
+
+    it('opens the example dialog from the tooltip', () => {
+        render(
+            <ProductTourTooltip
+                {...(baseProps({
+                    step: { title: 't.title', content: 't.content', data: { preview: 'legal-ladder' } },
+                }) as any)}
+            />,
+        );
+
+        fireEvent.click(screen.getByText('productTour.preview.legal-ladder.button'));
+
+        expect(screen.getByTestId('tour-preview-dialog')).toBeTruthy();
+        expect(screen.getAllByText('productTour.preview.legal-ladder.title').length).toBeGreaterThan(0);
     });
 });

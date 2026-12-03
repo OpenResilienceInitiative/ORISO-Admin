@@ -321,6 +321,7 @@
     padding: 12px 16px;
     background: #303031;
     border-radius: 12px;
+    // stylelint-disable-next-line oriso/scheme-ink -- the code block is a fixed dark panel in every scheme; this is its own ink
     color: #f3f0f0;
     overflow-x: auto;
 

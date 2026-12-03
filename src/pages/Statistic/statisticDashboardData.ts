@@ -340,7 +340,7 @@ const buildTargetStatistics = (
         caseCharts: buildCaseChartValues(target, now, windows.chartWeeks),
         conversation: buildConversationValues(target.sessionCountsByPeriod, target.groupChatCountsByPeriod),
         metrics: {
-            activeAgencies: target.targetType === 'AGENCY' ? 1 : agencyRowCount || null,
+            activeAgencies: target.targetType === 'AGENCY' ? 1 : target.activeAgencyCount ?? (agencyRowCount || null),
             activeConversations: target.metrics?.activeConversationsToday ?? null,
             cases: target.metrics?.activeCases ?? null,
             conversationsTotal: target.sessionCountsByPeriod?.total ?? null,

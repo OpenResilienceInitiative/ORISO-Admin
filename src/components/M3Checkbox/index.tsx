@@ -56,7 +56,10 @@ export const M3Checkbox = ({
                 <span className={classNames(styles.box, { [styles.boxChecked]: checked })}>
                     {checked && (
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-                            <path d="M7.1 12.3 3.6 8.8l1-1 2.5 2.5 5.3-5.3 1 1z" fill="var(--m3-on-primary, #ffffff)" />
+                            <path
+                                d="M7.1 12.3 3.6 8.8l1-1 2.5 2.5 5.3-5.3 1 1z"
+                                fill="var(--admin-on-control-active, var(--m3-on-primary, #ffffff))"
+                            />
                         </svg>
                     )}
                 </span>

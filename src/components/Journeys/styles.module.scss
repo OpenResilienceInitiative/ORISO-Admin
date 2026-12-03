@@ -10,6 +10,8 @@ $route: var(--m3-outline, #747878);
 $muted: var(--m3-on-surface-variant, #444748);
 $text: var(--m3-on-surface, #1b1b1c);
 $primary: var(--m3-primary, #a5000a);
+// Brand-coloured text and icons: the legible ink, light in dark (--m3-primary stays the fill).
+$primary-text: var(--oriso-primary-text, #a5000a);
 $error: var(--m3-error, #ba1a1a);
 $selected: color-mix(in srgb, var(--m3-primary, #a5000a) 12%, transparent);
 $focus-ring: var(--admin-focus-ring-width, 2px) solid var(--admin-focus-ring-color, #a5000a);
@@ -115,7 +117,7 @@ code {
     justify-content: center;
     border: 1px solid $primary;
     border-radius: 20px;
-    color: $primary;
+    color: $primary-text;
 
     svg {
         width: 22px;
@@ -275,7 +277,7 @@ code {
 }
 
 .journeyNumber {
-    color: $primary;
+    color: $primary-text;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -315,7 +317,7 @@ button.phase {
     cursor: pointer;
 
     &:hover {
-        border-color: $primary;
+        border-color: $primary-text;
 
         @include hover-tint;
     }
@@ -344,7 +346,7 @@ button.phase {
 
 .phaseIcon {
     display: inline-flex;
-    color: $primary;
+    color: $primary-text;
 
     svg {
         width: 24px;
@@ -701,7 +703,7 @@ ul.tileList {
     border-left: 1px solid $outline;
     border-radius: 0 16px 16px 0;
     background: none;
-    color: $primary;
+    color: $primary-text;
     cursor: pointer;
     font: inherit;
     gap: 4px;
@@ -770,7 +772,7 @@ ul.tileList {
     text-align: left;
 
     &:hover:not(:disabled) {
-        border-color: $primary;
+        border-color: $primary-text;
 
         @include hover-tint;
     }
@@ -786,14 +788,14 @@ ul.tileList {
 }
 
 .pickSelected {
-    border-color: $primary;
+    border-color: $primary-text;
     background: $selected;
 }
 
 .pickIcon {
     display: inline-flex;
     flex: 0 0 auto;
-    color: $primary;
+    color: $primary-text;
 
     .pick:disabled & {
         color: $muted;
@@ -904,7 +906,7 @@ ul.tileList {
     svg {
         width: 18px;
         height: 18px;
-        color: $primary;
+        color: $primary-text;
     }
 }
 
@@ -937,7 +939,7 @@ button.route {
 
 .routeAdd {
     border-style: dashed;
-    color: $primary;
+    color: $primary-text;
 }
 
 .topics {
@@ -999,7 +1001,7 @@ button.route {
     }
 
     &:hover {
-        border-color: $primary;
+        border-color: $primary-text;
     }
 
     &:focus-visible {
@@ -1047,7 +1049,7 @@ button.route {
     svg {
         width: 16px;
         height: 16px;
-        color: $primary;
+        color: $primary-text;
     }
 }
 
@@ -1173,7 +1175,7 @@ button.route {
 .aboutIcon {
     display: inline-flex;
     flex: 0 0 auto;
-    color: $primary;
+    color: $primary-text;
 
     svg {
         width: 24px;
@@ -1291,7 +1293,7 @@ p.aboutTitle {
     }
 
     &:hover {
-        border-color: $primary;
+        border-color: $primary-text;
     }
 
     &:focus-visible {
@@ -1304,7 +1306,7 @@ p.aboutTitle {
     background: $selected;
 
     svg {
-        color: $primary;
+        color: $primary-text;
     }
 }
 
@@ -1425,7 +1427,7 @@ p.aboutTitle {
     }
 
     &:hover {
-        border-color: $primary;
+        border-color: $primary-text;
     }
 
     &:focus-visible {
@@ -1442,7 +1444,7 @@ p.aboutTitle {
 }
 
 .languageTabOn {
-    border-color: $primary;
+    border-color: $primary-text;
     background: $selected;
 }
 
@@ -1494,7 +1496,7 @@ p.aboutTitle {
     padding: 4px mui.$mui-unit 4px 0;
     border: 0;
     background: none;
-    color: $primary;
+    color: $primary-text;
     cursor: pointer;
     font: inherit;
     font-size: 14px;
@@ -1664,7 +1666,7 @@ $secondary: var(--m3-secondary, #5d5f5f);
     }
 
     &:hover:not(:disabled) {
-        border-color: $primary;
+        border-color: $primary-text;
     }
 
     &:disabled {
@@ -1713,7 +1715,7 @@ button.keyword {
     font-size: 14px;
 
     &:hover {
-        border-color: $primary;
+        border-color: $primary-text;
     }
 
     &:focus-visible {
@@ -1787,7 +1789,7 @@ button.keyword {
 
     &:focus-within {
         border-style: solid;
-        border-color: $primary;
+        border-color: $primary-text;
     }
 
     svg {

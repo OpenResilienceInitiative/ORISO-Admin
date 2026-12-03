@@ -1,6 +1,6 @@
 .description {
     margin-bottom: 8px;
-    color: var(--text-color);
+    color: var(--m3-on-surface);
     font-size: 16px;
     font-weight: 400;
     line-height: 24px;
@@ -39,7 +39,7 @@
 
 .emptyAdminsIcon {
     margin-bottom: 15px;
-    color: rgb(0 0 0 / 5%);
+    color: color-mix(in srgb, var(--m3-on-surface) 5%, transparent);
     font-size: 70px !important;
 }
 
@@ -47,7 +47,7 @@
     display: flex;
     max-width: 335px;
     align-items: center;
-    color: rgb(0 0 0 / 60%);
+    color: var(--m3-on-surface-variant);
     font-size: 14px;
     font-weight: 400;
     line-height: 20px;

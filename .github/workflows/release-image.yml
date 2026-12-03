@@ -12,6 +12,7 @@ env:
     STORYBOOK_IMAGE_NAME: oriso-admin-storybook
     RELEASE_PREFIX: release/admin-
 
+# Deny by default; each job asks for what it needs. Helm#543
 permissions: {}
 
 jobs:
@@ -19,6 +20,8 @@ jobs:
         name: Validate, scan and publish release images
         if: ${{ github.event.deleted == false }}
         runs-on: ubuntu-latest
+        # Helm#543: publishing needs a maintainer's approval in the `release` environment.
+        environment: release
         timeout-minutes: 45
         permissions:
             contents: read

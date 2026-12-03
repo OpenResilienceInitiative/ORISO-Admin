@@ -485,19 +485,18 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // Supervision: a section of the Mail-Beratung tile (Frank, 2026-11-25, ORISO-Admin#1577 decision update).
+    // Supervision and Team-Sidechat: two boxes of the "Zusatzchats" on the Mail-Beratung tile (ORISO-Admin#1561).
     tile(
         'access:supervision',
         'tenants.permissions.supervision.title',
         PERMISSIONS,
-        `${CHAT}/SupervisionSection/index.tsx`,
+        `${CHAT}/SideChatsSection/SupervisionBox.tsx`,
         {
             fieldKeys: ['tenants.permissions.supervision.configure', 'tenants.permissions.supervision.dialogTitle'],
         },
     ),
 
-    // ORISO-Frontend#2491 (Frank, 2026-11-24): Team-Chat, its own tile after the conversation types.
-    tile('access:team-chat', 'teamFunctions.chat.name', PERMISSIONS, `${CHAT}/TeamChatTile/index.tsx`, {
+    tile('access:team-chat', 'teamFunctions.chat.name', PERMISSIONS, `${CHAT}/SideChatsSection/TeamSideChatBox.tsx`, {
         fieldKeys: [
             'tenants.permissions.teamChat.configure',
             'tenants.permissions.teamChat.configureDialogTitle',
