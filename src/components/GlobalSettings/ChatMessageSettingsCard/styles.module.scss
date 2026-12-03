@@ -27,10 +27,21 @@
     font-weight: 500;
 }
 
+.formatGroups {
+    column-count: 2;
+    column-gap: 24px;
+    column-width: 260px;
+
+    > div {
+        display: flow-root;
+        break-inside: avoid;
+    }
+}
+
 .formats {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    gap: 8px 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
 }
 
 // Room for the outlined field's floating label below the switch's help line.

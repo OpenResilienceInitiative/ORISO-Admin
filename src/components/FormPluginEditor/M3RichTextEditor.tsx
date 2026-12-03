@@ -193,8 +193,10 @@ export type M3RichTextEditorProps = {
      * accessible name of the reading region.
      */
     hideHeader?: boolean;
-    /** Visible label for a dedicated action above the document. */
+    /** Visible label for the dedicated fullscreen action. */
     fullscreenLabel?: string;
+    /** Pins the named fullscreen action at the end of the formatting toolbar, when present. */
+    fullscreenActionPlacement?: 'above-editor' | 'toolbar';
     /**
      * Plain-text mode for fields whose reader cannot show formatting (the Erstantwort chat bubble
      * prints text only): no formatting bar and no fullscreen control, pasted content is reduced to
@@ -503,6 +505,8 @@ type ToolbarProps = {
     disabled?: boolean;
     /** Leading control before the first divider — the maximize/exit-fullscreen button. */
     leading?: React.ReactNode;
+    /** Pinned action after the scrollable format controls. */
+    trailing?: React.ReactNode;
     /** Whether the heading menu offers the Auto-Chapters toggles (only with anchors). */
     anchorsEnabled?: boolean;
     /** Per heading level: whether a new heading automatically gets an anchor. */
@@ -522,6 +526,7 @@ const Toolbar = ({
     editor,
     disabled,
     leading,
+    trailing,
     anchorsEnabled,
     autoChapters,
     onToggleAutoChapters,
@@ -860,6 +865,7 @@ const Toolbar = ({
                 </fieldset>
             </div>
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+            {trailing}
         </div>
     );
 };
@@ -893,6 +899,7 @@ export const M3RichTextEditor = ({
     contentLanguage,
     hideHeader,
     fullscreenLabel,
+    fullscreenActionPlacement,
     plainText = false,
     languageSlot,
     consentSlot,
@@ -1235,6 +1242,24 @@ export const M3RichTextEditor = ({
     // place when there is something to look back at.
     const showToolbar = !editorSlot && !readOnly && (!fullscreenLabel || editorEditable);
     const showNamedFullscreenAction = !plainText && !maximized && !!fullscreenLabel;
+    const fullscreenInToolbar = fullscreenActionPlacement === 'toolbar' && showToolbar;
+    const namedFullscreenAction = showNamedFullscreenAction && (
+        <div
+            className={fullscreenInToolbar ? styles.fullscreenToolbarAction : styles.fullscreenAction}
+            ref={fullscreenActionRef}
+        >
+            <M3Button
+                variant="tonal"
+                icon={<MaximizeContentIcon />}
+                onClick={() => {
+                    restoreFullscreenFocus.current = true;
+                    setMaximized(true);
+                }}
+            >
+                {fullscreenLabel}
+            </M3Button>
+        </div>
+    );
     const showEditorHeader = !hideHeader || (maximized && !!fullscreenLabel);
     // Disable, never hide (admin design rule): a tenant with a single active
     // language keeps the control — inert — so the admin sees WHICH language the
@@ -1389,20 +1414,7 @@ export const M3RichTextEditor = ({
 
             {showEditorHeader && <hr className={`${styles.divider} ${styles.headerDivider}`} />}
 
-            {showNamedFullscreenAction && (
-                <div className={styles.fullscreenAction} ref={fullscreenActionRef}>
-                    <M3Button
-                        variant="tonal"
-                        icon={<MaximizeContentIcon />}
-                        onClick={() => {
-                            restoreFullscreenFocus.current = true;
-                            setMaximized(true);
-                        }}
-                    >
-                        {fullscreenLabel}
-                    </M3Button>
-                </div>
-            )}
+            {!fullscreenInToolbar && namedFullscreenAction}
 
             {fullscreenLabel && maximized && (
                 <div className={styles.readerFullscreenToolbar}>
@@ -1417,6 +1429,7 @@ export const M3RichTextEditor = ({
                     editor={editor}
                     disabled={!editorEditable}
                     leading={fullscreenLabel ? undefined : maximizeButton}
+                    trailing={fullscreenInToolbar ? namedFullscreenAction : undefined}
                     anchorsEnabled={anchorsEnabled}
                     autoChapters={autoChapters}
                     onToggleAutoChapters={toggleAutoChapters}
@@ -1828,7 +1841,10 @@ export const M3RichTextEditor = ({
             zIndex={EDITOR_FULLSCREEN_Z_INDEX + 1}
             onCancel={() => setTemplateMaximized(false)}
             styles={{
-                mask: { background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(4px)' },
+                mask: {
+                    background: 'var(--admin-dialog-scrim, rgba(255, 255, 255, 0.8))',
+                    backdropFilter: 'blur(4px)',
+                },
                 content: { padding: 0, background: 'transparent', boxShadow: 'none' },
                 header: { margin: 0, background: 'transparent' },
             }}
@@ -1862,9 +1878,8 @@ export const M3RichTextEditor = ({
         </Modal>
     );
 
-    // Fullscreen mode is a real modal dialog (Figma 1007-27636): white 80%
-    // scrim with backdrop blur, centered card, round close button beside the
-    // top right corner. antd Modal provides focus trap + Escape handling.
+    // Fullscreen mode is a modal dialog (Figma 1007-27636) with a scrim,
+    // centered card and round close button beside the top right corner. antd Modal provides focus trap + Escape handling.
     if (maximized) {
         return (
             <>
@@ -1880,7 +1895,10 @@ export const M3RichTextEditor = ({
                     zIndex={EDITOR_FULLSCREEN_Z_INDEX}
                     onCancel={() => setMaximized(false)}
                     styles={{
-                        mask: { background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(4px)' },
+                        mask: {
+                            background: 'var(--admin-dialog-scrim, rgba(255, 255, 255, 0.8))',
+                            backdropFilter: 'blur(4px)',
+                        },
                         content: { padding: 0, background: 'transparent', boxShadow: 'none' },
                         header: fullscreenLabel ? { position: 'absolute', margin: 0 } : undefined,
                     }}

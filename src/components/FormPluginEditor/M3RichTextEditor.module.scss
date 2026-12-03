@@ -1,18 +1,19 @@
-// MUI Material 3 "Tip Tap Editor Module" — tokens from Figma (Admin.ORISO,
-// node 1:34903). Mirrors the M3 sys tokens; brand primary #273270, M3 seed
-// primary #a5000a (publish accent).
+// Legal document surfaces use the active Admin Material 3 scheme, including in portals.
 
 @use '../../styles/scrollbars' as scrollbars;
 
-$m3-surface: #eae7e8;
-$m3-on-surface: #1b1b1c;
-$m3-on-surface-variant: #444748;
-$m3-outline-variant: #c4c7c8;
-$m3-divider: rgb(100 109 120 / 11%);
-$m3-primary: #273270;
-$m3-publish: #a5000a;
-$m3-state-hover: rgb(68 71 72 / 8%);
-$m3-state-active: rgb(39 50 112 / 12%);
+$card-surface: var(--m3-surface-container-high, #eae7e8);
+$document-surface: var(--m3-surface-container-lowest, #ffffff);
+$menu-surface: var(--m3-surface-container-low, #f6f3f3);
+$ink: var(--m3-on-surface, #1b1b1c);
+$muted-ink: var(--m3-on-surface-variant, #444748);
+$outline: var(--m3-outline, #747878);
+$divider: var(--m3-outline-variant, #c4c7c8);
+$brand-action: var(--oriso-primary-text, #a5000a);
+$focus-ring: var(--admin-focus-ring-on-surface, #{$brand-action});
+$active-control: var(--admin-control-active, var(--m3-primary, #a5000a));
+$on-active-control: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
+$hover: color-mix(in srgb, $ink 8%, transparent);
 
 /* The reading viewport of the legal reader — the box in the owner's JOB10
    screenshot with a permanent grey scroll track down its right edge. It turns
@@ -31,16 +32,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 }
 
 .module {
-    /* Inks for what sits directly on the card. The card stays light (#eae7e8) in every scheme, so its
-       brand ink, text ink and ring are the light-surface ones; the scheme's own inks (light tones in
-       dark) would vanish on it. The fluid reader drops the card and sits on the page, so it switches
-       back to the scheme's inks below (ORISO-Admin#1685). */
-    --editor-card-brand-ink: var(--admin-brand-ink-on-light, #{$m3-publish});
-    --editor-card-ink: #{$m3-on-surface};
-    --editor-card-ring: var(--admin-focus-ring-on-light, #{$m3-publish});
-    // Toolbar and chips sit on the card too, so their focus rings take the card ring (the fluid reader
-    // overrides --editor-card-ring on this same element, so it follows there).
-    --admin-focus-ring-color: var(--editor-card-ring);
+    --admin-focus-ring-color: #{$focus-ring};
 
     display: flex;
     flex-direction: column;
@@ -53,10 +45,10 @@ $m3-state-active: rgb(39 50 112 / 12%);
     max-width: var(--m3-editor-max-width, 800px);
     min-width: 280px;
     overflow: hidden;
-    background: $m3-surface;
+    background: $card-surface;
     border-radius: 28px;
     box-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 1px 3px 1px rgb(0 0 0 / 15%);
-    color: $m3-on-surface;
+    color: $ink;
     font-family: 'Inter Variable', Inter, Arial, sans-serif;
 
     // Desktop: fixed 800×740 card (Figma 1261-48667) — the decks scroll
@@ -125,10 +117,8 @@ $m3-state-active: rgb(39 50 112 / 12%);
             overflow-y: auto;
         }
 
-        // Mobile fullscreen (Figma 1276-72139): the toolbar (with the red exit
-        // button) sits at the very top — header + help text are hidden, the
-        // text surface gets the 12px radius (write mode only; read mode has
-        // no box at all).
+        // Mobile fullscreen (Figma 1276-72139): the toolbar (with the exit
+        // button) sits at the very top, while the header and help text are hidden.
         @media (max-width: 599px) {
             height: 100dvh;
             border-radius: 0;
@@ -157,10 +147,6 @@ $m3-state-active: rgb(39 50 112 / 12%);
 // bottom of the host scrollport. READ mode no longer works this way — see
 // `.module.fluid.readMode` below (owner demo 2026-08-19).
 .module.fluid:not(.inDialog) {
-    --editor-card-brand-ink: var(--oriso-primary-text, #{$m3-publish});
-    --editor-card-ink: var(--m3-on-surface, #{$m3-on-surface});
-    --editor-card-ring: var(--admin-focus-ring-on-surface, var(--oriso-primary-text, #{$m3-publish}));
-
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -326,13 +312,13 @@ $m3-state-active: rgb(39 50 112 / 12%);
     justify-content: center;
     padding: 0;
     border: 0;
-    background: $m3-on-surface-variant;
+    background: var(--m3-inverse-surface, #303031);
     border-radius: 50%;
-    color: #ffffff;
+    color: var(--m3-inverse-on-surface, #f3f0f0);
     cursor: pointer;
 
     &:hover {
-        background: $m3-on-surface;
+        background: color-mix(in srgb, var(--m3-inverse-surface, #303031) 88%, $card-surface);
     }
 
     &:focus-visible {
@@ -340,7 +326,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
         outline-offset: 2px;
     }
 
-    // Mobile fullscreen: the red toolbar exit button is the only close control.
+    // Mobile fullscreen: the toolbar exit button is the only close control.
     @media (max-width: 599px) {
         display: none;
     }
@@ -466,14 +452,14 @@ $m3-state-active: rgb(39 50 112 / 12%);
         align-items: center;
         justify-content: center;
         height: 48px;
-        border: 1px solid var(--editor-chip-border, #{$m3-outline-variant});
+        border: 1px solid var(--editor-chip-border, #{$outline});
         background: transparent;
         cursor: pointer;
-        color: var(--editor-chip-text, #{$m3-on-surface-variant});
+        color: var(--editor-chip-text, #{$muted-ink});
         transition: background 0.15s ease;
 
         &:hover {
-            background: var(--editor-chip-hover, #{$m3-state-hover});
+            background: var(--editor-chip-hover, #{$hover});
         }
     }
 
@@ -495,7 +481,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 .divider {
     height: 1px;
     margin: 4px 0;
-    background: $m3-outline-variant;
+    background: $divider;
     opacity: 0.5;
     border: 0;
 }
@@ -510,7 +496,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     padding: 8px 16px;
 }
 
-// The scrolling part of the toolbar (everything after the pinned button).
+// The scrolling format controls between any pinned actions.
 .toolbarScroll {
     display: flex;
     min-width: 0;
@@ -588,7 +574,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     border-radius: 50%;
     // Active primary (owner call 2026-07-30): the bare glyph at 22px read as
     // nothing in that empty band, so it carries the active tone at full size.
-    color: var(--editor-card-brand-ink);
+    color: $brand-action;
 
     svg {
         width: 28px;
@@ -596,19 +582,16 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 
     &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--m3-primary, #a5000a) 12%, transparent);
+        background: $hover;
     }
 }
 
-// Fullscreen exit (Figma 1276-72139): the pinned button turns red while the
-// editor is in the fullscreen dialog — white icon via currentColor. This one
-// IS a filled shell, so it keeps the padded 36px circle the bare maximize
-// glyph gave up.
+// The pinned fullscreen exit uses a filled 36px target.
 .toolBtn.exitFullscreenBtn {
     width: 36px;
     height: 36px;
-    background: $m3-publish;
-    color: #ffffff;
+    background: $active-control;
+    color: $on-active-control;
 
     svg {
         width: 18px;
@@ -616,7 +599,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 
     &:hover:not(:disabled) {
-        background: #8c0009;
+        background: color-mix(in srgb, $active-control 92%, $card-surface);
     }
 }
 
@@ -625,7 +608,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     height: 24px;
     flex-shrink: 0;
     margin: 0 4px;
-    background: $m3-divider;
+    background: $divider;
 }
 
 .toolBtn {
@@ -638,7 +621,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     border: 0;
     border-radius: 12px;
     background: transparent;
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
 
@@ -647,17 +630,17 @@ $m3-state-active: rgb(39 50 112 / 12%);
         height: 18px;
     }
 
-    &:hover:not(:disabled) {
-        background: $m3-state-hover;
+    &:hover:not(:disabled, .active, .exitFullscreenBtn) {
+        background: $hover;
     }
 
     &.active {
-        background: $m3-state-active;
-        color: $m3-primary;
+        background: $active-control;
+        color: $on-active-control;
     }
 
     &:disabled {
-        color: rgb(68 71 72 / 38%);
+        color: color-mix(in srgb, $muted-ink 38%, transparent);
         cursor: default;
     }
 
@@ -705,7 +688,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     // 16px inset left and right, matching the fluid reader's bar (owner
     // request 2026-08-18): chips must not sit flush with the text edge.
     padding: 16px 16px 0;
-    background: #ffffff;
+    background: $document-surface;
     border-bottom: 0;
 
     :global(.ant-tag) {
@@ -717,16 +700,16 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 // Read mode: the chips sit directly on the card surface.
 .readMode .anchorNav {
-    background: $m3-surface;
+    background: $card-surface;
 
     @container (max-width: 599px) {
-        background: #ffffff;
+        background: $document-surface;
     }
 }
 
 @container (max-width: 599px) {
     .module.fluid:not(.inDialog) .editor .anchorNav {
-        background: #ffffff;
+        background: $document-surface;
         border-top: 0;
     }
 }
@@ -737,8 +720,9 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .anchorBubble {
     padding: 4px;
-    background: #f6f3f3;
+    background: $menu-surface;
     border-radius: 12px;
+    color: $ink;
     box-shadow: 0 3px 6px -4px rgb(0 0 0 / 12%), 0 6px 16px 0 rgb(0 0 0 / 8%);
 }
 
@@ -760,7 +744,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     letter-spacing: 0.1px;
 
     &:hover {
-        background: rgb(76 85 95 / 8%);
+        background: $hover;
     }
 
     svg {
@@ -786,7 +770,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 // published-from/until ranges.
 .versionMenuHeader {
     padding: 4px 4px 8px;
-    color: $m3-on-surface;
+    color: $ink;
     font-size: 13px;
     font-weight: 600;
 }
@@ -794,7 +778,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 .versionMenuEmpty {
     display: block;
     padding: 0 4px;
-    color: rgb(68 71 72 / 80%);
+    color: $muted-ink;
     font-size: 13px;
 }
 
@@ -803,7 +787,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     display: flex;
     gap: 10px;
     align-items: center;
-    color: $m3-primary;
+    color: $muted-ink;
     font-weight: 500;
 
     svg {
@@ -822,13 +806,13 @@ $m3-state-active: rgb(39 50 112 / 12%);
         width: 18px;
         height: 18px;
         margin-top: 2px;
-        color: $m3-on-surface-variant;
+        color: $muted-ink;
     }
 }
 
 .versionMenuName {
     display: block;
-    color: $m3-on-surface;
+    color: $ink;
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
@@ -836,7 +820,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .versionMenuRange {
     display: block;
-    color: rgb(68 71 72 / 80%);
+    color: $muted-ink;
     font-size: 12px;
     line-height: 16px;
     white-space: normal;
@@ -896,7 +880,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     flex-direction: column;
     padding: 12px;
     background: var(--m3-surface-container-low, #f6f3f3);
-    border: 1px solid $m3-outline-variant;
+    border: 1px solid $divider;
     border-radius: 14px;
 }
 
@@ -930,8 +914,9 @@ $m3-state-active: rgb(39 50 112 / 12%);
     min-height: 0;
     flex: 1;
     padding: 12px;
-    background: #ffffff;
+    background: $document-surface;
     border-radius: 8px;
+    color: $ink;
     overflow-y: auto;
     overflow-wrap: break-word;
     user-select: text;
@@ -969,7 +954,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     cursor: pointer;
 
     &:hover {
-        background: $m3-state-hover;
+        background: $hover;
     }
 
     &:focus-visible {
@@ -979,12 +964,12 @@ $m3-state-active: rgb(39 50 112 / 12%);
 }
 
 .templateMaximize {
-    color: $m3-publish;
+    color: $brand-action;
     font-size: 20px;
 }
 
 .templateDialogClose {
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
 }
 
 .templateDialog {
@@ -994,9 +979,9 @@ $m3-state-active: rgb(39 50 112 / 12%);
     flex-direction: column;
     padding: 16px;
     overflow: hidden;
-    background: $m3-surface;
+    background: $card-surface;
     border-radius: 28px;
-    color: $m3-on-surface;
+    color: $ink;
     font-family: 'Inter Variable', Inter, Arial, sans-serif;
 
     @media (max-width: 599px) {
@@ -1028,7 +1013,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
     h2 {
         margin: 8px 0;
-        color: $m3-primary;
+        color: $muted-ink;
         font-size: 18px;
         line-height: 24px;
         overflow-wrap: anywhere;
@@ -1057,10 +1042,10 @@ $m3-state-active: rgb(39 50 112 / 12%);
     align-items: center;
     margin-left: auto;
     padding: 8px 12px;
-    border: 1px solid $m3-outline-variant;
+    border: 1px solid $divider;
     background: transparent;
     border-radius: 100px;
-    color: var(--editor-card-brand-ink);
+    color: $brand-action;
     cursor: pointer;
     white-space: nowrap;
 }
@@ -1102,17 +1087,17 @@ $m3-state-active: rgb(39 50 112 / 12%);
 }
 
 .editor {
-    // The text surface is white in every scheme: its ring is the brand's dark tone (>= 3:1 on white), never the
-    // scheme's light ink.
-    --admin-focus-ring-color: var(--admin-focus-ring-on-light, #a5000a);
+    // The document paints its own surface, including in write mode.
+    --admin-focus-ring-color: #{$focus-ring};
 
-    // Anchor for the floating blocker snackbar (6px inside the white surface).
+    // Anchor for the floating blocker snackbar.
     position: relative;
     min-height: 280px;
     padding: 16px;
-    background: #ffffff;
-    border: 1px solid $m3-outline-variant;
+    background: $document-surface;
+    border: 1px solid $outline;
     border-radius: 14px;
+    color: $ink;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     // Focus state of the text surface: ONE ring, drawn here when the text itself has focus. (Not on :focus-within:
@@ -1147,7 +1132,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     // Without this both toggles looked identical in the editor.
     :global(.ProseMirror code) {
         padding: 1px 6px;
-        background: rgb(100 109 120 / 15%);
+        background: var(--m3-surface-container-highest, #e4e2e2);
         border-radius: 6px;
         font-family: 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace;
         font-size: 0.85em;
@@ -1155,9 +1140,9 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
     :global(.ProseMirror pre) {
         padding: 12px 16px;
-        background: #303031;
+        background: var(--m3-inverse-surface, #303031);
         border-radius: 12px;
-        color: #f3f0f0;
+        color: var(--m3-inverse-on-surface, #f3f0f0);
         overflow-x: auto;
     }
 
@@ -1206,7 +1191,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     :global(.ProseMirror ul[data-type='taskList'] input[type='checkbox']) {
         width: 18px;
         height: 18px;
-        accent-color: $m3-publish;
+        accent-color: $brand-action;
         cursor: pointer;
     }
 
@@ -1255,9 +1240,16 @@ $m3-state-active: rgb(39 50 112 / 12%);
         content: attr(data-placeholder);
         float: left;
         height: 0;
-        color: rgb(0 0 0 / 40%);
+        color: $muted-ink;
         pointer-events: none;
     }
+}
+
+// The built-in marker colours are pale in every scheme. Tiptap writes
+// color: inherit inline, including in saved documents and template previews.
+.editor :global(.ProseMirror mark[data-color]),
+.comparisonDocument mark[data-color] {
+    color: #1b1b1c !important;
 }
 
 // Bottom action rows
@@ -1275,17 +1267,17 @@ $m3-state-active: rgb(39 50 112 / 12%);
     align-items: center;
     height: 36px;
     padding: 0 12px;
-    border: 1px solid $m3-outline-variant;
+    border: 1px solid $divider;
     border-radius: 12px;
     background: transparent;
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
     font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.1px;
     cursor: pointer;
 
     &:hover {
-        background: $m3-state-hover;
+        background: $hover;
     }
 
     svg {
@@ -1314,7 +1306,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     place-items: center;
     padding: 0;
     border: 0;
-    color: $m3-primary;
+    color: $muted-ink;
     font-size: 28px;
     cursor: pointer;
 
@@ -1330,12 +1322,12 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .functionBarScrollCueLeft {
     left: 0;
-    background: linear-gradient(to right, $m3-surface 65%, transparent);
+    background: linear-gradient(to right, $card-surface 65%, transparent);
 }
 
 .functionBarScrollCueRight {
     right: 0;
-    background: linear-gradient(to left, $m3-surface 65%, transparent);
+    background: linear-gradient(to left, $card-surface 65%, transparent);
 }
 
 .functionBar {
@@ -1380,7 +1372,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
         overflow-y: hidden;
         overscroll-behavior-inline: contain;
         -webkit-overflow-scrolling: touch;
-        scrollbar-color: $m3-outline-variant transparent;
+        scrollbar-color: $divider transparent;
         scrollbar-width: thin;
 
         &::-webkit-scrollbar {
@@ -1388,7 +1380,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
         }
 
         &::-webkit-scrollbar-thumb {
-            background: $m3-outline-variant;
+            background: $divider;
             border-radius: 8px;
         }
 
@@ -1453,12 +1445,12 @@ $m3-state-active: rgb(39 50 112 / 12%);
     display: inline-flex;
     height: 36px;
     align-items: center;
-    border: 1px solid var(--editor-chip-border, #{$m3-outline-variant});
-    color: var(--editor-chip-text, #{$m3-on-surface-variant});
+    border: 1px solid var(--editor-chip-border, #{$outline});
+    color: var(--editor-chip-text, #{$muted-ink});
     transition: background 0.15s ease;
 
     .versionSplit:hover & {
-        background: var(--editor-chip-hover, #{$m3-state-hover});
+        background: var(--editor-chip-hover, #{$hover});
     }
 
     @container (max-width: 599px) {
@@ -1512,29 +1504,26 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 }
 
-// Menu open → elevated state: white segments, shadow, primary-red label
+// Menu open: raised segments and an accent label
 // (Figma 1280-73042 "Elevated state when menu is opened").
 .splitOpen {
     .versionLeading,
     .versionTrailing {
-        background: #ffffff;
+        background: $document-surface;
         border-color: transparent;
         box-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 1px 3px 1px rgb(0 0 0 / 15%);
-        color: $m3-publish;
+        color: $brand-action;
     }
 }
 
 // Read mode (Figma 1261-51137): text without box, outline or padding.
 .readMode {
     .editor {
-        // Read mode has no white text surface: the text sits on whatever is behind it, so it takes that
-        // surface's ink and ring: the light card's, or the page's in the fluid reader (ORISO-Admin#1685).
-        --admin-focus-ring-color: var(--editor-card-ring);
-
+        // The text sits on the card or on the page in the fluid reader.
         padding: 8px 0;
         background: transparent;
         border-color: transparent;
-        color: var(--editor-card-ink);
+        color: $ink;
 
         &:focus-within {
             border-color: transparent;
@@ -1589,7 +1578,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     width: 26px;
     flex-shrink: 0;
     justify-content: center;
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
     font-size: 13px;
     font-weight: 600;
 
@@ -1605,7 +1594,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     small {
         display: block;
         max-width: 210px;
-        color: rgb(68 71 72 / 72%);
+        color: $muted-ink;
         font-size: 11px;
         line-height: 14px;
         white-space: normal;
@@ -1614,7 +1603,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .menuItemHint {
     margin-left: 12px;
-    color: rgb(68 71 72 / 60%);
+    color: $muted-ink;
     font-size: 12px;
 }
 
@@ -1633,8 +1622,9 @@ $m3-state-active: rgb(39 50 112 / 12%);
     min-width: min(290px, calc(100vw - 12px));
     max-width: calc(100vw - 12px);
     padding: 8px 0;
-    background: #f6f3f3;
+    background: $menu-surface;
     border-radius: 12px;
+    color: $ink;
     box-shadow: 0 3px 6px -4px rgb(0 0 0 / 12%), 0 6px 16px 0 rgb(0 0 0 / 8%), 0 9px 28px 8px rgb(0 0 0 / 5%);
 }
 
@@ -1643,16 +1633,16 @@ $m3-state-active: rgb(39 50 112 / 12%);
     align-items: center;
 
     &:hover {
-        background: $m3-state-hover;
+        background: $hover;
     }
 }
 
 .headingMenuRowActive {
-    background: rgb(165 0 10 / 8%);
-    color: $m3-publish;
+    background: $hover;
+    color: $brand-action;
 
     .menuItemGlyph {
-        color: $m3-publish;
+        color: $brand-action;
     }
 }
 
@@ -1679,7 +1669,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     justify-content: center;
     border: 0;
     background: transparent;
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
     cursor: pointer;
 
     svg {
@@ -1689,7 +1679,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 
     &:hover {
-        background: $m3-state-hover;
+        background: $hover;
     }
 }
 
@@ -1710,7 +1700,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     text-align: left;
 
     &:hover {
-        background: $m3-state-hover;
+        background: $hover;
     }
 }
 
@@ -1718,20 +1708,20 @@ $m3-state-active: rgb(39 50 112 / 12%);
     height: 1px;
     border: 0;
     margin: 4px 0 0;
-    background: $m3-divider;
+    background: $divider;
 }
 
-// Auto-Chapters toggle row: red while active (Figma 1280-73045).
+// Auto-Chapters toggle row takes the brand action colour while active.
 .autoChaptersOn {
-    color: $m3-publish !important;
+    color: $brand-action !important;
 
     .menuItemGlyph {
-        color: $m3-publish;
+        color: $brand-action;
     }
 }
 
 .autoChaptersOff {
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
 }
 
 // Figma 1285-80496, "Footer Legal Editor": the publish/edit row is 68px tall.
@@ -1764,7 +1754,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     align-items: center;
     justify-content: flex-end;
     padding: 0 24px;
-    color: $m3-on-surface-variant;
+    color: $muted-ink;
     font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.1px;
@@ -1803,7 +1793,7 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 
     &:hover {
-        background: $m3-state-hover;
+        background: $hover;
     }
 
     svg {
@@ -1812,21 +1802,21 @@ $m3-state-active: rgb(39 50 112 / 12%);
     }
 
     &.publish {
-        color: $m3-publish;
+        color: $brand-action;
     }
 
     &.draft {
-        color: $m3-primary;
+        color: $muted-ink;
     }
 
     &.editActive {
-        background: $m3-state-hover;
+        background: $hover;
     }
 
     // Offering a template publishes nothing, so it shares the neutral colour of
     // "Save draft". Red stays reserved for the one action that goes live.
     &.publishTemplate {
-        color: $m3-primary;
+        color: $muted-ink;
     }
 }
 
@@ -1857,6 +1847,10 @@ $m3-state-active: rgb(39 50 112 / 12%);
     display: flex;
     justify-content: center;
     padding: 12px 16px;
+}
+
+.fullscreenToolbarAction {
+    flex: none;
 }
 
 .readerFullscreenToolbar {
@@ -1890,17 +1884,13 @@ $m3-state-active: rgb(39 50 112 / 12%);
 
 .documentReader.readMode {
     .editor {
-        // The reader paints its own scheme surface behind the text, so the text takes the scheme's ink.
-        --admin-focus-ring-color: var(--admin-focus-ring-on-surface, var(--oriso-primary-text, #{$m3-publish}));
-
         margin-inline: 16px;
-        color: var(--m3-on-surface, #{$m3-on-surface});
-        background: var(--m3-surface-container-lowest, #ffffff);
-        border: 1px solid var(--m3-outline-variant, #c4c7c8);
+        background: $document-surface;
+        border: 1px solid $outline;
     }
 
     .anchorNav {
-        background: var(--m3-surface-container-lowest, #ffffff);
+        background: $document-surface;
     }
 
     @media (max-width: 599px) {
