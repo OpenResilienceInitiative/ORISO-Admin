@@ -4,12 +4,14 @@ import {
     addStep,
     duplicateJourney,
     exampleSurveySteps,
+    moveStep,
     prepareJourneyForPublish,
     setTopicPreselected,
     shippedJourneys,
     standardJourney,
     updateStep,
     type Journey,
+    type JourneyPhase,
     type JourneyStep,
     type StepCondition,
 } from './journey';
@@ -521,6 +523,71 @@ describe('the save rules of UserService', () => {
             ['j1:topic', 'j1:username', 'j1:consent'].forEach((stepId) =>
                 expect(editJourney(journey, { type: 'removeStep', phase: 'departure', stepId }).ok).toBe(false),
             );
+        });
+    });
+
+    describe('L1 to L3: a check-in step shares the screen of the step above only where both may', () => {
+        const withFlag = (journey: Journey, stepId: string, withPrevious: unknown, phase: JourneyPhase = 'departure') =>
+            updateStep(journey, phase, stepId, { withPrevious } as Partial<JourneyStep>);
+        const problemsOf = (journey: Journey) =>
+            journeyProblems(journey).map((problem) => `${problem.code}:${problem.stepId ?? ''}`);
+
+        it('accepts linked questions, add-ons that ask something and the postcode, and false anywhere', () => {
+            expect(ids(checkIn()).slice(0, 4)).toEqual(['topic', 'who', 'relatives', 'postcode']);
+            expect(codes(withFlag(withFlag(checkIn(), 'relatives', true), 'j1:postcode', true))).toEqual([]);
+            const age = addStep(checkIn(), 'departure', { kind: 'addon', addon: 'age' }, 'age', 'j1:postcode');
+            expect(codes(withFlag(age, 'age', true))).toEqual([]);
+            expect(codes(withFlag(checkIn(), 'j1:consent', false))).toEqual([]);
+        });
+
+        it('L1: refuses a value that is not a boolean', () => {
+            expect(problemsOf(withFlag(checkIn(), 'relatives', 'yes'))).toEqual(['sameScreenNotAllowed:relatives']);
+            expect(problemsOf(withFlag(checkIn(), 'relatives', null))).toEqual(['sameScreenNotAllowed:relatives']);
+        });
+
+        it('L2: refuses it on the first check-in step and outside the check-in', () => {
+            const whoFirst = moveStep(checkIn(), 'departure', 'who', 0);
+            expect(problemsOf(withFlag(whoFirst, 'who', true))).toEqual(['sameScreenNotAllowed:who']);
+            const journey = checkIn();
+            const flightStep = journey.phases.flight[1].id;
+            expect(problemsOf(withFlag(journey, flightStep, true, 'flight'))).toEqual([
+                `sameScreenNotAllowed:${flightStep}`,
+            ]);
+        });
+
+        it('L3: refuses it when the step or the step above may not share a screen', () => {
+            expect(problemsOf(withFlag(checkIn(), 'who', true))).toEqual(['sameScreenNotAllowed:who']);
+            expect(problemsOf(withFlag(checkIn(), 'j1:agency', true))).toEqual(['sameScreenNotAllowed:j1:agency']);
+        });
+
+        it('links and unlinks through the editor, and refuses a link the rules do not allow', () => {
+            const command = (stepId: string, linked: boolean): JourneyCommand => ({
+                type: 'setSameScreen',
+                phase: 'departure',
+                stepId,
+                linked,
+            });
+            const linked = editJourney(checkIn(), command('relatives', true));
+            expect(linked.ok && stepIn(linked.value, 'relatives').withPrevious).toBe(true);
+            const unlinked = linked.ok ? editJourney(linked.value, command('relatives', false)) : linked;
+            expect(unlinked.ok && stepIn(unlinked.value, 'relatives').withPrevious).toBeUndefined();
+            expect(editJourney(checkIn(), command('who', true)).ok).toBe(false);
+            const forced = editJourney(checkIn(), replace(checkIn(), 'who', { withPrevious: true }));
+            expect(forced.ok === false && forced.problem).toBe('sameScreenNotAllowed');
+        });
+
+        it('never leaves a refused link behind after a move or a delete', () => {
+            const linked = withFlag(checkIn(), 'relatives', true);
+            const moved = editJourney(linked, {
+                type: 'moveStep',
+                phase: 'departure',
+                stepId: 'j1:agency',
+                toIndex: { targetId: 'relatives', side: 'before' },
+            });
+            expect(moved.ok && ids(moved.value).slice(0, 4)).toEqual(['topic', 'who', 'agency', 'relatives']);
+            expect(moved.ok && codes(moved.value)).toEqual([]);
+            const removed = editJourney(linked, { type: 'removeStep', phase: 'departure', stepId: 'who' });
+            expect(removed.ok && codes(removed.value)).toEqual([]);
         });
     });
 });
