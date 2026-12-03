@@ -13,6 +13,8 @@ export type ConditionSource =
           version: number;
           label: LangMap;
           options: { id: string; label: LangMap }[];
+          /** The question also offers "Etwas anderes", chosen as `OTHER_OPTION_ID`. */
+          other: boolean;
       };
 
 /** A rule as the editor handles it: a step condition, or a matching rule that also knows a version. */
@@ -23,19 +25,27 @@ export interface EditableCondition {
     rules: EditableRule[];
 }
 
-const isChoice = (question: Question) => question.type === 'single' || question.type === 'multi';
+/** The option id of "Etwas anderes"; no option of a question may have it. */
+export const OTHER_OPTION_ID = '__other';
+
+export const isChoiceQuestion = (question: Question) => question.type === 'single' || question.type === 'multi';
+
+/** Whether a rule on this question may name the option: one of its options, or "Etwas anderes" when offered. */
+export const offersOption = (question: Pick<Question, 'options' | 'other'>, optionId: string) =>
+    question.options.some((option) => option.id === optionId) || (optionId === OTHER_OPTION_ID && !!question.other);
 
 export const sourcesOfStep = (step: JourneyStep): ConditionSource[] => {
     if (step.kind === 'core' && step.core === 'topic') return [{ kind: 'topic' }];
     if (step.kind === 'addon' && step.addon === 'topics') return [{ kind: 'topics' }];
     if (step.kind !== 'question') return [];
-    return (step.questions ?? []).filter(isChoice).map((question) => ({
+    return (step.questions ?? []).filter(isChoiceQuestion).map((question) => ({
         kind: 'answer' as const,
         stepId: step.id,
         questionId: question.id,
         version: question.version,
         label: question.label,
         options: question.options.map((option) => ({ id: option.id, label: option.label })),
+        other: !!question.other,
     }));
 };
 
@@ -81,7 +91,7 @@ export const isRuleOutdated = (rule: EditableRule, sources: ConditionSource[]) =
     if ('questionVersion' in rule && rule.questionVersion !== undefined && rule.questionVersion !== source.version) {
         return true;
     }
-    return rule.optionIds.some((id) => !source.options.some((option) => option.id === id));
+    return rule.optionIds.some((id) => !offersOption(source, id));
 };
 
 /**
@@ -99,7 +109,7 @@ export const withoutStaleConditions = (journey: Journey): Journey => {
                 if (rule.kind !== 'answer') return rule;
                 const source = all.find((candidate) => sameSource(candidate, rule));
                 if (!source || source.kind !== 'answer') return undefined;
-                const optionIds = rule.optionIds.filter((id) => source.options.some((option) => option.id === id));
+                const optionIds = rule.optionIds.filter((id) => offersOption(source, id));
                 if (optionIds.length === rule.optionIds.length) return rule;
                 return optionIds.length > 0 ? { ...rule, optionIds } : undefined;
             })

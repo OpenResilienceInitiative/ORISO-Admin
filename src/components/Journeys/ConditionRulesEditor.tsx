@@ -10,6 +10,7 @@ import { InputChipPicker } from '../InputChipPicker';
 import type { LangMap } from '../ConversationModules/conversationModule';
 import type { JourneyTopic } from './journey';
 import {
+    OTHER_OPTION_ID,
     isRuleOutdated,
     sameSource,
     sourceKey,
@@ -70,8 +71,11 @@ const choicesOf = (
         id: option.id,
         label: textOf(option.label, language) || option.id,
     }));
+    if (source?.kind === 'answer' && source.other) {
+        known.push({ id: OTHER_OPTION_ID, label: t('journeys.condition.otherOption') });
+    }
     const gone = rule.optionIds
-        .filter((id) => !options.some((option) => option.id === id))
+        .filter((id) => !known.some((choice) => choice.id === id))
         .map((id) => ({ id, label: t('journeys.condition.optionGone', { id }) }));
     return [...known, ...gone];
 };

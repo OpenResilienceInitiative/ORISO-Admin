@@ -123,7 +123,9 @@ export const JourneysDialog = ({
     const phaseJourney = find(phaseOf?.id);
     /** Rules a stored journey or a routing breaks; the server refuses them, so saving waits. */
     const problems = isPlatform
-        ? installationProblems(draft).filter((problem) => own.some((journey) => journey.id === problem.journeyId))
+        ? installationProblems(draft, stored).filter((problem) =>
+              own.some((journey) => journey.id === problem.journeyId),
+          )
         : [];
     const problemText = (problem: (typeof problems)[number]) => {
         const journey = find(problem.journeyId);

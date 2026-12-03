@@ -3,16 +3,25 @@ import type { Question } from '../ConversationModules/conversationModule';
 import {
     addStep,
     duplicateJourney,
+    exampleSurveySteps,
     prepareJourneyForPublish,
     setTopicPreselected,
+    shippedJourneys,
     standardJourney,
     updateStep,
     type Journey,
     type JourneyStep,
     type StepCondition,
 } from './journey';
-import { editJourney, editJourneys, journeyProblems, type JourneyCommand } from './journeyEditing';
 import {
+    editJourney,
+    editJourneys,
+    installationProblems,
+    journeyProblems,
+    type JourneyCommand,
+} from './journeyEditing';
+import {
+    OTHER_OPTION_ID,
     conditionSources,
     isRuleOutdated,
     matchingSources,
@@ -306,5 +315,212 @@ describe('the matching criteria of a Beratungsstelle', () => {
         ]);
         expect(isRuleOutdated(criteria.rules[0], withoutOption)).toBe(true);
         expect(isRuleOutdated(criteria.rules[0], [])).toBe(true);
+    });
+});
+
+describe('the save rules of UserService', () => {
+    const withWhen = (when: StepCondition, journey = checkIn()) =>
+        updateStep(journey, 'departure', 'relatives', { when });
+    const answerRule = (patch: Partial<{ questionId: string; optionIds: string[] }> = {}): StepCondition => ({
+        match: 'all',
+        rules: [{ kind: 'answer', stepId: 'who', questionId: 'reason', optionIds: ['relative'], ...patch }],
+    });
+    const withQuestions = (questions: Question[], journey = checkIn()) =>
+        updateStep(journey, 'departure', 'who', { questions });
+
+    it('accepts the shipped journeys and a duplicate of each', () => {
+        const shipped = shippedJourneys([{ id: 1, name: 'Sucht' }]);
+        expect(installationProblems(shipped, shipped)).toEqual([]);
+        expect(codes(checkIn())).toEqual([]);
+    });
+
+    describe('S1: an answer rule reads an earlier choice question and its options', () => {
+        it('refuses a rule on a free-text question or a note', () => {
+            const text: Question = { ...reason(), type: 'text', options: [] };
+            expect(codes(withWhen(answerRule(), withQuestions([text])))).toEqual(['conditionNotChoice']);
+            const hint: Question = { ...reason(), type: 'hint', options: [] };
+            expect(codes(withWhen(answerRule(), withQuestions([hint])))).toEqual(['conditionNotChoice']);
+        });
+
+        it('accepts single choice, dropdown and multiple choice', () => {
+            const dropdown: Question = { ...reason(), display: 'dropdown' };
+            const multi: Question = { ...reason(), type: 'multi', display: undefined };
+            expect(codes(withWhen(answerRule(), withQuestions([dropdown])))).toEqual([]);
+            expect(codes(withWhen(answerRule(), withQuestions([multi])))).toEqual([]);
+        });
+
+        it('refuses an option the question does not have, and "Etwas anderes" unless offered', () => {
+            expect(codes(withWhen(answerRule({ optionIds: ['nope'] })))).toEqual(['conditionUnknownOption']);
+            const other = answerRule({ optionIds: [OTHER_OPTION_ID] });
+            expect(codes(withWhen(other))).toEqual(['conditionUnknownOption']);
+            expect(codes(withWhen(other, withQuestions([{ ...reason(), other: true }])))).toEqual([]);
+        });
+
+        it('refuses a rule without options and one on a question asked later or not at all', () => {
+            expect(codes(withWhen(answerRule({ optionIds: [] })))).toEqual(['conditionEmpty']);
+            expect(codes(withWhen(answerRule({ questionId: 'gone' })))).toEqual(['conditionReadsLater']);
+        });
+
+        it('keeps "Etwas anderes" in a rule while the question offers it, and drops it when it goes', () => {
+            const offered = withWhen(
+                answerRule({ optionIds: ['relative', OTHER_OPTION_ID] }),
+                withQuestions([{ ...reason(), other: true }]),
+            );
+            const rule = (journey: Journey) => stepIn(journey, 'relatives').when?.rules[0];
+            expect(rule(withoutStaleConditions(offered))).toMatchObject({ optionIds: ['relative', OTHER_OPTION_ID] });
+            const result = editJourney(offered, replace(offered, 'who', { questions: [reason()] }));
+            expect(result.ok && rule(result.value)).toMatchObject({ optionIds: ['relative'] });
+        });
+
+        it('drops the rule when its question becomes free text, and the condition with its last rule', () => {
+            const journey = withWhen(answerRule());
+            const text: Question = { ...reason(), type: 'text', options: [] };
+            const result = editJourney(journey, replace(journey, 'who', { questions: [text] }));
+            expect(result.ok && stepIn(result.value, 'relatives').when).toBeUndefined();
+        });
+
+        it('offers "Etwas anderes" to the condition editor only where the question offers it', () => {
+            const sources = (journey: Journey) => conditionSources(journey, 'relatives');
+            expect(sources(checkIn())[1]).toMatchObject({ kind: 'answer', other: false });
+            expect(sources(withQuestions([{ ...reason(), other: true }]))[1]).toMatchObject({ other: true });
+        });
+    });
+
+    describe('S2: a topic rule names topics', () => {
+        it('refuses no topics and topic ids that are not positive integers', () => {
+            const topics = (topicIds: number[]): StepCondition => ({
+                match: 'all',
+                rules: [{ kind: 'topic', topicIds }],
+            });
+            expect(codes(withWhen(topics([1])))).toEqual([]);
+            expect(codes(withWhen(topics([])))).toEqual(['conditionEmpty']);
+            expect(codes(withWhen(topics([0])))).toEqual(['conditionInvalidTopic']);
+            expect(codes(withWhen(topics([-2])))).toEqual(['conditionInvalidTopic']);
+            expect(codes(withWhen(topics([1.5])))).toEqual(['conditionInvalidTopic']);
+        });
+    });
+
+    describe('S3: option ids', () => {
+        const withOptions = (...optionIds: string[]) =>
+            withQuestions([{ ...reason(), options: optionIds.map((id) => ({ id, label: { de: id } })) }]);
+
+        it('accepts safe ids and draft ids, which the server replaces', () => {
+            expect(codes(withOptions('self', 'option-2_b', 'A'.repeat(64), 'new:option-k3-1'))).toEqual([]);
+        });
+
+        it('refuses commas, spaces, overlong ids, empty ids and the id of "Etwas anderes"', () => {
+            ['a,b', 'a b', 'A'.repeat(65), '', OTHER_OPTION_ID, 'ä'].forEach((id) =>
+                expect(codes(withOptions('self', id))).toEqual(['optionIdInvalid']),
+            );
+        });
+
+        it('refuses the same id twice within a question, not across questions', () => {
+            expect(codes(withOptions('self', 'self'))).toEqual(['optionIdDuplicate']);
+            const second: Question = { ...reason(), id: 'second' };
+            expect(codes(withQuestions([reason(), second]))).toEqual([]);
+        });
+
+        it('never makes an unsafe id for a new option', () => {
+            const journey = editJourney(checkIn(), {
+                type: 'addStep',
+                phase: 'departure',
+                step: { kind: 'question' },
+                id: 'q',
+                after: 'who',
+            });
+            expect(journey.ok && codes(journey.value)).toEqual([]);
+        });
+    });
+
+    describe('S4: question ids are unique within the journey', () => {
+        it('refuses the same question id in two steps, also across phases', () => {
+            const twice = updateStep(checkIn(), 'departure', 'relatives', { questions: [reason()] });
+            expect(codes(twice)).toEqual(['questionIdDuplicate']);
+            const across = checkIn();
+            const arrival = [
+                { ...exampleSurveySteps('j1')[0], id: 'later', kind: 'question' as const, questions: [reason()] },
+            ];
+            expect(codes({ ...across, phases: { ...across.phases, arrival } })).toEqual(['questionIdDuplicate']);
+        });
+
+        it('refuses an edit that adds a duplicate', () => {
+            const journey = checkIn();
+            const result = editJourney(journey, replace(journey, 'relatives', { questions: [reason()] }));
+            expect(result.ok === false && result.problem).toBe('questionIdDuplicate');
+        });
+    });
+
+    describe('S5: a version never goes below the stored one', () => {
+        it('refuses a lower version against the journey as loaded, not a higher or equal one', () => {
+            const stored = checkIn();
+            const lowered = withQuestions([{ ...reason(), version: 1 }]);
+            expect(journeyProblems(lowered, [lowered], stored).map((problem) => problem.code)).toEqual([
+                'versionLowered',
+            ]);
+            expect(journeyProblems(stored, [stored], stored)).toEqual([]);
+            const raised = withQuestions([{ ...reason(), version: 3 }]);
+            expect(journeyProblems(raised, [raised], stored)).toEqual([]);
+            expect(installationProblems([lowered], [stored]).map((problem) => problem.code)).toEqual([
+                'versionLowered',
+            ]);
+        });
+
+        it('compares the question of the same step only', () => {
+            const stored = checkIn();
+            const moved = updateStep(withQuestions([]), 'departure', 'relatives', {
+                questions: [{ ...reason(), version: 1 }],
+            });
+            expect(journeyProblems(moved, [moved], stored)).toEqual([]);
+        });
+    });
+
+    describe('S6: add-ons are known', () => {
+        it('refuses an add-on the platform does not know', () => {
+            const journey = checkIn();
+            const unknown = {
+                ...journey,
+                phases: {
+                    ...journey.phases,
+                    departure: [
+                        ...journey.phases.departure,
+                        {
+                            id: 'x',
+                            kind: 'addon',
+                            addon: 'shoeSize',
+                            title: {},
+                            description: {},
+                        } as unknown as JourneyStep,
+                    ],
+                },
+            };
+            expect(codes(unknown)).toEqual(['unknownAddon']);
+            const known = addStep(journey, 'departure', { kind: 'addon', addon: 'language' }, 'lang');
+            expect(codes(known)).toEqual([]);
+        });
+    });
+
+    describe('S7: a Mailberatung check-in keeps topic, user name and consent', () => {
+        const without = (core: string, journey = checkIn()): Journey => ({
+            ...journey,
+            phases: { ...journey.phases, departure: journey.phases.departure.filter((step) => step.core !== core) },
+        });
+
+        it.each(['topic', 'username', 'consent'])('refuses a check-in without %s', (core) => {
+            expect(codes(without(core))).toContain('mustStepMissing');
+        });
+
+        it('does not ask it of an empty check-in or of another conversation type', () => {
+            const journey = checkIn();
+            expect(codes({ ...journey, phases: { ...journey.phases, departure: [] } })).toEqual([]);
+            const live = standardJourney('LIVE_CHAT', 'l1', 2);
+            expect(codes(without('consent', live))).not.toContain('mustStepMissing');
+        });
+
+        it('offers no way to remove them in the editor', () => {
+            const journey = checkIn();
+            ['j1:topic', 'j1:username', 'j1:consent'].forEach((stepId) =>
+                expect(editJourney(journey, { type: 'removeStep', phase: 'departure', stepId }).ok).toBe(false),
+            );
+        });
     });
 });
