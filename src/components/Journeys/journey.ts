@@ -325,6 +325,7 @@ export interface Journey {
 export interface JourneyTopic {
     id: number;
     name: string;
+    active?: boolean;
 }
 
 // ---- shipped texts ----------------------------------------------------------------------------
@@ -1115,7 +1116,7 @@ export const topicsWithoutRoute = <T extends JourneyTopic>(
     journeys: Journey[],
     type: ConversationType,
     topics: T[],
-): T[] => topics.filter((topic) => topicReach(journeys, type, topic.id) === 'none');
+): T[] => topics.filter((topic) => topic.active !== false && topicReach(journeys, type, topic.id) === 'none');
 
 /** The journey whose registration shows this topic, if any. */
 export const registrationJourneyOf = (journeys: Journey[], type: ConversationType, topicId: number) =>

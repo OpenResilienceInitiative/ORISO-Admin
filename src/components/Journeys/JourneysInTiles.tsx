@@ -76,7 +76,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
         () =>
             topicQuery.data
                 ?.filter((topic): topic is typeof topic & { id: number } => typeof topic.id === 'number')
-                .map((topic) => ({ id: topic.id, name: topic.name })),
+                .map((topic) => ({ id: topic.id, name: topic.name, active: topic.status !== 'INACTIVE' })),
         [topicQuery.data],
     );
     const workspace = useJourneyWorkspace(store, scope, topics, on, false);
