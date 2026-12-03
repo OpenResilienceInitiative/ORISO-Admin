@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 const previewStyles = readFileSync(resolve(__dirname, './EmailKitPreview.module.scss'), 'utf8');
 
@@ -15,8 +15,8 @@ const rule = (source: string, selector: string) =>
  * a rendered colour cannot be read back.
  */
 describe('EmailKitPreview colours', () => {
-    it('paints the subject caption in the tenant primary', () => {
-        expect(rule(previewStyles, '.metaLabel')).toMatch(/color:\s*var\(--m3-primary/);
+    it('paints the subject caption in the tenant primary ink', () => {
+        expect(rule(previewStyles, '.metaLabel')).toMatch(/color:\s*var\(--oriso-primary-text/);
     });
 
     it('keeps the caption a caption — primary is a colour here, not a heading size', () => {

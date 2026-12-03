@@ -1,0 +1,39 @@
+@use '../../../styles/muiSpacing' as mui;
+
+.card {
+    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+
+    :global {
+        .MuiFormControl-root,
+        .MuiTextField-root,
+        .MuiInputBase-root {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+    }
+}
+
+.fieldGroup {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-bottom: 16px;
+}
+
+/* Organisation | data protection officer side by side when the card has room for two 280px columns,
+   stacked otherwise. The 24px column gap is the raster's gap between tiles. */
+
+.columns {
+    display: grid;
+    align-items: start;
+    gap: 0 (mui.$mui-unit * 3);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.column {
+    min-width: 0;
+}

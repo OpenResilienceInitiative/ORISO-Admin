@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 import { isValidSubdomain, SUBDOMAIN_PATTERN } from './isValidSubdomain';
 
 describe('isValidSubdomain', () => {
@@ -30,6 +30,13 @@ describe('isValidSubdomain', () => {
     ])('rejects invalid subdomain (%s)', (_label, value) => {
         expect(isValidSubdomain(value)).toBe(false);
     });
+
+    it.each(['platform', 'ids', 'single', 'dpia'])(
+        'rejects "%s", reserved by a public TenantService route',
+        (value) => {
+            expect(isValidSubdomain(value)).toBe(false);
+        },
+    );
 
     it('exports the same pattern the form rule uses', () => {
         expect(SUBDOMAIN_PATTERN.test('caritas-online')).toBe(true);

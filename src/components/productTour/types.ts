@@ -18,13 +18,47 @@ export interface TourStep {
     route?: string;
     /**
      * Semantic target name resolved as `[data-tour-target="<name>"]`.
-     * Empty string means a centered step without a page target.
+     * Empty string means a centered step without a page target. Names
+     * separated by a space scope the last one to the anchors around it.
      */
     target: string;
     titleKey: string;
     contentKey: string;
     placement?: TourPlacement;
+    /**
+     * The anchor exists only for some roles, layouts or content (e.g. the
+     * desktop sidebar). The adapter skips a missing target anyway; the flag
+     * documents that the tour must still complete without this step.
+     */
+    optional?: boolean;
+    /**
+     * The step finishes through the admin's own click on the target (or on
+     * `target` when set) instead of "Weiter". Use it only for controls that
+     * navigate or open something harmless; never for save, send or delete.
+     */
+    advanceOn?: { type: 'click'; target?: string };
+    /** No "Zurück" on this step, e.g. right after a click that navigated away. */
+    hideBack?: boolean;
+    /**
+     * An example the tooltip can open in a dialog ("Beispiel ansehen"): a mail,
+     * a legal text with a copy button, a version history. Mock data only.
+     */
+    preview?: TourPreviewId;
 }
+
+/** The examples a tour step may open; see `previews/tourPreviews.tsx`. */
+export type TourPreviewId =
+    | 'tenant-admin-invite-mail'
+    | 'counsellor-invite-mail'
+    | 'legal-imprint-sample'
+    | 'legal-privacy-sample'
+    | 'legal-versions'
+    | 'legal-translation'
+    | 'legal-ladder'
+    | 'feature-ladder'
+    | 'agency-go-live'
+    | 'legal-send-audience'
+    | 'account-delete';
 
 export interface TourDefinition {
     id: string;

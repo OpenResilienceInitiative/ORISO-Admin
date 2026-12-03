@@ -23,8 +23,6 @@ interface MuiControlProps {
      * no-op (#594.6). It also gives the MUI label its `for` target.
      */
     id?: string;
-    /** The field name, used to look up the active error message. */
-    fieldName: FieldName;
     label?: React.ReactNode;
     placeholder?: string;
     type?: string;
@@ -41,17 +39,14 @@ interface MuiControlProps {
 }
 
 /**
- * Inner MUI control. Reads validation status from the surrounding
- * `Form.Item` (via `Form.Item.useStatus()`) and the active error message from
- * the form instance (`getFieldError`) — antd 4.23's `useStatus()` only exposes
- * `status`, not the message text, so we look the message up by field name.
+ * Inner MUI control. Reads the registered field's status and errors from
+ * its surrounding Form.Item, including fields nested inside Form.List.
  */
 const MuiControl = ({
     id,
     value,
     onChange,
     onBlur,
-    fieldName,
     label,
     placeholder,
     type,
@@ -68,10 +63,8 @@ const MuiControl = ({
 }: MuiControlProps) => {
     const { componentDisabled } = ConfigProvider.useConfig();
     const isDisabled = componentDisabled || disabled;
-    const { status } = Form.Item.useStatus();
-    const form = Form.useFormInstance();
+    const { status, errors } = Form.Item.useStatus();
     const isError = status === 'error';
-    const errors = form?.getFieldError(fieldName as any) ?? [];
     const inputSurface = variant === 'outlined' ? 'transparent' : 'var(--input-bg)';
     const autofillSurface =
         variant === 'outlined'
@@ -109,7 +102,7 @@ const MuiControl = ({
                   ...(startAdornment ? { startAdornment } : {}),
               }
             : undefined;
-    const shrinkLabel = type === 'date';
+    const shrinkLabel = type === 'date' || type === 'time' || type === 'datetime-local';
     const slotProps =
         inputSlotProps || inputProps || shrinkLabel
             ? {
@@ -133,7 +126,7 @@ const MuiControl = ({
                 fontFamily: 'var(--m3-body-font-family)',
                 ...(isDisabled
                     ? {
-                          opacity: 0.5,
+                          opacity: 'var(--admin-field-disabled-opacity, 0.5)',
                           cursor: 'not-allowed',
                           pointerEvents: 'auto',
                           '&:hover': { cursor: 'not-allowed' },
@@ -278,6 +271,9 @@ const MuiControl = ({
                     fontFamily: 'var(--m3-body-font-family)',
                     overflowWrap: 'anywhere',
                 },
+                '& .MuiFormHelperText-root.Mui-disabled': {
+                    color: 'var(--admin-form-muted-text)',
+                },
                 '& .MuiFormHelperText-root.Mui-error': {
                     color: 'var(--form-error, #cc0000)',
                 },
@@ -338,7 +334,7 @@ export const MuiFormField = ({ name, label, rules, required, dependencies, norma
         normalize={normalize}
         noStyle
     >
-        <MuiControl fieldName={name} label={label} {...rest} />
+        <MuiControl label={label} {...rest} />
     </Form.Item>
 );
 
@@ -388,6 +384,8 @@ export const MuiPasswordFormField = ({
                         onMouseDown={(event) => event.preventDefault()}
                         edge="end"
                         size="small"
+                        // MUI's default icon colour is light-only (rgba(0, 0, 0, 0.54)): 1.05:1 on the dark card.
+                        sx={{ color: 'var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748))' }}
                     >
                         {visible ? <VisibilityOff /> : <Visibility />}
                     </IconButton>
@@ -402,4 +400,46 @@ export const MuiPasswordFormField = ({
  */
 export const MuiMultilineFormField = ({ minRows = 3, ...props }: Omit<MuiFormFieldProps, 'multiline' | 'type'>) => (
     <MuiFormField {...props} multiline minRows={minRows} />
+);
+
+/**
+ * Whether the surrounding form is read-only (e.g. a `CardEditable` that is not in edit mode).
+ * Lets field groups that are not themselves `MuiFormField`s follow the same state without
+ * reaching into the form library.
+ */
+export const useMuiFormDisabled = (): boolean => Boolean(ConfigProvider.useConfig().componentDisabled);
+
+/** The live value of another field of the surrounding form (re-renders when it changes). */
+export const useMuiFieldValue = <T = unknown,>(name: FieldName): T | undefined =>
+    Form.useWatch(name as any, { preserve: true }) as T | undefined;
+
+export interface MuiFormListRow {
+    /** Stable React key of the row. */
+    key: number;
+    /** Index of the row; use it as the first part of each `MuiFormField` name inside the row. */
+    name: number;
+}
+
+export interface MuiFormListProps<Item> {
+    /** Name of the array field the rows are stored in. */
+    name: FieldName;
+    children: (
+        rows: MuiFormListRow[],
+        actions: { add: (item: Item) => void; remove: (index: number) => void },
+    ) => React.ReactNode;
+}
+
+/**
+ * A repeatable group of `MuiFormField`s stored as one array value (e.g. postcode ranges).
+ * Field names inside a row are relative: `[row.name, 'from']`.
+ */
+export const MuiFormList = <Item,>({ name, children }: MuiFormListProps<Item>) => (
+    <Form.List name={name as any}>
+        {(fields, { add, remove }) =>
+            children(
+                fields.map(({ key, name: index }) => ({ key, name: index })),
+                { add: (item: Item) => add(item), remove: (index: number) => remove(index) },
+            )
+        }
+    </Form.List>
 );

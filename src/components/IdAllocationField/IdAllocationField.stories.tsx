@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import type { IdAllocationClient, IdAllocationState, NextFreeIdParams } from '../../api/idAllocation/idAllocation';
 import { IdAllocationField, useIdAllocation, type UseIdAllocationResult } from './index';
+import { DARK_SCHEME_GLOBALS, textContrast } from '../../utils/storybook/darkSchemeStory';
 
 /**
  * Stubbed allocation client with the worked example from ORISO-Admin#570:
@@ -48,6 +50,8 @@ const staticAllocation = (overrides: Partial<UseIdAllocationResult>): UseIdAlloc
     setManualValue: () => {},
     step: () => {},
     resetToAuto: () => {},
+    selectExisting: () => {},
+    peekNextFree: async () => 21,
     ...overrides,
 });
 
@@ -102,10 +106,45 @@ const StateGallery = () => (
             allocation={staticAllocation({ mode: 'manual', value: 21, validation: 'error', canSubmit: false })}
             label="Service-Fehler"
         />
+        <IdAllocationField
+            allocation={staticAllocation({
+                mode: 'existing',
+                value: 7,
+                unit: { id: 7, name: 'Caritas Südbaden' },
+                validation: 'existing',
+            })}
+            label="Bestehend"
+        />
+        <IdAllocationField
+            allocation={staticAllocation({
+                mode: 'existing',
+                value: 7,
+                unit: { id: 7, name: 'Caritas Südbaden' },
+                validation: 'existing',
+            })}
+            label="Gesperrt"
+            locked
+        />
     </div>
 );
 
-/** All validation states side by side: Auto, empty, checking, available, reserved, assigned, service error. */
+/** All states side by side: Neu (Auto), empty, checking, available, reserved, assigned, service error, existing, locked. */
 export const AllStates: Story = {
     render: () => <StateGallery />,
+};
+
+/**
+ * Personal dark scheme (prefers-color-scheme: dark), menu open: the selected entry ("Neu" in Auto)
+ * sits on the field-selected surface/ink pair. Primary text on primary-fixed was about 1:1 in dark.
+ */
+export const DarkSchemeMenuOpen: Story = {
+    globals: DARK_SCHEME_GLOBALS,
+    render: () => <InteractiveExample />,
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('combobox'));
+        const doc = canvas.getByRole('combobox').ownerDocument;
+        await waitFor(() => expect(doc.querySelector('[role="option"][aria-selected="true"]')).toBeTruthy());
+        const selected = doc.querySelector('[role="option"][aria-selected="true"]') as Element;
+        await expect(textContrast(selected)).toBeGreaterThanOrEqual(4.5);
+    },
 };

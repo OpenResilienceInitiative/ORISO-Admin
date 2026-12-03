@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { UserEditOrAdd } from './index';
 
 const mocks = vi.hoisted(() => ({
@@ -18,7 +18,6 @@ const translations: Record<string, string> = {
     email: 'Email',
     'counselor.username': 'Username',
     'counselor.password': 'Password',
-    'counselor.passwordConfirmation': 'Confirm password',
     'message.error.username.format': 'Username contains invalid characters',
     'message.error.username.required': 'Username is required',
     'message.error.email.incorrect': 'Enter a valid email',
@@ -75,6 +74,8 @@ vi.mock('../../../components/mui/MuiSelectField', async () => {
 
 vi.mock('../../../components/mui/MuiSwitchField', () => ({ MuiSwitchField: () => null }));
 vi.mock('../../../components/CreateAgencyModal', () => ({ CreateAgencyModal: () => null }));
+// The photo card has its own tests; this file is about the form's field validation.
+vi.mock('./ConsultantPictureControl', () => ({ ConsultantPictureControl: () => null }));
 vi.mock('../../../components/GrantConsultantIdentityModal', () => ({ GrantConsultantIdentityModal: () => null }));
 vi.mock('../../../hooks/useAddOrUpdateConsultantOrAgencyAdmin', () => ({
     useAddOrUpdateConsultantOrAdmin: () => ({ mutate: mocks.mutate }),
@@ -90,6 +91,9 @@ vi.mock('../../../hooks/useTenantTopics', () => ({
 }));
 vi.mock('../../../hooks/useCounselorById', () => ({
     useCounselorById: () => ({ data: undefined, isLoading: false }),
+}));
+vi.mock('../../../hooks/useContactPerson', () => ({
+    useAgencyContactPairs: () => ({ pairs: {}, failedIds: [], retryFailed: () => undefined, isLoading: false }),
 }));
 vi.mock('../../../hooks/useUserPermission', () => ({ useUserPermissions: () => ({ can: () => false }) }));
 // `hasRole` as well as `isSuperAdmin`: the form gates its admin-remarks field on
@@ -119,8 +123,6 @@ describe('consultant form validation (#717)', () => {
         await user.type(screen.getByLabelText('Last name'), 'Simpson');
         await user.type(screen.getByLabelText('Email'), 'lisa@example.org');
         await user.type(screen.getByLabelText('Username'), 'lisa.simpson');
-        await user.type(screen.getByLabelText('Password'), 'Strong!Pass1');
-        await user.type(screen.getByLabelText('Confirm password'), 'Strong!Pass1');
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         expect(await screen.findByText('Username contains invalid characters')).toBeVisible();

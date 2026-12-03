@@ -1,78 +1,128 @@
-import { ConfigProvider, Form } from 'antd';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import classNames from 'classnames';
 import AddIcon from '@mui/icons-material/Add';
-import { ReactComponent as MinusIcon } from '../../../../../../resources/img/svg/minus.svg';
-import { ReactComponent as XIcon } from '../../../../../../resources/img/svg/x-v2.svg';
-import { MuiFormField } from '../../../../../../components/mui/MuiFormField';
+import CloseIcon from '@mui/icons-material/Close';
+import {
+    MuiFormField,
+    MuiFormList,
+    useMuiFieldValue,
+    useMuiFormDisabled,
+} from '../../../../../../components/mui/MuiFormField';
+import { MuiRadioGroupField } from '../../../../../../components/mui/MuiRadioGroupField';
 import { M3Button } from '../../../../../../components/M3Button';
+import { IconButton } from '../../../../../../components/IconButton';
+import { isFiveDigitPostcode, isOrderedRange } from './postCodeRules';
 import styles from './styles.module.scss';
 
+interface PostCodeRange {
+    from: string;
+    until: string;
+}
+
+const LIST_NAME = 'postCodes';
+
+/**
+ * The postcode ranges ("Von" – "Bis") a counselling centre is found for in the registration.
+ * Rows are stored as `postCodes: [{ from, until }]`; the API contract is unchanged.
+ */
 export const PostCodeRanges = () => {
     const { t } = useTranslation();
-    const { componentDisabled } = ConfigProvider.useConfig();
+    const readOnly = useMuiFormDisabled();
+    const labelId = useId();
+    const fiveDigits = {
+        validator: (_rule: unknown, value: unknown) =>
+            isFiveDigitPostcode(value) ? Promise.resolve() : Promise.reject(new Error(t('agency.postcode.minimum'))),
+    };
 
     return (
-        <div className={styles.postCodeRangesContainer}>
-            <Form.List name="postCodes">
-                {(fields, { add, remove }) => {
-                    const elements = fields.map((field) => (
-                        <div key={field.key} className={styles.space}>
-                            <div className={styles.fieldsContainer}>
+        <div className={styles.ranges} role="group" aria-labelledby={labelId}>
+            <p id={labelId} className={styles.label}>
+                {t('agency.form.registrationSettings.newPostCodeLabel')}
+            </p>
+            <MuiFormList<PostCodeRange> name={LIST_NAME}>
+                {(rows, { add, remove }) => (
+                    <>
+                        {rows.map((row) => (
+                            <div key={row.key} className={styles.row} data-testid="postcode-range-row">
                                 <MuiFormField
                                     label={t('agency.form.registrationSettings.fromPostCode')}
-                                    className={styles.input}
-                                    name={[field.name, 'from']}
-                                    placeholder={t('agency.form.registrationSettings.fromPostCode')}
+                                    className={styles.field}
+                                    name={[row.name, 'from']}
                                     required
-                                    inputProps={{ maxLength: 5 }}
-                                    rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                                    inputProps={{ maxLength: 5, inputMode: 'numeric', autoComplete: 'off' }}
+                                    rules={[fiveDigits]}
                                 />
-                                <div className={styles.minusContainer}>
-                                    <MinusIcon />
-                                </div>
+                                <span className={styles.dash} aria-hidden>
+                                    –
+                                </span>
                                 <MuiFormField
                                     label={t('agency.form.registrationSettings.toPostCode')}
-                                    className={styles.input}
-                                    name={[field.name, 'until']}
-                                    placeholder={t('agency.form.registrationSettings.toPostCode')}
+                                    className={styles.field}
+                                    name={[row.name, 'until']}
                                     required
-                                    inputProps={{ maxLength: 5 }}
-                                    rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                                    inputProps={{ maxLength: 5, inputMode: 'numeric', autoComplete: 'off' }}
+                                    dependencies={[[LIST_NAME, row.name, 'from']]}
+                                    rules={[
+                                        fiveDigits,
+                                        ({ getFieldValue }) => ({
+                                            validator: (_rule: unknown, until: unknown) =>
+                                                isOrderedRange(getFieldValue([LIST_NAME, row.name, 'from']), until)
+                                                    ? Promise.resolve()
+                                                    : Promise.reject(new Error(t('agency.postcode.rangeOrder'))),
+                                        }),
+                                    ]}
                                 />
-                                <button
-                                    type="button"
-                                    aria-label={t('agency.form.registrationSettings.removePostCode')}
-                                    disabled={componentDisabled}
-                                    className={classNames(styles.remove, { [styles.disabled]: componentDisabled })}
-                                    onClick={() => remove(field.name)}
-                                >
-                                    <XIcon />
-                                </button>
+                                {!readOnly && (
+                                    <IconButton
+                                        variant="filled"
+                                        className={styles.remove}
+                                        icon={<CloseIcon />}
+                                        ariaLabel={t('agency.form.registrationSettings.removePostCode')}
+                                        onClick={() => remove(row.name)}
+                                    />
+                                )}
                             </div>
-                        </div>
-                    ));
+                        ))}
+                        {!readOnly && (
+                            <M3Button
+                                variant="outlined"
+                                className={styles.add}
+                                icon={<AddIcon fontSize="inherit" />}
+                                onClick={() => add({ from: '', until: '' })}
+                            >
+                                {t('agency.form.registrationSettings.addNewPostCode')}
+                            </M3Button>
+                        )}
+                    </>
+                )}
+            </MuiFormList>
+        </div>
+    );
+};
 
-                    return (
-                        <>
-                            <p className={styles.newRangeLabel}>
-                                {t('agency.form.registrationSettings.newPostCodeLabel')}
-                            </p>
-                            {elements}
-                            {!componentDisabled && (
-                                <M3Button
-                                    variant="outlined"
-                                    className={styles.addButton}
-                                    icon={<AddIcon fontSize="inherit" />}
-                                    onClick={() => add({ from: '', until: '' })}
-                                >
-                                    {t('agency.form.registrationSettings.addNewPostCode')}
-                                </M3Button>
-                            )}
-                        </>
-                    );
-                }}
-            </Form.List>
+/**
+ * "Für welches Gebiet ist die Beratungsstelle sichtbar in der Registrierung?": all postcodes,
+ * or the ranges below. Stores `postCodeRangesActive`; the ranges only exist while it is `true`.
+ */
+export const PostCodeArea = () => {
+    const { t } = useTranslation();
+    const rangesActive = useMuiFieldValue<boolean>('postCodeRangesActive');
+
+    return (
+        <div className={styles.area} data-tour-target="agency-postcodes">
+            <MuiRadioGroupField
+                vertical
+                labelKey="agency.form.registrationSettings.postCodeTitle"
+                name="postCodeRangesActive"
+            >
+                <MuiRadioGroupField.Radio value={false}>
+                    {t('agency.form.registrationSettings.allPostCode')}
+                </MuiRadioGroupField.Radio>
+                <MuiRadioGroupField.Radio value>
+                    {t('agency.form.registrationSettings.onlySelectedPostCodes')}
+                </MuiRadioGroupField.Radio>
+            </MuiRadioGroupField>
+            {rangesActive && <PostCodeRanges />}
         </div>
     );
 };

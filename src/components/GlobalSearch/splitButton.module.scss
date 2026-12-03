@@ -144,7 +144,7 @@
 .segment:focus-visible {
     /* Lift the focused segment above its siblings so the ring is never clipped. */
     z-index: 1;
-    outline: 2px solid var(--admin-control-selected, var(--m3-primary, #a5000a));
+    outline: 2px solid var(--admin-focus-ring-color);
     outline-offset: 2px;
 }
 
@@ -160,8 +160,8 @@
 }
 
 .main.invalid {
-    border-color: var(--m3-error, #ba1a1a);
-    color: var(--m3-error, #ba1a1a);
+    border-color: var(--m3-error, #b1005e);
+    color: var(--m3-error, #b1005e);
 }
 
 /* No chevron: a single-action pill (e.g. template opener) stays fully rounded. */
@@ -331,7 +331,7 @@
 .elevated .segment {
     border-color: transparent;
     background: var(--m3-surface-container-low, #f6f3f3);
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     box-shadow: 0 1px 3px 1px color-mix(in srgb, var(--m3-shadow, #000000) 15%, transparent),
         0 1px 2px color-mix(in srgb, var(--m3-shadow, #000000) 30%, transparent);
 }
@@ -408,7 +408,7 @@
        slate-blue of the Figma sheet without adding a token the scheme has no
        role for. */
     background: color-mix(in srgb, var(--m3-secondary-container, #646d78) 18%, #ffffff) !important;
-    color: var(--m3-primary, #a5000a) !important;
+    color: var(--oriso-primary-text, #a5000a) !important;
     font-weight: 500;
 }
 
@@ -434,4 +434,24 @@
 
 .chevronUp {
     transform: rotate(180deg);
+}
+
+/* `fullWidth`: the group fills a stacked form's column; the main segment takes the spare width. */
+.fullWidth {
+    /* A narrow column needs the label room more than the pill needs its side padding. */
+    --sb-pad-left: 16px;
+    --sb-pad-right: 16px;
+
+    display: flex;
+    width: 100%;
+
+    .main {
+        min-width: 0;
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .label {
+        max-width: none;
+    }
 }

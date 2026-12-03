@@ -17,9 +17,9 @@
     --input-border-color: var(--m3-outline, #747878);
     --label-color: var(--m3-on-surface-variant, #444748);
     --input-hover-border-color: var(--m3-on-surface, #1b1b1c);
-    --input-focus-border-color: var(--m3-primary, #a5000a);
-    --input-focus-label-color: var(--m3-primary, #a5000a);
-    --form-error: var(--m3-error, #ba1a1a);
+    --input-focus-border-color: var(--oriso-primary-text, #a5000a);
+    --input-focus-label-color: var(--oriso-primary-text, #a5000a);
+    --form-error: var(--m3-error, #b1005e);
     --input-autofill-surface: var(--m3-surface-container-high, #eae7e8);
 
     /* Leading (person/lock) and trailing (visibility) icons: muted
@@ -63,7 +63,7 @@
      * The password-reset link is the only shrink-to-fit child of a form whose
      * fields and submit button are full-width blocks, so left-aligned it sat
      * ~100px left of the axis everything else shares (owner review of
-     * predev.oriso.org/admin: "Muss zentrierter sein"). A block-level box with
+     * the Pre-Dev Admin login: "Muss zentrierter sein"). A block-level box with
      * auto inline margins puts it on that axis while keeping the hit target the
      * size of the label — `text-align: center` on a full-width anchor would make
      * the whole 320px row clickable.
@@ -81,11 +81,11 @@
         margin-top: @spacing-m;
         margin-right: auto;
         margin-left: auto;
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
         text-decoration: underline;
 
         span {
-            color: var(--m3-primary, #a5000a);
+            color: var(--oriso-primary-text, #a5000a);
             text-decoration: underline;
         }
     }
@@ -136,7 +136,7 @@
 }
 
 .loginLanguageSelectorDropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-    background: @light-grey;
+    background: @surface-hover;
 }
 
 .loginLanguageSelectorDropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {

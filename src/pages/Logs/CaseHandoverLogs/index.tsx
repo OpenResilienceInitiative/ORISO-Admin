@@ -1,25 +1,18 @@
-import { Alert, Tag } from 'antd';
+import { Tag } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ColumnType } from 'antd/lib/table';
 import { ListingTable } from '../../../components/ListingTable';
 import { useCaseHandoverLogsData } from '../../../hooks/useCaseHandoverLogsData';
 import { CaseHandoverLogEntry } from '../../../types/caseHandoverLogs';
-
-const statusColor = (status: string) => {
-    switch (status) {
-        case 'GRANTED':
-            return 'green';
-        case 'PENDING':
-        case 'PENDING_CLIENT_CONSENT':
-            return 'gold';
-        case 'DENIED':
-        case 'CLIENT_CONSENT_DECLINED':
-            return 'red';
-        default:
-            return 'default';
-    }
-};
+import { reasonTranslationKey } from '../../../components/Tenants/AppSettings/PermissionsSettings/CaseHandoverCard/caseHandoverCardUtils';
+import { Notify } from '../../../components/Notify';
+import {
+    auditOutcomeColor,
+    auditOutcomeTranslationKey,
+    statusColor,
+    statusTranslationKey,
+} from './caseHandoverLogLabels';
 
 /** Results only: the audit trail of case-handover requests (who, when, reason,
  *  outcome — 2026-07-04 decision, see ORISO-UserService/CONTEXT.md). The reason
@@ -43,8 +36,12 @@ export const CaseHandoverLogsPage = () => {
                 title: t('caseHandoverLogs.table.status'),
                 dataIndex: 'status',
                 key: 'status',
-                width: 180,
-                render: (value: string) => <Tag color={statusColor(value)}>{value}</Tag>,
+                // Room for the longest translated label ("Waiting for the advice seeker").
+                width: 260,
+                // A-W9: translated label; an unknown backend value still shows (raw, grey).
+                render: (value: string) => (
+                    <Tag color={statusColor(value)}>{t(statusTranslationKey(value), { defaultValue: value })}</Tag>
+                ),
             },
             {
                 title: t('caseHandoverLogs.table.sessionId'),
@@ -69,6 +66,9 @@ export const CaseHandoverLogsPage = () => {
                 dataIndex: 'reasonLabel',
                 key: 'reasonLabel',
                 width: 240,
+                // Backend label is English; translate by code, else the label, else the code itself.
+                render: (label: string, row) =>
+                    t(reasonTranslationKey(row.reasonCode), { defaultValue: label || row.reasonCode }),
             },
             {
                 title: t('caseHandoverLogs.table.auditOutcome'),
@@ -78,20 +78,38 @@ export const CaseHandoverLogsPage = () => {
                 // leftover scroll budget (~50px) so "Audit outcome" / values wrap badly.
                 width: 280,
                 ellipsis: true,
+                render: (value: string | null) =>
+                    value ? (
+                        <Tag color={auditOutcomeColor(value)}>
+                            {t(auditOutcomeTranslationKey(value), { defaultValue: value })}
+                        </Tag>
+                    ) : (
+                        '-'
+                    ),
             },
         ],
         [t],
     );
 
     return (
-        <>
-            {isLogsError && <Alert type="error" message={t('error.loading')} showIcon />}
+        <div id="case-handover-logs">
+            {isLogsError && (
+                <Notify
+                    retry
+                    jump="case-handover-logs"
+                    quietText={t('notify.tile.notLoaded')}
+                    title={t('notify.title.logs')}
+                    severity="error"
+                >
+                    {t('error.loading')}
+                </Notify>
+            )}
             <ListingTable<CaseHandoverLogEntry>
                 rowKey={(row) => `${row.requestId}`}
                 loading={isLoading}
                 columns={columns}
                 dataSource={data?.data ?? []}
-                scroll={{ x: 1500 }}
+                scroll={{ x: 1580 }}
                 pagination={{
                     current: page,
                     pageSize: perPage,
@@ -106,6 +124,6 @@ export const CaseHandoverLogsPage = () => {
                     },
                 }}
             />
-        </>
+        </div>
     );
 };

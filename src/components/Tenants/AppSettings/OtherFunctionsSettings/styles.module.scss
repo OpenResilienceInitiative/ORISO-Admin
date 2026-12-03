@@ -1,5 +1,10 @@
 .checkGroup {
     margin-bottom: 16px;
+
+    /* In a panel the switch lines up at the panel's edge instead of following the label's length. */
+    :global(.ant-form-item-label) {
+        flex: 1 1 auto;
+    }
 }
 
 .checkInfo {
@@ -7,5 +12,5 @@
     font-weight: 400;
     font-size: 14px;
     line-height: 20px;
-    color: var(--black-60);
+    color: var(--m3-on-surface-variant);
 }

@@ -19,9 +19,9 @@ export interface StageProps {
 }
 
 /**
- * The dark stage panel of the public sign-in/sign-up surface.
+ * The brand stage panel of the public sign-in/sign-up surface.
  *
- * Its surface is the shared `--m3-on-background` token, i.e. literally the
+ * Its surface is the shared `--admin-stage-surface` token, i.e. literally the
  * desktop sidebar's colour (#594.13a) — see styles/components/stage.less.
  *
  * Language: the headline pair is the localized ADMIN product name and nothing

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Joyride } from 'react-joyride';
+import { ACTIONS, EVENTS, Joyride, STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -9,11 +9,15 @@ import {
     initialTourRunState,
     mapStepsToJoyride,
     reduceTourCallback,
+    targetWaitMs,
     tourTargetSelector,
     TourRunState,
 } from './tourEngine';
-import { waitForTarget } from './targetReadiness';
+import { resetWindowScroll, revealTarget, waitForStableTarget, waitForTarget } from './targetReadiness';
 import type { TourDefinition, TourEvent, TourPlacement, TourProgress, TourStep } from './types';
+
+/** Set on the control a click step waits for; productTour.less makes it pulse. */
+export const TOUR_PULSE_ATTRIBUTE = 'data-tour-pulse';
 
 export interface ProductTourAdapterProps {
     tour: TourDefinition;
@@ -27,9 +31,23 @@ export interface ProductTourAdapterProps {
     /** Called exactly once when the tour reaches completed or skipped. */
     onTerminalStatus?: (progress: TourProgress) => void | Promise<void>;
     tooltipComponent?: React.ComponentType<any>;
+    /**
+     * Called when the tour closes WITHOUT a terminal status because no
+     * presentable step is left (every remaining target is missing). The host
+     * releases itself; nothing is persisted, so the tour stays resumable.
+     */
+    onAbort?: () => void;
+    /**
+     * Fills placeholders in a step route (e.g. the first counselling centre).
+     * Resolving to `undefined` skips the step like a missing target.
+     */
+    resolveRoute?: (route: string) => Promise<string | undefined>;
 }
 
 const DEFAULT_TARGET_TIMEOUT_MS = 4000;
+
+/** Set on `<body>` while a tour step shows. */
+export const TOUR_RUNNING_BODY_CLASS = 'productTour--running';
 
 export const ProductTourAdapter = ({
     tour,
@@ -39,6 +57,8 @@ export const ProductTourAdapter = ({
     onEvent,
     onTerminalStatus,
     tooltipComponent,
+    onAbort,
+    resolveRoute,
 }: ProductTourAdapterProps) => {
     const { t: translate } = useTranslation();
     const navigate = useNavigate();
@@ -53,6 +73,9 @@ export const ProductTourAdapter = ({
     // Per-step placement corrections measured against the real target size
     // (a full-viewport target falls back to a centered tooltip).
     const [placementOverrides, setPlacementOverrides] = useState<Record<number, TourPlacement | undefined>>({});
+    // Steps passed over because their target is missing here (optional anchors,
+    // empty lists). The counter leaves them out, so "Schritt 5 von 12" never jumps.
+    const [skippedSteps, setSkippedSteps] = useState<ReadonlySet<number>>(() => new Set());
 
     // Callback handling reads and writes through this ref so side effects
     // (events, navigation, persistence) never live inside a React state
@@ -73,10 +96,16 @@ export const ProductTourAdapter = ({
     const { steps } = tour;
     const joyrideSteps = useMemo(() => {
         const mapped = mapStepsToJoyride(steps);
-        return mapped.map((step, index) =>
-            placementOverrides[index] ? { ...step, placement: placementOverrides[index] } : step,
-        );
-    }, [placementOverrides, steps]);
+        const total = mapped.length - skippedSteps.size;
+        return mapped.map((step, index) => {
+            const skippedBefore = [...skippedSteps].filter((skipped) => skipped < index).length;
+            return {
+                ...step,
+                ...(placementOverrides[index] && { placement: placementOverrides[index] }),
+                data: { ...step.data, progress: { position: index - skippedBefore, total } },
+            };
+        });
+    }, [placementOverrides, skippedSteps, steps]);
 
     const emit = useCallback(
         (event: TourEvent, step?: TourStep) => {
@@ -108,6 +137,21 @@ export const ProductTourAdapter = ({
         [onTerminalStatus, tour.id, tour.version],
     );
 
+    const markSkipped = useCallback((index: number, skipped: boolean) => {
+        setSkippedSteps((current) => {
+            if (current.has(index) === skipped) {
+                return current;
+            }
+            const next = new Set(current);
+            if (skipped) {
+                next.add(index);
+            } else {
+                next.delete(index);
+            }
+            return next;
+        });
+    }, []);
+
     /**
      * Makes step `index` presentable: navigates to its route when needed and
      * waits (bounded) for its target. A missing target is skipped safely in
@@ -121,21 +165,40 @@ export const ProductTourAdapter = ({
             /* eslint-disable no-await-in-loop, no-continue -- steps are prepared strictly sequentially; a skipped target falls through to the neighboring step */
             for (let i = index; i >= 0 && i < steps.length; i += direction) {
                 const step = steps[i];
+                let navigated = false;
                 if (step.route) {
+                    const route = resolveRoute ? await resolveRoute(step.route) : step.route;
+                    if (prepareTokenRef.current !== token) {
+                        return false;
+                    }
+                    if (!route) {
+                        emit('target_missing', step);
+                        markSkipped(i, true);
+                        continue;
+                    }
                     const current = locationRef.current.pathname + locationRef.current.search;
-                    if (current !== step.route) {
-                        navigate(step.route);
+                    if (current !== route) {
+                        navigate(route);
+                        navigated = true;
                     }
                 }
                 if (step.target) {
-                    const found = await waitForTarget(tourTargetSelector(step.target), { timeoutMs: targetTimeoutMs });
+                    const found = await waitForTarget(tourTargetSelector(step.target), {
+                        timeoutMs: targetWaitMs(step, navigated, targetTimeoutMs),
+                    });
                     if (prepareTokenRef.current !== token) {
                         return false;
                     }
                     if (!found) {
                         emit('target_missing', step);
+                        markSkipped(i, true);
                         continue;
                     }
+                    await waitForStableTarget(tourTargetSelector(step.target));
+                    if (prepareTokenRef.current !== token) {
+                        return false;
+                    }
+                    revealTarget(tourTargetSelector(step.target));
                     const rect = document.querySelector(tourTargetSelector(step.target))?.getBoundingClientRect();
                     const placement = effectivePlacement(
                         step.placement ?? 'bottom',
@@ -146,7 +209,10 @@ export const ProductTourAdapter = ({
                         },
                     );
                     setPlacementOverrides((prev) => (prev[i] === placement ? prev : { ...prev, [i]: placement }));
+                } else {
+                    resetWindowScroll();
                 }
+                markSkipped(i, false);
                 setReadyIndex(i);
                 applyRunState({ ...runStateRef.current, stepIndex: i });
                 return true;
@@ -154,9 +220,10 @@ export const ProductTourAdapter = ({
             /* eslint-enable no-await-in-loop, no-continue */
             // No presentable step left: close without recording completion.
             applyRunState({ ...runStateRef.current, run: false });
+            onAbort?.();
             return false;
         },
-        [applyRunState, emit, navigate, steps, targetTimeoutMs],
+        [applyRunState, emit, markSkipped, navigate, onAbort, resolveRoute, steps, targetTimeoutMs],
     );
 
     // Gate the initial run: prepare step 0 (route + target) before Joyride
@@ -210,10 +277,95 @@ export const ProductTourAdapter = ({
                 prepareStep(state.stepIndex, state.stepIndex < prev.stepIndex ? -1 : 1);
                 return;
             }
+            if (prev.run && !state.run) {
+                // A pending preparation (e.g. the first-centre lookup) must not navigate after the tour closed.
+                prepareTokenRef.current += 1;
+            }
             applyRunState(state);
+            if (prev.run && !state.run && state.status !== 'completed' && state.status !== 'skipped') {
+                // Joyride lost the last target: closed without a terminal status.
+                onAbort?.();
+            }
         },
-        [applyRunState, emit, prepareStep, reportTerminal, steps],
+        [applyRunState, emit, onAbort, prepareStep, reportTerminal, steps],
     );
+
+    // Unmounting (tour closed from outside, page left) cancels a pending preparation too.
+    useEffect(
+        () => () => {
+            prepareTokenRef.current += 1;
+        },
+        [],
+    );
+
+    // A step with `advanceOn` finishes through the admin's own click instead
+    // of "Weiter". It takes the same path as "Weiter" (events, progress,
+    // completion), once per shown step. The callback is read through a ref so
+    // the navigation the click causes cannot re-arm the listener and drop it.
+    const handleCallbackRef = useRef(handleCallback);
+    handleCallbackRef.current = handleCallback;
+    const advancedFromRef = useRef<number | null>(null);
+    useEffect(() => {
+        advancedFromRef.current = null;
+    }, [readyIndex]);
+
+    const advanceFrom = useCallback((index: number) => {
+        if (advancedFromRef.current === index || runStateRef.current.stepIndex !== index || !runStateRef.current.run) {
+            return;
+        }
+        advancedFromRef.current = index;
+        handleCallbackRef.current({
+            action: ACTIONS.NEXT,
+            index,
+            status: STATUS.RUNNING,
+            type: EVENTS.STEP_AFTER,
+        } as EventData);
+    }, []);
+
+    const currentStep = steps[readyIndex];
+    const currentAdvanceOn = currentStep?.advanceOn;
+    const currentTarget = currentStep?.target;
+    const listening = active && runState.run && !paused;
+
+    // App snackbars would otherwise cover the tour card; while a step shows
+    // they sit below the tour (see productTour.less).
+    useEffect(() => {
+        if (!listening) {
+            return undefined;
+        }
+        document.body.classList.add(TOUR_RUNNING_BODY_CLASS);
+        return () => document.body.classList.remove(TOUR_RUNNING_BODY_CLASS);
+    }, [listening]);
+
+    useEffect(() => {
+        if (!listening || currentAdvanceOn?.type !== 'click') {
+            return undefined;
+        }
+        const targetName = currentAdvanceOn.target ?? currentTarget;
+        if (!targetName) {
+            return undefined;
+        }
+        const index = readyIndex;
+        const selector = tourTargetSelector(targetName);
+        let timer: number | undefined;
+        // Capture phase: sees the click even if the target stops propagation.
+        const onClick = (event: MouseEvent) => {
+            if (timer === undefined && event.target instanceof Element && event.target.closest(selector)) {
+                // A macrotask later, so the target handles its own click first.
+                timer = window.setTimeout(() => advanceFrom(index), 0);
+            }
+        };
+        document.addEventListener('click', onClick, true);
+        // The control to click pulses, so the admin sees where to act without
+        // reading an extra line of instructions.
+        const pulsed = document.querySelector(selector);
+        pulsed?.setAttribute(TOUR_PULSE_ATTRIBUTE, '');
+        return () => {
+            document.removeEventListener('click', onClick, true);
+            window.clearTimeout(timer);
+            pulsed?.removeAttribute(TOUR_PULSE_ATTRIBUTE);
+        };
+    }, [advanceFrom, currentAdvanceOn, currentTarget, listening, readyIndex]);
 
     if (!active) {
         return null;
@@ -240,7 +392,10 @@ export const ProductTourAdapter = ({
                 // The app shell is a fixed-viewport layout; scrolling the
                 // window would break it and every tour target is in view.
                 skipScroll: true,
-                zIndex: 53,
+                // Above the sticky page header (900) and the phone nav bar
+                // (950), below dialogs (antd 1000), so a step's example
+                // dialog opens on top of the tour.
+                zIndex: 960,
             }}
         />
     );

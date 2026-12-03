@@ -1,21 +1,24 @@
-import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+import { Fragment, type ReactNode } from 'react';
+import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
+import { AssistantIdentity } from './components/AssistantIdentity';
+import { AvatarSets } from './components/AvatarSets';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
-import { CardDeck } from '../../CardDeck';
-import { CardEditable } from '../../CardEditable';
-import { FormSwitchField } from '../../FormSwitchField';
-import { useAppConfigContext } from '../../../context/useAppConfig';
-import { useSettingsAdminMutation } from '../../../hooks/useSettingsAdminMutation.hook';
+import { CardGrid } from '../../CardGrid';
+import { ReadOnlyHintContext } from '../../CardEditable/ReadOnlyHintContext';
+import { useAppearanceEditingRights } from '../../../hooks/useAppearanceEditingRights.hook';
 import { useTenantData } from '../../../hooks/useTenantData.hook';
 import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
+import { EditingRightsCard } from './components/EditingRightsCard';
 import { Languages } from './components/Languages';
 import { LogoAndFavicon } from './components/LogoAndFavicon';
 import { NameAndSlogan } from './components/NameAndSlogan';
+import { OwnTenantInformation } from '../OwnTenantInformation';
+import { TraegerContactPersonTile } from '../../../pages/Tenants/Edit/General/TraegerContactPersonTile';
 import { ThemeBuilder } from './components/ThemeBuilder';
 import { TypeOfLanguage } from './components/TypeOfLanguage';
-import { AppConfigInterface } from '../../../types/AppConfigInterface';
 import { resolveTenantId } from '../../../utils/resolveTenantId';
 import styles from './styles.module.scss';
 
@@ -26,31 +29,64 @@ import styles from './styles.module.scss';
  */
 export type GeneralSettingsSection = 'all' | 'appearance' | 'masterData';
 
+type GeneralSettingsTile =
+    | 'logoAndFavicon'
+    | 'assistantIdentity'
+    | 'languages'
+    | 'themeBuilder'
+    | 'avatarSets'
+    | 'nameAndSlogan'
+    | 'typeOfLanguage'
+    | 'editingRights';
+
+/** The tiles of the appearance tab, top to bottom, left to right. Moving a tile is moving its name. */
+export const APPEARANCE_TILE_ORDER: GeneralSettingsTile[] = [
+    'logoAndFavicon',
+    'assistantIdentity',
+    'languages',
+    'themeBuilder',
+    'avatarSets',
+];
+
+/**
+ * The short tiles of the master data tab, left to right. They share one row of equal columns under the
+ * Träger information (or form the page on their own for the platform admin), so no tile stands in a
+ * row that a tall neighbour stretches and no graphic stands in for a missing tile.
+ */
+export const MASTER_DATA_TILE_ORDER: GeneralSettingsTile[] = ['nameAndSlogan', 'typeOfLanguage', 'editingRights'];
+
+/** Below this a short tile wraps onto the next row instead of squeezing (phones get one column). */
+const SHORT_TILE_MIN_WIDTH = 300;
+
+/** Columns of the short-tile row: all in one row up to three, four as two by two. */
+export const shortTileColumns = (count: number) => (count === 4 ? 2 : Math.max(1, Math.min(count, 3)));
+
+interface AppearanceSwitchFormData {
+    tenantAdminControls?: { allowedPermissionToggles?: { appearance?: boolean } };
+}
+
 interface GeneralSettingsProps {
     tenantId?: string;
     section?: GeneralSettingsSection;
+    /**
+     * Tiles the embedding page puts first in the master data raster (`CardGrid.Item`s). The
+     * platform admin's Träger edit page adds its Trägerinformationen card this way, so it sits in
+     * the same raster as the tiles next to it instead of in a grid of its own.
+     */
+    leadingTiles?: ReactNode;
+    /**
+     * The Träger default contact person card the embedding page brings along (no `CardGrid.Item`). It
+     * joins the row of short tiles under the page's leading tiles.
+     */
+    contactPersonTile?: ReactNode;
 }
 
-const APPEARANCE_ALLOWED_STORAGE_KEY = 'oriso:tenantAdminControls.allowedPermissionToggles.appearance';
-
-const getStoredAppearanceAllowed = () => {
-    try {
-        const value = window.localStorage.getItem(APPEARANCE_ALLOWED_STORAGE_KEY);
-        return value === null ? undefined : value === 'true';
-    } catch {
-        return undefined;
-    }
-};
-
-const setStoredAppearanceAllowed = (value: boolean) => {
-    try {
-        window.localStorage.setItem(APPEARANCE_ALLOWED_STORAGE_KEY, `${value}`);
-    } catch {
-        // Local fallback is best-effort while the backend key is not deployed.
-    }
-};
-
-export const GeneralSettings = ({ tenantId, section = 'all' }: GeneralSettingsProps) => {
+export const GeneralSettings = ({
+    tenantId,
+    section = 'all',
+    leadingTiles,
+    contactPersonTile,
+}: GeneralSettingsProps) => {
     const { t } = useTranslation();
     const { data } = useTenantData();
     const finalTenantId = resolveTenantId(tenantId, data?.id);
@@ -58,98 +94,106 @@ export const GeneralSettings = ({ tenantId, section = 'all' }: GeneralSettingsPr
     const { isSuperAdmin } = useUserRoles();
     const showAppearance = section === 'all' || section === 'appearance';
     const showMasterData = section === 'all' || section === 'masterData';
-    const { settings, setManualSettings } = useAppConfigContext();
-    const { mutate: updateSettings } = useSettingsAdminMutation();
-    const appearanceAllowed =
-        settings.tenantAdminControls?.allowedPermissionToggles?.appearance ??
-        data?.settings?.tenantAdminControls?.allowedPermissionToggles?.appearance ??
-        getStoredAppearanceAllowed();
-    const appearanceEditable = appearanceAllowed !== false;
-    const tenantAdminControlsInitialValues = {
-        tenantAdminControls: {
-            allowedPermissionToggles: {
-                appearance: appearanceEditable,
-            },
-        },
-    };
+    const { editable, isLoading: rightsLoading, save } = useAppearanceEditingRights(finalTenantId);
+    // An organisation admin edits only once the tenant service has said so: unknown counts as locked.
+    const readOnly = !isSuperAdmin && editable !== true;
     const onSaveTenantAdminControls = (
-        formData: Partial<AppConfigInterface>,
-        options?: Parameters<typeof updateSettings>[1],
+        formData: Partial<AppearanceSwitchFormData>,
+        options?: { onError?: () => void },
     ) => {
-        const nextAppearance = formData.tenantAdminControls?.allowedPermissionToggles?.appearance !== false;
-        setStoredAppearanceAllowed(nextAppearance);
-        setManualSettings(formData);
-        updateSettings(formData, options);
+        save(formData.tenantAdminControls?.allowedPermissionToggles?.appearance !== false, options);
     };
+    const tiles: Record<GeneralSettingsTile, ReactNode> = {
+        logoAndFavicon: (
+            <CardGrid.Item tourTarget="appearance-logoAndFavicon" span={3}>
+                <LogoAndFavicon tenantId={finalTenantId} readOnly={readOnly} />
+            </CardGrid.Item>
+        ),
+        assistantIdentity: (
+            <CardGrid.Item tourTarget="appearance-assistantIdentity" span={3}>
+                <AssistantIdentity tenantId={finalTenantId} readOnly={readOnly} />
+            </CardGrid.Item>
+        ),
+        languages: can(PermissionAction.Update, Resource.Language) && (
+            <CardGrid.Item tourTarget="appearance-languages">
+                <Languages tenantId={finalTenantId} readOnly={readOnly} />
+            </CardGrid.Item>
+        ),
+        themeBuilder: (
+            <CardGrid.Item tourTarget="appearance-themeBuilder" span={2}>
+                <ThemeBuilder tenantId={finalTenantId} readOnly={readOnly} />
+            </CardGrid.Item>
+        ),
+        avatarSets: (
+            <CardGrid.Item tourTarget="appearance-avatarSets" span={3}>
+                <AvatarSets tenantId={finalTenantId} readOnly={readOnly} />
+            </CardGrid.Item>
+        ),
+        nameAndSlogan: <NameAndSlogan tenantId={finalTenantId} readOnly={readOnly} />,
+        typeOfLanguage: can(PermissionAction.Update, Resource.Language) && (
+            <TypeOfLanguage tenantId={finalTenantId} readOnly={readOnly} />
+        ),
+        editingRights: (
+            <EditingRightsCard
+                allowEdit={isSuperAdmin && editable !== undefined}
+                readOnlyAccess={!isSuperAdmin}
+                editable={editable}
+                isLoading={rightsLoading}
+                onSave={onSaveTenantAdminControls}
+            />
+        ),
+    };
+
+    // A Träger admin on their own settings page sees their Träger information, editable with the tenant
+    // update permission (ORISO-Admin#1466), and sets the Träger default contact person (ORISO-Admin#1534);
+    // the contact tile decides itself who may see or edit it. The information spans two columns (its fields
+    // split into organisation | data protection officer), the contact person takes the third: the two tall
+    // tiles of the page share one row and end at about the same height.
+    const ownContactPerson = Number(finalTenantId) > 0;
+    const ownTraegerTiles = !leadingTiles && !isSuperAdmin && (
+        <>
+            <CardGrid.Item span={ownContactPerson ? 2 : 3}>
+                <OwnTenantInformation />
+            </CardGrid.Item>
+            {ownContactPerson && (
+                <CardGrid.Item>
+                    <TraegerContactPersonTile tenantId={Number(finalTenantId)} />
+                </CardGrid.Item>
+            )}
+        </>
+    );
+    const shortTiles = [
+        ...(contactPersonTile ? [{ key: 'contactPerson', node: contactPersonTile }] : []),
+        ...MASTER_DATA_TILE_ORDER.map((tile) => ({ key: tile, node: tiles[tile] })),
+    ].filter(({ node }) => Boolean(node));
+
+    // A locked tile names who can release it: the platform admins' switch on the master data tab.
+    const readOnlyHint = readOnly ? t('settings.masterData.editable.readOnlyHint') : undefined;
+
     return (
-        <div className={styles.appearancePage}>
-            <CardDeck
-                className={styles.cardDeck}
-                ariaLabel={t('tenant.settings.cardDeck.ariaLabel')}
-                previousLabel={t('tenant.settings.cardDeck.previous')}
-                nextLabel={t('tenant.settings.cardDeck.next')}
-            >
-                {showAppearance && (
-                    <CardDeck.Item className={styles.cardSlotImages}>
-                        <LogoAndFavicon tenantId={finalTenantId} readOnly={!isSuperAdmin && !appearanceEditable} />
-                    </CardDeck.Item>
-                )}
-                {showAppearance && can(PermissionAction.Update, Resource.Language) && (
-                    <CardDeck.Item>
-                        <Languages tenantId={finalTenantId} readOnly={!isSuperAdmin && !appearanceEditable} />
-                    </CardDeck.Item>
-                )}
-                {showAppearance && (
-                    <CardDeck.Item className={styles.cardSlotTheme}>
-                        <ThemeBuilder tenantId={finalTenantId} readOnly={!isSuperAdmin && !appearanceEditable} />
-                    </CardDeck.Item>
-                )}
-                {showAppearance && (
-                    <CardDeck.Item>
-                        <CardEditable
-                            key={`tenant-master-data-editable-${appearanceEditable}`}
-                            allowEdit={isSuperAdmin}
-                            initialValues={tenantAdminControlsInitialValues}
-                            titleKey="settings.masterData.editable.title"
-                            subTitle={t<string>('settings.masterData.editable.subtitle')}
-                            onSave={onSaveTenantAdminControls}
-                            variant="dialog"
-                            editButtonPlacement="footer"
-                            headerIcon={<ManageAccountsOutlinedIcon />}
-                        >
-                            <FormSwitchField
-                                label={
-                                    <span className={styles.masterDataToggleCopy}>
-                                        <span className={styles.masterDataToggleTitle}>
-                                            {t('settings.masterData.editable.toggle')}
-                                        </span>
-                                        <span className={styles.masterDataToggleDescription}>
-                                            {t('settings.masterData.editable.toggle.description')}
-                                        </span>
-                                    </span>
-                                }
-                                name={['tenantAdminControls', 'allowedPermissionToggles', 'appearance']}
-                                inline
-                                disableLabels
-                                disabled={!isSuperAdmin}
-                                className={styles.masterDataToggle}
-                                switchLabel={t('settings.masterData.editable.toggle')}
-                                switchVariant="m3"
-                            />
-                        </CardEditable>
-                    </CardDeck.Item>
-                )}
-                {showMasterData && (
-                    <CardDeck.Item>
-                        <NameAndSlogan tenantId={finalTenantId} readOnly={!isSuperAdmin && !appearanceEditable} />
-                    </CardDeck.Item>
-                )}
-                {showMasterData && can(PermissionAction.Update, Resource.Language) && (
-                    <CardDeck.Item>
-                        <TypeOfLanguage tenantId={finalTenantId} readOnly={!isSuperAdmin && !appearanceEditable} />
-                    </CardDeck.Item>
-                )}
-            </CardDeck>
+        <div className={classNames(styles.appearancePage, { [styles.masterDataPage]: section === 'masterData' })}>
+            <ReadOnlyHintContext.Provider value={readOnlyHint}>
+                <CardGrid raster fillers={!showMasterData}>
+                    {showAppearance &&
+                        APPEARANCE_TILE_ORDER.map((tile) => <Fragment key={tile}>{tiles[tile]}</Fragment>)}
+                    {showMasterData && (
+                        <>
+                            {leadingTiles ?? ownTraegerTiles}
+                            <CardGrid.Item span={3}>
+                                <CardGrid
+                                    minCardWidth={SHORT_TILE_MIN_WIDTH}
+                                    maxColumns={shortTileColumns(shortTiles.length)}
+                                    className={styles.shortTiles}
+                                >
+                                    {shortTiles.map(({ key, node }) => (
+                                        <CardGrid.Item key={key}>{node}</CardGrid.Item>
+                                    ))}
+                                </CardGrid>
+                            </CardGrid.Item>
+                        </>
+                    )}
+                </CardGrid>
+            </ReadOnlyHintContext.Provider>
         </div>
     );
 };

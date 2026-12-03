@@ -1,26 +1,23 @@
 import { useEffect } from 'react';
-import { usePublicTenantData } from '../../hooks/usePublicTenantData.hook';
+import { usePlatformBranding } from '../../hooks/usePlatformBranding.hook';
 import { applyBrandingFavicon } from '../../utils/applyBrandingFavicon';
 import { resolveBrandingFavicon } from '../../utils/resolveBrandingFavicon';
 
 /**
  * Puts the branding favicon into the browser tab.
  *
- * Mounted above the router in `index.tsx`, NOT inside `<App />`: `App` sits
- * behind `ProtectedRoute`, so the previous favicon effect never ran on
- * `/admin/login`, the password-reset pages, the onboarding pages, imprint or
- * privacy — every route an unregistered visitor actually sees. The platform
- * admin's upload has to be the default icon for those visitors too, and
- * `usePublicTenantData` reaches it without a token
- * (`GET /service/tenant/public/{mainTenantSubdomain}`, `skipAuth`).
+ * AdminApp mounts the platform default on public routes and once a protected
+ * route admits the session. The default is the platform branding (ORISO-TenantService#416),
+ * falling back to the shared public tenant query; without any favicon the neutral static
+ * placeholder in `public/` stays.
  *
  * `tenantFavicon` is the optional, more specific override that `<App />` passes
  * once a signed-in admin's own tenant data has loaded — see
  * {@link resolveBrandingFavicon} for the full order.
  */
 export const TenantFavicon = ({ tenantFavicon }: { tenantFavicon?: string }) => {
-    const { data: publicTenantData } = usePublicTenantData();
-    const platformFavicon = publicTenantData?.theming?.favicon;
+    const { theming } = usePlatformBranding();
+    const platformFavicon = theming?.favicon;
 
     useEffect(() => {
         const favicon = resolveBrandingFavicon(tenantFavicon, platformFavicon);

@@ -14,6 +14,9 @@ import styles from './splitButton.module.scss';
  * - `elevated`: light container with primary text and a resting shadow. The
  *   shadow is this variant's identity — never use it just for the light fill.
  */
+/** Product-tour anchor for the open menu (it renders in a portal). */
+const renderTourMenu = (node: ReactNode) => <div data-tour-target="split-menu-list">{node}</div>;
+
 export type SplitButtonVariant = 'filled' | 'tonal' | 'outlined' | 'elevated' | 'primary' | 'secondary';
 
 /** Size scale per the M3 spec sheet: 32/40/56/96/136px container heights. */
@@ -83,6 +86,8 @@ export interface SplitButtonProps {
     /** Accessible name of the up-chevron segment. Required whenever `onCollapse` is set. */
     collapseLabel?: string;
     className?: string;
+    /** Stretch to the container; the main segment takes the spare width (stacked forms). */
+    fullWidth?: boolean;
 }
 
 /**
@@ -110,6 +115,7 @@ export const SplitButton = ({
     onCollapse,
     collapseLabel,
     className,
+    fullWidth = false,
 }: SplitButtonProps) => {
     const { t } = useTranslation();
     const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -127,6 +133,7 @@ export const SplitButton = ({
                 {
                     [styles.disabled]: disabled,
                     [styles.open]: open,
+                    [styles.fullWidth]: fullWidth,
                 },
                 className,
             )}
@@ -159,6 +166,8 @@ export const SplitButton = ({
                     // The sheet carries the same, one step higher shadow as the
                     // button it grew out of, so the two read as one surface.
                     overlayClassName={styles.menuOverlay}
+                    // Product-tour anchor for the open menu (it renders in a portal).
+                    popupRender={renderTourMenu}
                 >
                     <button
                         type="button"
@@ -166,6 +175,7 @@ export const SplitButton = ({
                         disabled={disabled}
                         aria-haspopup="menu"
                         aria-expanded={open}
+                        data-tour-target="split-menu"
                         aria-label={menuLabel ?? t('globalSearch.moreOptions', 'Weitere Optionen')}
                     >
                         <ChevronDownIcon className={styles.chevronIcon} aria-hidden />

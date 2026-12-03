@@ -69,6 +69,15 @@
             }
         }
 
+        /* antd rounds the header cells with its own 16px token; follow the table's radius instead (#1127). */
+        .ant-table-thead > tr > th:first-child {
+            border-start-start-radius: var(--admin-table-radius) !important;
+        }
+
+        .ant-table-thead > tr > th:last-child {
+            border-start-end-radius: var(--admin-table-radius) !important;
+        }
+
         .ant-table-tbody > tr > td {
             text-align: center;
             border-bottom: 1px solid var(--admin-table-border, #eae7e8);
@@ -122,7 +131,7 @@
         }
 
         .ant-form-item-label > label {
-            color: rgb(0 0 0 / 60%);
+            color: var(--m3-on-surface-variant);
             font-weight: 900;
             height: 40px;
         }
@@ -215,17 +224,17 @@
 }
 
 .copyButton {
-    border-color: var(--m3-outline, #74777b) !important;
+    border-color: var(--m3-outline, #747878) !important;
     background: transparent !important;
-    color: var(--m3-primary, #a5000a) !important;
+    color: var(--oriso-primary-text, #a5000a) !important;
     font-weight: 500;
     letter-spacing: 0.1px;
 
     &:hover,
     &:focus {
-        border-color: var(--m3-primary, #a5000a) !important;
+        border-color: var(--oriso-primary-text, #a5000a) !important;
         background: color-mix(in srgb, var(--m3-primary, #a5000a) 8%, transparent) !important;
-        color: var(--m3-primary, #a5000a) !important;
+        color: var(--oriso-primary-text, #a5000a) !important;
     }
 }
 
@@ -301,5 +310,12 @@
         --admin-table-radius: 0;
 
         padding-bottom: 0;
+    }
+
+    /* Inside a dialog the table is inset in a card, not full-bleed: it keeps its corners (#1127). */
+    :global(.ant-modal) .listingTable {
+        --admin-table-radius: 16px;
+
+        padding-bottom: 24px;
     }
 }
