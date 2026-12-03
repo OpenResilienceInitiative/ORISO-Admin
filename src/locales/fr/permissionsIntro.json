@@ -1,0 +1,14 @@
+{
+    "tenants.permissions.intro.lead": "Choisissez ici les types de conversation proposés et ce que chacun permet. Sélectionnez un type de conversation pour aller à sa tuile.",
+    "tenants.permissions.intro.purpose.oneOnOne": "Avec compte : interroger et filtrer les demandes à l’avance, comme un formulaire.",
+    "tenants.permissions.intro.purpose.liveChat": "Chat temporaire sans compte : anonyme, se termine avec la session.",
+    "tenants.permissions.intro.purpose.group": "Chat pour un rendez-vous ou un événement avec plusieurs personnes en recherche de conseil.",
+    "tenants.permissions.intro.purpose.groupInternal": "Échange au sein de l’organisation, sans personnes en recherche de conseil.",
+    "tenants.permissions.intro.label": "Aperçu des types de conversation",
+    "tenants.permissions.intro.legend.adjustable": "le niveau inférieur peut le modifier",
+    "tenants.permissions.intro.legend.enforced": "fixé par le niveau supérieur",
+    "tenants.permissions.card.oneOnOne.title": "Conseil par e-mail",
+    "tenants.permissions.card.liveChat.title": "Live Chat",
+    "tenants.permissions.card.group.title": "Cercle de discussion",
+    "tenants.permissions.card.groupInternal.title": "Chats de groupe internes"
+}
