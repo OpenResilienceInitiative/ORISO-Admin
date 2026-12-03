@@ -154,7 +154,8 @@ const publishPlay: NonNullable<Story['play']> = async ({ canvasElement, paramete
     await userEvent.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(requests).toHaveLength(0);
-    fireEvent.change(input, { target: { value: '2099-10-30T15:30' } });
+    await userEvent.type(input, '30.10.2099');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Uhrzeit' }), '15:30');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
     await waitFor(() => expect(requests).toHaveLength(1));
     await expect(requests[0].deadline).toBe('2099-10-30T15:30:00+01:00');
@@ -193,9 +194,8 @@ export const FailedPublicationKeepsDraft: Story = {
         await canvas.findByText('Deutscher Vertragsentwurf');
         const draftBefore = localStorage.getItem(DRAFT_KEY);
         const dialog = await openDeadline(canvasElement);
-        fireEvent.change(within(dialog).getByLabelText('Unterschriftsfrist (Europe/Berlin)'), {
-            target: { value: '2099-10-30T15:30' },
-        });
+        await userEvent.type(within(dialog).getByLabelText('Unterschriftsfrist (Europe/Berlin)'), '30.10.2099');
+        await userEvent.type(within(dialog).getByRole('textbox', { name: 'Uhrzeit' }), '15:30');
         await userEvent.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
         await waitFor(async () =>
             expect(
