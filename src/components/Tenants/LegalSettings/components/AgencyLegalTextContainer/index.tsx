@@ -6,6 +6,7 @@ import { useDepartmentDpp } from '../../../../../hooks/useDepartmentDpp.hook';
 import { useDepartmentImprint } from '../../../../../hooks/useDepartmentImprint.hook';
 import { usePublishDepartmentDpp } from '../../../../../hooks/usePublishDepartmentDpp.hook';
 import { usePublishDepartmentImprint } from '../../../../../hooks/usePublishDepartmentImprint.hook';
+import { discardDepartmentLegalDraft } from '../../../../../api/agency/discardDepartmentLegalDraft';
 import { useSingleTenantData } from '../../../../../hooks/useSingleTenantData';
 import { useTenantAdminData } from '../../../../../hooks/useTenantAdminData.hook';
 import { useLegalTextVersions } from '../../../../../hooks/useLegalTextVersions.hook';
@@ -165,6 +166,20 @@ export const AgencyLegalTextContainer = ({
     const publishDpp = usePublishDepartmentDpp(agencyId, topicId as number);
     const publishImprint = usePublishDepartmentImprint(agencyId, topicId as number);
     const departmentPublish = field === 'privacy' ? publishDpp : publishImprint;
+    // #1724: a Fachbereich draft sits beside its published text and is discarded on its own; the
+    // re-read reopens the editor on the published text.
+    const [discardingDepartmentDraft, setDiscardingDepartmentDraft] = useState(false);
+    const discardDepartmentDraft = async () => {
+        setDiscardingDepartmentDraft(true);
+        try {
+            await discardDepartmentLegalDraft(agencyId, topicId as number, field);
+            await departmentQuery.refetch();
+        } catch {
+            setEditorError(t('legal.serverDraft.discardError'));
+        } finally {
+            setDiscardingDepartmentDraft(false);
+        }
+    };
 
     const agencyContentKey = AGENCY_CONTENT_KEY[field];
     const traegerContent = tenantData?.content?.[agencyContentKey] as Record<string, string> | undefined;
@@ -719,6 +734,9 @@ export const AgencyLegalTextContainer = ({
             ownConsentByLanguage={ownConsentByLanguage}
             languages={languages}
             publicationStatus={isDepartment ? departmentStatus : agencyWideStatus}
+            draftSavedAt={(departmentDocument?.hasDraft && departmentDocument.draftSavedAt) || undefined}
+            onDiscardDraft={isDepartment ? discardDepartmentDraft : undefined}
+            discardingDraft={discardingDepartmentDraft}
             versions={versions}
             versionsUnavailable={versionsUnavailable}
             readOnly={agencyDraftBlocked}
