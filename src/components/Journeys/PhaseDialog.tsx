@@ -2,6 +2,7 @@ import { useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import Add from '@mui/icons-material/Add';
+import CelebrationOutlined from '@mui/icons-material/CelebrationOutlined';
 import { Modal } from '../Modal';
 import { M3Button } from '../M3Button';
 import { ToggleRow } from '../ToggleRow';
@@ -20,6 +21,7 @@ import {
     type MoveTarget,
     START_OF_PHASE,
     canHaveCondition,
+    canHaveHandover,
     screenNumbers,
     sharesScreenWithPrevious,
     canPreselectTopic,
@@ -38,6 +40,7 @@ import { nextId } from './ids';
 import { PhaseIcon } from './PhaseIcon';
 import { StepCard } from './StepCard';
 import { StepDialog } from './StepDialog';
+import { HandoverDialog, handoverSummary } from './HandoverDialog';
 import {
     applyTranslationFill,
     requestStepTranslation,
@@ -115,6 +118,7 @@ export const PhaseDialog = ({
     const [drop, setDrop] = useState<DropTarget>();
     const [announcement, setAnnouncement] = useState('');
     const [translatingId, setTranslatingId] = useState<string>();
+    const [handoverOpen, setHandoverOpen] = useState(false);
 
     const context: EditingContext = { level, blocked, journeys };
     const readOnly = !editablePhases(level).includes(phase);
@@ -163,6 +167,7 @@ export const PhaseDialog = ({
     const sameScreen = (index: number) => checkIn && sharesScreenWithPrevious(steps, index);
     const onAccountPage = (step: JourneyStep) => checkIn && isAccountCore(step);
     const firstOnAccountPage = steps.findIndex(onAccountPage);
+    const handover = handoverSummary(draft.handover);
     const missingSafety = phase === 'flight' ? missingSafetyAspects(draft) : [];
     const firstReplyPhase = phase === 'flight' && draft.conversationType === 'AGENCY_COUNSELLING';
 
@@ -450,6 +455,36 @@ export const PhaseDialog = ({
                         </>
                     )}
 
+                    {checkIn && canHaveHandover(draft) && (
+                        <div className={styles.handoverTile} data-testid="journey-handover-tile">
+                            <span className={styles.stepLabel}>{t('journeys.handover.label')}</span>
+                            <span className={classNames(styles.lock, styles.handoverTileIcon)} aria-hidden>
+                                <CelebrationOutlined />
+                            </span>
+                            <div className={classNames(styles.step, styles.handoverTileBox)}>
+                                <div className={styles.stepTop}>
+                                    <span />
+                                    <span className={styles.chips}>
+                                        <span className={classNames(styles.chip, { [styles.chipCore]: !handover.own })}>
+                                            {t(handover.own ? 'journeys.handover.own' : 'journeys.handover.standard')}
+                                        </span>
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    className={styles.stepOpen}
+                                    disabled={readOnly}
+                                    onClick={() => setHandoverOpen(true)}
+                                >
+                                    <span className={styles.stepTitle}>{t('journeys.handover.title')}</span>
+                                    <span className={styles.stepDescription}>
+                                        {t('journeys.handover.cardCount', { count: handover.cards })}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
                     {!readOnly && (
                         <div className={styles.addStep}>
                             <M3Button variant="tonal" icon={<Add />} onClick={() => setAddingAfter(null)}>
@@ -500,6 +535,15 @@ export const PhaseDialog = ({
                     blocked={blocked}
                     onAdd={add}
                     onClose={() => setAddingAfter(undefined)}
+                />
+            )}
+            {handoverOpen && (
+                <HandoverDialog
+                    journey={draft}
+                    onApply={(next) => {
+                        if (edit({ type: 'setHandover', handover: next })) setHandoverOpen(false);
+                    }}
+                    onClose={() => setHandoverOpen(false)}
                 />
             )}
             {editing && (

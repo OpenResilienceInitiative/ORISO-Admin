@@ -1,12 +1,15 @@
 import type { ConversationType, Question } from '../ConversationModules/conversationModule';
 import {
     ADDONS,
+    HANDOVER_ARTWORKS,
+    HANDOVER_LIMITS,
     JOURNEY_PHASES,
     addStep,
     allowsStatistics,
     answerUseOf,
     assignRegistrationTopic,
     canHaveCondition,
+    canHaveHandover,
     canRemoveStep,
     duplicateJourney,
     editablePhases,
@@ -15,6 +18,7 @@ import {
     moveStep,
     newJourney,
     removeStep,
+    setHandover,
     setRoutes,
     setSameScreen,
     setTopicPreselected,
@@ -24,6 +28,7 @@ import {
     updateStep,
     withAccountLast,
     type Journey,
+    type JourneyHandover,
     type JourneyLevel,
     type JourneyPhase,
     type JourneyRoutes,
@@ -66,7 +71,9 @@ export type JourneyCommand =
     | { type: 'preselectTopic'; on: boolean }
     | { type: 'rename'; name: string }
     | { type: 'setSurvey'; anonymous: boolean }
-    | { type: 'setRoutes'; routes: JourneyRoutes };
+    | { type: 'setRoutes'; routes: JourneyRoutes }
+    /** The screen after the registration; `undefined` brings back the platform's. */
+    | { type: 'setHandover'; handover: JourneyHandover | undefined };
 
 /** Changes to the journeys of an installation. */
 export type JourneysCommand =
@@ -102,6 +109,9 @@ const phaseOf = (command: JourneyCommand): JourneyPhase | undefined => {
         case 'setSameScreen':
             return command.phase;
         case 'preselectTopic':
+            return 'departure';
+        case 'setHandover':
+            // The screen after the registration belongs to the check-in, like the registration itself.
             return 'departure';
         default:
             return undefined;
@@ -164,6 +174,8 @@ const run = (journey: Journey, command: JourneyCommand, context: EditingContext)
             return accept({ ...journey, survey: { anonymous: command.anonymous } });
         case 'setRoutes':
             return accept(setRoutes(journey, command.routes));
+        case 'setHandover':
+            return accept(setHandover(journey, command.handover));
         default:
             return refuse('againstTheRules');
     }
@@ -206,6 +218,14 @@ export const JOURNEY_PROBLEMS = [
     'sameScreenNotAllowed',
     /** A1: in the check-in no step comes after user name, consent or e-mail (the account page). */
     'accountNotLast',
+    /** H4: only Mailberatung has a screen after the registration, and it holds only the known fields. */
+    'handoverNotAllowed',
+    /** H1: one to six cards, each with an id (letters, digits, `_`, `-`, unique) and a title. */
+    'handoverCards',
+    /** H2: a card's picture is one of the Frontend's motifs. */
+    'handoverArtwork',
+    /** H3: no text after the registration is longer than 500 characters. */
+    'handoverTooLong',
 ] as const;
 export type JourneyProblemCode = (typeof JOURNEY_PROBLEMS)[number];
 
@@ -406,6 +426,49 @@ const accountProblems = (journey: Journey): JourneyProblem[] => {
     return after ? [{ code: 'accountNotLast', journeyId: journey.id, stepId: after.id }] : [];
 };
 
+const HANDOVER_KEYS = ['headline', 'subline', 'cta', 'cards'];
+const CARD_KEYS = ['id', 'title', 'text', 'artwork'];
+const CARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+const onlyKeys = (value: object, keys: readonly string[]) => Object.keys(value).every((key) => keys.includes(key));
+const texts = (text: unknown): unknown[] => (text && typeof text === 'object' ? Object.values(text) : []);
+const hasTitle = (title: unknown) => texts(title).some((value) => typeof value === 'string' && value.trim() !== '');
+
+/** The first of H1 to H4 the screen after the registration breaks; the server refuses the same. */
+export const handoverProblem = (journey: Journey): JourneyProblemCode | undefined => {
+    const { handover }: { handover?: unknown } = journey;
+    if (handover === undefined || handover === null) return undefined;
+    if (!canHaveHandover(journey) || typeof handover !== 'object' || !onlyKeys(handover, HANDOVER_KEYS)) {
+        return 'handoverNotAllowed';
+    }
+    const { headline, subline, cta, cards } = handover as JourneyHandover;
+    if (cards !== undefined) {
+        if (!Array.isArray(cards) || cards.length === 0 || cards.length > HANDOVER_LIMITS.cards) return 'handoverCards';
+        if (cards.some((card) => !card || typeof card !== 'object' || !onlyKeys(card, CARD_KEYS))) {
+            return 'handoverNotAllowed';
+        }
+        const ids = cards.map((card) => card.id);
+        if (
+            ids.some((id) => typeof id !== 'string' || !CARD_ID.test(id)) ||
+            new Set(ids).size !== ids.length ||
+            cards.some((card) => !hasTitle(card.title))
+        ) {
+            return 'handoverCards';
+        }
+        if (cards.some((card) => card.artwork !== undefined && !HANDOVER_ARTWORKS.includes(card.artwork))) {
+            return 'handoverArtwork';
+        }
+    }
+    const all = [headline, subline, cta, ...(cards ?? []).flatMap((card) => [card.title, card.text])].flatMap(texts);
+    if (all.some((value) => typeof value === 'string' && value.length > HANDOVER_LIMITS.text)) return 'handoverTooLong';
+    return undefined;
+};
+
+const handoverProblems = (journey: Journey): JourneyProblem[] => {
+    const code = handoverProblem(journey);
+    return code ? [{ code, journeyId: journey.id }] : [];
+};
+
 const isRegistrationJourney = (journey: Journey) =>
     journey.conversationType === 'AGENCY_COUNSELLING' && journey.routes.registration.length > 0;
 
@@ -436,6 +499,7 @@ export const journeyProblems = (
         ...mustStepProblems(journey),
         ...sameScreenProblems(journey),
         ...accountProblems(journey),
+        ...handoverProblems(journey),
     );
     const { departure } = journey.phases;
     const needsAgency =
