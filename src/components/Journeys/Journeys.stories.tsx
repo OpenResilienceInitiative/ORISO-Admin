@@ -352,17 +352,17 @@ export const QuestionWithCondition: Story = {
     },
 };
 
-/** "Nach der Registrierung" (ADR-040 C): a fixed tile after the account page and its dialog. */
+/** "Nach der Registrierung" (ADR-040 C): the boarding tile between check-in and on board, and its dialog. */
 export const AfterRegistration: Story = {
-    args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
+    args: { initiallyOpen: mail() },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        const tile = await body.findByTestId('journey-handover-tile');
+        const tile = await body.findByTestId('journey-standard-boarding');
+        await expect(tile).toHaveTextContent('Boarding');
         await expect(tile).toHaveTextContent('Standard der Plattform');
         await expect(tile).toHaveTextContent('3 Karten');
-        await expect(within(tile).queryByRole('button', { name: /verschieben/ })).not.toBeInTheDocument();
 
-        await userEvent.click(within(tile).getByRole('button', { name: /Nach der Registrierung/ }));
+        await userEvent.click(tile);
         const dialog = within(await body.findByTestId('journey-handover-dialog'));
         // The platform's words show in the empty field once it is focused.
         await userEvent.click(dialog.getByLabelText('Text der Schaltfläche'));
@@ -380,13 +380,25 @@ export const AfterRegistration: Story = {
         await userEvent.click(dialog.getByRole('button', { name: 'Übernehmen' }));
         await waitFor(() => expect(tile).toHaveTextContent('Angepasst'));
         await expect(tile).toHaveTextContent('2 Karten');
+        await expect(tile).toHaveTextContent('Danke.');
 
-        await userEvent.click(within(tile).getByRole('button', { name: /Nach der Registrierung/ }));
+        await userEvent.click(tile);
         const again = within(await body.findByTestId('journey-handover-dialog'));
         await userEvent.click(again.getByRole('button', { name: 'Standard wiederherstellen' }));
         await userEvent.click(again.getByRole('button', { name: 'Übernehmen' }));
         await waitFor(() => expect(tile).toHaveTextContent('Standard der Plattform'));
         await expect(tile).toHaveTextContent('3 Karten');
+    },
+};
+
+/** The check-in adds its steps above the registration: nothing can follow the account page. */
+export const AddStepAboveRegistration: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const account = await body.findByTestId('journey-step-username');
+        await expect(within(account).getByRole('button', { name: 'Schritt hinzufügen' })).toBeInTheDocument();
+        await expect(body.queryByText('Danach')).not.toBeInTheDocument();
     },
 };
 

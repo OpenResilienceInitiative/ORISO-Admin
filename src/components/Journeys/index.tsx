@@ -15,6 +15,7 @@ import {
     coveredTopicsOf,
     hasRegistrationRoute,
     journeysOf,
+    hasHandover,
     phasesOf,
     topicsWithoutRoute,
     typeSummary,
@@ -59,7 +60,7 @@ export const JourneyTileEntry = ({ type, journeys, topics, onOpen, onEditAppeara
 
     return (
         <div className={styles.entry} data-testid={`journeys-entry-${type}`}>
-            <FlightPath available={phasesOf(type)} />
+            <FlightPath available={phasesOf(type)} boarding={hasHandover(type)} />
             <p className={styles.entryCount}>
                 <strong>{summary.journeys}</strong> {t('journeys.entry.journeys', { count: summary.journeys })}
                 <span aria-hidden> · </span>

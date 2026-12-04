@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent } from 'react';
+import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import DragIndicator from '@mui/icons-material/DragIndicator';
@@ -38,6 +38,8 @@ export interface StepCardProps {
     joinedBelow?: boolean;
     /** Check-in: the first step of the account page ("Registrierung"), the last screen. */
     accountPage?: boolean;
+    /** Shown inside the item, above the card (the add-step button above the account page). */
+    above?: ReactNode;
     /** Check-in: the toggle that puts the step on the screen of the step above. */
     onToggleSameScreen?: () => void;
     language: string;
@@ -91,6 +93,7 @@ export const StepCard = ({
     sameScreen = false,
     joinedBelow = false,
     accountPage = false,
+    above,
     onToggleSameScreen,
     language,
     dragging,
@@ -156,6 +159,7 @@ export const StepCard = ({
             onDrop={onDrop}
             data-testid={`journey-step-${step.core ?? step.addon ?? step.id}`}
         >
+            {above}
             {dropLine && (
                 <span
                     className={classNames(styles.dropLine, { [styles.dropLineAfter]: dropLine === 'after' })}

@@ -86,7 +86,7 @@ code {
     display: grid;
     padding: 0;
     margin: 0;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     list-style: none;
 }
 
@@ -142,6 +142,13 @@ code {
     .flightStopOff & {
         color: $muted;
     }
+}
+
+.flightStop .comingSoon {
+    max-width: 100%;
+    padding: 0 4px;
+    text-align: center;
+    white-space: normal;
 }
 
 .flightCaption {
@@ -299,7 +306,7 @@ code {
 .phases {
     display: grid;
     gap: mui.$mui-unit * 3;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .phase {
@@ -428,6 +435,14 @@ ul.tileList {
     color: $muted;
     font-size: 12px;
     line-height: 16px;
+}
+
+.tileHeadline {
+    color: $text;
+    font-size: 13px;
+    letter-spacing: 0.2px;
+    line-height: 18px;
+    overflow-wrap: break-word;
 }
 
 .tileRoute {
@@ -809,6 +824,11 @@ ul.tileList {
     padding-left: 44px;
 }
 
+.addStepAboveAccount {
+    margin: mui.$mui-unit 0 mui.$mui-unit * 2;
+    grid-column: 1 / -1;
+}
+
 .picker {
     display: grid;
     align-items: start;
@@ -1133,12 +1153,27 @@ button.route {
     }
 }
 
-/* Phone: the four tiles of a journey become two rows without the route between them; the picker
- * columns stack; a topic row puts its routes under its name. */
+/* Phone: the origin spans the width, the four tiles after it become two rows, without the route
+ * between them; the picker columns stack; a topic row puts its routes under its name. */
 @media (max-width: 719px) {
     .phases {
         gap: mui.$mui-unit;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .phaseDestinations {
+        grid-column: 1 / -1;
+    }
+
+    .flightPathCaptions .flightName {
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    .flightName,
+    .flightCaption {
+        hyphens: auto;
+        overflow-wrap: anywhere;
     }
 
     .phase:not(:last-child):after {
@@ -1965,7 +2000,7 @@ button.keyword {
     gap: mui.$mui-unit;
 }
 
-/* "Nach der Registrierung": the fixed tile at the end of the check-in and its dialog. */
+/* "Nach der Registrierung": the dialog of the boarding tile. */
 .footerGap {
     flex: 1;
 }
@@ -1981,20 +2016,4 @@ button.keyword {
     color: $text;
     font-size: 14px;
     line-height: 20px;
-}
-
-.handoverTile {
-    display: grid;
-    align-items: center;
-    margin-top: mui.$mui-unit * 2;
-    gap: 2px mui.$mui-unit * 0.5;
-    grid-template-columns: 40px minmax(0, 1fr);
-}
-
-.handoverTileBox {
-    border-style: dashed;
-}
-
-.handoverTileIcon {
-    color: $muted;
 }

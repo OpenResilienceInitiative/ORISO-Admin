@@ -683,7 +683,9 @@ export const DEFAULT_HANDOVER: Required<JourneyHandover> = {
 };
 
 /** Only Mailberatung shows a screen after the registration (H4). */
-export const canHaveHandover = (journey: Journey) => journey.conversationType === 'AGENCY_COUNSELLING';
+export const hasHandover = (type: ConversationType) => type === 'AGENCY_COUNSELLING';
+
+export const canHaveHandover = (journey: Journey) => hasHandover(journey.conversationType);
 
 const withoutBlanks = (text: LangMap | undefined): LangMap | undefined => {
     if (!text) return undefined;
