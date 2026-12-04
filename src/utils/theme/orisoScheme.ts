@@ -424,14 +424,42 @@ const invertedTokens = (
     };
 };
 
-// Neutral roles match the ORISO Frontend Dark fixture. The admin-specific
-// aliases below describe where these surfaces are used in the workspace.
-const darkSurface = '#131314';
-const darkLowest = '#0e0e0f';
-const darkLow = '#1b1b1c';
-const darkContainer = '#1f1f20';
-const darkHigh = '#2a2a2b';
-const darkHighest = '#353535';
+export interface DarkSurfaceLadder {
+    surface: string;
+    lowest: string;
+    low: string;
+    container: string;
+    high: string;
+    highest: string;
+}
+
+/**
+ * Dark surfaces, the same two ladders as the app (ORISO-Frontend#1134, `DARK_NEUTRAL_TONES` and
+ * `DARK_DEEP_NEUTRAL_TONES`). The default dark is calm grey (tones 11-23): the M3 baseline near-black
+ * read like a high-contrast mode (ORISO-Admin#1742). Dark + high keeps the deep ladder (tones 4-22), so
+ * the high level is visibly different and not only whiter ink.
+ */
+export const DARK_SURFACE_LADDERS: Record<'calm' | 'deep', DarkSurfaceLadder> = {
+    calm: {
+        surface: '#1f1f20',
+        lowest: '#1d1d1e',
+        low: '#242424',
+        container: '#282828',
+        high: '#2e2e2f',
+        highest: '#373738',
+    },
+    deep: {
+        surface: '#131314',
+        lowest: '#0e0e0f',
+        low: '#1b1b1c',
+        container: '#1f1f20',
+        high: '#2a2a2b',
+        highest: '#353535',
+    },
+};
+
+export const darkSurfaceLadder = (contrast: AdminContrast = 'standard'): DarkSurfaceLadder =>
+    DARK_SURFACE_LADDERS[contrast === 'high' ? 'deep' : 'calm'];
 const darkInk = '#e4e2e2';
 const darkMuted = '#c4c7c8';
 const darkOutline = '#8e9192';
@@ -442,51 +470,51 @@ const darkDivider = '#444748';
  * `var(--admin-scheme-on-surface[-variant], <that literal>)` (borders: `--admin-scheme-outline`).
  * Only the dark scheme writes these, so light renders exactly as before and dark gets the on-surface roles.
  */
-const personalDarkSurfaceTokens = {
+const personalDarkSurfaceTokens = (ladder: DarkSurfaceLadder): Record<string, string> => ({
     '--admin-scheme-on-surface': darkInk,
     '--admin-scheme-on-surface-variant': darkMuted,
     '--admin-scheme-outline': darkOutline,
-    '--m3-surface': darkSurface,
-    '--m3-background': darkSurface,
+    '--m3-surface': ladder.surface,
+    '--m3-background': ladder.surface,
     '--m3-on-surface': darkInk,
-    '--m3-surface-container-lowest': darkLowest,
-    '--m3-surface-container-low': darkLow,
-    '--m3-surface-container': darkContainer,
-    '--m3-surface-container-high': darkHigh,
-    '--m3-surface-container-highest': darkHighest,
+    '--m3-surface-container-lowest': ladder.lowest,
+    '--m3-surface-container-low': ladder.low,
+    '--m3-surface-container': ladder.container,
+    '--m3-surface-container-high': ladder.high,
+    '--m3-surface-container-highest': ladder.highest,
     '--m3-on-surface-variant': darkMuted,
     '--m3-outline': darkOutline,
     '--m3-outline-variant': darkDivider,
     '--m3-surface-variant': darkDivider,
-    '--admin-workspace-background': darkSurface,
+    '--admin-workspace-background': ladder.surface,
     '--admin-picture-filter': PICTURE_FILTER_ON_DARK,
-    '--admin-search-surface': darkHigh,
+    '--admin-search-surface': ladder.high,
     '--admin-search-text': darkMuted,
     '--admin-search-placeholder': darkMuted,
     '--admin-search-icon': darkMuted,
-    '--admin-search-hover-surface': darkHighest,
-    '--admin-table-surface': darkLow,
-    '--admin-table-header-surface': darkHighest,
-    '--admin-table-row-hover-surface': darkContainer,
-    '--admin-table-footer-surface': darkHighest,
+    '--admin-search-hover-surface': ladder.highest,
+    '--admin-table-surface': ladder.low,
+    '--admin-table-header-surface': ladder.highest,
+    '--admin-table-row-hover-surface': ladder.container,
+    '--admin-table-footer-surface': ladder.highest,
     '--admin-table-border': darkDivider,
     '--admin-table-text': darkMuted,
     '--admin-table-header-text': darkInk,
-    '--admin-table-chip-surface': darkHighest,
+    '--admin-table-chip-surface': ladder.highest,
     '--admin-table-chip-border': darkOutline,
     '--admin-table-chip-text': darkMuted,
-    '--admin-form-card-surface': darkHigh,
-    '--admin-form-field-surface': darkLowest,
+    '--admin-form-card-surface': ladder.high,
+    '--admin-form-field-surface': ladder.lowest,
     '--admin-form-field-text': darkInk,
     '--admin-form-muted-text': darkMuted,
     '--admin-form-disabled-text': darkMuted,
     '--admin-form-label-text': darkMuted,
-    '--admin-field-surface': darkLowest,
+    '--admin-field-surface': ladder.lowest,
     '--admin-field-outline': darkOutline,
-    '--admin-field-surface-hover': darkLow,
+    '--admin-field-surface-hover': ladder.low,
     '--admin-dialog-scrim': 'rgba(0, 0, 0, 0.7)',
     ...DARK_STATUS_INKS,
-};
+});
 
 const applyPersonalContrast = (
     tokens: Record<string, string>,
@@ -530,7 +558,12 @@ const applyPersonalContrast = (
     };
 };
 
-const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoPaletteResult => {
+const computeBasePalette = (
+    seeds: TenantSeeds,
+    scheme: OrisoSchemeName,
+    contrast: AdminContrast = 'standard',
+): OrisoPaletteResult => {
+    const ladder = darkSurfaceLadder(contrast);
     const accentDark = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
     const explicitAccentLight = normalizeHex(getAccentLight(seeds));
     const errorSeed = resolveErrorSeed(seeds);
@@ -550,12 +583,12 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             signalTooClose,
             tokens: {
                 ...invertedTokens(accentDark, accentLight, accentDim, onAccentLightVariant, errorSeed),
-                ...(scheme === 'dark' && personalDarkSurfaceTokens),
+                ...(scheme === 'dark' && personalDarkSurfaceTokens(ladder)),
                 ...adminStageTokens(accentDark, scheme, 4.5, accentLight),
                 ...primaryTextTokens(
                     accentLight,
                     scheme === 'dark'
-                        ? [darkSurface, darkLow, darkHigh, darkHighest]
+                        ? [ladder.surface, ladder.low, ladder.high, ladder.highest]
                         : ['#303030', '#474545', '#514f50'],
                 ),
             },
@@ -798,7 +831,7 @@ export const computeOrisoPalette = (
     scheme: OrisoSchemeName = 'light',
     contrast: AdminContrast = 'standard',
 ): OrisoPaletteResult => {
-    const palette = computeBasePalette(seeds, scheme);
+    const palette = computeBasePalette(seeds, scheme, contrast);
     if (contrast === 'standard' || scheme === 'inverted') {
         return {
             ...palette,

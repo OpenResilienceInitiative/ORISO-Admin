@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { contrastRatio } from '../contrastRatio';
-import { computeOrisoPalette, type AdminContrast } from './orisoScheme';
+import { computeOrisoPalette, DARK_SURFACE_LADDERS, type AdminContrast } from './orisoScheme';
 
 describe('Admin personal contrast', () => {
     it.each([
@@ -22,7 +22,15 @@ describe('Admin personal contrast', () => {
                         '--admin-field-surface',
                         '--admin-workspace-background',
                     ];
-                    unchangedRoles.forEach((role) => expect(tokens[role], role).toBe(standard[role]));
+                    // Dark + high takes the deep surface ladder (ORISO-Admin#1742); everything else keeps its surfaces.
+                    if (scheme === 'dark' && level === 'high') {
+                        expect(tokens['--m3-surface']).toBe(DARK_SURFACE_LADDERS.deep.surface);
+                        expect(tokens['--admin-workspace-background']).toBe(DARK_SURFACE_LADDERS.deep.surface);
+                        expect(tokens['--admin-form-card-surface']).toBe(DARK_SURFACE_LADDERS.deep.high);
+                        expect(tokens['--admin-field-surface']).toBe(DARK_SURFACE_LADDERS.deep.lowest);
+                    } else {
+                        unchangedRoles.forEach((role) => expect(tokens[role], role).toBe(standard[role]));
+                    }
                     const check = (ink: string, fill: string, threshold = minimum) =>
                         expect(
                             contrastRatio(tokens[ink], tokens[fill]),
