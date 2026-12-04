@@ -21,14 +21,6 @@
     line-height: 16px;
 }
 
-.translateField {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
 /* Fill the available column on narrow screens without widening the page;
    retain the long-form reading maximum on desktop. */
 

@@ -1,3 +1,4 @@
+import { ScheduleOutlined } from '@mui/icons-material';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TenantDpaStatus } from '../../types/dpa';
@@ -27,6 +28,8 @@ export const DpaDeadlineInfo = ({
     return (
         <div>
             <EditorHelpText
+                // A clock, not a second info icon: the deadline is a fact, not a tip (#1724).
+                icon={ScheduleOutlined}
                 text={t('legal.dpa.deadline.label', {
                     deadline: formatBerlinDateTime(signingDeadlineAt, i18n.language),
                 })}

@@ -746,6 +746,7 @@ export const AgencyLegalTextContainer = ({
                                 key: draftSnackbarKey,
                                 node: (
                                     <DraftStatusSnackbar
+                                        document={t(`legal.proposal.document.${field}`)}
                                         savedAt={serverBase.draft?.savedAt}
                                         localSavedAt={draftSource === 'server' ? undefined : localDraftSavedAt}
                                         onDiscard={discardAgencyWideDraft}

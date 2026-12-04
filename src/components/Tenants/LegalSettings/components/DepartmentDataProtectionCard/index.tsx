@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Button, Tag } from 'antd';
+import { Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { GdprIcon, ImprintIcon } from '../../../../CustomIcons/LegalIcons';
 import { legalTextTokensFor } from '../../../../PlaceholderTemplate/placeholderTokens';
@@ -442,6 +442,29 @@ export const DepartmentDataProtectionCard = ({
                         onChange={setActiveLanguage}
                         sourceLanguage={sourceLanguage}
                         contentMap={contentMapWithEdits}
+                        translate={
+                            showFieldTranslate
+                                ? {
+                                      onClick: translateActiveField,
+                                      loading: fieldTranslating,
+                                      // Translating writes into the editor, so it is an edit
+                                      // like any other and follows the same gate (#609).
+                                      disabled: fieldTranslateDisabled || readOnly,
+                                      id: translateFieldId,
+                                      tourTarget: 'legal-translate',
+                                      // A failed translation is an event: a pop-up, never text in the layout.
+                                      error: fieldErrorKey && (
+                                          <Notify
+                                              severity="error"
+                                              title={t('legal.translation.field.error.title')}
+                                              jump={translateFieldId}
+                                          >
+                                              {t(fieldErrorKey)}
+                                          </Notify>
+                                      ),
+                                  }
+                                : undefined
+                        }
                     />
                 }
                 /* The consent sentence is a FIELD of this policy (ADR-021 decision 4),
@@ -473,33 +496,6 @@ export const DepartmentDataProtectionCard = ({
                     ) : undefined
                 }
                 helpSlot={collapsible ? undefined : intro}
-                aboveEditorSlot={
-                    showFieldTranslate && (
-                        <div id={translateFieldId} className={styles.translateField}>
-                            <Button
-                                size="small"
-                                loading={fieldTranslating}
-                                // Translating writes into the editor, so it is an edit
-                                // like any other and follows the same gate (#609).
-                                disabled={fieldTranslateDisabled || readOnly}
-                                onClick={translateActiveField}
-                                data-tour-target="legal-translate"
-                            >
-                                {t('legal.translation.field.button')}
-                            </Button>
-                            {/* A failed translation is an event: a pop-up, never text that pushes the editor down. */}
-                            {fieldErrorKey && (
-                                <Notify
-                                    severity="error"
-                                    title={t('legal.translation.field.error.title')}
-                                    jump={translateFieldId}
-                                >
-                                    {t(fieldErrorKey)}
-                                </Notify>
-                            )}
-                        </div>
-                    )
-                }
                 textTokens={legalTextTokens}
                 onPublish={readOnly ? undefined : handlePublish}
                 onSaveDraft={

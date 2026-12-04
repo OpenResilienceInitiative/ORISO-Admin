@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { DpaIcon } from '../../../../CustomIcons/LegalIcons';
 import { EditorVersion, M3RichTextEditor } from '../../../../FormPluginEditor/M3RichTextEditor';
@@ -319,6 +318,26 @@ export const DataProcessingAgreementCard = ({
                             onChange={setActiveLanguage}
                             sourceLanguage={sourceLanguage}
                             contentMap={contentMapWithEdits}
+                            translate={
+                                !readOnly && showFieldTranslate
+                                    ? {
+                                          onClick: translateActiveField,
+                                          loading: fieldTranslating,
+                                          disabled: fieldTranslateDisabled,
+                                          id: translateFieldId,
+                                          // A failed translation is an event: a pop-up, never text in the layout.
+                                          error: fieldErrorKey && (
+                                              <Notify
+                                                  severity="error"
+                                                  title={t('legal.translation.field.error.title')}
+                                                  jump={translateFieldId}
+                                              >
+                                                  {t(fieldErrorKey)}
+                                              </Notify>
+                                          ),
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : undefined
                 }
@@ -340,31 +359,6 @@ export const DataProcessingAgreementCard = ({
                             },
                         ]}
                     />
-                }
-                aboveEditorSlot={
-                    !readOnly &&
-                    showFieldTranslate && (
-                        <div id={translateFieldId} className={styles.translateField}>
-                            <Button
-                                size="small"
-                                loading={fieldTranslating}
-                                disabled={fieldTranslateDisabled}
-                                onClick={translateActiveField}
-                            >
-                                {t('legal.translation.field.button')}
-                            </Button>
-                            {/* A failed translation is an event: a pop-up, never text that pushes the editor down. */}
-                            {fieldErrorKey && (
-                                <Notify
-                                    severity="error"
-                                    title={t('legal.translation.field.error.title')}
-                                    jump={translateFieldId}
-                                >
-                                    {t(fieldErrorKey)}
-                                </Notify>
-                            )}
-                        </div>
-                    )
                 }
                 onPublish={readOnly ? undefined : () => requestPublish()}
                 // Saving a draft must never reach the publish endpoint: it hands over the

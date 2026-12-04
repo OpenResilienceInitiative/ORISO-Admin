@@ -131,6 +131,8 @@
     padding-bottom: 10px;
     // No shape token exists in this repo; 20px keeps a multi-line pill visibly a pill.
     border-radius: 20px;
+    // A two-line pill reads left to right: icon and text start at the left, no empty band before them.
+    justify-content: flex-start;
     text-align: left;
     white-space: normal;
 }
@@ -292,6 +294,9 @@
             var(--m3-fab-menu-primary-container)
         );
         box-shadow: none;
+        // The stack scrolls (overflow), so an outer focus ring is cut at its edges: draw it inside the pill.
+        // The shared ring rule (app.css) wins over a plain outline-offset; only its token reaches it.
+        --admin-focus-ring-offset: -4px;
     }
 
     // Tone per pill, not per menu: "deactivate" and "more information" stay
@@ -304,6 +309,23 @@
 
     .itemNeutral:focus-visible {
         background: color-mix(in srgb, var(--m3-fab-menu-on-secondary-container) 8%, var(--m3-fab-menu-secondary));
+    }
+
+    // A calm list entry: the raised surface of the scheme, its own ink, and the brand only on the icon,
+    // so a long list (the tours) does not paint the corner dark red (#1724). Both schemes write these
+    // tokens (orisoScheme.ts), so the pill follows light and dark.
+    .itemSurface {
+        background: var(--m3-surface-container-high, #eae7e8);
+        color: var(--m3-on-surface, #1a1c1e);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
+
+        > svg {
+            color: var(--admin-control-active, var(--m3-primary, #a5000a));
+        }
+    }
+
+    .itemSurface:focus-visible {
+        background: color-mix(in srgb, var(--m3-on-surface, #1a1c1e) 8%, var(--m3-surface-container-high, #eae7e8));
     }
 
     .fab {

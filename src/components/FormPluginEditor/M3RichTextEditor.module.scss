@@ -1446,9 +1446,10 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
             min-height: 44px;
         }
     }
-}
 
-.splitDropdownOverlay.versionHistoryOverlay {
+    /* The selected entry of every split menu (version history, content language) uses the field
+       selection pair: antd's own selected colours put light text on a light tint in dark mode. */
+
     :global(.ant-dropdown-menu) :global(.ant-dropdown-menu-item-selected) {
         background-color: var(--admin-field-selected-surface);
         color: var(--admin-field-selected-text);
