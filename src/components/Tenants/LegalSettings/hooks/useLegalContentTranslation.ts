@@ -7,7 +7,35 @@ import {
     buildTranslationMeta,
     metaKeyFor,
 } from '../utils/translationMeta';
-import { getTranslationErrorKey } from '../utils/translationErrors';
+import { TRANSLATION_DEFAULT_ERROR_KEY, getTranslationErrorKey } from '../utils/translationErrors';
+
+/**
+ * Parallel translate calls on publish. One call per language keeps each request within
+ * the provider's per-call time (the backend translates the languages of one call one
+ * after another, so six languages in one call outlived the request, #1721); two at a
+ * time keeps the provider's rate limit out of reach.
+ */
+export const TRANSLATION_CONCURRENCY = 2;
+
+type LanguageTranslation = { language: string; html?: string; errorKey?: string };
+
+const translateEach = async (
+    languages: string[],
+    translateOne: (language: string) => Promise<LanguageTranslation>,
+): Promise<LanguageTranslation[]> => {
+    const results: LanguageTranslation[] = [];
+    let next = 0;
+    const worker = async () => {
+        while (next < languages.length) {
+            const language = languages[next];
+            next += 1;
+            // eslint-disable-next-line no-await-in-loop
+            results.push(await translateOne(language));
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(TRANSLATION_CONCURRENCY, languages.length) }, worker));
+    return results;
+};
 
 interface UseLegalContentTranslationArgs {
     /** The complete stored content map (language -> HTML), including keys we do not render. */
@@ -36,9 +64,11 @@ interface UseLegalContentTranslationArgs {
  *   machine-translated in this session (a manual edit of such a language drops its fresh
  *   meta again; stored meta always passes through unchanged — the backend clears it on a
  *   manual save),
- * - drives the translate-on-publish modal: translate the source text into the selected
- *   target languages with ONE call, merge results + meta into the complete map, publish;
- *   or publish without translation (skip / no targets),
+ * - drives the translate-on-publish modal: translate the source text into each selected
+ *   target language (one call per language, bounded concurrency), merge results + meta into
+ *   the complete map, publish — only when every selected language succeeded. Failed
+ *   languages are named and retried alone; successful ones stay in the editor. Or publish
+ *   without translation (skip / no targets),
  * - drives the per-field "translate this language from the source" button,
  * - maps backend error codes to human i18n message keys (never raw codes).
  */
@@ -63,6 +93,10 @@ export const useLegalContentTranslation = ({
     const [sourceWarningOpen, setSourceWarningOpen] = useState(false);
     const [translating, setTranslating] = useState(false);
     const [modalErrorKey, setModalErrorKey] = useState<string | null>(null);
+    const [failedLanguages, setFailedLanguages] = useState<string[]>([]);
+    // Source text each language was machine-translated from this session — a retry
+    // only requests the languages that are missing for the current source.
+    const [translatedFrom, setTranslatedFrom] = useState<Record<string, string>>({});
     const [fieldTranslating, setFieldTranslating] = useState(false);
     const [fieldErrorKey, setFieldErrorKey] = useState<string | null>(null);
     const targetLanguages = useMemo(
@@ -144,6 +178,7 @@ export const useLegalContentTranslation = ({
             return;
         }
         setModalErrorKey(null);
+        setFailedLanguages([]);
         setModalOpen(true);
     };
 
@@ -177,7 +212,11 @@ export const useLegalContentTranslation = ({
         }
     };
 
-    /** Modal confirm: ONE translate call for all selected languages, then merge + publish. */
+    /**
+     * Modal confirm: one translate call per selected language that is not yet translated
+     * from the current source text, then merge + publish. Any failed language blocks the
+     * publication; the successful translations stay as editor changes for the retry.
+     */
     const translateAndPublish = async (selectedLanguages: string[]) => {
         if (!onTranslate || selectedLanguages.length === 0) {
             publishWithoutTranslation();
@@ -185,34 +224,57 @@ export const useLegalContentTranslation = ({
         }
         setTranslating(true);
         setModalErrorKey(null);
+        setFailedLanguages([]);
         try {
-            const response = await onTranslate({
-                sourceLang: sourceLanguage,
-                targetLangs: selectedLanguages,
-                texts: { [LEGAL_TRANSLATION_FIELD_KEY]: sourceContent },
-            });
-            const at = new Date().toISOString();
-            const additions: Record<string, string> = {};
-            const translatedContent: Record<string, string> = {};
-            const translatedMeta: Record<string, string> = {};
-            selectedLanguages.forEach((language) => {
-                const html = response.translations?.[language]?.[LEGAL_TRANSLATION_FIELD_KEY];
-                if (html) {
-                    additions[language] = html;
-                    additions[metaKeyFor(language)] = buildTranslationMeta(sourceLanguage, at);
-                    translatedContent[language] = html;
-                    translatedMeta[language] = additions[metaKeyFor(language)];
+            const pending = selectedLanguages.filter(
+                (language) =>
+                    !(language in freshMeta && language in edits && translatedFrom[language] === sourceContent),
+            );
+            const results = await translateEach(pending, async (language) => {
+                try {
+                    const response = await onTranslate({
+                        sourceLang: sourceLanguage,
+                        targetLangs: [language],
+                        texts: { [LEGAL_TRANSLATION_FIELD_KEY]: sourceContent },
+                    });
+                    const html = response.translations?.[language]?.[LEGAL_TRANSLATION_FIELD_KEY];
+                    // An empty answer is a failure too — never publish an incomplete set.
+                    return html ? { language, html } : { language, errorKey: TRANSLATION_DEFAULT_ERROR_KEY };
+                } catch (error) {
+                    return { language, errorKey: getTranslationErrorKey(error) };
                 }
             });
-            // Generated text is an editor change. Keep it available when a
-            // later confirmation is cancelled or the publication request fails.
+            const at = new Date().toISOString();
+            const translatedContent: Record<string, string> = {};
+            const translatedMeta: Record<string, string> = {};
+            const sources: Record<string, string> = {};
+            results.forEach(({ language, html }) => {
+                if (html) {
+                    translatedContent[language] = html;
+                    translatedMeta[language] = buildTranslationMeta(sourceLanguage, at);
+                    sources[language] = sourceContent;
+                }
+            });
+            // Generated text is an editor change. Keep it available when a later
+            // confirmation is cancelled, a language failed or the publication fails.
             setEdits((current) => ({ ...current, ...translatedContent }));
             setFreshMeta((current) => ({ ...current, ...translatedMeta }));
+            setTranslatedFrom((current) => ({ ...current, ...sources }));
+            const failed = selectedLanguages.filter((language) =>
+                results.some((result) => result.language === language && result.errorKey),
+            );
+            if (failed.length > 0) {
+                setFailedLanguages(failed);
+                setModalErrorKey(results.find((result) => result.language === failed[0])?.errorKey ?? null);
+                return;
+            }
+            const additions: Record<string, string> = { ...translatedContent };
+            Object.entries(translatedMeta).forEach(([language, meta]) => {
+                additions[metaKeyFor(language)] = meta;
+            });
             setModalOpen(false);
             // Deselected languages stay untouched (not stored -> user app falls back to the original).
             onPublish({ ...buildPublishMap(), ...additions });
-        } catch (error) {
-            setModalErrorKey(getTranslationErrorKey(error));
         } finally {
             setTranslating(false);
         }
@@ -263,6 +325,7 @@ export const useLegalContentTranslation = ({
         closeModal,
         translating,
         modalErrorKey,
+        failedLanguages,
         translateAndPublish,
         publishWithoutTranslation,
         // per-field translate

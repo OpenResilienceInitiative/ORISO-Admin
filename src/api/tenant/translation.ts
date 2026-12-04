@@ -83,6 +83,9 @@ export const testTranslationKey = (provider: TranslationProvider): Promise<Trans
         throw await toTranslationApiError(rejection);
     });
 
+/** Above the backend's provider read timeout (60 s) plus connect time. */
+export const TRANSLATE_TIMEOUT_MS = 75_000;
+
 /**
  * Machine-translates the given texts (fieldKey -> HTML) from the source language into
  * all target languages in one call. Errors are surfaced as TranslationApiError with the
@@ -95,6 +98,9 @@ export const translateLegalTexts = (request: TranslateRequest): Promise<Translat
             method: FETCH_METHODS.POST,
             skipAuth: false,
             bodyData: JSON.stringify(request),
+            // A long contract takes the provider longer than the default 30 s per language;
+            // the backend gives each provider call up to 60 s (#1721).
+            timeout: TRANSLATE_TIMEOUT_MS,
             responseHandling: [FETCH_ERRORS.CATCH_ALL_SILENT, FETCH_SUCCESS.CONTENT],
         }) as Promise<TranslateResponse>
     ).catch(async (rejection) => {

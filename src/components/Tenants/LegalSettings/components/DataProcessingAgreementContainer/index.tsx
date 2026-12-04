@@ -197,6 +197,13 @@ export const DataProcessingAgreementContainer = ({
         latestVersionId,
         setPublishError,
     );
+    // The draft belongs to tenant + account, not to a publication: the publish refresh can
+    // deliver the new version before the success callback, and that must not keep the
+    // published draft around as "not yet published" (#1724). Only a draft saved again
+    // after the publish was confirmed survives.
+    const { isCurrent: isDraftOwnerCurrent } = useDpaOperationScope(id, userData?.id);
+    const draftSavedAtRef = useRef(savedAt);
+    draftSavedAtRef.current = savedAt;
     const editorContentByLanguage = draft?.content ?? latestContentByLanguage;
     const languages = useMemo(
         () => getEditableLanguages(tenantData?.settings?.activeLanguages, editorContentByLanguage),
@@ -363,13 +370,16 @@ export const DataProcessingAgreementContainer = ({
                 <DpaPublishDeadlineDialog
                     publishing={isPending}
                     onCancel={() => setPendingPublication(undefined)}
-                    onConfirm={(signingDeadlineAt) =>
+                    onConfirm={(signingDeadlineAt) => {
+                        const publishedDraftSavedAt = savedAt;
                         publish(
                             { contentByLanguage: pendingPublication, signingDeadlineAt },
                             {
                                 onSuccess: () => {
+                                    if (isDraftOwnerCurrent() && draftSavedAtRef.current === publishedDraftSavedAt) {
+                                        discardDraft();
+                                    }
                                     if (!isPublicationCurrent()) return;
-                                    discardDraft();
                                     setPendingPublication(undefined);
                                 },
                                 onError: () => {
@@ -378,8 +388,8 @@ export const DataProcessingAgreementContainer = ({
                                     setPublishError(t('tenants.legal.version.publishError'));
                                 },
                             },
-                        )
-                    }
+                        );
+                    }}
                 />
             )}
             {isDpaRecipient && dpaGateError && (

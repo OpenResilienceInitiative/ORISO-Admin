@@ -234,6 +234,7 @@ export const DepartmentDataProtectionCard = ({
         closeModal,
         translating,
         modalErrorKey,
+        failedLanguages,
         translateAndPublish,
         publishWithoutTranslation,
         showFieldTranslate,
@@ -525,6 +526,7 @@ export const DepartmentDataProtectionCard = ({
                             targetLanguages={targetLanguages}
                             translating={translating}
                             errorKey={modalErrorKey}
+                            failedLanguages={failedLanguages}
                             onConfirm={translateAndPublish}
                             onSkip={publishWithoutTranslation}
                             onCancel={closeModal}

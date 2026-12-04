@@ -521,6 +521,60 @@ describe('DataProcessingAgreementContainer — local draft', () => {
         });
     });
 
+    it('clears the published draft when the new version arrives before the publish callback (#1724)', async () => {
+        const user = userEvent.setup();
+        withOneVersion();
+        let succeed: (() => void) | undefined;
+        publishMutate.mockImplementation((_content: unknown, options?: { onSuccess?: () => void }) => {
+            succeed = options?.onSuccess;
+        });
+        const view = render(<DataProcessingAgreementContainer tenantId={1} />);
+        await user.click(screen.getByRole('button', { name: 'save draft' }));
+        await user.click(screen.getByRole('button', { name: 'publish' }));
+        await user.click(screen.getByRole('button', { name: 'confirm deadline' }));
+
+        // The versions refresh lands first: the new version has a future signing deadline.
+        useDpaVersions.mockReturnValue({
+            data: [
+                {
+                    activationDate: '2026-12-04T01:00:00',
+                    signingDeadlineAt: '2099-10-30T15:00:00+01:00',
+                    content: '{"de":"<p>DE</p>","en":"<p>edited</p>"}',
+                },
+                { activationDate: '2026-07-01T10:00:00', content: '{"de":"<p>DE</p>"}' },
+            ],
+        });
+        view.rerender(<DataProcessingAgreementContainer tenantId={1} />);
+        expect(screen.getByTestId('card').getAttribute('data-draft-saved-at')).not.toBe('');
+        act(() => succeed?.());
+
+        const card = screen.getByTestId('card');
+        expect(card).toHaveAttribute('data-draft-saved-at', '');
+        expect(card).toHaveAttribute('data-draft-stale', 'false');
+        expect(JSON.parse(card.getAttribute('data-content') ?? '{}')).toEqual({
+            de: '<p>DE</p>',
+            en: '<p>edited</p>',
+        });
+        expect((card.getAttribute('data-labels') ?? '').split('|')[0]).toContain('tenants.legal.version.current');
+        expect(window.localStorage.length).toBe(0);
+    });
+
+    it('keeps a draft saved again after the publish was confirmed', async () => {
+        const user = userEvent.setup();
+        withOneVersion();
+        let succeed: (() => void) | undefined;
+        publishMutate.mockImplementation((_content: unknown, options?: { onSuccess?: () => void }) => {
+            succeed = options?.onSuccess;
+        });
+        render(<DataProcessingAgreementContainer tenantId={1} />);
+        await user.click(screen.getByRole('button', { name: 'publish' }));
+        await user.click(screen.getByRole('button', { name: 'confirm deadline' }));
+        await user.click(screen.getByRole('button', { name: 'save draft' }));
+        act(() => succeed?.());
+
+        expect(screen.getByTestId('card').getAttribute('data-draft-saved-at')).not.toBe('');
+    });
+
     it('gives a read-only viewer no draft action at all', () => {
         withOneVersion();
         render(<DataProcessingAgreementContainer tenantId={1} readOnly />);

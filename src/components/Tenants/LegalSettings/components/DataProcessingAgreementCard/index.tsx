@@ -182,6 +182,7 @@ export const DataProcessingAgreementCard = ({
         closeModal,
         translating,
         modalErrorKey,
+        failedLanguages,
         translateAndPublish,
         publishWithoutTranslation,
         showFieldTranslate,
@@ -384,6 +385,7 @@ export const DataProcessingAgreementCard = ({
                                 targetLanguages={targetLanguages}
                                 translating={translating}
                                 errorKey={modalErrorKey}
+                                failedLanguages={failedLanguages}
                                 onConfirm={translateAndPublish}
                                 onSkip={publishWithoutTranslation}
                                 onCancel={closeModal}
