@@ -12,6 +12,7 @@ import { TemplateSplitButton } from '../../../../PlaceholderTemplate';
 import { LegalContentLanguageSelect } from '../LegalContentLanguageSelect';
 import { LegalConsentField } from '../LegalConsentField';
 import { ConsentUnavailableNotice } from '../ConsentUnavailableNotice';
+import { DraftStatusSnackbar } from '../DraftStatusSnackbar';
 import { PublishSourceWarningModal } from '../PublishSourceWarningModal';
 import { TranslateOnPublishModal } from '../TranslateOnPublishModal';
 import { EditorHintSnackbar } from '../../../../FormPluginEditor/EditorHintSnackbar';
@@ -53,6 +54,16 @@ interface DepartmentDataProtectionCardProps {
     defaultLanguage?: string;
     /** Current publication status of the department's data privacy policy. */
     publicationStatus?: DepartmentPublicationStatus;
+    /**
+     * #1724: the editor opens on a draft saved beside the published text, saved at this time
+     * (`yyyy-MM-ddTHH:mm:ss`). The status tag keeps saying what the public sees; the card adds a
+     * draft tag (when that differs) and the draft notice with its Discard action.
+     */
+    draftSavedAt?: string;
+    /** Discards the pending draft; without it the notice offers no Discard action. */
+    onDiscardDraft?: () => void;
+    /** A discard is in flight. */
+    discardingDraft?: boolean;
     /**
      * Persist the edited content: publish=true finalises it, publish=false stores a draft.
      * Always receives the COMPLETE merged content map — loaded content plus the edited
@@ -160,6 +171,9 @@ export const DepartmentDataProtectionCard = ({
     languages = ['de'],
     defaultLanguage,
     publicationStatus,
+    draftSavedAt,
+    onDiscardDraft,
+    discardingDraft = false,
     onSave,
     saving,
     onTranslate,
@@ -287,6 +301,10 @@ export const DepartmentDataProtectionCard = ({
     // editor than as an alert box below the card.
     const [consentBlockedClosed, setConsentBlockedClosed] = useState(false);
     const [versionsNoticeClosed, setVersionsNoticeClosed] = useState(false);
+    // Closing hides this draft's notice only; a later save brings a new one.
+    const [closedDraftNotice, setClosedDraftNotice] = useState<string | undefined>(undefined);
+    // A published text with a pending draft: the public still sees the published one (#1724).
+    const draftBesidePublished = !!draftSavedAt && publicationStatus !== 'DRAFT';
     const consentBlockedSnackbar =
         blockedLanguages.length > 0 ? (
             <span data-testid={consentBlockedClosed ? undefined : 'consent-publish-blocked'}>
@@ -330,6 +348,18 @@ export const DepartmentDataProtectionCard = ({
                 ),
             },
         consentBlockedSnackbar && { key: 'consent-blocked', node: consentBlockedSnackbar },
+        !!draftSavedAt &&
+            closedDraftNotice !== draftSavedAt && {
+                key: `department-draft:${draftSavedAt}`,
+                node: (
+                    <DraftStatusSnackbar
+                        savedAt={draftSavedAt}
+                        onDiscard={readOnly ? undefined : onDiscardDraft}
+                        onClose={() => setClosedDraftNotice(draftSavedAt)}
+                        pending={discardingDraft}
+                    />
+                ),
+            },
         ...editorSnackbarItems(snackbarSlot, 'host-notice'),
     ];
 
@@ -390,6 +420,8 @@ export const DepartmentDataProtectionCard = ({
                         {t(STATUS_LABEL_KEYS[publicationStatus])}
                     </Tag>
                 )}
+                {/* #1724: the text above stays live; what the editor holds is an unpublished draft. */}
+                {draftBesidePublished && <Tag data-testid="legal-draft-status">{t(STATUS_LABEL_KEYS.DRAFT)}</Tag>}
             </div>
             <p className={styles.description}>
                 {readOnly && readOnlyReason
@@ -549,8 +581,10 @@ export const DepartmentDataProtectionCard = ({
             status={
                 publicationStatus
                     ? {
-                          label: t(STATUS_LABEL_KEYS[publicationStatus]),
-                          tone: publicationStatus === 'DRAFT' ? 'attention' : 'neutral',
+                          label: draftBesidePublished
+                              ? `${t(STATUS_LABEL_KEYS[publicationStatus])} · ${t(STATUS_LABEL_KEYS.DRAFT)}`
+                              : t(STATUS_LABEL_KEYS[publicationStatus]),
+                          tone: publicationStatus === 'DRAFT' || draftBesidePublished ? 'attention' : 'neutral',
                       }
                     : undefined
             }

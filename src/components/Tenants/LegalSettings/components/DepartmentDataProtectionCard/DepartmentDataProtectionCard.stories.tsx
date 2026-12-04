@@ -50,6 +50,20 @@ export const Draft: Story = {
     },
 };
 
+/** #1724: the published text stays live while the editor holds a draft saved beside it. */
+export const PublishedWithPendingDraft: Story = {
+    args: {
+        departmentName: 'Schwangerschaftsberatung',
+        publicationStatus: 'PUBLISHED',
+        draftSavedAt: '2026-12-04T10:15:30',
+        onDiscardDraft: () => undefined,
+        initialContentByLanguage: {
+            de: '<h1>Datenschutzerklärung</h1><p>Überarbeitete Fassung – noch nicht veröffentlicht.</p>',
+        },
+        languages: ['de'],
+    },
+};
+
 export const Empty: Story = {
     args: {
         departmentName: 'Neuer Fachbereich',
