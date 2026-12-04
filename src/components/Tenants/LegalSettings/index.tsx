@@ -1,7 +1,6 @@
 import { GdprIcon, ImprintIcon } from '../../CustomIcons/LegalIcons';
 import { CardGrid } from '../../CardGrid';
 import { useAppConfigContext } from '../../../context/useAppConfig';
-import { useSettingsAdminMutation } from '../../../hooks/useSettingsAdminMutation.hook';
 import { useTenantData } from '../../../hooks/useTenantData.hook';
 import { LegalManagementCard } from './components/LegalManagementCard';
 import { LegalText } from './components/LegalText';
@@ -27,7 +26,6 @@ export const LegalSettings = ({ tenantId, draftTenantId, collapsible = false }: 
     const { isSuperAdmin, isTenantScopedAdmin } = useUserRoles();
     const finalTenantId = resolveTenantId(tenantId, data.id);
     const { settings } = useAppConfigContext();
-    const { mutate } = useSettingsAdminMutation();
     // A platform admin inspecting a Träger needs its inbox too; the own platform draft has owner 0.
     const isTraegerLevel = (isTenantScopedAdmin || isSuperAdmin) && String(draftTenantId ?? finalTenantId) !== '0';
     const LegalTextCard = isTraegerLevel ? TraegerLegalText : LegalText;
@@ -54,17 +52,15 @@ export const LegalSettings = ({ tenantId, draftTenantId, collapsible = false }: 
         />
     );
 
-    // Never hide modules, only disable them: the settings card, the data
-    // processing agreement, the imprint and the privacy statement are always
-    // visible in every view; editing stays restricted by permissions.
+    // Platform admins edit this setting in Global Configuration. Other permitted
+    // users can still read the current setting alongside the legal documents.
     return (
         <CardGrid raster>
-            {settings?.multitenancyWithSingleDomainEnabled && (
+            {!isSuperAdmin && settings?.multitenancyWithSingleDomainEnabled && (
                 <CardGrid.Item span={3}>
                     <LegalManagementCard
-                        allowEdit={isSuperAdmin}
+                        allowEdit={false}
                         allowed={settings.legalContentChangesBySingleTenantAdminsAllowed}
-                        onSave={mutate}
                     />
                 </CardGrid.Item>
             )}
