@@ -16,6 +16,11 @@ import directInviteFr from './locales/fr/directInvite.json';
 import directInviteRu from './locales/ru/directInvite.json';
 import directInviteTr from './locales/tr/directInvite.json';
 import directInviteTi from './locales/ti/directInvite.json';
+import permissionsIntroInformal from './locales/de@informal/permissionsIntro.json';
+import permissionsIntroFr from './locales/fr/permissionsIntro.json';
+import permissionsIntroRu from './locales/ru/permissionsIntro.json';
+import permissionsIntroTr from './locales/tr/permissionsIntro.json';
+import permissionsIntroTi from './locales/ti/permissionsIntro.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -44,12 +49,13 @@ i18n.use(initReactI18next).init({
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
                 ...directInviteInformal,
+                ...permissionsIntroInformal,
             },
         },
-        fr: { translations: { ...assistant3, ...directInviteFr } },
-        ru: { translations: { ...assistant4, ...directInviteRu } },
-        tr: { translations: { ...assistant5, ...directInviteTr } },
-        ti: { translations: { ...assistant6, ...directInviteTi } },
+        fr: { translations: { ...assistant3, ...directInviteFr, ...permissionsIntroFr } },
+        ru: { translations: { ...assistant4, ...directInviteRu, ...permissionsIntroRu } },
+        tr: { translations: { ...assistant5, ...directInviteTr, ...permissionsIntroTr } },
+        ti: { translations: { ...assistant6, ...directInviteTi, ...permissionsIntroTi } },
 
         en: {
             translations: { ...translationEn, ...assistant0 },
