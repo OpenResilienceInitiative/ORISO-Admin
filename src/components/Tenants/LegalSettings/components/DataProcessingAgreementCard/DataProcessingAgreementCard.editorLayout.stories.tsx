@@ -45,26 +45,12 @@ export const Vorschlag: Story = {
         const formats = within(toolbar).getByRole('region', { name: /Format/ });
         await expect(open.getBoundingClientRect().left).toBeGreaterThanOrEqual(formats.getBoundingClientRect().right);
 
-        const showHint = canvas.getByRole('button', { name: /^(Hinweis anzeigen|Show hint)$/ });
+        // The guidance stands inline like the imprint's: no lone (i) that unfolds it (#1724).
         const statusText = /Den Status der Bestätigung für jeden Träger finden Sie in der Seitenleiste/;
-        await expect(showHint).toHaveAttribute('aria-expanded', 'false');
-        await expect(canvas.queryByText(statusText)).not.toBeInTheDocument();
-        await userEvent.hover(showHint);
-        await expect(await within(document.body).findByRole('tooltip')).toHaveTextContent(
-            'Neue Träger müssen diese Vertragsunterlagen zuerst bestätigen',
-        );
-        await userEvent.unhover(showHint);
-        showHint.focus();
-        await expect(await within(document.body).findByRole('tooltip')).toBeVisible();
-        await userEvent.keyboard('{Enter}');
-        await expect(showHint).toHaveAttribute('aria-expanded', 'true');
+        await expect(canvas.queryByRole('button', { name: /^(Hinweis anzeigen|Show hint)$/ })).toBeNull();
+        await expect(canvas.getByText(/Neue Träger müssen diese Vertragsunterlagen zuerst bestätigen/)).toBeVisible();
         await expect(canvas.getByText(statusText)).toBeVisible();
         await userEvent.click(canvas.getByRole('button', { name: /^(Hinweis ausblenden|Hide hint)$/ }));
-        await expect(showHint).toHaveFocus();
-        await expect(showHint).toHaveAttribute('aria-expanded', 'false');
-        await userEvent.click(showHint);
-        await expect(canvas.getByText(statusText)).toBeVisible();
-        await userEvent.click(showHint);
         await expect(canvas.queryByText(statusText)).not.toBeInTheDocument();
 
         await userEvent.click(open);
@@ -90,3 +76,9 @@ export const Mobil: Story = {
     ...Vorschlag,
     globals: { viewport: { value: 'phone', isRotated: false } },
 };
+
+/** The tile at rest, dark: hint (i), deadline (clock) and the explanation (?) each with its own glyph (#1724). */
+export const Hinweise: Story = {};
+
+/** The same in light. */
+export const HinweiseHell: Story = { globals: { scheme: 'light' } };

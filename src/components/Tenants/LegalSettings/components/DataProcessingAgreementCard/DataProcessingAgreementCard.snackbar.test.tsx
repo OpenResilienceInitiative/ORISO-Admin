@@ -45,7 +45,7 @@ describe('DataProcessingAgreementCard tip (platform admin)', () => {
         expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument();
     });
 
-    it('lets platform admins show, hide and reopen the published-state guidance', async () => {
+    it('shows the published-state guidance inline, without a lone icon, and hides the tip for this visit', async () => {
         const user = userEvent.setup();
         const dismissalKey = 'oriso-admin.legal.dpa.blocker.dismissed.tenant:user';
         // Earlier dismissals only apply to the old inline hint.
@@ -58,23 +58,16 @@ describe('DataProcessingAgreementCard tip (platform admin)', () => {
             />,
         );
 
-        const reveal = screen.getByRole('button', { name: 'legal.draft.notice.show' });
         const guidance = /legal\.help\.dpa\.platform\.published\.hint/;
-        expect(reveal).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.queryByText(guidance)).not.toBeInTheDocument();
-
-        await user.click(reveal);
-        expect(reveal).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('legal.help.dpa.platform.published.text')).toBeVisible();
         expect(screen.getByText(guidance)).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'legal.draft.notice.show' })).not.toBeInTheDocument();
 
         window.localStorage.removeItem(dismissalKey);
         await user.click(screen.getByRole('button', { name: 'legal.dpa.hideHint' }));
         expect(screen.queryByText(guidance)).not.toBeInTheDocument();
-        expect(reveal).toHaveFocus();
+        expect(screen.getByText('legal.help.dpa.platform.published.text')).toBeVisible();
         expect(window.localStorage.getItem(dismissalKey)).toBeNull();
-
-        await user.click(reveal);
-        expect(screen.getByText(guidance)).toBeVisible();
         expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument();
     });
 

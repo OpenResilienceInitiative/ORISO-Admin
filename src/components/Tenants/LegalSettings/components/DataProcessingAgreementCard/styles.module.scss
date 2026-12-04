@@ -8,14 +8,6 @@
     justify-content: flex-end;
 }
 
-.translateField {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
 /* Preserve the reading column while fitting narrower recipient screens. */
 .card {
     min-width: 0;

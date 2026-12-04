@@ -98,7 +98,7 @@ const agencyData: any = {
 };
 
 const renderContainer = (field: 'privacy' | 'imprint' = 'privacy') =>
-    render(<AgencyLegalTextContainer agencyData={agencyData} field={field} onSaveAgencyWide={vi.fn()} />);
+    render(<AgencyLegalTextContainer agencyData={agencyData} field={field} />);
 
 const selectDepartment = async (name: string) => {
     await userEvent.click(screen.getByRole('button', { name: /agency.legal.department.choose/i }));

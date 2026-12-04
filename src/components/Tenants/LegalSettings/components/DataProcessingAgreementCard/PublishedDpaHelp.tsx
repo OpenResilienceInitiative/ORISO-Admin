@@ -1,45 +1,22 @@
-import { InfoOutlined } from '@mui/icons-material';
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import editorStyles from '../../../../FormPluginEditor/M3RichTextEditor.module.scss';
-import { IconButton } from '../../../../IconButton';
-import { M3Tooltip } from '../../../../M3Tooltip';
+import { EditorHelpText } from '../../../../FormPluginEditor/EditorHelpText';
 
+/**
+ * Help of the published AVV: the same inline help row as the imprint and the privacy statement
+ * (info icon, text, bold tip). It used to be a lone info icon that unfolded the text, which left an
+ * empty row with a stray icon above the deadline (#1724). "Hinweis ausblenden" hides the tip for
+ * this visit only; the earlier blocker dismissal does not apply to it.
+ */
 export const PublishedDpaHelp = ({ text, hint }: { text: string; hint: string }) => {
     const { t } = useTranslation();
-    const [expanded, setExpanded] = useState(false);
-    const helpId = useId();
-    const helpRow = useRef<HTMLDivElement>(null);
-
-    const closeHint = () => {
-        setExpanded(false);
-        helpRow.current?.querySelector('button')?.focus();
-    };
-
+    const [hintShown, setHintShown] = useState(true);
     return (
-        <div className={editorStyles.helpRow} ref={helpRow}>
-            <M3Tooltip text={expanded ? '' : text} keepWrapper portal>
-                <IconButton
-                    icon={<InfoOutlined />}
-                    ariaLabel={t('legal.draft.notice.show')}
-                    ariaExpanded={expanded}
-                    ariaControls={helpId}
-                    onClick={() => setExpanded((open) => !open)}
-                />
-            </M3Tooltip>
-            <div id={helpId} hidden={!expanded}>
-                {expanded && (
-                    <div className={editorStyles.helpTexts}>
-                        <p className={editorStyles.helpText}>{text}</p>
-                        <p className={editorStyles.helpHint}>
-                            {hint}{' '}
-                            <button type="button" className={editorStyles.helpHintDismiss} onClick={closeHint}>
-                                {t('legal.dpa.hideHint')}
-                            </button>
-                        </p>
-                    </div>
-                )}
-            </div>
-        </div>
+        <EditorHelpText
+            text={text}
+            hint={hintShown ? hint : undefined}
+            onDismissHint={() => setHintShown(false)}
+            dismissHintLabel={t('legal.dpa.hideHint')}
+        />
     );
 };

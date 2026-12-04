@@ -223,8 +223,16 @@ export type M3RichTextEditorProps = {
     /** A read-only reference beside this editor's one editable text surface. */
     comparison?: {
         title: string;
+        /** The reference shown when `htmlByLanguage` has nothing for the edited language. */
         html: string;
         language?: string;
+        /**
+         * The reference per language. When given, the editor shows the entry of the language being
+         * edited (`language`), so switching the language switches the reference too (#1724).
+         */
+        htmlByLanguage?: Record<string, string>;
+        /** Shown when `htmlByLanguage` lacks the edited language and `html` stands in for it. */
+        fallbackNote?: (shownLanguage: string) => string;
         detail?: React.ReactNode;
         actions?: React.ReactNode;
         open?: boolean;
@@ -951,6 +959,15 @@ export const M3RichTextEditor = ({
     const [templateMaximized, setTemplateMaximized] = useState(false);
     const [localComparisonOpen, setLocalComparisonOpen] = useState(false);
     const comparisonOpen = comparison?.open ?? localComparisonOpen;
+    const comparisonOwnHtml = comparison?.htmlByLanguage?.[language];
+    const comparisonShown = comparison && {
+        html: comparisonOwnHtml ?? comparison.html,
+        language: comparisonOwnHtml !== undefined ? language : comparison.language,
+        note:
+            comparison.htmlByLanguage && comparisonOwnHtml === undefined
+                ? comparison.fallbackNote?.(comparison.language ?? '')
+                : undefined,
+    };
     const setComparisonOpen = (open: boolean) => {
         setLocalComparisonOpen(open);
         if (!open) setTemplateMaximized(false);
@@ -1467,11 +1484,12 @@ export const M3RichTextEditor = ({
                             </button>
                         </div>
                         {comparison.detail && <div className={styles.comparisonDetail}>{comparison.detail}</div>}
+                        {comparisonShown?.note && <div className={styles.comparisonDetail}>{comparisonShown.note}</div>}
                         <div
                             className={styles.comparisonDocument}
-                            lang={comparison.language}
+                            lang={comparisonShown?.language}
                             // eslint-disable-next-line react/no-danger -- sanitize received template HTML at this rendering boundary
-                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparison.html) }}
+                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparisonShown?.html ?? '') }}
                         />
                         <div className={styles.comparisonFooter}>
                             <button
@@ -1863,6 +1881,7 @@ export const M3RichTextEditor = ({
                     <div>
                         <h2>{comparison.title}</h2>
                         {comparison.detail && <div className={styles.comparisonDetail}>{comparison.detail}</div>}
+                        {comparisonShown?.note && <div className={styles.comparisonDetail}>{comparisonShown.note}</div>}
                     </div>
                     <button
                         type="button"
@@ -1877,11 +1896,11 @@ export const M3RichTextEditor = ({
                     className={`${styles.comparisonDocument} ${styles.templateDialogDocument}`}
                     role="region"
                     aria-label={comparison.title}
-                    lang={comparison.language}
+                    lang={comparisonShown?.language}
                     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard access to the full scrollable template
                     tabIndex={0}
                     // eslint-disable-next-line react/no-danger -- sanitize received template HTML at this rendering boundary
-                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparison.html) }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparisonShown?.html ?? '') }}
                 />
             </div>
         </Modal>

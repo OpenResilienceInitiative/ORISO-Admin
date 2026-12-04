@@ -194,4 +194,30 @@ describe('DepartmentSelect — who still inherits', () => {
 
         expect(await screen.findByRole('menuitem', { name: /Alle Fachbereiche/ })).toBeInTheDocument();
     });
+
+    it('offers "Alle Fachbereiche" for a single Fachbereich when asked to, e.g. for a pending draft (#1724)', async () => {
+        const onChange = vi.fn();
+        render(<DepartmentSelect departments={[departments[0]]} value={3} onChange={onChange} offerAll />);
+        await openMenu();
+        await userEvent.click(await screen.findByText('Alle Fachbereiche'));
+        expect(onChange).toHaveBeenCalledWith(ALL_DEPARTMENTS);
+    });
+
+    it('marks the own texts a pending draft replaces on publish (#1724)', async () => {
+        render(
+            <DepartmentSelect
+                departments={[
+                    { ...departments[0], hasOwnText: true },
+                    { ...departments[1], hasOwnText: true },
+                ]}
+                value={ALL_DEPARTMENTS}
+                onChange={vi.fn()}
+                replacedOnPublish={[3]}
+            />,
+        );
+        await openMenu();
+        expect(await screen.findByTestId('replaced-on-publish-3')).toHaveTextContent('wird ersetzt');
+        expect(screen.getByTestId('own-text-12')).toBeInTheDocument();
+        expect(screen.queryByTestId('own-text-3')).toBeNull();
+    });
 });

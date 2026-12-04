@@ -86,3 +86,19 @@ const openDark = (seed: string | undefined): Story => ({
 
 export const OpenDefaultDark = openDark(undefined);
 export const OpenYellowDark = openDark('#f9a825');
+
+/**
+ * Open menu in light: the tours are calm surface pills with the brand only on the compass (#1724); nine
+ * brand-filled pills read as one red wall. The label stays readable on its pill.
+ */
+export const OpenDefaultLight: Story = {
+    ...OpenDefaultDark,
+    globals: { scheme: 'light' },
+    play: async ({ canvas, canvasElement, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: /Rundgänge öffnen|Open tours/ }));
+        const intro = await canvas.findByRole('button', { name: 'Einführung in die Verwaltung' });
+        const fill = hex(getComputedStyle(intro).backgroundColor);
+        await waitFor(() => expect(contrastRatio(inkHex(intro), fill)).toBeGreaterThanOrEqual(4.5));
+        await waitFor(() => expect(illegibleInk(canvasElement)).toEqual([]), { timeout: 3000 });
+    },
+};
