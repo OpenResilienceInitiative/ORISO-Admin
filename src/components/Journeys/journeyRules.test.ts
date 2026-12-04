@@ -640,3 +640,141 @@ describe('A1: the account page ends the check-in', () => {
         expect(result.ok && ids(result.value).slice(-4)).toEqual(['late', 'username', 'consent', 'email']);
     });
 });
+
+/** The survey of the arrival with a condition on its comment question (not allowed there). */
+const withSurveyQuestion = (journey: Journey): Journey => {
+    const arrival = exampleSurveySteps('j1').map((step) =>
+        step.id === 'j1:feedback'
+            ? {
+                  ...step,
+                  questions: step.questions?.map((question) =>
+                      question.id === 'comment'
+                          ? {
+                                ...question,
+                                when: {
+                                    match: 'all' as const,
+                                    rules: [
+                                        {
+                                            kind: 'answer' as const,
+                                            stepId: 'j1:feedback',
+                                            questionId: 'whatHelped',
+                                            optionIds: ['listening'],
+                                        },
+                                    ],
+                                },
+                            }
+                          : question,
+                  ),
+              }
+            : step,
+    );
+    return { ...journey, phases: { ...journey.phases, arrival } };
+};
+
+describe('Q1: conditions on questions', () => {
+    const relative = (questionId: string, stepId = 'who'): StepCondition => ({
+        match: 'all',
+        rules: [{ kind: 'answer', stepId, questionId, optionIds: ['relative'] }],
+    });
+    const since = (when?: StepCondition): Question => ({
+        id: 'since',
+        type: 'text',
+        required: true,
+        label: { de: 'Seit wann?' },
+        options: [],
+        version: 1,
+        ...(when ? { when } : {}),
+    });
+    /** The reason question of "who", with a second question in the same step. */
+    const withSecond = (second: Question, first = reason()): Journey =>
+        updateStep(checkIn(), 'departure', 'who', { questions: [first, second] });
+    const questionCodes = (journey: Journey) =>
+        journeyProblems(journey)
+            .filter((problem) => problem.questionId)
+            .map(({ code, stepId, questionId }) => ({ code, stepId, questionId }));
+
+    it('lets a question read a choice question above it in its step, or of a step before', () => {
+        expect(questionCodes(withSecond(since(relative('reason'))))).toEqual([]);
+        const later = updateStep(checkIn(), 'departure', 'relatives', { questions: [since(relative('reason'))] });
+        expect(questionCodes(later)).toEqual([]);
+    });
+
+    it('refuses a rule on itself, on a question below it, or on a later step', () => {
+        const self = since(relative('since'));
+        expect(questionCodes(withSecond(self))).toEqual([
+            { code: 'conditionReadsLater', stepId: 'who', questionId: 'since' },
+        ]);
+        const below = withSecond(since(), { ...reason(), when: relative('since') });
+        expect(questionCodes(below)).toEqual([{ code: 'conditionReadsLater', stepId: 'who', questionId: 'reason' }]);
+        const onLaterStep = withSecond(since(relative('x', 'relatives')));
+        expect(questionCodes(onLaterStep)[0]?.code).toBe('conditionReadsLater');
+    });
+
+    it('applies S1 unchanged: a choice question, known options, no empty rule', () => {
+        const notChoice = withSecond({ ...since(), id: 'third' }, reason());
+        const third = { ...since(), id: 'next', when: relative('third') };
+        const journey = updateStep(notChoice, 'departure', 'who', {
+            questions: [...(stepIn(notChoice, 'who').questions ?? []), third],
+        });
+        expect(questionCodes(journey)).toEqual([{ code: 'conditionNotChoice', stepId: 'who', questionId: 'next' }]);
+        const unknown: StepCondition = {
+            match: 'all',
+            rules: [{ kind: 'answer', stepId: 'who', questionId: 'reason', optionIds: [OTHER_OPTION_ID] }],
+        };
+        expect(questionCodes(withSecond(since(unknown)))[0]?.code).toBe('conditionUnknownOption');
+        const empty: StepCondition = { match: 'any', rules: [] };
+        expect(questionCodes(withSecond(since(empty)))[0]?.code).toBe('conditionEmpty');
+    });
+
+    it('allows a condition on a question only in the check-in', () => {
+        const journey = withSurveyQuestion(checkIn());
+        expect(questionCodes(journey)).toEqual([
+            { code: 'conditionNotAllowed', stepId: 'j1:feedback', questionId: 'comment' },
+        ]);
+    });
+
+    it('refuses a reorder that makes a condition read a question below it', () => {
+        const journey = withSecond(since(relative('reason')));
+        const swapped = editJourney(
+            journey,
+            replace(journey, 'who', { questions: [...(stepIn(journey, 'who').questions ?? [])].reverse() }),
+        );
+        expect(swapped.ok === false && swapped.problem).toBe('conditionReadsLater');
+    });
+
+    it('drops rules whose question or option is gone, and the condition with its last rule', () => {
+        const journey = withSecond(since(relative('reason')));
+        const reasonGone = editJourney(journey, replace(journey, 'who', { questions: [since(relative('reason'))] }));
+        expect(reasonGone.ok && stepIn(reasonGone.value, 'who').questions?.[0].when).toBeUndefined();
+    });
+
+    it('keeps the rules on the right step when a step is split or copied', () => {
+        const journey = withSecond(since(relative('reason')));
+        const split = editJourney(journey, { type: 'splitStep', phase: 'departure', stepId: 'who', ids: ['who-2'] });
+        expect(split.ok && stepIn(split.value, 'who-2').questions?.[0].when?.rules[0]).toMatchObject({
+            stepId: 'who',
+            questionId: 'reason',
+        });
+        const copy = duplicateJourney([journey], 'j1', 'c') as Journey;
+        const copiedWho = copy.phases.departure[1];
+        const rule = copiedWho.questions?.[1].when?.rules[0];
+        expect(rule).toMatchObject({ stepId: copiedWho.id, questionId: copiedWho.questions?.[0].id });
+        expect(questionCodes(copy)).toEqual([]);
+    });
+
+    it('moves a rule along when the question it reads goes to a step of its own', () => {
+        const second = { ...reason(), id: 'reason2' };
+        const third = since(relative('reason2'));
+        const journey = updateStep(checkIn(), 'departure', 'who', { questions: [reason(), second, third] });
+        const split = editJourney(journey, {
+            type: 'splitStep',
+            phase: 'departure',
+            stepId: 'who',
+            ids: ['who-2', 'who-3'],
+        });
+        expect(split.ok && stepIn(split.value, 'who-3').questions?.[0].when?.rules[0]).toMatchObject({
+            stepId: 'who-2',
+            questionId: 'reason2',
+        });
+    });
+});

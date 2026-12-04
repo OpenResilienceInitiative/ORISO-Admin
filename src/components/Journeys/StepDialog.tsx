@@ -34,8 +34,8 @@ import {
     type JourneyTopic,
 } from './journey';
 import { AnswerUseSwitches } from './AnswerUseSwitches';
-import { ConditionRulesEditor, defaultSource, emptyRule } from './ConditionRulesEditor';
-import { isConditionComplete, toStepCondition, type ConditionSource } from './stepConditions';
+import { ConditionSection } from './ConditionRulesEditor';
+import { isConditionComplete, type ConditionSource } from './stepConditions';
 import { KIND_ICONS } from './AddStepDialog';
 import { useGreetingTexts } from './GreetingTexts';
 import { BlockProfileCard } from './BlockProfileCard';
@@ -83,7 +83,10 @@ interface StepDialogProps {
     /** Applies the step and splits it into one step per question. */
     onSplit?: (step: JourneyStep) => void;
     onClose: () => void;
-    /** A check-in step that may carry a condition: what the steps before it ask, and the topics. */
+    /**
+     * A check-in step that may carry a condition: what the steps before it ask, and the topics. Its
+     * questions read the same, and the questions above them.
+     */
     condition?: { sources: ConditionSource[]; topics: JourneyTopic[] };
 }
 
@@ -163,7 +166,9 @@ export const StepDialog = ({
           }
         : undefined;
 
-    const conditionComplete = isConditionComplete(draft.when);
+    const conditionComplete =
+        isConditionComplete(draft.when) &&
+        (draft.questions ?? []).every((question) => isConditionComplete(question.when));
     const isMachine = (draft.machine ?? []).includes(language);
     const fromPlatform = draft.kind === 'core' || draft.kind === 'addon';
     const asksSomething = draft.kind === 'question' || draft.kind === 'rating';
@@ -330,71 +335,16 @@ export const StepDialog = ({
                     )}
 
                     {condition && (
-                        <section
-                            className={styles.block}
-                            aria-labelledby="journey-step-condition-title"
-                            data-testid="journey-step-condition"
-                        >
-                            <div className={styles.blockHeader}>
-                                <h3 className={styles.blockTitle} id="journey-step-condition-title">
-                                    {t('journeys.condition.title')}
-                                </h3>
-                                {draft.when && (
-                                    <M3Button variant="text" onClick={() => change({ when: undefined })}>
-                                        {t('journeys.condition.remove')}
-                                    </M3Button>
-                                )}
-                            </div>
-                            {!draft.when && (
-                                <>
-                                    <p className={styles.help}>
-                                        {t(
-                                            condition.sources.length > 0
-                                                ? 'journeys.condition.help'
-                                                : 'journeys.condition.noSources',
-                                        )}
-                                    </p>
-                                    {condition.sources.length > 0 && (
-                                        <div>
-                                            <M3Button
-                                                variant="outlined"
-                                                icon={<Add />}
-                                                onClick={() =>
-                                                    change({
-                                                        when: toStepCondition({
-                                                            match: 'all',
-                                                            rules: [emptyRule(defaultSource(condition.sources))],
-                                                        }),
-                                                    })
-                                                }
-                                            >
-                                                {t('journeys.condition.add')}
-                                            </M3Button>
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                            {draft.when && (
-                                <>
-                                    <p className={styles.help}>{t('journeys.condition.showOnlyWhen')}</p>
-                                    <ConditionRulesEditor
-                                        condition={draft.when}
-                                        sources={condition.sources}
-                                        topics={condition.topics}
-                                        language={language}
-                                        onChange={(next) =>
-                                            change({ when: next.rules.length > 0 ? toStepCondition(next) : undefined })
-                                        }
-                                        testId="journey-step-condition-rules"
-                                    />
-                                    {!conditionComplete && (
-                                        <p className={styles.help} role="status">
-                                            {t('journeys.condition.incomplete')}
-                                        </p>
-                                    )}
-                                </>
-                            )}
-                        </section>
+                        <ConditionSection
+                            of="step"
+                            condition={draft.when}
+                            sources={condition.sources}
+                            topics={condition.topics}
+                            language={language}
+                            onChange={(when) => change({ when })}
+                            id="journey-step-condition"
+                            testId="journey-step-condition"
+                        />
                     )}
 
                     {phase === 'departure' && asksForAnswerUse(draft) && (
@@ -418,6 +368,11 @@ export const StepDialog = ({
                             translateAt={translateAt}
                             onChange={(questions, how) => change({ questions }, how)}
                             askUse={phase === 'departure'}
+                            conditions={
+                                phase === 'departure' && condition
+                                    ? { stepId: draft.id, before: condition.sources, topics: condition.topics }
+                                    : undefined
+                            }
                         />
                     )}
 

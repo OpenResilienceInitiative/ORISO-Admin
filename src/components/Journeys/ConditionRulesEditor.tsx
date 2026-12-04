@@ -8,12 +8,14 @@ import { M3Select } from '../M3Select';
 import { IconButton } from '../IconButton';
 import { InputChipPicker } from '../InputChipPicker';
 import type { LangMap } from '../ConversationModules/conversationModule';
-import type { JourneyTopic } from './journey';
+import type { JourneyTopic, StepCondition } from './journey';
 import {
     OTHER_OPTION_ID,
+    isConditionComplete,
     isRuleOutdated,
     sameSource,
     sourceKey,
+    toStepCondition,
     type ConditionSource,
     type EditableCondition,
     type EditableRule,
@@ -245,4 +247,102 @@ export const conditionText = (
             .map(ruleText)
             .join(t(condition.match === 'any' ? 'journeys.condition.anyJoin' : 'journeys.condition.allJoin')),
     });
+};
+
+const SECTION_TEXTS = {
+    step: {
+        help: 'journeys.condition.help',
+        noSources: 'journeys.condition.noSources',
+        showOnlyWhen: 'journeys.condition.showOnlyWhen',
+    },
+    question: {
+        help: 'journeys.question.condition.help',
+        noSources: 'journeys.question.condition.noSources',
+        showOnlyWhen: 'journeys.question.condition.showOnlyWhen',
+    },
+} as const;
+
+export interface ConditionSectionProps {
+    /** Whose condition it is: the texts say "step" or "question". */
+    of: 'step' | 'question';
+    condition: StepCondition | undefined;
+    sources: ConditionSource[];
+    topics: JourneyTopic[];
+    language: string;
+    onChange: (condition: StepCondition | undefined) => void;
+    /** Unique within the dialog: names the heading and, with suffixes, the tests. */
+    id: string;
+    testId: string;
+}
+
+/** The condition of a check-in step or of one of its questions: add it, edit its rules, remove it. */
+export const ConditionSection = ({
+    of,
+    condition,
+    sources,
+    topics,
+    language,
+    onChange,
+    id,
+    testId,
+}: ConditionSectionProps) => {
+    const { t } = useTranslation();
+    const texts = SECTION_TEXTS[of];
+    const Heading = of === 'step' ? 'h3' : 'h4';
+    return (
+        <section
+            className={classNames(styles.block, { [styles.conditionOfQuestion]: of === 'question' })}
+            aria-labelledby={`${id}-title`}
+            data-testid={testId}
+        >
+            <div className={styles.blockHeader}>
+                <Heading className={styles.blockTitle} id={`${id}-title`}>
+                    {t('journeys.condition.title')}
+                </Heading>
+                {condition && (
+                    <M3Button variant="text" onClick={() => onChange(undefined)}>
+                        {t('journeys.condition.remove')}
+                    </M3Button>
+                )}
+            </div>
+            {!condition && (
+                <>
+                    <p className={styles.help}>{t(sources.length > 0 ? texts.help : texts.noSources)}</p>
+                    {sources.length > 0 && (
+                        <div>
+                            <M3Button
+                                variant="outlined"
+                                icon={<Add />}
+                                onClick={() =>
+                                    onChange(
+                                        toStepCondition({ match: 'all', rules: [emptyRule(defaultSource(sources))] }),
+                                    )
+                                }
+                            >
+                                {t('journeys.condition.add')}
+                            </M3Button>
+                        </div>
+                    )}
+                </>
+            )}
+            {condition && (
+                <>
+                    <p className={styles.help}>{t(texts.showOnlyWhen)}</p>
+                    <ConditionRulesEditor
+                        condition={condition}
+                        sources={sources}
+                        topics={topics}
+                        language={language}
+                        onChange={(next) => onChange(next.rules.length > 0 ? toStepCondition(next) : undefined)}
+                        testId={`${testId}-rules`}
+                    />
+                    {!isConditionComplete(condition) && (
+                        <p className={styles.help} role="status">
+                            {t('journeys.condition.incomplete')}
+                        </p>
+                    )}
+                </>
+            )}
+        </section>
+    );
 };
