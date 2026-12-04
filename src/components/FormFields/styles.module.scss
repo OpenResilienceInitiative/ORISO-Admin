@@ -119,7 +119,9 @@
     display: inline-flex !important;
     position: absolute;
     z-index: 2;
-    top: -8px;
+
+    /* Half the label height: stays centred on the outline at every text size (#1742). */
+    top: -0.5rem;
     left: 12px;
     width: auto !important;
     height: 1rem !important;

@@ -30,11 +30,14 @@ describe('version-history icon — never squeezed, 24px box (owner report 2026-0
 
     it('sizes the split-button leading icon box at 24x24, shrink-proof', () => {
         const leading = editorModuleStyles.match(/\.versionLeading\s*{[\s\S]*?\n}/)?.[0] ?? '';
-        expect(leading).toMatch(/svg\s*{[^}]*width:\s*24px;/);
-        expect(leading).toMatch(/svg\s*{[^}]*height:\s*24px;/);
+        // 1.5rem = 24px at the default text size (ORISO-Admin#1742).
+        const box = leading.match(/svg\s*{[^}]*width:\s*([\d.]+rem);[^}]*height:\s*([\d.]+rem);/);
+        expect(box?.[1]).toBe('1.5rem');
+        expect(box?.[2]).toBe('1.5rem');
         expect(leading).toMatch(/svg\s*{[^}]*flex-shrink:\s*0;/);
         // antd's <Icon> wrapper sizes itself via font-size (1em) — it must
         // agree with the svg box or the wrapper mis-centres the glyph.
-        expect(leading).toMatch(/\.anticon\)?\s*{[^}]*font-size:\s*1.5rem;/);
+        const wrapper = leading.match(/\.anticon\)?\s*{[^}]*font-size:\s*([\d.]+rem);/)?.[1];
+        expect(wrapper).toBe(box?.[1]);
     });
 });

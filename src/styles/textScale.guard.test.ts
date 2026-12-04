@@ -29,11 +29,14 @@ const offending = (pattern: RegExp) =>
 describe('personal text size (ORISO-Admin#1742)', () => {
     it('scales the root font size from the personal setting', () => {
         const css = fs.readFileSync(path.join(SRC, 'app.css'), 'utf8');
-        expect(css).toMatch(/html\s*\{[^}]*font-size:\s*calc\(100% \* var\(--admin-personal-text-scale, 1\)\)/);
+        expect(css).toMatch(/html\s*\{[^}]*font-size:\s*calc\(16px \* var\(--admin-personal-text-scale, 1\)\)/);
     });
 
     it('has no px font sizes or line heights in the style sheets', () => {
-        expect(offending(/(font-size|line-height|--fontSize-[\w-]+)\s*:\s*[^;]*\d+(\.\d+)?px/)).toEqual([]);
+        const pxText = /([\w$@-]*(font-size|line-height)[\w-]*|--fontSize-[\w-]+)\s*:\s*[^;]*\d+(\.\d+)?px/;
+        // The root rule is the one px anchor (see app.css).
+        const rootAnchor = /font-size:\s*calc\(16px \* var\(--admin-personal-text-scale/;
+        expect(offending(pxText).filter((hit) => !rootAnchor.test(hit))).toEqual([]);
     });
 
     it('has no px sizes in the font shorthand', () => {

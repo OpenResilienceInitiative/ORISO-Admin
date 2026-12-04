@@ -9,6 +9,7 @@
 
 .chip {
     display: inline-flex;
+
     /* A long role name wraps at a large text size: the chip grows with it (ORISO-Admin#1742). */
     min-height: 2rem;
     align-items: center;

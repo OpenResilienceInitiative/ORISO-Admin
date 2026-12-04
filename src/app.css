@@ -356,8 +356,10 @@
 
 html {
     /* Personal text size (ORISO-Admin#1742): the one place the setting applies. Every font size and line
-       height is in rem, so the whole Admin follows it, like the app (ORISO-Frontend `_layout.scss`). */
-    font-size: calc(100% * var(--admin-personal-text-scale, 1));
+       height is in rem, so the whole Admin follows it, like the app (ORISO-Frontend `_layout.scss`).
+       Anchored at 16px, not 100%: the antd theme scales its px tokens by the same setting
+       (`antdM3Theme.ts`), so a browser default other than 16px must not move only the rem half. */
+    font-size: calc(16px * var(--admin-personal-text-scale, 1));
 }
 
 body {

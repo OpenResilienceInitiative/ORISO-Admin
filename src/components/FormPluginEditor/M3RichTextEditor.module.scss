@@ -381,7 +381,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .helpIcon {
     // width/height beat the MUI font-size class (emotion injects later).
     width: 16px;
-    height: 1rem;
+    height: 16px;
     flex-shrink: 0;
     font-size: 1rem;
     // The ORISO token, not a copy of its value (#594.11).
@@ -1500,9 +1500,11 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     // the standard 24px icon size and shrink-proof, and the clock SVG source
     // keeps its aspect ratio again (it no longer ships the "none" value for
     // preserveAspectRatio), so the box can never squeeze the glyph.
+    // 1.5rem = 24px at the default text size; box and wrapper grow together
+    // with the personal text size (ORISO-Admin#1742), so they stay square.
     svg {
-        width: 24px;
-        height: 24px;
+        width: 1.5rem;
+        height: 1.5rem;
         flex-shrink: 0;
     }
 
