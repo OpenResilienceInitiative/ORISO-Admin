@@ -22,7 +22,29 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** A Beratungsstellen-Admin's tiles also list the centres it looks after. */
+const displayHandlers = [
+    ...profileUserDataHandlers,
+    http.get('*/service/agencyadmin/agencies', () =>
+        HttpResponse.json({
+            total: 1,
+            _embedded: [
+                {
+                    id: 1,
+                    name: 'Beratungsstelle Beispiel',
+                    postcode: '10115',
+                    city: 'Berlin',
+                    tenantId: 1,
+                    deleteDate: null,
+                    topics: [{ id: 1, name: 'Familienberatung', status: 'ACTIVE' }],
+                },
+            ],
+        }),
+    ),
+];
+
 export const BeratungsstellenAdmin: Story = {
+    parameters: { msw: { handlers: displayHandlers } },
     play: async ({ canvas }) => {
         await waitFor(() => expect(canvas.getByTestId('profile-roles-card')).toBeInTheDocument());
         await expect(canvas.getByTestId('profile-absence-card')).toBeInTheDocument();
@@ -45,26 +67,6 @@ const ProfileDisplayExperiment = () => (
         </AdminDisplayBoundary>
     </LanguageAwareConfigProvider>
 );
-
-const displayHandlers = [
-    ...profileUserDataHandlers,
-    http.get('*/service/agencyadmin/agencies', () =>
-        HttpResponse.json({
-            total: 1,
-            _embedded: [
-                {
-                    id: 1,
-                    name: 'Beratungsstelle Beispiel',
-                    postcode: '10115',
-                    city: 'Berlin',
-                    tenantId: 1,
-                    deleteDate: null,
-                    topics: [{ id: 1, name: 'Familienberatung', status: 'ACTIVE' }],
-                },
-            ],
-        }),
-    ),
-];
 
 export const PersonalDisplayAgency: Story = {
     parameters: { msw: { handlers: displayHandlers } },
