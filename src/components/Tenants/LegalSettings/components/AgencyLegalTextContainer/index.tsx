@@ -194,6 +194,7 @@ export const AgencyLegalTextContainer = ({
     const discardDepartmentDraft = async () => {
         setDiscardingDepartmentDraft(true);
         try {
+            // SAFETY: the discard action is only offered on a Fachbereich's card, where topicId is its id.
             await discardDepartmentLegalDraft(agencyId, topicId as number, field);
             await departmentQuery.refetch();
         } catch {

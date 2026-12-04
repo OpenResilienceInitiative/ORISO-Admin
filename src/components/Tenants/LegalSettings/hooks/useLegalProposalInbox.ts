@@ -207,13 +207,15 @@ export const useAgencyLegalProposalInbox = (
                     archivedAt: archive.archivedAt,
                 })),
             dismiss: (proposal) => dismissAgencyLegalProposal(agencyId, proposal.id, proposal.revision),
-            adopt: async (proposal, mode, draftRevision, replaceTopicIds) =>
-                (
-                    await adoptAgencyLegalProposal(agencyId, proposal.id, {
-                        ...adoptRequest(proposal, mode, draftRevision),
-                        ...(replaceTopicIds?.length ? { replaceTopicIds } : {}),
-                    })
-                ).draft,
+            adopt: async (proposal, mode, draftRevision, replaceTopicIds) => {
+                const request: Parameters<typeof adoptAgencyLegalProposal>[2] = adoptRequest(
+                    proposal,
+                    mode,
+                    draftRevision,
+                );
+                if (replaceTopicIds?.length) request.replaceTopicIds = replaceTopicIds;
+                return (await adoptAgencyLegalProposal(agencyId, proposal.id, request)).draft;
+            },
             draftKey: agencyLegalDraftKey(agencyId, kind),
         }),
         [agencyId, kind],

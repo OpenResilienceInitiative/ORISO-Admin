@@ -86,6 +86,8 @@ export const deleteAgencyLegalDraft = async (
  * `CONFLICT` = the revision is stale or the draft is gone.
  */
 export const publishAgencyLegalDraft = (agencyId: number, kind: AgencyLegalDraftKind, revision: string) =>
+    // SAFETY: with FETCH_SUCCESS.CONTENT fetchData resolves to the parsed body, which the publish
+    // endpoint defines as AgencyLegalDraftPublication (api/agencyadminservice.yaml); errors reject.
     fetchData({
         url: `${legalDraftUrl(agencyId, kind)}/publish`,
         method: FETCH_METHODS.POST,
