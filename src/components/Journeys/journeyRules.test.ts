@@ -225,23 +225,39 @@ describe('rule 3: free text never goes into the statistics', () => {
 });
 
 describe('rule 4: the centre is chosen before consent', () => {
-    const agencyAfterConsent = (journey: Journey) =>
-        editJourney(journey, { type: 'moveStep', phase: 'departure', stepId: 'j1:agency', toIndex: 6 });
+    /** Only a stored journey can hold this: no move puts a step below the account page (A1). */
+    const agencyAfterConsent = (patch: Partial<Journey>): Journey => {
+        const journey = checkIn(patch);
+        const agency = stepIn(journey, 'j1:agency');
+        const rest = journey.phases.departure.filter((step) => step !== agency);
+        return { ...journey, phases: { ...journey.phases, departure: [...rest, agency] } };
+    };
+    const breaksRule4 = (journey: Journey) =>
+        journeyProblems(journey).some((problem) => problem.code === 'agencyBeforeConsent');
 
     it('refuses the centre after consent in a registration journey', () => {
-        const result = agencyAfterConsent(checkIn({ routes: { registration: [1], links: [] } }));
-        expect(result.ok === false && result.problem).toBe('agencyBeforeConsent');
+        expect(breaksRule4(agencyAfterConsent({ routes: { registration: [1], links: [] } }))).toBe(true);
     });
 
     it('refuses it for a link without a centre, and allows it when every link brings one', () => {
-        const open = agencyAfterConsent(
-            checkIn({ routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [1] }] } }),
-        );
-        expect(open.ok).toBe(false);
-        const fixed = agencyAfterConsent(
-            checkIn({ routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [1], agencyId: 12 }] } }),
-        );
-        expect(fixed.ok).toBe(true);
+        expect(
+            breaksRule4(
+                agencyAfterConsent({ routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [1] }] } }),
+            ),
+        ).toBe(true);
+        expect(
+            breaksRule4(
+                agencyAfterConsent({
+                    routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [1], agencyId: 12 }] },
+                }),
+            ),
+        ).toBe(false);
+    });
+
+    it('cannot be broken by a move: the centre stays above the account page', () => {
+        const journey = checkIn({ routes: { registration: [1], links: [] } });
+        const result = editJourney(journey, { type: 'moveStep', phase: 'departure', stepId: 'j1:agency', toIndex: 6 });
+        expect(result.ok).toBe(false);
     });
 });
 
@@ -484,7 +500,6 @@ describe('the save rules of UserService', () => {
                 phases: {
                     ...journey.phases,
                     departure: [
-                        ...journey.phases.departure,
                         {
                             id: 'x',
                             kind: 'addon',
@@ -492,11 +507,12 @@ describe('the save rules of UserService', () => {
                             title: {},
                             description: {},
                         } as unknown as JourneyStep,
+                        ...journey.phases.departure,
                     ],
                 },
             };
             expect(codes(unknown)).toEqual(['unknownAddon']);
-            const known = addStep(journey, 'departure', { kind: 'addon', addon: 'language' }, 'lang');
+            const known = addStep(journey, 'departure', { kind: 'addon', addon: 'language' }, 'lang', 'j1:topic');
             expect(codes(known)).toEqual([]);
         });
     });
@@ -589,5 +605,38 @@ describe('the save rules of UserService', () => {
             const removed = editJourney(linked, { type: 'removeStep', phase: 'departure', stepId: 'who' });
             expect(removed.ok && codes(removed.value)).toEqual([]);
         });
+    });
+});
+
+describe('A1: the account page ends the check-in', () => {
+    it('refuses a step after user name, consent or e-mail, naming the step', () => {
+        const journey = checkIn();
+        const who = stepIn(journey, 'who');
+        const late = {
+            ...journey,
+            phases: {
+                ...journey.phases,
+                departure: [...journey.phases.departure.filter((step) => step !== who), who],
+            },
+        };
+        expect(journeyProblems(late)).toContainEqual({ code: 'accountNotLast', journeyId: 'j1', stepId: 'who' });
+        expect(journeyProblems(journey).some((problem) => problem.code === 'accountNotLast')).toBe(false);
+    });
+
+    it('lets the account cores stand in any order among themselves', () => {
+        const journey = checkIn();
+        const result = editJourney(journey, { type: 'moveStep', phase: 'departure', stepId: 'j1:email', toIndex: 5 });
+        expect(result.ok).toBe(true);
+        expect(ids(result.ok ? result.value : journey).slice(-3)).toEqual(['email', 'username', 'consent']);
+    });
+
+    it('puts a step added at the end above the account page', () => {
+        const result = editJourney(checkIn(), {
+            type: 'addStep',
+            phase: 'departure',
+            step: { kind: 'question' },
+            id: 'late',
+        });
+        expect(result.ok && ids(result.value).slice(-4)).toEqual(['late', 'username', 'consent', 'email']);
     });
 });

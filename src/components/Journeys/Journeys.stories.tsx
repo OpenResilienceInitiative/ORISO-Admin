@@ -190,7 +190,10 @@ export const Departure: Story = {
     },
 };
 
-/** A step moved with the keyboard: the e-mail goes up, the must steps stay where they are. */
+/**
+ * A step moved with the keyboard: the e-mail goes up within the account page, the must steps stay
+ * where they are, and the e-mail never leaves the page (ADR-040 A1).
+ */
 export const StepMovedWithKeyboard: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
@@ -203,11 +206,52 @@ export const StepMovedWithKeyboard: Story = {
         await expect(stepOrder(body)).toEqual([
             'journey-step-topic',
             'journey-step-postcode',
-            'journey-step-email',
             'journey-step-agency',
+            'journey-step-email',
             'journey-step-username',
             'journey-step-consent',
         ]);
+        await expect(await body.findByTestId('journey-move-refused')).toHaveTextContent(
+            'stehen immer zusammen am Ende des Check-ins',
+        );
+    },
+};
+
+/** User name, consent and e-mail form the account page, the last screen; nothing goes below it. */
+export const AccountPageLast: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await body.findByRole('list', { name: /Schritte der Phase/ });
+        // The debt journey was stored with its question after the e-mail: it opens above the page.
+        await expect(stepOrder(body)).toEqual([
+            'journey-step-topic',
+            'journey-step-postcode',
+            'journey-step-agency',
+            'journey-step-debt-situation',
+            'journey-step-username',
+            'journey-step-consent',
+            'journey-step-email',
+        ]);
+        await expect(body.getByTestId('journey-step-username')).toHaveTextContent(/Schritt 5\W+Registrierung/);
+        await expect(body.getByTestId('journey-step-email')).toHaveTextContent(/Schritt 5\W+gleicher Bildschirm/);
+        await expect(body.getByTestId('journey-account-page-hint')).toBeInTheDocument();
+        await expect(
+            within(body.getByTestId('journey-step-consent')).queryByRole('button', { name: /einfügen/ }),
+        ).not.toBeInTheDocument();
+
+        await dragStep(body.getByTestId('journey-step-postcode'), body.getByTestId('journey-step-email'), 'after');
+        await waitFor(() =>
+            expect(stepOrder(body)).toEqual([
+                'journey-step-topic',
+                'journey-step-agency',
+                'journey-step-debt-situation',
+                'journey-step-postcode',
+                'journey-step-username',
+                'journey-step-consent',
+                'journey-step-email',
+            ]),
+        );
     },
 };
 
@@ -252,11 +296,11 @@ export const RefusedMoveIsExplained: Story = {
         await expect(refused).toHaveTextContent('Eine Reise, die das Thema später fragt');
         await expect(stepOrder(body)).toEqual(before);
 
-        // The centre dropped after consent: the registration needs it before.
+        // The centre dropped below the account page: nothing goes below it.
         await dragStep(body.getByTestId('journey-step-agency'), body.getByTestId('journey-step-consent'), 'after');
         await waitFor(() =>
-            expect(body.getAllByTestId('journey-rule-refused').at(-1)).toHaveTextContent(
-                '„Beratungsstelle wählen“ muss vor „Einwilligung“ stehen',
+            expect(body.getByTestId('journey-move-refused')).toHaveTextContent(
+                '„Beratungsstelle wählen“ kann dort nicht hin',
             ),
         );
         await expect(stepOrder(body)).toEqual(before);

@@ -61,6 +61,10 @@ import {
     updateStep,
     withScale,
     withValidScreenLinks,
+    isAccountCore,
+    sharesScreenWithPrevious,
+    stepAfterAccount,
+    withAccountLast,
     type Journey,
     type JourneyStep,
     type RatingItem,
@@ -163,8 +167,8 @@ describe('must steps', () => {
     it('keeps the must steps in their order when another step moves', () => {
         const journey = mail();
         const email = stepOf(journey, 'email');
-        const moved = moveStep(journey, 'departure', email.id, 0);
-        expect(coresOf(moved, 'departure')).toEqual(['email', 'topic', 'postcode', 'agency', 'username', 'consent']);
+        const moved = moveStep(journey, 'departure', email.id, 3);
+        expect(coresOf(moved, 'departure')).toEqual(['topic', 'postcode', 'agency', 'email', 'username', 'consent']);
     });
 
     it('keeps "choose a centre": it is not removable, but it may move', () => {
@@ -201,14 +205,30 @@ describe('the topic and the postcode move freely (ADR-040 decisions 1 and 9)', (
 
     it('drops a step right where the drop line was shown', () => {
         const journey = mail();
-        const email = stepOf(journey, 'email').id;
-        const before = moveStep(journey, 'departure', email, {
+        const postcode = stepOf(journey, 'postcode').id;
+        const after = moveStep(journey, 'departure', postcode, {
             targetId: stepOf(journey, 'agency').id,
+            side: 'after',
+        });
+        expect(coresOf(after, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
+        const first = moveStep(journey, 'departure', postcode, {
+            targetId: stepOf(journey, 'topic').id,
             side: 'before',
         });
-        expect(coresOf(before, 'departure')).toEqual(['topic', 'postcode', 'email', 'agency', 'username', 'consent']);
-        const first = moveStep(journey, 'departure', email, { targetId: stepOf(journey, 'topic').id, side: 'before' });
-        expect(coresOf(first, 'departure')).toEqual(['email', 'topic', 'postcode', 'agency', 'username', 'consent']);
+        expect(coresOf(first, 'departure')).toEqual(['postcode', 'topic', 'agency', 'username', 'consent', 'email']);
+        const email = stepOf(journey, 'email').id;
+        const withinPage = moveStep(journey, 'departure', email, {
+            targetId: stepOf(journey, 'username').id,
+            side: 'before',
+        });
+        expect(coresOf(withinPage, 'departure')).toEqual([
+            'topic',
+            'postcode',
+            'agency',
+            'email',
+            'username',
+            'consent',
+        ]);
     });
 
     it('says why a move is refused', () => {
@@ -848,7 +868,7 @@ describe('steps on one screen of the check-in (ADR-040)', () => {
         const journey = linkable();
         const linked = link(journey, 'age', 'q1');
         expect(screens(linked).slice(0, 3)).toEqual([['topic'], ['postcode', 'age', 'q1'], ['q2']]);
-        expect(screenNumbers(linked.phases.departure)).toEqual([1, 2, 2, 2, 3, 4, 5, 6, 7]);
+        expect(screenNumbers(linked.phases.departure)).toEqual([1, 2, 2, 2, 3, 4, 5, 5, 5]);
         expect(setSameScreen(journey, 'departure', 'j1:postcode', true)).toBe(journey);
         expect(setSameScreen(journey, 'departure', 'j1:agency', true)).toBe(journey);
         const unlinked = setSameScreen(linked, 'departure', 'age', false);
@@ -905,23 +925,23 @@ describe('steps on one screen of the check-in (ADR-040)', () => {
 
     it('takes a step out of its screen when it leaves it, and lets one join a screen it lands inside', () => {
         const journey = link(linkable(), 'age', 'q1');
-        const out = moveStep(journey, 'departure', 'q1', { targetId: 'j1:email', side: 'after' });
+        const out = moveStep(journey, 'departure', 'q1', { targetId: 'j1:agency', side: 'after' });
         expect(screens(out)).toEqual([
             ['topic'],
             ['postcode', 'age'],
             ['q2'],
             ['agency'],
+            ['q1'],
             ['username'],
             ['consent'],
             ['email'],
-            ['q1'],
         ]);
         const into = moveStep(journey, 'departure', 'q2', { targetId: 'age', side: 'before' });
         expect(screens(into).slice(0, 2)).toEqual([['topic'], ['postcode', 'q2', 'age', 'q1']]);
         const headLeaves = moveStep(journey, 'departure', 'j1:postcode', { targetId: 'j1:topic', side: 'before' });
         expect(screens(headLeaves).slice(0, 3)).toEqual([['postcode'], ['topic'], ['age', 'q1']]);
-        const unlinkable = moveStep(journey, 'departure', 'j1:email', { targetId: 'age', side: 'after' });
-        expect(screens(unlinkable).slice(0, 4)).toEqual([['topic'], ['postcode', 'age'], ['email'], ['q1']]);
+        const unlinkable = moveStep(journey, 'departure', 'j1:agency', { targetId: 'age', side: 'after' });
+        expect(screens(unlinkable).slice(0, 4)).toEqual([['topic'], ['postcode', 'age'], ['agency'], ['q1']]);
     });
 
     it('lets a new step join the screen it is inserted into, and a split step ask question by question', () => {
@@ -936,5 +956,74 @@ describe('steps on one screen of the check-in (ADR-040)', () => {
         });
         const split = splitQuestionStep(twoQuestions, 'departure', 'q1', (index) => `q1-${index}`);
         expect(screens(split).slice(0, 3)).toEqual([['topic'], ['postcode', 'age', 'q1'], ['q1-1']]);
+    });
+});
+
+describe('the account page at the end of the check-in (ADR-040 A1)', () => {
+    /** topic | postcode | agency | username | consent | email, with a question asked after the e-mail. */
+    const storedAfterAccount = (): Journey => {
+        const journey = mail();
+        const question = addStep(journey, 'departure', { kind: 'question' }, 'late').phases.departure.at(-1);
+        return {
+            ...journey,
+            phases: { ...journey.phases, departure: [...journey.phases.departure, question as JourneyStep] },
+        };
+    };
+
+    it('names the first step after an account core, and none in a valid check-in', () => {
+        expect(stepAfterAccount(mail().phases.departure)).toBeUndefined();
+        expect(stepAfterAccount(storedAfterAccount().phases.departure)?.id).toBe('late');
+        expect(mail().phases.departure.map(isAccountCore)).toEqual([false, false, false, true, true, true]);
+    });
+
+    it('moves the account cores to the end and keeps every other order', () => {
+        const fixed = withAccountLast(storedAfterAccount());
+        expect(coresOf(fixed, 'departure')).toEqual([
+            'topic',
+            'postcode',
+            'agency',
+            'question',
+            'username',
+            'consent',
+            'email',
+        ]);
+        const valid = mail();
+        expect(withAccountLast(valid)).toBe(valid);
+        const emailFirst = moveStep(valid, 'departure', 'j1:email', 3);
+        expect(withAccountLast(emailFirst)).toBe(emailFirst);
+    });
+
+    it('lets no move take a step below the account page or an account core above another step', () => {
+        const journey = mail();
+        expect(moveRefusal(journey, 'departure', 'j1:agency', 3)).toBe('accountLast');
+        expect(canMoveBy(journey, 'departure', 'j1:agency', 1)).toBe(false);
+        expect(canMoveBy(journey, 'departure', 'j1:email', -1)).toBe(true);
+        const emailFirst = moveStep(journey, 'departure', 'j1:email', { targetId: 'j1:topic', side: 'before' });
+        expect(coresOf(emailFirst, 'departure')).toEqual([
+            'topic',
+            'postcode',
+            'agency',
+            'email',
+            'username',
+            'consent',
+        ]);
+        expect(canMoveBy(emailFirst, 'departure', 'j1:email', -1)).toBe(false);
+        expect(moveRefusal(emailFirst, 'departure', 'j1:email', { targetId: 'j1:topic', side: 'before' })).toBe(
+            'accountLast',
+        );
+        const dropped = moveStep(journey, 'departure', 'j1:postcode', { targetId: 'j1:email', side: 'after' });
+        expect(coresOf(dropped, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
+    });
+
+    it('counts the account page as one screen', () => {
+        expect(screenNumbers(mail().phases.departure)).toEqual([1, 2, 3, 4, 4, 4]);
+        expect(mail().phases.departure.map((_, index, steps) => sharesScreenWithPrevious(steps, index))).toEqual([
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+        ]);
     });
 });

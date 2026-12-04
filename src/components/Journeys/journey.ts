@@ -687,11 +687,46 @@ export const withValidScreenLinks = (journey: Journey): Journey => {
     return next;
 };
 
-/** The screen number of each step of the check-in: linked steps share the number of their screen. */
+// ---- the account page at the end of the check-in (ADR-040 A1) ---------------------------------
+
+const ACCOUNT_CORES: readonly CoreElementId[] = ['username', 'consent', 'email'];
+
+/** User name, consent and e-mail: the Frontend shows them together on the last check-in page. */
+export const isAccountCore = (step: JourneyStep) =>
+    step.kind === 'core' && step.core !== undefined && ACCOUNT_CORES.includes(step.core);
+
+/** The first step of the check-in that comes after an account core without being one (A1). */
+export const stepAfterAccount = (steps: readonly JourneyStep[]): JourneyStep | undefined => {
+    const first = steps.findIndex(isAccountCore);
+    return first < 0 ? undefined : steps.slice(first).find((step) => !isAccountCore(step));
+};
+
+const accountLast = (steps: JourneyStep[]): JourneyStep[] =>
+    stepAfterAccount(steps) ? [...steps.filter((step) => !isAccountCore(step)), ...steps.filter(isAccountCore)] : steps;
+
+/**
+ * Moves the account cores of the check-in to its end, keeping every other order as it is, so no
+ * load or edit leaves a journey the save rules refuse. An unchanged journey comes back as the same
+ * object.
+ */
+export const withAccountLast = (journey: Journey): Journey => {
+    const departure = accountLast(journey.phases.departure);
+    return departure === journey.phases.departure
+        ? journey
+        : withValidScreenLinks(withPhase(journey, 'departure', departure));
+};
+
+/** Whether the step at `index` of the check-in is on the screen of the step before it. */
+export const sharesScreenWithPrevious = (steps: readonly JourneyStep[], index: number) =>
+    index > 0 &&
+    index < steps.length &&
+    (isLinked(steps[index]) || (isAccountCore(steps[index]) && isAccountCore(steps[index - 1])));
+
+/** The screen number of each step of the check-in: steps on one screen share its number. */
 export const screenNumbers = (steps: readonly JourneyStep[]): number[] => {
     let screen = 0;
-    return steps.map((step, index) => {
-        if (!(index > 0 && isLinked(step))) screen += 1;
+    return steps.map((_, index) => {
+        if (!sharesScreenWithPrevious(steps, index)) screen += 1;
         return screen;
     });
 };
@@ -730,8 +765,11 @@ const putIn = (steps: JourneyStep[], at: number, step: JourneyStep): JourneyStep
     return next;
 };
 
-/** Why a step cannot go where it was moved; `edge` is a move that changes nothing. */
-export type MoveRefusal = 'mustStep' | 'edge';
+/**
+ * Why a step cannot go where it was moved; `edge` is a move that changes nothing, `accountLast` one
+ * that would take a step below the account page or an account core above another step.
+ */
+export type MoveRefusal = 'mustStep' | 'edge' | 'accountLast';
 
 type MovePlan = { ok: true; steps: JourneyStep[] } | { ok: false; reason: MoveRefusal };
 
@@ -781,8 +819,14 @@ const planDrop = (steps: JourneyStep[], stepId: string, drop: StepDrop): MovePla
 /** An index (the arrows: one place up or down) or a drop at a card. */
 export type MoveTarget = number | StepDrop;
 
-const planMove = (steps: JourneyStep[], stepId: string, to: MoveTarget): MovePlan =>
-    typeof to === 'number' ? planIndexMove(steps, stepId, to) : planDrop(steps, stepId, to);
+const planMove = (steps: JourneyStep[], phase: JourneyPhase, stepId: string, to: MoveTarget): MovePlan => {
+    const plan = typeof to === 'number' ? planIndexMove(steps, stepId, to) : planDrop(steps, stepId, to);
+    if (!plan.ok || phase !== 'departure') return plan;
+    // A drop below the account page lands right above it instead.
+    const clamped = accountLast(plan.steps);
+    if (clamped.every((step, index) => step.id === steps[index].id)) return { ok: false, reason: 'accountLast' };
+    return { ok: true, steps: clamped };
+};
 
 /**
  * Puts a step at index `to` of its phase, or right before/after the card it was dropped at. Must
@@ -790,7 +834,7 @@ const planMove = (steps: JourneyStep[], stepId: string, to: MoveTarget): MovePla
  * among themselves. A refused move returns the journey unchanged ({@link moveRefusal} says why).
  */
 export const moveStep = (journey: Journey, phase: JourneyPhase, stepId: string, to: MoveTarget): Journey => {
-    const plan = planMove(journey.phases[phase], stepId, to);
+    const plan = planMove(journey.phases[phase], phase, stepId, to);
     return plan.ok ? withValidScreenLinks(withPhase(journey, phase, plan.steps)) : journey;
 };
 
@@ -801,7 +845,7 @@ export const moveRefusal = (
     stepId: string,
     to: MoveTarget,
 ): MoveRefusal | undefined => {
-    const plan = planMove(journey.phases[phase], stepId, to);
+    const plan = planMove(journey.phases[phase], phase, stepId, to);
     return plan.ok === false ? plan.reason : undefined;
 };
 
