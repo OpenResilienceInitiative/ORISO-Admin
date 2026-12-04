@@ -54,6 +54,7 @@ export const BeratungsstellenAdmin: Story = {
 
 /** A Träger-Admin has no personal data tile on this page. */
 export const TraegerAdmin: Story = {
+    parameters: { msw: { handlers: displayHandlers } },
     decorators: [withRoles(['tenant-admin'])],
     play: async ({ canvas }) => {
         await waitFor(() => expect(canvas.getByTestId('profile-roles-card')).toBeInTheDocument());

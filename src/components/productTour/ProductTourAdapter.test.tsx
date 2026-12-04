@@ -2,7 +2,9 @@ import React from 'react';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import routePathNames from '../../appConfig';
 import { ProductTourAdapter } from './ProductTourAdapter';
+import { counsellorAccountsTour, editAccountsTour, tenantAdminsTour } from './tours/tenantAdminTours';
 import type { TourDefinition, TourEvent } from './types';
 
 interface CapturedJoyrideProps {
@@ -392,5 +394,82 @@ describe('ProductTourAdapter click steps (advanceOn)', () => {
         act(() => target.click());
         await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
         expect(target.hasAttribute('data-tour-pulse')).toBe(false);
+    });
+});
+
+describe('resuming a saved exercise', () => {
+    it('reopens the route for the saved step even when the step inherits its route', async () => {
+        const { paths, onTerminal } = renderAdapter({
+            tour: {
+                ...tour,
+                steps: [
+                    { ...tour.steps[0], route: '/account' },
+                    { ...tour.steps[1], route: undefined, target: '' },
+                ],
+            },
+            resumeStepId: 'second',
+        });
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: 1 }));
+        expect(paths).toContain('/account');
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it('resumes the tenant-admin list on its actual route', async () => {
+        const destination = document.createElement('a');
+        destination.setAttribute('data-tour-target', 'tab-tenant-admins');
+        document.body.appendChild(destination);
+        const { paths, onTerminal } = renderAdapter({ tour: tenantAdminsTour, resumeStepId: 'list' });
+
+        const listIndex = tenantAdminsTour.steps.findIndex((step) => step.id === 'list');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: listIndex }));
+        expect(paths.at(-1)).toBe(routePathNames.tenantAdmins);
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it('replays opening an account before resuming the edit step', async () => {
+        const account = document.createElement('a');
+        account.setAttribute('data-tour-target', 'users-row-edit');
+        document.body.appendChild(account);
+        const { paths, onTerminal } = renderAdapter({ tour: editAccountsTour, resumeStepId: 'edit' });
+
+        const openingIndex = editAccountsTour.steps.findIndex((step) => step.id === 'open-account');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: openingIndex }));
+        expect(paths.at(-1)).toBe(routePathNames.consultants);
+
+        const edit = document.createElement('button');
+        edit.setAttribute('data-tour-target', 'user-edit');
+        document.body.appendChild(edit);
+        act(() => account.click());
+        await waitFor(() => expect(joyrideProps).toMatchObject({ stepIndex: openingIndex + 1 }));
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it.each(['unmounted', 'hidden'])('replays the send-menu opener when its saved panel is %s', async (closedState) => {
+        const panel = document.createElement('div');
+        panel.setAttribute('data-tour-target', 'invite-send');
+        const opener = document.createElement('button');
+        opener.setAttribute('data-tour-target', 'split-menu');
+        panel.appendChild(opener);
+        document.body.appendChild(panel);
+        const dropdown = document.createElement('div');
+        const menu = document.createElement('div');
+        menu.setAttribute('data-tour-target', 'split-menu-list');
+        dropdown.appendChild(menu);
+        if (closedState === 'hidden') {
+            dropdown.style.display = 'none';
+            document.body.appendChild(dropdown);
+        }
+
+        const { paths, onTerminal } = renderAdapter({ tour: counsellorAccountsTour, resumeStepId: 'send-options' });
+
+        const openingIndex = counsellorAccountsTour.steps.findIndex((step) => step.id === 'send-menu');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: openingIndex }));
+        expect(paths.at(-1)).toBe(routePathNames.linksCounsellor);
+
+        dropdown.style.display = '';
+        document.body.appendChild(dropdown);
+        act(() => opener.click());
+        await waitFor(() => expect(joyrideProps).toMatchObject({ stepIndex: openingIndex + 1 }));
+        expect(onTerminal).not.toHaveBeenCalled();
     });
 });

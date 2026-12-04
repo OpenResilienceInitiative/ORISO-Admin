@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { MemoryRouter } from 'react-router-dom';
 import { TourOverviewSection } from './TourOverviewSection';
 import { tourLaunchStore } from './tourLaunchStore';
 import { readTourLauncherVisible, resetTourLauncherPreference } from './tourLauncherPreference';
@@ -9,11 +10,11 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'de', resolvedLanguage: 'de' } }),
 }));
 vi.mock('../Card', () => ({ Card: ({ children }: any) => <section>{children}</section> }));
-vi.mock('../TileFill', () => ({ TilePicture: () => null }));
 vi.mock('../../hooks/useUserRoles.hook', () => ({
     useUserRoles: () => ({ hasRole: () => false, isSuperAdmin: false }),
 }));
-vi.mock('./tourDefinitions', () => ({
+vi.mock('./tourDefinitions', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./tourDefinitions')>()),
     adminTours: [
         {
             id: 'section-tour',
@@ -34,6 +35,8 @@ beforeEach(() => {
     vi.mocked(versionedTourProgressRepository.getProgress).mockClear();
 });
 
+const renderSection = () => render(<TourOverviewSection />, { wrapper: MemoryRouter });
+
 afterEach(() => {
     cleanup();
     tourLaunchStore.reset();
@@ -43,7 +46,7 @@ afterEach(() => {
 
 describe('TourOverviewSection', () => {
     it('only requests the launch; the global host runs the tour', async () => {
-        render(<TourOverviewSection />);
+        renderSection();
 
         fireEvent.click(await screen.findByRole('button', { name: 'productTour.overview.action.start' }));
 
@@ -52,7 +55,7 @@ describe('TourOverviewSection', () => {
     });
 
     it('reloads the progress after a tour finished', async () => {
-        render(<TourOverviewSection />);
+        renderSection();
         await screen.findByRole('button', { name: 'productTour.overview.action.start' });
         expect(versionedTourProgressRepository.getProgress).toHaveBeenCalledTimes(1);
 
@@ -62,7 +65,8 @@ describe('TourOverviewSection', () => {
     });
 
     it('switches the "?" tour launcher off and on for this user', async () => {
-        render(<TourOverviewSection />);
+        renderSection();
+        await screen.findByRole('button', { name: 'productTour.overview.action.start' });
         const toggle = screen.getByRole('switch', { name: 'productTour.launcher.switch' });
         expect(toggle).toHaveAttribute('aria-checked', 'true');
 
@@ -70,5 +74,27 @@ describe('TourOverviewSection', () => {
 
         expect(toggle).toHaveAttribute('aria-checked', 'false');
         expect(readTourLauncherVisible(undefined)).toBe(false);
+    });
+
+    it('passes the current step of the matching tour version when continuing', async () => {
+        vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValueOnce([
+            {
+                tourId: 'section-tour',
+                tourVersion: 1,
+                surface: 'admin',
+                status: 'in_progress',
+                currentStepId: 'step-two',
+            },
+        ]);
+        renderSection();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'productTour.overview.action.continue' }));
+
+        expect(tourLaunchStore.getSnapshot().request).toEqual(
+            expect.objectContaining({
+                tourId: 'section-tour',
+                resumeStepId: 'step-two',
+            }),
+        );
     });
 });

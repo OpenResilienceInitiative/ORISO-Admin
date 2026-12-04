@@ -2,6 +2,9 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { UserRole } from '../../enums/UserRole';
+import { useUserRoles } from '../../hooks/useUserRoles.hook';
+import { TourConnectionsContext } from './TourConnectionsContext';
 import { TourHost } from './TourHost';
 import { tourLaunchStore } from './tourLaunchStore';
 import { versionedTourProgressRepository } from './versionedTourProgressRepository';
@@ -9,16 +12,30 @@ import type { TourDefinition, TourProgress } from './types';
 
 const adapterMounts = vi.hoisted(() => ({ count: 0 }));
 const adapterProps = vi.hoisted(() => ({ current: null as any }));
+vi.mock('../../hooks/useUserRoles.hook', () => ({ useUserRoles: vi.fn() }));
 
 vi.mock('./ProductTourAdapter', async () => {
-    const { useEffect } = await import('react');
+    const { useContext, useEffect } = await import('react');
     return {
         ProductTourAdapter: (props: any) => {
             adapterProps.current = props;
             useEffect(() => {
                 adapterMounts.count += 1;
             }, []);
-            return <div data-testid="tour-adapter">{props.tour.id}</div>;
+            const connections = useContext(TourConnectionsContext);
+            return (
+                <div data-testid="tour-adapter">
+                    {props.tour.id}
+                    {connections?.related.map(({ tour }) => (
+                        <button type="button" key={tour.id} onClick={() => connections.leaveStep(0, tour.id)}>
+                            {tour.id}
+                        </button>
+                    ))}
+                    <button type="button" onClick={() => connections?.leaveStep(0)}>
+                        Overview
+                    </button>
+                </div>
+            );
         },
     };
 });
@@ -31,7 +48,7 @@ const tour: TourDefinition = {
     id: 'host-tour',
     version: 2,
     surface: 'admin',
-    audiences: ['agency_admin'],
+    audiences: ['tenant_admin'],
     titleKey: 'title',
     summaryKey: 'summary',
     steps: [{ id: 'welcome', target: '', placement: 'center', titleKey: 't', contentKey: 'c' }],
@@ -39,10 +56,28 @@ const tour: TourDefinition = {
 
 const progress: TourProgress = { tourId: 'host-tour', tourVersion: 2, status: 'completed', currentStepId: 'welcome' };
 
-const renderWithPages = () =>
+const followUpTour = { ...tour, id: 'follow-up-tour', audiences: ['tenant_admin'] } satisfies TourDefinition;
+const tourWithFollowUp: TourDefinition = {
+    ...tour,
+    audiences: ['tenant_admin'],
+    followUp: { tourId: followUpTour.id, labelKey: 'follow-up-label', requiredLinksTab: 'counsellor' },
+};
+const tenantAdmin: ReturnType<typeof useUserRoles> = {
+    roles: [UserRole.TenantAdmin],
+    hasRole: (roles) => [roles].flat().includes(UserRole.TenantAdmin),
+    isSuperAdmin: false,
+    isStatisticsReader: false,
+    isTechnicalAccount: false,
+    isCounsellor: false,
+    isTenantScopedAdmin: true,
+    tenantId: 1,
+    tokenUnreadable: false,
+};
+
+const renderWithPages = (tours = [tour]) =>
     render(
         <MemoryRouter initialEntries={['/admin/profile']}>
-            <TourHost tours={[tour]} />
+            <TourHost tours={tours} />
             <Routes>
                 <Route path="/admin/profile" element={<Link to="/admin/home">to home</Link>} />
                 <Route path="/admin/home" element={<p>home page</p>} />
@@ -53,6 +88,7 @@ const renderWithPages = () =>
 beforeEach(() => {
     adapterMounts.count = 0;
     adapterProps.current = null;
+    vi.mocked(useUserRoles).mockReturnValue(tenantAdmin);
     vi.mocked(versionedTourProgressRepository.saveProgress).mockReset();
 });
 
@@ -103,6 +139,57 @@ describe('TourHost', () => {
         expect(screen.queryByTestId('tour-adapter')).toBeNull();
     });
 
+    it('opens the permitted follow-up only after an explicit selection on completion', async () => {
+        renderWithPages([tourWithFollowUp, followUpTour]);
+        act(() => tourLaunchStore.requestLaunch(tour.id));
+        expect(adapterProps.current.followUpLabelKey).toBe('follow-up-label');
+
+        await act(() => adapterProps.current.onTerminalStatus(progress));
+        expect(screen.queryByTestId('tour-adapter')).toBeNull();
+
+        act(() => tourLaunchStore.requestLaunch(tour.id));
+        await act(() => adapterProps.current.onTerminalStatus(progress, true));
+
+        expect(screen.getByTestId('tour-adapter')).toHaveTextContent(followUpTour.id);
+        expect(versionedTourProgressRepository.saveProgress).toHaveBeenLastCalledWith(progress);
+    });
+
+    it('omits the follow-up when the current account cannot open its invitation tab', async () => {
+        vi.mocked(useUserRoles).mockReturnValue({
+            ...tenantAdmin,
+            roles: [UserRole.SingleTenantAdmin],
+            hasRole: (roles) => [roles].flat().includes(UserRole.SingleTenantAdmin),
+        });
+        renderWithPages([tourWithFollowUp, followUpTour]);
+        act(() => tourLaunchStore.requestLaunch(tour.id));
+
+        expect(adapterProps.current.followUpLabelKey).toBeUndefined();
+        await act(() => adapterProps.current.onTerminalStatus(progress, true));
+        expect(screen.queryByTestId('tour-adapter')).toBeNull();
+    });
+
+    it('keeps a new request if the previous completion is still saving', async () => {
+        let finishSaving: () => void = () => {};
+        vi.mocked(versionedTourProgressRepository.saveProgress).mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    finishSaving = resolve;
+                }),
+        );
+        renderWithPages([tourWithFollowUp, followUpTour]);
+        act(() => tourLaunchStore.requestLaunch(tour.id));
+        const complete = adapterProps.current.onTerminalStatus(progress, true);
+        act(() => tourLaunchStore.requestLaunch(tour.id));
+        const nextRun = tourLaunchStore.getSnapshot().request;
+
+        await act(async () => {
+            finishSaving();
+            await complete;
+        });
+
+        expect(tourLaunchStore.getSnapshot().request).toBe(nextRun);
+    });
+
     it('releases the host without saving when the tour closes with no presentable step', () => {
         renderWithPages();
         act(() => tourLaunchStore.requestLaunch('host-tour'));
@@ -119,5 +206,58 @@ describe('TourHost', () => {
 
         await waitFor(() => expect(tourLaunchStore.getSnapshot().request).toBeNull());
         expect(screen.queryByTestId('tour-adapter')).toBeNull();
+    });
+});
+
+describe('exploring a related tour', () => {
+    const source: TourDefinition = {
+        ...tourWithFollowUp,
+        id: 'tenant-admins-add',
+        steps: [...tour.steps, { ...tour.steps[0], id: 'done' }],
+    };
+    const destination: TourDefinition = { ...followUpTour, id: 'counsellor-accounts' };
+
+    it('refuses a directly requested invite tour when the account cannot use the invite tab', async () => {
+        vi.mocked(useUserRoles).mockReturnValue({
+            ...tenantAdmin,
+            hasRole: (roles) => [roles].flat().includes(UserRole.SingleTenantAdmin),
+        });
+        renderWithPages([source, destination]);
+        act(() => tourLaunchStore.requestLaunch(destination.id));
+        await waitFor(() => expect(tourLaunchStore.getSnapshot().request).toBeNull());
+        expect(screen.queryByTestId('tour-adapter')).toBeNull();
+    });
+
+    it('saves the current step for resuming and starts the chosen tour', async () => {
+        vi.mocked(versionedTourProgressRepository.saveProgress).mockResolvedValue();
+        renderWithPages([source, destination]);
+        act(() => tourLaunchStore.requestLaunch(source.id));
+        await userEvent.click(screen.getByRole('button', { name: destination.id }));
+        await waitFor(() => expect(tourLaunchStore.getSnapshot().request?.tourId).toBe(destination.id));
+        expect(versionedTourProgressRepository.saveProgress).toHaveBeenCalledWith({
+            tourId: source.id,
+            tourVersion: source.version,
+            currentStepId: 'welcome',
+            status: 'in_progress',
+        });
+    });
+
+    it('does not navigate away from a newer run when a previous save finishes', async () => {
+        let resolve: () => void = () => {};
+        vi.mocked(versionedTourProgressRepository.saveProgress).mockImplementation(
+            () =>
+                new Promise<void>((done) => {
+                    resolve = done;
+                }),
+        );
+        renderWithPages([source, destination]);
+        act(() => tourLaunchStore.requestLaunch(source.id));
+        await userEvent.click(screen.getByRole('button', { name: destination.id }));
+        expect(tourLaunchStore.getSnapshot().request?.tourId).toBe(destination.id);
+        act(() => tourLaunchStore.requestLaunch(source.id, 'welcome'));
+        await act(async () => {
+            resolve();
+        });
+        expect(tourLaunchStore.getSnapshot().request).toMatchObject({ tourId: source.id, resumeStepId: 'welcome' });
     });
 });

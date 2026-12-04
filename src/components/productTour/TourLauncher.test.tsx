@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import routePathNames from '../../appConfig';
+import { UserRole } from '../../enums/UserRole';
 import { TourLauncher } from './TourLauncher';
 import { tourLaunchStore } from './tourLaunchStore';
 import { resetTourLauncherPreference, writeTourLauncherVisible } from './tourLauncherPreference';
@@ -10,16 +11,26 @@ import { versionedTourProgressRepository } from './versionedTourProgressReposito
 import type { TourDefinition } from './types';
 
 const appSettings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
-const roles = vi.hoisted(() => ({ isSuperAdmin: false, isStatisticsReader: false }));
+const roles = vi.hoisted((): { isSuperAdmin: boolean; isStatisticsReader: boolean; role?: UserRole } => ({
+    isSuperAdmin: false,
+    isStatisticsReader: false,
+}));
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'de', resolvedLanguage: 'de' } }),
+    useTranslation: () => ({
+        t: (key: string, values?: { completed?: number; total?: number }) =>
+            values ? `${key} ${values.completed}/${values.total}` : key,
+        i18n: { language: 'de', resolvedLanguage: 'de' },
+    }),
 }));
 vi.mock('../../context/useAppConfig', () => ({
     useAppConfigContext: () => ({ settings: appSettings.current }),
 }));
 vi.mock('../../hooks/useUserRoles.hook', () => ({
-    useUserRoles: () => ({ hasRole: () => false, ...roles }),
+    useUserRoles: () => ({
+        hasRole: (required: UserRole | UserRole[]) => [required].flat().some((role) => role === roles.role),
+        ...roles,
+    }),
 }));
 vi.mock('./versionedTourProgressRepository', () => ({
     versionedTourProgressRepository: { saveProgress: vi.fn(), getProgress: vi.fn() },
@@ -32,15 +43,18 @@ const tour = (id: string, audiences: TourDefinition['audiences']): TourDefinitio
     audiences,
     titleKey: `${id}.title`,
     summaryKey: `${id}.summary`,
-    steps: [],
+    steps: [
+        { id: 'welcome', target: '', placement: 'center', titleKey: 'Welcome', contentKey: 'Welcome' },
+        { id: 'resume-step', target: '', placement: 'center', titleKey: 'Step', contentKey: 'Step' },
+    ],
 });
 
 const tours = [tour('intro-tour', ['agency_admin', 'platform_admin']), tour('platform-tour', ['platform_admin'])];
 
-const renderLauncher = () =>
+const renderLauncher = (catalogue = tours) =>
     render(
         <MemoryRouter initialEntries={['/admin/home']}>
-            <TourLauncher tours={tours} />
+            <TourLauncher tours={catalogue} />
         </MemoryRouter>,
     );
 
@@ -50,9 +64,10 @@ beforeEach(() => {
     appSettings.current = {};
     roles.isSuperAdmin = false;
     roles.isStatisticsReader = false;
+    roles.role = undefined;
     vi.mocked(versionedTourProgressRepository.getProgress).mockClear();
     vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([
-        { surface: 'admin', tourId: 'intro-tour', tourVersion: 1, status: 'completed' } as any,
+        { surface: 'admin', tourId: 'intro-tour', tourVersion: 1, status: 'completed' },
     ]);
 });
 
@@ -69,15 +84,43 @@ describe('TourLauncher', () => {
 
         await userEvent.click(fab()!);
 
-        const menu = screen.getByRole('list');
-        const intro = await within(menu).findByRole('button', { name: 'intro-tour.title' });
-        expect(intro).toHaveAccessibleDescription('productTour.overview.status.completed');
+        const menu = screen.getByRole('dialog');
+        const theme = within(menu).getByRole('button', { name: 'productTour.launcher.theme.orientation' });
+        expect(theme).toHaveAccessibleDescription('productTour.launcher.completion 1/1');
+        await userEvent.click(theme);
+        const intro = await within(menu).findByRole('button', { name: /^intro-tour\.title/ });
+        expect(intro).toHaveAccessibleName(/productTour\.overview\.status\.completed/);
         expect(within(menu).queryByRole('button', { name: 'platform-tour.title' })).toBeNull();
         expect(within(menu).getByRole('link', { name: 'productTour.launcher.manage' })).toHaveAttribute(
             'href',
             routePathNames.userProfile,
         );
     });
+
+    it.each([
+        { role: UserRole.SingleTenantAdmin, expectedInvitations: 0 },
+        { role: UserRole.TenantAdmin, expectedInvitations: 1 },
+    ])(
+        'offers the counsellor invitation tour only when $role can open the links tab',
+        async ({ role, expectedInvitations }) => {
+            roles.role = role;
+            renderLauncher([
+                tour('tenant-admins-add', ['tenant_admin']),
+                tour('counsellor-accounts', ['tenant_admin']),
+            ]);
+
+            await userEvent.click(fab()!);
+            const accounts = screen.getByRole('button', { name: 'productTour.launcher.theme.accounts' });
+            expect(accounts).toHaveAccessibleDescription(
+                `productTour.launcher.completion 0/${1 + expectedInvitations}`,
+            );
+            await userEvent.click(accounts);
+            expect(screen.getByRole('button', { name: /^tenant-admins-add\.title/ })).toBeVisible();
+            expect(screen.queryAllByRole('button', { name: /^counsellor-accounts\.title/ })).toHaveLength(
+                expectedInvitations,
+            );
+        },
+    );
 
     it('loads the progress only when the card opens, not on every page', async () => {
         renderLauncher();
@@ -93,10 +136,43 @@ describe('TourLauncher', () => {
         renderLauncher();
 
         await userEvent.click(fab()!);
-        await userEvent.click(await screen.findByRole('button', { name: 'intro-tour.title' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'productTour.launcher.theme.orientation' }));
+        await userEvent.click(await screen.findByRole('button', { name: /^intro-tour\.title/ }));
 
         expect(tourLaunchStore.getSnapshot().request?.tourId).toBe('intro-tour');
     });
+
+    it.each([
+        { version: 1, step: 'resume-step', action: 'overview.action.continue', expected: 'resume-step' },
+        { version: 1, step: 'removed-step', action: 'launcher.restart', expected: undefined },
+        { version: 0, step: 'resume-step', action: 'launcher.start', expected: undefined },
+    ])(
+        'resumes only a known step of the current tour version ($version / $step)',
+        async ({ version, step, action, expected }) => {
+            vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([
+                {
+                    surface: 'admin',
+                    tourId: 'intro-tour',
+                    tourVersion: version,
+                    status: 'in_progress',
+                    currentStepId: step,
+                },
+            ]);
+            renderLauncher();
+
+            await userEvent.click(fab()!);
+            await userEvent.click(
+                await screen.findByRole('button', { name: 'productTour.launcher.theme.orientation' }),
+            );
+            const intro = await screen.findByRole('button', { name: new RegExp(action) });
+            await userEvent.click(intro);
+
+            expect(tourLaunchStore.getSnapshot().request).toMatchObject({
+                tourId: 'intro-tour',
+                resumeStepId: expected,
+            });
+        },
+    );
 
     it('hides itself while a tour runs and comes back afterwards', () => {
         renderLauncher();
