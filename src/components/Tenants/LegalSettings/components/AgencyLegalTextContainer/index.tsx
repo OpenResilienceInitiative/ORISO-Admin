@@ -56,9 +56,6 @@ const AGENCY_CONTENT_KEY: Record<LegalField, string> = { privacy: 'privacy', imp
 const VERSION_KIND: Record<LegalField, LegalTextKind> = { privacy: 'DPP', imprint: 'IMPRINT' };
 
 const isMetaKey = (key: string) => key.includes('__');
-/** Editors may re-serialise untouched HTML; whitespace alone is not an edit. */
-const sameWording = (a: string | undefined, b: string | undefined) =>
-    a !== undefined && b !== undefined && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
 
 /**
  * One legal-text editor per kind for the whole Beratungsstelle, with the Fachbereich chosen in the
@@ -83,6 +80,7 @@ export const AgencyLegalTextContainer = ({
 }: AgencyLegalTextContainerProps) => {
     const { notification } = useAdminFeedback();
     const { t } = useTranslation();
+    const documentLabel = t(`legal.proposal.document.${field}`);
     const { can } = useUserPermissions();
     // #609: this editor used to have no permission check at all. It is the same
     // right the Träger-level cards ask for, one rung down the ladder.
@@ -331,26 +329,9 @@ export const AgencyLegalTextContainer = ({
     if (isDepartment) {
         contentByLanguage = hasOwnText ? departmentContent : agencyWideContent;
     }
-    /**
-     * What an agency-wide save stores (#1724, S3): only the languages this Beratungsstelle owns —
-     * already its own, carried by its draft (an adopted template included) or changed here. An
-     * untouched Träger language stays the Träger's, so a later Träger correction in it is not
-     * frozen into an agency copy. Publishing the inherited text completely unchanged is an
-     * explicit adoption of it as a whole.
-     */
-    const ownedLanguages = new Set(
-        Object.keys(sourceChosen && selectedDraft && draftHasText ? selectedDraft.content : ownWording).filter(
-            (key) => !isMetaKey(key),
-        ),
-    );
-    const toStoredContent = (content: Record<string, string>) => {
-        if (!traegerContent) return content;
-        const kept = Object.keys(content).filter(
-            (key) => !isMetaKey(key) && (ownedLanguages.has(key) || !sameWording(content[key], traegerContent[key])),
-        );
-        if (kept.length === 0) return content;
-        return Object.fromEntries(Object.entries(content).filter(([key]) => kept.includes(key.split('__')[0])));
-    };
+    // What an agency-wide save stores (#1724): the editor's text as it stands. The server serves a
+    // stored Beratungsstelle text whole (LegalTextInheritanceResolver.fromAgency), so leaving out
+    // an untouched Träger language would take that language away from visitors.
 
     /**
      * The consent sentence (ADR-021 decision 4) is a FIELD of the data-protection policy, never of
@@ -512,7 +493,7 @@ export const AgencyLegalTextContainer = ({
         setActionPending(true);
         let saved: AgencyLegalDraft;
         try {
-            saved = await saveCurrentAgencyDraft(toStoredContent(content), operationIdentity);
+            saved = await saveCurrentAgencyDraft(content, operationIdentity);
         } catch {
             if (editorIdentityRef.current === operationIdentity) {
                 // Publishing saves first; when that fails nothing goes live, and the admin has to
@@ -538,8 +519,8 @@ export const AgencyLegalTextContainer = ({
                 const released = publication?.releasedTopicIds?.length ?? 0;
                 notification.success({
                     message: released
-                        ? t('legal.agency.publishedReplacing', { count: released })
-                        : t('legal.agency.published'),
+                        ? t('legal.agency.publishedReplacing', { count: released, document: documentLabel })
+                        : t('legal.agency.published', { document: documentLabel }),
                     duration: 5,
                 });
             }
@@ -827,7 +808,7 @@ export const AgencyLegalTextContainer = ({
                                 key: draftSnackbarKey,
                                 node: (
                                     <DraftStatusSnackbar
-                                        document={t(`legal.proposal.document.${field}`)}
+                                        documentName={documentLabel}
                                         savedAt={serverBase.draft?.savedAt}
                                         localSavedAt={draftSource === 'server' ? undefined : localDraftSavedAt}
                                         onDiscard={discardAgencyWideDraft}

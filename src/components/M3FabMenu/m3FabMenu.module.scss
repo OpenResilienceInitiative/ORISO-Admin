@@ -194,7 +194,7 @@
     border-radius: var(--corner-extra-large, 28px);
     background: var(--admin-nav-indicator-surface, #410001);
     // M3/Elevation Light/3
-    box-shadow: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
+    box-shadow: var(--m3-elevation-3);
     color: var(--admin-nav-indicator-accent, #ffe2de);
     cursor: pointer;
     // The global focus style paints an orange ring that reads as a warning on a
@@ -317,7 +317,7 @@
     .itemSurface {
         background: var(--m3-surface-container-high, #eae7e8);
         color: var(--m3-on-surface, #1a1c1e);
-        box-shadow: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
+        box-shadow: var(--m3-elevation-3);
 
         > svg {
             color: var(--admin-control-active, var(--m3-primary, #a5000a));

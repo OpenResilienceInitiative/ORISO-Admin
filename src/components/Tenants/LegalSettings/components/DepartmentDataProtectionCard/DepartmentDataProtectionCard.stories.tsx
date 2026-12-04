@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+// eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves in Storybook/Vite
+import { expect, userEvent, within } from 'storybook/test';
 import { DepartmentDataProtectionCard } from './index';
 
 const meta = {
@@ -61,6 +63,20 @@ export const PublishedWithPendingDraft: Story = {
             de: '<h1>Datenschutzerklärung</h1><p>Überarbeitete Fassung – noch nicht veröffentlicht.</p>',
         },
         languages: ['de'],
+    },
+};
+
+/**
+ * Discarding the pending draft asks first and names the document (#1724): the snackbar channel is
+ * shared by all legal tiles, so a bare "Verwerfen" could delete another document's draft.
+ */
+export const DiscardDraftAsksFirst: Story = {
+    args: PublishedWithPendingDraft.args,
+    play: async ({ canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await page.findByRole('button', { name: 'Verwerfen' }));
+        await expect(await page.findByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Entwurf verwerfen' })).toBeVisible();
     },
 };
 

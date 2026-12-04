@@ -84,8 +84,7 @@ const agencyData: any = {
     content: { privacy: { de: '<p>agency wide</p>' } },
 };
 
-const renderContainer = () =>
-    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" onSaveAgencyWide={vi.fn()} />);
+const renderContainer = () => render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" />);
 
 /** Drives the real DepartmentSelect, so the test exercises the switcher the admin actually uses. */
 const selectDepartment = async (name: string) => {

@@ -1101,7 +1101,7 @@ export const LegalText = ({
                                         key: draftSnackbarKey,
                                         node: (
                                             <DraftStatusSnackbar
-                                                document={t(titleKey)}
+                                                documentName={t(titleKey)}
                                                 savedAt={serverBase.draft?.updatedAt}
                                                 localSavedAt={savedAt}
                                                 onDiscard={discardDraftAndEdits}

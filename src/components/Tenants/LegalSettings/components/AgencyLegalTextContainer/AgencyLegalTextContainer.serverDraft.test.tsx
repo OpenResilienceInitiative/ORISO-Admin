@@ -175,7 +175,7 @@ describe('AgencyLegalTextContainer server drafts', () => {
         expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>agency de</p>' });
     });
 
-    it('without an own text it starts from the Träger text and stores only the languages it changed (#1724)', async () => {
+    it('without an own text it starts from the Träger text and keeps every language when saving (#1724)', async () => {
         h.serverSave.mockResolvedValue({
             kind: 'DPP',
             content: { de: '<p>edited</p>' },
@@ -188,7 +188,10 @@ describe('AgencyLegalTextContainer server drafts', () => {
 
         await act(async () => cardProps().onSave({ de: '<p>edited</p>', en: '<p>tenant en</p>' }, false));
 
-        expect(h.serverSave).toHaveBeenCalledWith(expect.objectContaining({ content: { de: '<p>edited</p>' } }));
+        // The agency text is served whole, so dropping the untouched English would hide it from visitors.
+        expect(h.serverSave).toHaveBeenCalledWith(
+            expect.objectContaining({ content: { de: '<p>edited</p>', en: '<p>tenant en</p>' } }),
+        );
     });
 
     it('publishing the untouched Träger text adopts it whole rather than storing nothing (#1724)', async () => {

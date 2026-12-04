@@ -169,8 +169,38 @@ export const AgencyAdoptsTemplate: Story = {
         const adopt = await canvas.findByRole('button', { name: 'Vorlage übernehmen' }, LOAD);
         await waitFor(() => expect(adopt).toBeEnabled(), LOAD);
         await userEvent.click(adopt);
-        await waitFor(() => expect(adopted).toEqual([{ mode: 'CREATE_IF_EMPTY', expectedProposalRevision: '5001:0' }]));
+        // Schwangerschaftsberatung has its own published text, so the scope is asked first (#1724, S1).
+        await userEvent.click(await page.findByRole('radio', { name: /Nur für Fachbereiche ohne eigenen Text/ }));
+        await userEvent.click(page.getByRole('button', { name: 'Vorlage übernehmen' }));
+        await waitFor(() =>
+            expect(adopted).toEqual([
+                expect.objectContaining({ mode: 'CREATE_IF_EMPTY', expectedProposalRevision: '5001:0' }),
+            ]),
+        );
         await expect(await page.findByText(/Veröffentlicht ist noch nichts/, {}, LOAD)).toBeInTheDocument();
+    },
+};
+
+/**
+ * Adopting "for all Fachbereiche" (#1724, B2/S1): the scope dialog names how many own texts the
+ * template replaces, and the adoption records the Fachbereich whose own text goes on publish.
+ */
+export const AgencyAdoptsTemplateForAllDepartments: Story = {
+    beforeEach: () => setStoryAuth([UserRole.AgencyAdmin], TENANT_ID),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const page = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await page.findByRole('button', { name: 'Vorschau anzeigen' }, LOAD));
+        const adopt = await canvas.findByRole('button', { name: 'Vorlage übernehmen' }, LOAD);
+        await waitFor(() => expect(adopt).toBeEnabled(), LOAD);
+        await userEvent.click(adopt);
+        const dialog = await page.findByRole('dialog');
+        await expect(
+            within(dialog).getByText('Für welche Fachbereiche gilt die Vorlage?', { selector: 'legend' }),
+        ).toBeVisible();
+        await userEvent.click(within(dialog).getByRole('radio', { name: /ersetzt 1 eigenen Text/ }));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Vorlage übernehmen' }));
+        await waitFor(() => expect(adopted).toEqual([expect.objectContaining({ replaceTopicIds: [4] })]));
     },
 };
 

@@ -23,7 +23,7 @@ export const isDraftInfoState = ({
  * notice shown while the admin works on the Imprint deletes the wrong draft (#1724).
  */
 export const DraftStatusSnackbar = ({
-    document,
+    documentName,
     savedAt,
     localSavedAt,
     onDiscard,
@@ -31,7 +31,7 @@ export const DraftStatusSnackbar = ({
     pending = false,
 }: {
     /** Display name of the document the draft belongs to, e.g. "Impressum". */
-    document: string;
+    documentName: string;
     savedAt?: string;
     localSavedAt?: string;
     onDiscard?: () => void;
@@ -50,7 +50,7 @@ export const DraftStatusSnackbar = ({
                     layout="long"
                     text={t(localSavedAt ? 'legal.draftSnackbar.local' : 'legal.draftSnackbar.saved', {
                         savedAt: label,
-                        document,
+                        document: documentName,
                     })}
                     onClose={onClose}
                     onDismiss={onDiscard ? () => setConfirming(true) : undefined}
@@ -61,7 +61,7 @@ export const DraftStatusSnackbar = ({
             )}
             {confirming && (
                 <Modal
-                    title={t('legal.draftSnackbar.confirmTitle', { document })}
+                    title={t('legal.draftSnackbar.confirmTitle', { document: documentName })}
                     width={520}
                     onClose={() => setConfirming(false)}
                     footer={
@@ -81,7 +81,7 @@ export const DraftStatusSnackbar = ({
                         </>
                     }
                 >
-                    <p>{t('legal.draftSnackbar.confirmDescription', { document })}</p>
+                    <p>{t('legal.draftSnackbar.confirmDescription', { document: documentName })}</p>
                 </Modal>
             )}
         </div>

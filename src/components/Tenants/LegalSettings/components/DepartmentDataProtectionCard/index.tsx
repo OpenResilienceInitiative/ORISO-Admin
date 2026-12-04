@@ -354,7 +354,7 @@ export const DepartmentDataProtectionCard = ({
                 node: (
                     <DraftStatusSnackbar
                         savedAt={draftSavedAt}
-                        document={t(`legal.proposal.document.${documentType}`)}
+                        documentName={t(`legal.proposal.document.${documentType}`)}
                         onDiscard={readOnly ? undefined : onDiscardDraft}
                         onClose={() => setClosedDraftNotice(draftSavedAt)}
                         pending={discardingDraft}
