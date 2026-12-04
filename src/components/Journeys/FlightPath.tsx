@@ -14,8 +14,8 @@ interface FlightPathProps {
 }
 
 /**
- * What a journey is, drawn as a flight: take-off, in the air, landing, and the destinations it
- * leads to. Read as one sentence by screen readers.
+ * What a journey is, drawn as a flight: the origin it starts from, then take-off, in the air and
+ * landing. Read as one sentence by screen readers.
  */
 export const FlightPath = ({ available, captions = false }: FlightPathProps) => {
     const { t } = useTranslation();
@@ -24,6 +24,13 @@ export const FlightPath = ({ available, captions = false }: FlightPathProps) => 
             className={classNames(styles.flightPath, { [styles.flightPathCaptions]: captions })}
             aria-label={t('journeys.path.label')}
         >
+            <li className={styles.flightStop}>
+                <span className={styles.flightIcon} aria-hidden>
+                    <PlaceOutlined />
+                </span>
+                <span className={styles.flightName}>{t('journeys.destinations.name')}</span>
+                {captions && <span className={styles.flightCaption}>{t('journeys.path.destinations')}</span>}
+            </li>
             {JOURNEY_PHASES.map((phase) => {
                 const off = !available.includes(phase);
                 return (
@@ -42,13 +49,6 @@ export const FlightPath = ({ available, captions = false }: FlightPathProps) => 
                     </li>
                 );
             })}
-            <li className={styles.flightStop}>
-                <span className={styles.flightIcon} aria-hidden>
-                    <PlaceOutlined />
-                </span>
-                <span className={styles.flightName}>{t('journeys.destinations.name')}</span>
-                {captions && <span className={styles.flightCaption}>{t('journeys.path.destinations')}</span>}
-            </li>
         </ol>
     );
 };

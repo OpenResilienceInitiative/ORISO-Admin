@@ -48,7 +48,7 @@ interface JourneyCardProps {
 
 /**
  * One journey, read left to right like a flight: departure, flight and arrival with their steps,
- * then the destinations. Each of the four tiles opens its own dialog.
+ * after the origin it starts from. Each of the four tiles opens its own dialog.
  */
 export const JourneyCard = ({
     journey,
@@ -126,6 +126,56 @@ export const JourneyCard = ({
             </div>
 
             <div className={styles.phases}>
+                <button
+                    type="button"
+                    className={classNames(styles.phase, styles.phaseDestinations)}
+                    onClick={onOpenDestinations}
+                    disabled={!onOpenDestinations}
+                    data-testid={`journey-${journey.id}-destinations`}
+                >
+                    <span className={styles.phaseHead}>
+                        <span className={styles.phaseIcon} aria-hidden>
+                            <PlaceOutlined />
+                        </span>
+                        <span className={styles.phaseName}>{t('journeys.destinations.name')}</span>
+                    </span>
+                    {route?.available && registration.length > 0 && (
+                        <>
+                            <span className={styles.tileRoute}>
+                                <code>{route.path}</code>
+                                {t('journeys.destinations.topics', { count: registration.length })}
+                            </span>
+                            <ul className={styles.tileList} lang={i18n.language}>
+                                {registration.slice(0, SHOWN).map((name) => (
+                                    <li key={name}>{name}</li>
+                                ))}
+                                {more(registration.length)}
+                            </ul>
+                        </>
+                    )}
+                    {links.length > 0 && (
+                        <>
+                            <span className={styles.tileRoute}>
+                                <LinkOutlined aria-hidden />
+                                {t('journeys.destinations.links', { count: links.length })}
+                            </span>
+                            <ul className={styles.tileList} lang={i18n.language}>
+                                {links.map((link) => (
+                                    <li key={link.id}>
+                                        {link.name || t('journeys.link.unnamed')}
+                                        {link.topicIds.length > 0 && ` → ${link.topicIds.map(nameOf).join(', ')}`}
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    )}
+                    {unreachable && (
+                        <span className={styles.phaseWarning}>
+                            <WarningAmberOutlined aria-hidden />
+                            {t('journeys.destinations.none')}
+                        </span>
+                    )}
+                </button>
                 {JOURNEY_PHASES.map((phase) => {
                     if (!available.includes(phase)) {
                         return (
@@ -211,56 +261,6 @@ export const JourneyCard = ({
                         </button>
                     );
                 })}
-                <button
-                    type="button"
-                    className={classNames(styles.phase, styles.phaseDestinations)}
-                    onClick={onOpenDestinations}
-                    disabled={!onOpenDestinations}
-                    data-testid={`journey-${journey.id}-destinations`}
-                >
-                    <span className={styles.phaseHead}>
-                        <span className={styles.phaseIcon} aria-hidden>
-                            <PlaceOutlined />
-                        </span>
-                        <span className={styles.phaseName}>{t('journeys.destinations.name')}</span>
-                    </span>
-                    {route?.available && registration.length > 0 && (
-                        <>
-                            <span className={styles.tileRoute}>
-                                <code>{route.path}</code>
-                                {t('journeys.destinations.topics', { count: registration.length })}
-                            </span>
-                            <ul className={styles.tileList} lang={i18n.language}>
-                                {registration.slice(0, SHOWN).map((name) => (
-                                    <li key={name}>{name}</li>
-                                ))}
-                                {more(registration.length)}
-                            </ul>
-                        </>
-                    )}
-                    {links.length > 0 && (
-                        <>
-                            <span className={styles.tileRoute}>
-                                <LinkOutlined aria-hidden />
-                                {t('journeys.destinations.links', { count: links.length })}
-                            </span>
-                            <ul className={styles.tileList} lang={i18n.language}>
-                                {links.map((link) => (
-                                    <li key={link.id}>
-                                        {link.name || t('journeys.link.unnamed')}
-                                        {link.topicIds.length > 0 && ` → ${link.topicIds.map(nameOf).join(', ')}`}
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-                    {unreachable && (
-                        <span className={styles.phaseWarning}>
-                            <WarningAmberOutlined aria-hidden />
-                            {t('journeys.destinations.none')}
-                        </span>
-                    )}
-                </button>
             </div>
         </li>
     );

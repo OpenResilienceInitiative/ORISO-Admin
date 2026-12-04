@@ -147,7 +147,7 @@ export const Tiles: Story = {
         const canvas = within(canvasElement);
         const entry = await canvas.findByTestId('journeys-entry-AGENCY_COUNSELLING');
         await expect(entry).toHaveTextContent('3 Reisen');
-        await expect(entry).toHaveTextContent('6 Ziele');
+        await expect(entry).toHaveTextContent('6 Themen');
     },
 };
 
