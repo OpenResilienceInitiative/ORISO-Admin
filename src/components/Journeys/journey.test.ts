@@ -64,7 +64,8 @@ import {
     isAccountCore,
     sharesScreenWithPrevious,
     stepAfterAccount,
-    withAccountLast,
+    topicNotFirst,
+    withCheckInOrder,
     type Journey,
     type JourneyStep,
     type RatingItem,
@@ -179,20 +180,14 @@ describe('must steps', () => {
     });
 });
 
-describe('the topic and the postcode move freely (ADR-040 decisions 1 and 9)', () => {
-    it('lets "choose a topic" move within the check-in, but not disappear', () => {
+describe('the topic opens the check-in, the postcode moves freely (ADR-040 T1 and decision 9)', () => {
+    it('keeps "choose a topic" first: it can be neither moved nor removed', () => {
         const journey = mail();
         const topic = stepOf(journey, 'topic');
-        expect(canMoveStep(topic)).toBe(true);
+        expect(canMoveStep(topic)).toBe(false);
         expect(canRemoveStep(topic)).toBe(false);
-        expect(coresOf(moveStep(journey, 'departure', topic.id, 2), 'departure')).toEqual([
-            'postcode',
-            'agency',
-            'topic',
-            'username',
-            'consent',
-            'email',
-        ]);
+        expect(moveStep(journey, 'departure', topic.id, 2)).toBe(journey);
+        expect(moveRefusal(journey, 'departure', topic.id, 2)).toBe('topicFirst');
     });
 
     it('moves the postcode alone, also below the Beratungsstelle', () => {
@@ -200,7 +195,7 @@ describe('the topic and the postcode move freely (ADR-040 decisions 1 and 9)', (
         const moved = moveStep(journey, 'departure', stepOf(journey, 'postcode').id, 2);
         expect(coresOf(moved, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
         const agency = moveStep(journey, 'departure', stepOf(journey, 'agency').id, 0);
-        expect(coresOf(agency, 'departure')).toEqual(['agency', 'topic', 'postcode', 'username', 'consent', 'email']);
+        expect(coresOf(agency, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
     });
 
     it('drops a step right where the drop line was shown', () => {
@@ -211,11 +206,18 @@ describe('the topic and the postcode move freely (ADR-040 decisions 1 and 9)', (
             side: 'after',
         });
         expect(coresOf(after, 'departure')).toEqual(['topic', 'agency', 'postcode', 'username', 'consent', 'email']);
-        const first = moveStep(journey, 'departure', postcode, {
+        const aboveTopic = moveStep(journey, 'departure', stepOf(journey, 'agency').id, {
             targetId: stepOf(journey, 'topic').id,
             side: 'before',
         });
-        expect(coresOf(first, 'departure')).toEqual(['postcode', 'topic', 'agency', 'username', 'consent', 'email']);
+        expect(coresOf(aboveTopic, 'departure')).toEqual([
+            'topic',
+            'agency',
+            'postcode',
+            'username',
+            'consent',
+            'email',
+        ]);
         const email = stepOf(journey, 'email').id;
         const withinPage = moveStep(journey, 'departure', email, {
             targetId: stepOf(journey, 'username').id,
@@ -235,14 +237,31 @@ describe('the topic and the postcode move freely (ADR-040 decisions 1 and 9)', (
         const journey = mail();
         expect(moveRefusal(journey, 'departure', stepOf(journey, 'username').id, 1)).toBe('mustStep');
         expect(moveRefusal(journey, 'departure', stepOf(journey, 'topic').id, 0)).toBe('edge');
-        expect(moveRefusal(journey, 'departure', stepOf(journey, 'postcode').id, 0)).toBeUndefined();
-        expect(canMoveBy(journey, 'departure', stepOf(journey, 'topic').id, -1)).toBe(false);
-        expect(canMoveBy(journey, 'departure', stepOf(journey, 'topic').id, 1)).toBe(true);
+        expect(moveRefusal(journey, 'departure', stepOf(journey, 'postcode').id, 0)).toBe('topicFirst');
+        expect(moveRefusal(journey, 'departure', stepOf(journey, 'postcode').id, 2)).toBeUndefined();
+        expect(canMoveBy(journey, 'departure', stepOf(journey, 'topic').id, 1)).toBe(false);
+        expect(canMoveBy(journey, 'departure', stepOf(journey, 'postcode').id, -1)).toBe(false);
+        expect(
+            moveRefusal(journey, 'departure', stepOf(journey, 'postcode').id, {
+                targetId: stepOf(journey, 'topic').id,
+                side: 'before',
+            }),
+        ).toBe('topicFirst');
     });
 
-    it('adds a step at the very start of the check-in, before the topic', () => {
-        const next = addStep(mail(), 'departure', { kind: 'question' }, 'q1', START_OF_PHASE);
-        expect(next.phases.departure[0].id).toBe('q1');
+    it('moves a topic stored further down back to the start and names it until then', () => {
+        const journey = mail();
+        const [topic, postcode, ...rest] = journey.phases.departure;
+        const stored = { ...journey, phases: { ...journey.phases, departure: [postcode, topic, ...rest] } };
+        expect(topicNotFirst(stored.phases.departure)?.id).toBe(topic.id);
+        expect(topicNotFirst(journey.phases.departure)).toBeUndefined();
+        expect(coresOf(withCheckInOrder(stored), 'departure')).toEqual(coresOf(journey, 'departure'));
+        expect(withCheckInOrder(journey)).toBe(journey);
+    });
+
+    it('puts a step added at the very start of the check-in right below the topic', () => {
+        const next = withCheckInOrder(addStep(mail(), 'departure', { kind: 'question' }, 'q1', START_OF_PHASE));
+        expect(next.phases.departure.map((step) => step.core ?? step.id).slice(0, 2)).toEqual(['topic', 'q1']);
     });
 
     it('adds a postcode where it was asked for, also below the Beratungsstelle', () => {
@@ -938,8 +957,8 @@ describe('steps on one screen of the check-in (ADR-040)', () => {
         ]);
         const into = moveStep(journey, 'departure', 'q2', { targetId: 'age', side: 'before' });
         expect(screens(into).slice(0, 2)).toEqual([['topic'], ['postcode', 'q2', 'age', 'q1']]);
-        const headLeaves = moveStep(journey, 'departure', 'j1:postcode', { targetId: 'j1:topic', side: 'before' });
-        expect(screens(headLeaves).slice(0, 3)).toEqual([['postcode'], ['topic'], ['age', 'q1']]);
+        const headLeaves = moveStep(journey, 'departure', 'j1:postcode', { targetId: 'q2', side: 'after' });
+        expect(screens(headLeaves).slice(0, 4)).toEqual([['topic'], ['age', 'q1'], ['q2'], ['postcode']]);
         const unlinkable = moveStep(journey, 'departure', 'j1:agency', { targetId: 'age', side: 'after' });
         expect(screens(unlinkable).slice(0, 4)).toEqual([['topic'], ['postcode', 'age'], ['agency'], ['q1']]);
     });
@@ -977,7 +996,7 @@ describe('the account page at the end of the check-in (ADR-040 A1)', () => {
     });
 
     it('moves the account cores to the end and keeps every other order', () => {
-        const fixed = withAccountLast(storedAfterAccount());
+        const fixed = withCheckInOrder(storedAfterAccount());
         expect(coresOf(fixed, 'departure')).toEqual([
             'topic',
             'postcode',
@@ -988,9 +1007,9 @@ describe('the account page at the end of the check-in (ADR-040 A1)', () => {
             'email',
         ]);
         const valid = mail();
-        expect(withAccountLast(valid)).toBe(valid);
+        expect(withCheckInOrder(valid)).toBe(valid);
         const emailFirst = moveStep(valid, 'departure', 'j1:email', 3);
-        expect(withAccountLast(emailFirst)).toBe(emailFirst);
+        expect(withCheckInOrder(emailFirst)).toBe(emailFirst);
     });
 
     it('lets no move take a step below the account page or an account core above another step', () => {

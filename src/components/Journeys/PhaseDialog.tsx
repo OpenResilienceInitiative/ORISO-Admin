@@ -12,6 +12,7 @@ import {
     canMoveStep,
     editablePhases,
     isAccountCore,
+    isFirstStep,
     isSkipped,
     markChecked,
     mayShareScreen,
@@ -76,8 +77,6 @@ export interface PhaseDialogProps {
     level?: JourneyLevel;
     /** Opens one step, or the "add step" list, right away (stories). */
     initially?: { stepId?: string; adding?: boolean; language?: string };
-    /** The installation's journeys, for the rules across journeys. */
-    journeys?: Journey[];
     /** The topics a condition may name. */
     topics?: JourneyTopic[];
     onApply: (journey: Journey) => void;
@@ -101,7 +100,6 @@ export const PhaseDialog = ({
     blocked = [],
     level = 'platform',
     initially,
-    journeys,
     topics = [],
     onApply,
     onClose,
@@ -121,7 +119,7 @@ export const PhaseDialog = ({
     const [translatingId, setTranslatingId] = useState<string>();
     const [handoverOpen, setHandoverOpen] = useState(false);
 
-    const context: EditingContext = { level, blocked, journeys };
+    const context: EditingContext = { level, blocked };
     const readOnly = !editablePhases(level).includes(phase);
 
     /** A change refused by a rule of the journey says which one (ADR-040). */
@@ -168,6 +166,7 @@ export const PhaseDialog = ({
     const sameScreen = (index: number) => checkIn && sharesScreenWithPrevious(steps, index);
     const onAccountPage = (step: JourneyStep) => checkIn && isAccountCore(step);
     const firstOnAccountPage = steps.findIndex(onAccountPage);
+    const topicPinned = checkIn && steps[0] !== undefined && isFirstStep(steps[0]);
     const handover = handoverSummary(draft.handover);
     const missingSafety = phase === 'flight' ? missingSafetyAspects(draft) : [];
     const firstReplyPhase = phase === 'flight' && draft.conversationType === 'AGENCY_COUNSELLING';
@@ -333,7 +332,7 @@ export const PhaseDialog = ({
                         <p className={styles.intro}>{t('journeys.phase.empty')}</p>
                     ) : (
                         <>
-                            {!readOnly && (
+                            {!readOnly && !topicPinned && (
                                 <button
                                     type="button"
                                     className={classNames(styles.insertLine, styles.insertLineStart, {

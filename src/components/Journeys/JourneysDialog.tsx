@@ -269,7 +269,6 @@ export const JourneysDialog = ({
                     suggester={suggester}
                     blocked={blocked}
                     level={level}
-                    journeys={draft}
                     topics={topics}
                     initially={
                         initially?.journeyId === phaseOf.id && initially.phase === phaseOf.phase

@@ -5,7 +5,7 @@ import type { ConversationType } from '../ConversationModules/conversationModule
 import {
     shippedJourneys,
     pruneUnknownTopics,
-    withAccountLast,
+    withCheckInOrder,
     type Journey,
     type JourneyLevel,
     type JourneyTopic,
@@ -127,10 +127,10 @@ export const useJourneyWorkspace = (
     const stored = platform.data;
     const platformMissing = level !== 'platform' && stored !== undefined && stored.length === 0;
     const loaded = useMemo(() => {
-        // A journey stored before the account page had to come last opens with it at the end.
+        // A journey stored before topic and account page had their fixed places opens with them in place.
         const base =
             stored && stored.length > 0
-                ? stored.map((entry) => withAccountLast(entry.journey))
+                ? stored.map((entry) => withCheckInOrder(entry.journey))
                 : shippedJourneys(topics ?? []);
         // An empty topic list says nothing about which topics exist: then nothing is dropped.
         if (!topics || topics.length === 0) return { journeys: base, removed: [] };

@@ -177,10 +177,10 @@ export const Departure: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        // "Choose a topic" may move (ADR-040 decision 1): a handle, and a plus line before it.
+        // "Choose a topic" opens the check-in (ADR-040 T1): a lock, and no plus line before it.
         const topic = await body.findByTestId('journey-step-topic');
-        await expect(within(topic).getByRole('button', { name: /verschieben/ })).toBeInTheDocument();
-        await expect(body.getByRole('button', { name: 'Schritt am Anfang einfügen' })).toBeInTheDocument();
+        await expect(within(topic).getByRole('img', { name: /Anfang des Check-ins/ })).toBeInTheDocument();
+        await expect(body.queryByRole('button', { name: 'Schritt am Anfang einfügen' })).not.toBeInTheDocument();
         const consent = await body.findByTestId('journey-step-consent');
         // A must step has a lock instead of the drag handle.
         await expect(within(consent).getByRole('img', { name: /Pflichtschritt/ })).toBeInTheDocument();
@@ -286,22 +286,24 @@ export const RefusedMoveIsExplained: Story = {
         const body = within(canvasElement.ownerDocument.body);
         await body.findByRole('list', { name: /Schritte der Phase/ });
         const before = stepOrder(body);
-        // Another journey (U25) also runs the registration, so this one cannot ask the topic later.
-        within(await body.findByTestId('journey-step-topic'))
+        // The postcode right below the topic cannot go above it: the topic opens the check-in.
+        within(await body.findByTestId('journey-step-postcode'))
             .getByRole('button', { name: /verschieben/ })
             .focus();
-        await userEvent.keyboard('{ArrowDown}');
-        const refused = await body.findByTestId('journey-rule-refused');
-        await expect(refused).toHaveTextContent('Änderung nicht übernommen');
-        await expect(refused).toHaveTextContent('Eine Reise, die das Thema später fragt');
+        await userEvent.keyboard('{ArrowUp}');
+        await expect(await body.findByTestId('journey-move-refused')).toHaveTextContent(
+            '„Thema wählen“ ist immer der erste Schritt des Check-ins',
+        );
         await expect(stepOrder(body)).toEqual(before);
 
         // The centre dropped below the account page: nothing goes below it.
         await dragStep(body.getByTestId('journey-step-agency'), body.getByTestId('journey-step-consent'), 'after');
         await waitFor(() =>
-            expect(body.getByTestId('journey-move-refused')).toHaveTextContent(
-                '„Beratungsstelle wählen“ kann dort nicht hin',
-            ),
+            expect(
+                body
+                    .getAllByTestId('journey-move-refused')
+                    .some((refused) => refused.textContent?.includes('„Beratungsstelle wählen“ kann dort nicht hin')),
+            ).toBe(true),
         );
         await expect(stepOrder(body)).toEqual(before);
     },

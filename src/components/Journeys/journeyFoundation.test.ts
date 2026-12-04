@@ -168,10 +168,10 @@ describe('order, kinds and copies (#1566)', () => {
         expect(steps.map((step) => step.core).slice(0, 3)).toEqual(['topic', 'agency', 'postcode']);
     });
 
-    it('offers "move up" for the step right after the topic: the topic may move (ADR-040 decision 1)', () => {
+    it('offers no "move up" for the step right after the topic: the topic stays first (ADR-040 T1)', () => {
         const journey = mail();
         const second = journey.phases.departure[1];
-        expect(canMoveBy(journey, 'departure', second.id, -1)).toBe(true);
+        expect(canMoveBy(journey, 'departure', second.id, -1)).toBe(false);
     });
 
     it('adds a postcode back at the end, where it was asked for', () => {
