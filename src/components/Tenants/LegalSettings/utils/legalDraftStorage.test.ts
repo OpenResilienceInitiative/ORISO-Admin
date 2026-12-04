@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { clearLegalDraft, legalDraftKey, readLegalDraft, writeLegalDraft } from './legalDraftStorage';
+import {
+    clearLegalDraft,
+    clearLegalDraftIfUnchanged,
+    legalDraftKey,
+    readLegalDraft,
+    writeLegalDraft,
+} from './legalDraftStorage';
 
 const key = legalDraftKey('dpa', '1:user-abc');
 
@@ -115,5 +121,44 @@ describe('clearLegalDraft', () => {
             throw new Error('denied');
         });
         expect(clearLegalDraft(key)).toBe(false);
+    });
+});
+
+describe('clearLegalDraftIfUnchanged (#1724)', () => {
+    it('removes the published revision', () => {
+        const published = writeLegalDraft(key, { de: '<p>DE</p>' })!;
+        expect(clearLegalDraftIfUnchanged(key, published)).toBe('cleared');
+        expect(readLegalDraft(key)).toBeUndefined();
+    });
+
+    it('keeps a newer revision', () => {
+        const published = writeLegalDraft(key, { de: '<p>alt</p>' })!;
+        writeLegalDraft(key, { de: '<p>neu</p>' });
+        expect(clearLegalDraftIfUnchanged(key, published)).toBe('changed');
+        expect(readLegalDraft(key)?.content).toEqual({ de: '<p>neu</p>' });
+    });
+
+    it('reports an already removed draft as absent', () => {
+        const published = writeLegalDraft(key, { de: '<p>DE</p>' })!;
+        clearLegalDraft(key);
+        expect(clearLegalDraftIfUnchanged(key, published)).toBe('absent');
+    });
+
+    it('compares a draft saved before revision ids existed by its whole record', () => {
+        window.localStorage.setItem(
+            key,
+            JSON.stringify({ content: { de: '<p>DE</p>' }, savedAt: '2026-07-01T10:00:00Z' }),
+        );
+        const legacy = readLegalDraft(key)!;
+        expect(clearLegalDraftIfUnchanged(key, { ...legacy, content: { de: '<p>other</p>' } })).toBe('changed');
+        expect(clearLegalDraftIfUnchanged(key, legacy)).toBe('cleared');
+    });
+
+    it('reports a failed removal', () => {
+        const published = writeLegalDraft(key, { de: '<p>DE</p>' })!;
+        vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+            throw new Error('denied');
+        });
+        expect(clearLegalDraftIfUnchanged(key, published)).toBe('failed');
     });
 });

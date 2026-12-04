@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useAdminFeedback } from '../../../../hooks/useAdminFeedback';
 import {
     clearLegalDraft,
+    clearLegalDraftIfUnchanged,
     LegalDraft,
     LegalDraftDocument,
+    PublishedDraftClaim,
     legalDraftKey,
     readLegalDraft,
     writeLegalDraft,
@@ -44,6 +46,8 @@ export interface UseLegalDraftResult {
     discardDraft: () => boolean;
     /** Discard after publish only if the stored revision is still the one rendered at confirmation. */
     discardPublishedDraft: () => void;
+    /** Handed to the publish mutation so removing the published draft survives unmounting. */
+    publishedDraftClaim?: PublishedDraftClaim;
 }
 
 /**
@@ -118,28 +122,41 @@ export const useLegalDraft = (
 
     const discardPublishedDraft = useCallback(() => {
         if (!key || !savedDraft) return;
-        // Other tabs can change localStorage without a render in this tab. The
-        // timestamp is a display value; drafts predating revision ids compare by record.
-        const stored = readLegalDraft(key);
-        if (!stored) return;
-        const matchesRevision = savedDraft.revision
-            ? stored.revision === savedDraft.revision
-            : JSON.stringify(stored) === JSON.stringify(savedDraft);
-        if (matchesRevision) {
-            discardDraft();
+        // Other tabs can change localStorage without a render in this tab, and the
+        // publish mutation may already have removed the record ('absent').
+        const removal = clearLegalDraftIfUnchanged(key, savedDraft);
+        if (removal === 'cleared' || removal === 'absent') {
+            setState((previous) => (previous.key === key ? { key } : previous));
+            return;
+        }
+        if (removal === 'failed') {
+            // The publication is no longer "current" here, so onError may be muted.
+            notification.error({ message: t('legal.draft.discardError') });
             return;
         }
         // If this editor did not save its own newer draft, show the newer
         // persisted draft instead of reopening the reminder for the old one.
+        const stored = readLegalDraft(key);
         setState((previous) =>
             previous.key === key && previous.savedDraft === savedDraft
                 ? { key, draft: stored, savedDraft: stored }
                 : previous,
         );
-    }, [key, savedDraft, discardDraft]);
+    }, [key, savedDraft, t]);
 
     const savedBaseVersionId = savedDraft?.baseVersionId;
     const isStale = !!savedBaseVersionId && !!baseVersionId && savedBaseVersionId !== baseVersionId;
 
-    return { draft, savedAt: savedDraft?.savedAt, isStale, saveDraft, discardDraft, discardPublishedDraft };
+    // What a publish needs to remove this draft later, even if this component unmounts first.
+    const publishedDraftClaim = key && savedDraft ? { key, draft: savedDraft } : undefined;
+
+    return {
+        draft,
+        savedAt: savedDraft?.savedAt,
+        isStale,
+        saveDraft,
+        discardDraft,
+        discardPublishedDraft,
+        publishedDraftClaim,
+    };
 };

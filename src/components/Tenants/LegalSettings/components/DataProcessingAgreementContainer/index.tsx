@@ -191,12 +191,8 @@ export const DataProcessingAgreementContainer = ({
     // Publishing the DPA stamps a new version every tenant must sign again, so the
     // admin needs a way to stop mid-text. Until the backend has draft state this is
     // device-local — the card says so via LegalDraftNotice.
-    const { draft, savedAt, isStale, saveDraft, discardDraft, discardPublishedDraft } = useLegalDraft(
-        'dpa',
-        effectiveReadOnly ? undefined : dismissalScope,
-        latestVersionId,
-        setPublishError,
-    );
+    const { draft, savedAt, isStale, saveDraft, discardDraft, discardPublishedDraft, publishedDraftClaim } =
+        useLegalDraft('dpa', effectiveReadOnly ? undefined : dismissalScope, latestVersionId, setPublishError);
     // The draft belongs to tenant + account, not to a publication: the publish refresh can
     // deliver the new version before the success callback, and that must not keep the
     // published draft around as "not yet published" (#1724). The draft hook
@@ -372,7 +368,11 @@ export const DataProcessingAgreementContainer = ({
                     onCancel={() => setPendingPublication(undefined)}
                     onConfirm={(signingDeadlineAt) => {
                         publish(
-                            { contentByLanguage: pendingPublication, signingDeadlineAt },
+                            {
+                                contentByLanguage: pendingPublication,
+                                signingDeadlineAt,
+                                publishedDraft: publishedDraftClaim,
+                            },
                             {
                                 onSuccess: () => {
                                     if (isDraftOwnerCurrent()) discardPublishedDraft();

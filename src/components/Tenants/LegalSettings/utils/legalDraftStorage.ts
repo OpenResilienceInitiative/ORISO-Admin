@@ -129,3 +129,27 @@ export const clearLegalDraft = (key: string | undefined): boolean => {
         return false;
     }
 };
+
+/** Storage key and record a publish hands to its mutation so the cleanup survives unmounting. */
+export interface PublishedDraftClaim {
+    key: string;
+    draft: LegalDraft;
+}
+
+/** What a publish observed when it tried to remove the draft it published. */
+export type PublishedDraftRemoval = 'cleared' | 'absent' | 'changed' | 'failed';
+
+/**
+ * Removes the stored draft only if it is still the record that was published.
+ * Another tab may have saved a newer draft meanwhile; that one must survive.
+ * Drafts written before revision ids existed compare by their whole record.
+ */
+export const clearLegalDraftIfUnchanged = (key: string | undefined, published: LegalDraft): PublishedDraftRemoval => {
+    const stored = readLegalDraft(key);
+    if (!stored) return 'absent';
+    const unchanged = published.revision
+        ? stored.revision === published.revision
+        : JSON.stringify(stored) === JSON.stringify(published);
+    if (!unchanged) return 'changed';
+    return clearLegalDraft(key) ? 'cleared' : 'failed';
+};
