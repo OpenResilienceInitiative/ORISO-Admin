@@ -6,11 +6,11 @@ import {
     duplicateJourney,
     setHandover,
     exampleSurveySteps,
-    moveStep,
     prepareJourneyForPublish,
     setTopicPreselected,
     shippedJourneys,
     standardJourney,
+    START_OF_PHASE,
     updateStep,
     type Journey,
     type JourneyHandover,
@@ -18,13 +18,7 @@ import {
     type JourneyStep,
     type StepCondition,
 } from './journey';
-import {
-    editJourney,
-    editJourneys,
-    installationProblems,
-    journeyProblems,
-    type JourneyCommand,
-} from './journeyEditing';
+import { editJourney, installationProblems, journeyProblems, type JourneyCommand } from './journeyEditing';
 import {
     OTHER_OPTION_ID,
     conditionSources,
@@ -62,62 +56,59 @@ const onlyRelatives: StepCondition = {
 
 const stepIn = (journey: Journey, id: string) => journey.phases.departure.find((step) => step.id === id) as JourneyStep;
 const ids = (journey: Journey) => journey.phases.departure.map((step) => step.core ?? step.id);
-const codes = (journey: Journey, all?: Journey[]) => journeyProblems(journey, all).map((problem) => problem.code);
+const codes = (journey: Journey) => journeyProblems(journey).map((problem) => problem.code);
 const replace = (journey: Journey, id: string, patch: Partial<JourneyStep>): JourneyCommand => ({
     type: 'replaceStep',
     phase: 'departure',
     step: { ...stepIn(journey, id), ...patch },
 });
 
-describe('rule 1: a check-in that asks the topic later is the only registration journey', () => {
-    const topicLast = (journey: Journey): Journey =>
-        editJourney(journey, { type: 'moveStep', phase: 'departure', stepId: 'j1:topic', toIndex: 3 }).value as Journey;
-
-    it('lets the only registration journey ask the topic after other steps', () => {
-        const journey = checkIn({ routes: { registration: [1, 2], links: [] } });
-        const result = editJourney(
-            journey,
-            { type: 'moveStep', phase: 'departure', stepId: 'j1:topic', toIndex: 3 },
-            {
-                level: 'platform',
-                blocked: [],
-                journeys: [journey],
+describe('T1: "Thema wählen" is the first check-in step', () => {
+    it('refuses a step before the topic, naming the topic', () => {
+        const journey = checkIn();
+        const who = stepIn(journey, 'who');
+        const early = {
+            ...journey,
+            phases: {
+                ...journey.phases,
+                departure: [who, ...journey.phases.departure.filter((step) => step !== who)],
             },
-        );
-        expect(result.ok).toBe(true);
-        expect(ids(result.ok ? result.value : journey).slice(0, 4)).toEqual(['who', 'relatives', 'postcode', 'topic']);
-    });
-
-    it('refuses it while another journey also has a registration route, and says why', () => {
-        const journey = checkIn({ routes: { registration: [1], links: [] } });
-        const other = { ...standardJourney('AGENCY_COUNSELLING', 'j2', 2), routes: { registration: [2], links: [] } };
-        const result = editJourney(
-            journey,
-            { type: 'moveStep', phase: 'departure', stepId: 'j1:topic', toIndex: 2 },
-            { level: 'platform', blocked: [], journeys: [journey, other] },
-        );
-        expect(result).toEqual({ ok: false, reason: 'againstTheRules', problem: 'topicLaterNotOnlyRegistration' });
-    });
-
-    it('refuses routing a topic to a second journey once one asks the topic later', () => {
-        const first = topicLast(checkIn({ routes: { registration: [1], links: [] } }));
-        const second = standardJourney('AGENCY_COUNSELLING', 'j2', 2);
-        const result = editJourneys([first, second], { type: 'assignRegistration', journeyId: 'j2', topicId: 2 });
-        expect(result.ok).toBe(false);
-        expect(result.ok === false && result.problem).toBe('topicLaterNotOnlyRegistration');
-    });
-
-    it('leaves journeys reached by links alone free, and a preselected topic is not asked', () => {
-        const linkOnly = topicLast(
-            checkIn({ routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [3, 4] }] } }),
-        );
-        const other = { ...standardJourney('AGENCY_COUNSELLING', 'j2', 2), routes: { registration: [2], links: [] } };
-        expect(codes(linkOnly, [linkOnly, other])).not.toContain('topicLaterNotOnlyRegistration');
+        };
+        expect(journeyProblems(early)).toContainEqual({ code: 'topicNotFirst', journeyId: 'j1', stepId: 'j1:topic' });
+        expect(codes(journey)).not.toContain('topicNotFirst');
         const preselected = setTopicPreselected(
-            topicLast(checkIn({ routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [3] }] } })),
+            { ...early, routes: { registration: [], links: [{ id: 'l', name: 'L', topicIds: [3] }] } },
             true,
         );
-        expect(codes(preselected, [preselected, other])).toEqual([]);
+        expect(codes(preselected)).toContain('topicNotFirst');
+    });
+
+    it('accepts a check-in without the topic step', () => {
+        const journey = checkIn();
+        const withoutTopic = {
+            ...journey,
+            phases: { ...journey.phases, departure: journey.phases.departure.filter((step) => step.core !== 'topic') },
+        };
+        expect(codes(withoutTopic)).not.toContain('topicNotFirst');
+    });
+
+    it('moves neither the topic nor a step above it', () => {
+        const journey = checkIn();
+        const topic = editJourney(journey, { type: 'moveStep', phase: 'departure', stepId: 'j1:topic', toIndex: 3 });
+        expect(topic.ok).toBe(false);
+        const above = editJourney(journey, { type: 'moveStep', phase: 'departure', stepId: 'who', toIndex: 0 });
+        expect(above.ok).toBe(false);
+    });
+
+    it('puts a step added at the start right below the topic', () => {
+        const result = editJourney(checkIn(), {
+            type: 'addStep',
+            phase: 'departure',
+            step: { kind: 'question' },
+            id: 'early',
+            after: START_OF_PHASE,
+        });
+        expect(result.ok && ids(result.value).slice(0, 3)).toEqual(['topic', 'early', 'who']);
     });
 });
 
@@ -475,12 +466,10 @@ describe('the save rules of UserService', () => {
         it('refuses a lower version against the journey as loaded, not a higher or equal one', () => {
             const stored = checkIn();
             const lowered = withQuestions([{ ...reason(), version: 1 }]);
-            expect(journeyProblems(lowered, [lowered], stored).map((problem) => problem.code)).toEqual([
-                'versionLowered',
-            ]);
-            expect(journeyProblems(stored, [stored], stored)).toEqual([]);
+            expect(journeyProblems(lowered, stored).map((problem) => problem.code)).toEqual(['versionLowered']);
+            expect(journeyProblems(stored, stored)).toEqual([]);
             const raised = withQuestions([{ ...reason(), version: 3 }]);
-            expect(journeyProblems(raised, [raised], stored)).toEqual([]);
+            expect(journeyProblems(raised, stored)).toEqual([]);
             expect(installationProblems([lowered], [stored]).map((problem) => problem.code)).toEqual([
                 'versionLowered',
             ]);
@@ -491,7 +480,7 @@ describe('the save rules of UserService', () => {
             const moved = updateStep(withQuestions([]), 'departure', 'relatives', {
                 questions: [{ ...reason(), version: 1 }],
             });
-            expect(journeyProblems(moved, [moved], stored)).toEqual([]);
+            expect(journeyProblems(moved, stored)).toEqual([]);
         });
     });
 
@@ -503,6 +492,7 @@ describe('the save rules of UserService', () => {
                 phases: {
                     ...journey.phases,
                     departure: [
+                        journey.phases.departure[0],
                         {
                             id: 'x',
                             kind: 'addon',
@@ -510,7 +500,7 @@ describe('the save rules of UserService', () => {
                             title: {},
                             description: {},
                         } as unknown as JourneyStep,
-                        ...journey.phases.departure,
+                        ...journey.phases.departure.slice(1),
                     ],
                 },
             };
@@ -565,9 +555,15 @@ describe('the save rules of UserService', () => {
         });
 
         it('L2: refuses it on the first check-in step and outside the check-in', () => {
-            const whoFirst = moveStep(checkIn(), 'departure', 'who', 0);
-            expect(problemsOf(withFlag(whoFirst, 'who', true))).toEqual(['sameScreenNotAllowed:who']);
             const journey = checkIn();
+            const withoutTopic = {
+                ...journey,
+                phases: {
+                    ...journey.phases,
+                    departure: journey.phases.departure.filter((step) => step.core !== 'topic'),
+                },
+            };
+            expect(problemsOf(withFlag(withoutTopic, 'who', true))).toContain('sameScreenNotAllowed:who');
             const flightStep = journey.phases.flight[1].id;
             expect(problemsOf(withFlag(journey, flightStep, true, 'flight'))).toEqual([
                 `sameScreenNotAllowed:${flightStep}`,

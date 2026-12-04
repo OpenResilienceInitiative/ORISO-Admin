@@ -14,7 +14,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import AltRoute from '@mui/icons-material/AltRoute';
 import { RowMenu } from '../UserTable/RowMenu';
 import { M3Tooltip } from '../M3Tooltip';
-import { canMoveStep, canRemoveStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
+import { canMoveStep, canRemoveStep, isFirstStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
 import { stepSummary, stepTitle } from './stepText';
 import { TranslationPill } from './TranslationPill';
 import { SearchPill } from './SearchPill';
@@ -120,6 +120,7 @@ export const StepCard = ({
     const must = isMustStep(step);
     const movable = !readOnly && canMoveStep(step);
     const removable = !readOnly && canRemoveStep(step);
+    const lockLabel = t(isFirstStep(step) ? 'journeys.step.lockedFirst' : 'journeys.step.locked');
     const linkLabel = t('journeys.step.linkScreen');
     let unit = 'journeys.step.message';
     if (phase === 'departure') unit = sameScreen ? 'journeys.step.sameScreen' : 'journeys.step.screen';
@@ -192,12 +193,7 @@ export const StepCard = ({
                     <DragIndicator aria-hidden />
                 </button>
             ) : (
-                <span
-                    className={styles.lock}
-                    role="img"
-                    aria-label={t('journeys.step.locked')}
-                    title={t('journeys.step.locked')}
-                >
+                <span className={styles.lock} role="img" aria-label={lockLabel} title={lockLabel}>
                     <LockOutlined aria-hidden />
                 </span>
             )}

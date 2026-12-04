@@ -13,7 +13,6 @@ import {
     canRemoveStep,
     duplicateJourney,
     editablePhases,
-    isTopicPreselected,
     mayShareScreen,
     moveStep,
     newJourney,
@@ -24,9 +23,10 @@ import {
     setTopicPreselected,
     splitQuestionStep,
     stepAfterAccount,
+    topicNotFirst,
     unassignRegistrationTopic,
     updateStep,
-    withAccountLast,
+    withCheckInOrder,
     type Journey,
     type JourneyHandover,
     type JourneyLevel,
@@ -50,8 +50,6 @@ import { OTHER_OPTION_ID, isChoiceQuestion, offersOption, withoutStaleConditions
 export interface EditingContext {
     level: JourneyLevel;
     blocked: readonly string[];
-    /** The installation's journeys, for the rules that look across journeys (ADR-040 decision 1). */
-    journeys?: readonly Journey[];
 }
 
 export const PLATFORM_EDITING: EditingContext = { level: 'platform', blocked: [] };
@@ -184,8 +182,8 @@ const run = (journey: Journey, command: JourneyCommand, context: EditingContext)
 // ---- the rules of a journey (ADR-036 decision 36, amended by ADR-040) ---------------------------
 
 export const JOURNEY_PROBLEMS = [
-    /** Decision 1: a check-in that asks the topic later must be the only registration journey. */
-    'topicLaterNotOnlyRegistration',
+    /** T1: in the check-in "Thema wählen", where present, is the first step. */
+    'topicNotFirst',
     /** Decision 2: only check-in steps other than topic, centre, user name and consent have a condition. */
     'conditionNotAllowed',
     /** Decision 2: a condition has rules, and every rule has values. */
@@ -238,12 +236,6 @@ export interface JourneyProblem {
 
 const problemKey = (problem: JourneyProblem) =>
     [problem.code, problem.journeyId, problem.stepId ?? '', problem.questionId ?? ''].join('/');
-
-/** Whether the check-in asks something before the topic. A topic set by the link is not asked. */
-export const asksTopicLater = (journey: Journey) => {
-    const at = journey.phases.departure.findIndex((step) => step.core === 'topic');
-    return at > 0 && !isTopicPreselected(journey);
-};
 
 /** A question of the condition's own step it may read: the ones above the question (Q1). */
 interface OwnStep {
@@ -421,6 +413,11 @@ const sameScreenProblems = (journey: Journey): JourneyProblem[] =>
         }),
     );
 
+const topicProblems = (journey: Journey): JourneyProblem[] => {
+    const topic = topicNotFirst(journey.phases.departure);
+    return topic ? [{ code: 'topicNotFirst', journeyId: journey.id, stepId: topic.id }] : [];
+};
+
 const accountProblems = (journey: Journey): JourneyProblem[] => {
     const after = stepAfterAccount(journey.phases.departure);
     return after ? [{ code: 'accountNotLast', journeyId: journey.id, stepId: after.id }] : [];
@@ -469,27 +466,9 @@ const handoverProblems = (journey: Journey): JourneyProblem[] => {
     return code ? [{ code, journeyId: journey.id }] : [];
 };
 
-const isRegistrationJourney = (journey: Journey) =>
-    journey.conversationType === 'AGENCY_COUNSELLING' && journey.routes.registration.length > 0;
-
-/**
- * Everything that breaks a rule of this journey. `journeys` are the installation's journeys, for
- * the rule across journeys; without them that rule is judged by this journey alone. `stored` is
- * the journey as loaded, for the rule on versions.
- */
-export const journeyProblems = (
-    journey: Journey,
-    journeys: readonly Journey[] = [journey],
-    stored?: Journey,
-): JourneyProblem[] => {
-    const problems: JourneyProblem[] = [];
-    // A journey reached by links alone is not chosen by the topic, so it may ask it anywhere.
-    if (asksTopicLater(journey) && isRegistrationJourney(journey)) {
-        if (journeys.some((other) => other.id !== journey.id && isRegistrationJourney(other))) {
-            problems.push({ code: 'topicLaterNotOnlyRegistration', journeyId: journey.id });
-        }
-    }
-    problems.push(
+/** Everything that breaks a rule of this journey. `stored` is the journey as loaded, for the rule on versions. */
+export const journeyProblems = (journey: Journey, stored?: Journey): JourneyProblem[] => {
+    const problems: JourneyProblem[] = [
         ...conditionProblems(journey),
         ...statisticsProblems(journey),
         ...optionProblems(journey),
@@ -498,9 +477,10 @@ export const journeyProblems = (
         ...addonProblems(journey),
         ...mustStepProblems(journey),
         ...sameScreenProblems(journey),
+        ...topicProblems(journey),
         ...accountProblems(journey),
         ...handoverProblems(journey),
-    );
+    ];
     const { departure } = journey.phases;
     const needsAgency =
         journey.conversationType === 'AGENCY_COUNSELLING' &&
@@ -520,7 +500,6 @@ export const installationProblems = (journeys: readonly Journey[], stored: reado
     journeys.flatMap((journey) =>
         journeyProblems(
             journey,
-            journeys,
             stored.find((candidate) => candidate.id === journey.id),
         ),
     );
@@ -552,12 +531,8 @@ export const editJourney = (
     if (denied) return refuse(denied);
     const result = run(journey, command, context);
     if (!result.ok) return result;
-    const next = withoutStaleConditions(withAccountLast(result.value));
-    const among = (candidate: Journey) =>
-        context.journeys?.some((other) => other.id === journey.id)
-            ? context.journeys.map((other) => (other.id === journey.id ? candidate : other))
-            : [...(context.journeys ?? []), candidate];
-    const broken = newProblem(journeyProblems(journey, among(journey)), journeyProblems(next, among(next)));
+    const next = withoutStaleConditions(withCheckInOrder(result.value));
+    const broken = newProblem(journeyProblems(journey), journeyProblems(next));
     return broken ? refuse('againstTheRules', broken.code) : accept(next);
 };
 
@@ -569,7 +544,7 @@ const runOnJourneys = (
     if (command.type === 'edit') {
         const journey = journeys.find((candidate) => candidate.id === command.journeyId);
         if (!journey) return refuse('unknownJourney');
-        const result = editJourney(journey, command.command, { ...context, journeys });
+        const result = editJourney(journey, command.command, context);
         if (result.ok === false) return refuse(result.reason, result.problem);
         return accept(journeys.map((candidate) => (candidate.id === journey.id ? result.value : candidate)));
     }

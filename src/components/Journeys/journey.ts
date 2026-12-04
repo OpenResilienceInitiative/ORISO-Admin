@@ -79,6 +79,8 @@ interface ElementRule {
     must?: boolean;
     /** Cannot be removed, but may move within its phase. */
     keep?: boolean;
+    /** Always the first step of its phase: it does not move and nothing goes above it. */
+    first?: boolean;
 }
 
 const COUNSELLING: readonly ConversationType[] = ['AGENCY_COUNSELLING', 'LIVE_CHAT'];
@@ -86,8 +88,7 @@ const MAIL: readonly ConversationType[] = ['AGENCY_COUNSELLING'];
 const ALL: readonly ConversationType[] = CONVERSATION_TYPES;
 
 const CORE_RULES: Record<CoreElementId, ElementRule> = {
-    // May move within the check-in (ADR-040 decision 1); asking it later has a rule of its own.
-    topic: { phases: ['departure'], types: COUNSELLING, keep: true },
+    topic: { phases: ['departure'], types: COUNSELLING, keep: true, first: true },
     postcode: { phases: ['departure'], types: MAIL },
     // Matching offers the centres whose criteria fit; a link or subdomain may fix one beforehand.
     agency: { phases: ['departure'], types: MAIL, keep: true },
@@ -734,7 +735,9 @@ const ruleOf = (step: JourneyStep): ElementRule | undefined => {
 
 /** Must steps carry the red mark: they stay where they are. */
 export const isMustStep = (step: JourneyStep) => ruleOf(step)?.must === true;
-export const canMoveStep = (step: JourneyStep) => !isMustStep(step);
+/** Steps that always open their phase: the topic is the first check-in step (T1). */
+export const isFirstStep = (step: JourneyStep) => ruleOf(step)?.first === true;
+export const canMoveStep = (step: JourneyStep) => !isMustStep(step) && !isFirstStep(step);
 export const canRemoveStep = (step: JourneyStep) => {
     const rule = ruleOf(step);
     return !rule?.must && !rule?.keep;
@@ -809,7 +812,7 @@ export const withValidScreenLinks = (journey: Journey): Journey => {
     return next;
 };
 
-// ---- the account page at the end of the check-in (ADR-040 A1) ---------------------------------
+// ---- the order of the check-in: topic first, account page last (ADR-040 T1, A1) ---------------
 
 const ACCOUNT_CORES: readonly CoreElementId[] = ['username', 'consent', 'email'];
 
@@ -826,13 +829,22 @@ export const stepAfterAccount = (steps: readonly JourneyStep[]): JourneyStep | u
 const accountLast = (steps: JourneyStep[]): JourneyStep[] =>
     stepAfterAccount(steps) ? [...steps.filter((step) => !isAccountCore(step)), ...steps.filter(isAccountCore)] : steps;
 
+/** The topic step of the check-in when another step comes before it (T1). */
+export const topicNotFirst = (steps: readonly JourneyStep[]): JourneyStep | undefined => {
+    const at = steps.findIndex(isFirstStep);
+    return at > 0 ? steps[at] : undefined;
+};
+
+const topicFirst = (steps: JourneyStep[]): JourneyStep[] =>
+    topicNotFirst(steps) ? [...steps.filter(isFirstStep), ...steps.filter((step) => !isFirstStep(step))] : steps;
+
 /**
- * Moves the account cores of the check-in to its end, keeping every other order as it is, so no
- * load or edit leaves a journey the save rules refuse. An unchanged journey comes back as the same
- * object.
+ * Moves the topic to the start of the check-in and the account cores to its end, keeping every
+ * other order as it is, so no load or edit leaves a journey the save rules refuse. An unchanged
+ * journey comes back as the same object.
  */
-export const withAccountLast = (journey: Journey): Journey => {
-    const departure = accountLast(journey.phases.departure);
+export const withCheckInOrder = (journey: Journey): Journey => {
+    const departure = accountLast(topicFirst(journey.phases.departure));
     return departure === journey.phases.departure
         ? journey
         : withValidScreenLinks(withPhase(journey, 'departure', departure));
@@ -888,10 +900,11 @@ const putIn = (steps: JourneyStep[], at: number, step: JourneyStep): JourneyStep
 };
 
 /**
- * Why a step cannot go where it was moved; `edge` is a move that changes nothing, `accountLast` one
- * that would take a step below the account page or an account core above another step.
+ * Why a step cannot go where it was moved; `edge` is a move that changes nothing, `topicFirst` one
+ * that would take a step above the topic or the topic itself, `accountLast` one that would take a
+ * step below the account page or an account core above another step.
  */
-export type MoveRefusal = 'mustStep' | 'edge' | 'accountLast';
+export type MoveRefusal = 'mustStep' | 'edge' | 'topicFirst' | 'accountLast';
 
 type MovePlan = { ok: true; steps: JourneyStep[] } | { ok: false; reason: MoveRefusal };
 
@@ -905,10 +918,15 @@ const swapWithinScreen = (steps: JourneyStep[], upper: number): JourneyStep[] =>
     return next;
 };
 
+const unmovable = (step: JourneyStep): MovePlan => ({
+    ok: false,
+    reason: isFirstStep(step) ? 'topicFirst' : 'mustStep',
+});
+
 const planIndexMove = (steps: JourneyStep[], stepId: string, toIndex: number): MovePlan => {
     const from = steps.findIndex((step) => step.id === stepId);
     if (from < 0 || toIndex === from) return { ok: false, reason: 'edge' };
-    if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
+    if (!canMoveStep(steps[from])) return unmovable(steps[from]);
     const target = Math.max(0, Math.min(steps.length - 1, toIndex));
     if (target === from) return { ok: false, reason: 'edge' };
     if (Math.abs(target - from) === 1 && isLinked(steps[Math.max(from, target)])) {
@@ -931,7 +949,7 @@ const planDrop = (steps: JourneyStep[], stepId: string, drop: StepDrop): MovePla
     if (from < 0 || stepId === drop.targetId || !steps.some((step) => step.id === drop.targetId)) {
         return { ok: false, reason: 'edge' };
     }
-    if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
+    if (!canMoveStep(steps[from])) return unmovable(steps[from]);
     const rest = takeOut(steps, from);
     const insertAt = rest.findIndex((step) => step.id === drop.targetId) + (drop.side === 'after' ? 1 : 0);
     if (insertAt === from) return { ok: false, reason: 'edge' };
@@ -944,9 +962,12 @@ export type MoveTarget = number | StepDrop;
 const planMove = (steps: JourneyStep[], phase: JourneyPhase, stepId: string, to: MoveTarget): MovePlan => {
     const plan = typeof to === 'number' ? planIndexMove(steps, stepId, to) : planDrop(steps, stepId, to);
     if (!plan.ok || phase !== 'departure') return plan;
-    // A drop below the account page lands right above it instead.
-    const clamped = accountLast(plan.steps);
-    if (clamped.every((step, index) => step.id === steps[index].id)) return { ok: false, reason: 'accountLast' };
+    // A drop above the topic lands right below it, one below the account page right above it.
+    const belowTopic = topicFirst(plan.steps);
+    const clamped = accountLast(belowTopic);
+    if (clamped.every((step, index) => step.id === steps[index].id)) {
+        return { ok: false, reason: clamped === belowTopic ? 'topicFirst' : 'accountLast' };
+    }
     return { ok: true, steps: clamped };
 };
 
