@@ -22,3 +22,23 @@
     font-size: 14px;
     line-height: 20px;
 }
+
+/* #1724: same fieldset as the send dialog's audience choice. */
+.scope {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+}
+
+.scopeLegend {
+    margin-bottom: 4px;
+    padding: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    letter-spacing: 0.5px;
+}

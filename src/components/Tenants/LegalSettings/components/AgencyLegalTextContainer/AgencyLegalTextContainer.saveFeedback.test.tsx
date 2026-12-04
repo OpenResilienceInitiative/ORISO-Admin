@@ -80,8 +80,7 @@ const agencyData: any = {
     content: { privacy: { de: '<p>agency wide</p>' } },
 };
 
-const renderContainer = () =>
-    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" onSaveAgencyWide={vi.fn()} />);
+const renderContainer = () => render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" />);
 
 const selectDepartment = async (name: string) => {
     await userEvent.click(screen.getByRole('button', { name: /agency.legal.department.choose/i }));

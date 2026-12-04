@@ -53,6 +53,8 @@ export interface LegalTemplateInbox<TDraft> {
         proposal: LegalTemplateProposal,
         mode: LegalProposalAdoptionMode,
         expectedDraftRevision?: string,
+        /** Agency level only (#1724): Fachbereiche whose own text the template replaces on publish. */
+        replaceTopicIds?: number[],
     ) => Promise<TDraft>;
 }
 
@@ -81,6 +83,7 @@ interface InboxSource<TDraft> {
         proposal: LegalTemplateProposal,
         mode: LegalProposalAdoptionMode,
         expectedDraftRevision?: string,
+        replaceTopicIds?: number[],
     ) => Promise<TDraft>;
     /** Puts the adopted draft into the draft query, so the editor and the cache agree. */
     draftKey: readonly unknown[];
@@ -126,9 +129,9 @@ const useInbox = <TDraft>(source: InboxSource<TDraft>, enabled: boolean): LegalT
                 await refresh();
             }
         },
-        adopt: async (proposal, mode, expectedDraftRevision) => {
+        adopt: async (proposal, mode, expectedDraftRevision, replaceTopicIds) => {
             try {
-                const draft = await source.adopt(proposal, mode, expectedDraftRevision);
+                const draft = await source.adopt(proposal, mode, expectedDraftRevision, replaceTopicIds);
                 queryClient.setQueryData(source.draftKey, draft);
                 return draft;
             } finally {
@@ -204,9 +207,13 @@ export const useAgencyLegalProposalInbox = (
                     archivedAt: archive.archivedAt,
                 })),
             dismiss: (proposal) => dismissAgencyLegalProposal(agencyId, proposal.id, proposal.revision),
-            adopt: async (proposal, mode, draftRevision) =>
-                (await adoptAgencyLegalProposal(agencyId, proposal.id, adoptRequest(proposal, mode, draftRevision)))
-                    .draft,
+            adopt: async (proposal, mode, draftRevision, replaceTopicIds) =>
+                (
+                    await adoptAgencyLegalProposal(agencyId, proposal.id, {
+                        ...adoptRequest(proposal, mode, draftRevision),
+                        ...(replaceTopicIds?.length ? { replaceTopicIds } : {}),
+                    })
+                ).draft,
             draftKey: agencyLegalDraftKey(agencyId, kind),
         }),
         [agencyId, kind],

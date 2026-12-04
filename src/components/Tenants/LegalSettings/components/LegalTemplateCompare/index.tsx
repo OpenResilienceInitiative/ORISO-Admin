@@ -12,6 +12,7 @@ import { DpaLegalReader } from '../../../../DpaLegalForm/DpaLegalReader';
 import { M3Button } from '../../../../M3Button';
 import { Modal } from '../../../../Modal';
 import { Notify } from '../../../../Notify';
+import { RadioButton } from '../../../../radioButton/RadioButton';
 import { jumpTo } from '../../../../Snackbar';
 import type { LegalProposalAdoptionMode } from '../../../../../api/tenant/legalProposals';
 import type { LegalTemplateArchive, LegalTemplateProposal } from '../../hooks/useLegalProposalInbox';
@@ -39,11 +40,26 @@ export interface LegalTemplateCompareProps {
     /** Adopting is blocked for another reason than permissions (e.g. an open draft conflict). */
     adoptBlockedReason?: string;
     archives?: LegalTemplateArchive[];
-    onAdopt: (mode: LegalProposalAdoptionMode) => Promise<void> | void;
+    /**
+     * Agency level (#1724): Fachbereiche that publish a text of their own and would not follow the
+     * adopted template. `ask` lets the admin decide whether the template replaces them; without
+     * `ask` (a single Fachbereich, where keeping its text would make adopting pointless) it does.
+     * The decision is passed to `onAdopt` as `replaceOwnTexts`.
+     */
+    ownTexts?: { count: number; ask: boolean };
+    onAdopt: (mode: LegalProposalAdoptionMode, replaceOwnTexts?: boolean) => Promise<void> | void;
     onDismiss: () => Promise<void> | void;
     /** The own draft — the normal editor, unchanged. */
     children: ReactElement<ComparisonHostProps>;
 }
+
+/** The template per language without the `__meta` translation records, sanitised for display. */
+const sanitizeByLanguage = (content: Record<string, string>) =>
+    Object.fromEntries(
+        Object.entries(content)
+            .filter(([key]) => !key.includes('__'))
+            .map(([key, html]) => [key, DOMPurify.sanitize(html ?? '')]),
+    );
 
 const pickLanguage = (content: Record<string, string>, language: string) => {
     if (content[language] !== undefined) return { language, html: content[language] };
@@ -70,6 +86,7 @@ export const LegalTemplateCompare = ({
     readOnlyReason,
     adoptBlockedReason,
     archives = [],
+    ownTexts,
     onAdopt,
     onDismiss,
     children,
@@ -79,6 +96,8 @@ export const LegalTemplateCompare = ({
     const [openedId, setOpenedId] = useState<number>();
     const [closedId, setClosedId] = useState<number>();
     const [confirming, setConfirming] = useState(false);
+    const [choosing, setChoosing] = useState(false);
+    const [scope, setScope] = useState<'all' | 'withoutOwnText'>();
     const [pending, setPending] = useState<'adopt' | 'dismiss'>();
     const [archivesOpen, setArchivesOpen] = useState(false);
     const [archiveId, setArchiveId] = useState<number>();
@@ -86,6 +105,9 @@ export const LegalTemplateCompare = ({
     const isNew = proposal?.status === 'PENDING';
     const shown = useMemo(() => pickLanguage(proposal?.content ?? {}, language), [proposal?.content, language]);
     const safeHtml = useMemo(() => DOMPurify.sanitize(shown.html ?? ''), [shown.html]);
+    const safeByLanguage = useMemo(() => sanitizeByLanguage(proposal?.content ?? {}), [proposal?.content]);
+    const askScope = !!ownTexts?.ask && ownTexts.count > 0;
+    const replacesWithoutAsking = !!ownTexts && !ownTexts.ask && ownTexts.count > 0;
     const sourceLabel = t(`legal.proposal.source.${source}`);
     const adoptDisabled = readOnly || !!adoptBlockedReason || !!pending;
 
@@ -97,13 +119,20 @@ export const LegalTemplateCompare = ({
             setPending(undefined);
         }
     };
+    const adoptAs = (mode: LegalProposalAdoptionMode, replaceOwnTexts = replacesWithoutAsking) =>
+        run('adopt', () => (ownTexts ? onAdopt(mode, replaceOwnTexts) : onAdopt(mode)));
     const adopt = () => {
         if (adoptDisabled) return;
+        if (askScope) {
+            setScope(undefined);
+            setChoosing(true);
+            return;
+        }
         if (hasDraft) {
             setConfirming(true);
             return;
         }
-        run('adopt', () => onAdopt('CREATE_IF_EMPTY'));
+        adoptAs('CREATE_IF_EMPTY');
     };
 
     const archivesButton = archives.length > 0 && (
@@ -185,14 +214,13 @@ export const LegalTemplateCompare = ({
                 title: `${sourceLabel} · ${t(`legal.proposal.document.${documentType}`)}`,
                 html: safeHtml,
                 language: shown.language,
+                htmlByLanguage: safeByLanguage,
+                fallbackNote: (fallback: string) => t('legal.proposal.otherLanguage', { language: fallback }),
                 open: openedId === proposal.id,
                 onOpenChange: (next) => setOpenedId(next ? proposal.id : undefined),
                 detail: (
                     <>
                         {t('legal.proposal.sentAt')} {formatLegalDateTime(proposal.createdAt, locale)}
-                        {shown.language !== language && (
-                            <p>{t('legal.proposal.otherLanguage', { language: shown.language })}</p>
-                        )}
                         {impact && (
                             <p>
                                 {t('legal.proposal.departmentImpact', {
@@ -201,6 +229,7 @@ export const LegalTemplateCompare = ({
                                 })}
                             </p>
                         )}
+                        {replacesWithoutAsking && <p>{t('legal.proposal.scope.single')}</p>}
                         {readOnly && readOnlyReason && <p role="note">{readOnlyReason}</p>}
                         {adoptBlockedReason && <p role="note">{adoptBlockedReason}</p>}
                     </>
@@ -274,10 +303,48 @@ export const LegalTemplateCompare = ({
                         cancelLabelKey="cancel"
                         onConfirm={() => {
                             setConfirming(false);
-                            run('adopt', () => onAdopt('ARCHIVE_AND_REPLACE'));
+                            adoptAs('ARCHIVE_AND_REPLACE');
                         }}
                         onClose={() => setConfirming(false)}
                     />
+                )}
+                {choosing && ownTexts && (
+                    <Modal
+                        titleKey="legal.proposal.scope.title"
+                        okLabelKey="legal.proposal.scope.confirm"
+                        cancelLabelKey="cancel"
+                        confirmDisabled={!scope}
+                        onConfirm={() => {
+                            if (!scope) return;
+                            setChoosing(false);
+                            adoptAs(hasDraft ? 'ARCHIVE_AND_REPLACE' : 'CREATE_IF_EMPTY', scope === 'all');
+                        }}
+                        onClose={() => setChoosing(false)}
+                    >
+                        <p>{t('legal.proposal.scope.description', { count: ownTexts.count })}</p>
+                        <fieldset className={styles.scope}>
+                            <legend className={styles.scopeLegend}>{t('legal.proposal.scope.title')}</legend>
+                            <RadioButton
+                                name={`legal-template-scope-${proposal.id}`}
+                                value="all"
+                                inputId={`legal-template-scope-all-${proposal.id}`}
+                                label={t('legal.proposal.scope.all', { count: ownTexts.count })}
+                                checked={scope === 'all'}
+                                type="default"
+                                handleRadioButton={() => setScope('all')}
+                            />
+                            <RadioButton
+                                name={`legal-template-scope-${proposal.id}`}
+                                value="withoutOwnText"
+                                inputId={`legal-template-scope-without-${proposal.id}`}
+                                label={t('legal.proposal.scope.withoutOwnText')}
+                                checked={scope === 'withoutOwnText'}
+                                type="default"
+                                handleRadioButton={() => setScope('withoutOwnText')}
+                            />
+                        </fieldset>
+                        {hasDraft && <p>{t('legal.proposal.scope.replacesDraft')}</p>}
+                    </Modal>
                 )}
                 {archiveDialog}
             </>

@@ -130,7 +130,7 @@ const meta = {
             ));
         },
     ],
-    args: { agencyData, field: 'privacy', onSaveAgencyWide: async () => undefined },
+    args: { agencyData, field: 'privacy' },
 } satisfies Meta<typeof AgencyLegalTextWithTemplates>;
 
 export default meta;
