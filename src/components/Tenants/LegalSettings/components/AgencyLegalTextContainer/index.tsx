@@ -191,12 +191,17 @@ export const AgencyLegalTextContainer = ({
     // #1724: a Fachbereich draft sits beside its published text and is discarded on its own; the
     // re-read reopens the editor on the published text.
     const [discardingDepartmentDraft, setDiscardingDepartmentDraft] = useState(false);
+    // Bumped after a discard so the card drops its staged edits even when the re-read text is the
+    // same as before (the card is keyed on the text it shows).
+    const [departmentEditorGeneration, setDepartmentEditorGeneration] = useState(0);
     const discardDepartmentDraft = async () => {
         setDiscardingDepartmentDraft(true);
+        setEditorError(undefined);
         try {
             // SAFETY: the discard action is only offered on a Fachbereich's card, where topicId is its id.
             await discardDepartmentLegalDraft(agencyId, topicId as number, field);
             await departmentQuery.refetch();
+            setDepartmentEditorGeneration((current) => current + 1);
         } catch {
             setEditorError(t('legal.serverDraft.discardError'));
         } finally {
@@ -508,12 +513,16 @@ export const AgencyLegalTextContainer = ({
             if (editorIdentityRef.current === operationIdentity) setActionPending(false);
             return;
         }
+        // Publishing clears the draft, and with one Fachbereich that alone can move the selection
+        // to it. The admin did not navigate, so the publish still finishes: it is tied to the
+        // agency × document × user session, not to the selection (#1724).
+        const publishSession = draftSessionRef.current;
         try {
             // #1724: one server transaction — the agency text (with a template's consent sentence),
             // the Fachbereich texts the adoption chose to replace, the version record and the
             // draft's deletion. Nothing is left half-published for a client to clean up.
             const publication = await serverDraft.publish(saved.revision);
-            if (editorIdentityRef.current === operationIdentity) {
+            if (draftSessionRef.current === publishSession) {
                 setServerBaseState({ identity: draftContextIdentity, draft: null, revision: undefined });
                 setDraftSource(undefined);
                 setAgencyEditorGeneration((current) => current + 1);
@@ -527,9 +536,9 @@ export const AgencyLegalTextContainer = ({
             }
         } catch {
             // Nothing went live. The saved draft stays, and a 409 surfaces as the draft conflict.
-            if (editorIdentityRef.current === operationIdentity) setEditorError(t('legal.serverDraft.publishError'));
+            if (draftSessionRef.current === publishSession) setEditorError(t('legal.serverDraft.publishError'));
         } finally {
-            if (editorIdentityRef.current === operationIdentity) setActionPending(false);
+            if (draftSessionRef.current === publishSession) setActionPending(false);
         }
     };
 
@@ -764,7 +773,11 @@ export const AgencyLegalTextContainer = ({
             // level above's, which its own record does not carry.
             key={`${agencyId}-${field}-${String(selected)}-${
                 isDepartment
-                    ? JSON.stringify([departmentQuery.data?.content ?? '', consentByLanguage ?? {}])
+                    ? JSON.stringify([
+                          departmentQuery.data?.content ?? '',
+                          consentByLanguage ?? {},
+                          departmentEditorGeneration,
+                      ])
                     : agencyEditorGeneration
             }`}
             documentType={field}
@@ -785,7 +798,7 @@ export const AgencyLegalTextContainer = ({
             readOnly={agencyDraftBlocked}
             readOnlyReason={canEditLegalText ? undefined : t(readOnlyReason.key)}
             onSave={onSave}
-            saving={saving || departmentPublish.isPending || draftActionPending}
+            saving={saving || departmentPublish.isPending || draftActionPending || discardingDepartmentDraft}
             onTranslate={translate}
             departmentSlot={
                 <span data-tour-target="legal-department">
@@ -797,7 +810,7 @@ export const AgencyLegalTextContainer = ({
                         replacedOnPublish={replacedOnPublish}
                         // Switching mid-save left a publish unfinished without a word, or locked the
                         // next editor in a draft collision; the switch waits for the action instead.
-                        disabled={draftActionPending || departmentPublish.isPending}
+                        disabled={draftActionPending || departmentPublish.isPending || discardingDepartmentDraft}
                     />
                 </span>
             }

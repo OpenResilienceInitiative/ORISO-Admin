@@ -117,12 +117,12 @@ export const useAgencyLegalDraft = (agencyId: number, kind: AgencyLegalDraftKind
         async (revision: string) => {
             try {
                 const publication = await publishAgencyLegalDraft(agencyId, kind, revision);
+                // The published draft is gone on the server whatever the admin looks at now: a cached
+                // copy would reappear as an open draft on returning to this agency (#1724).
+                await queryClient.cancelQueries({ queryKey: agencyLegalDraftKey(agencyId, kind) });
+                queryClient.setQueryData(agencyLegalDraftKey(agencyId, kind), null);
                 if (contextIdentityRef.current === contextIdentity) {
-                    await queryClient.cancelQueries({ queryKey: agencyLegalDraftKey(agencyId, kind) });
-                    if (contextIdentityRef.current === contextIdentity) {
-                        queryClient.setQueryData(agencyLegalDraftKey(agencyId, kind), null);
-                        setConflictState((previous) => (previous?.context === contextIdentity ? undefined : previous));
-                    }
+                    setConflictState((previous) => (previous?.context === contextIdentity ? undefined : previous));
                 }
                 await Promise.all([
                     queryClient.invalidateQueries({ queryKey: ['AGENCY', String(agencyId)] }),

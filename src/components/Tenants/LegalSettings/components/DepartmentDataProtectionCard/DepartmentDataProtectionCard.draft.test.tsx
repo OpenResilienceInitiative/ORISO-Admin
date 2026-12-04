@@ -121,9 +121,29 @@ describe('DepartmentDataProtectionCard — pending draft on a published Fachbere
         );
 
         await userEvent.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        // Opening the confirmation discards nothing yet.
+        expect(onDiscardDraft).not.toHaveBeenCalled();
         await userEvent.click(await screen.findByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         expect(onDiscardDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the draft when the discard confirmation is cancelled', async () => {
+        const onDiscardDraft = vi.fn();
+        render(
+            <DepartmentDataProtectionCard
+                publicationStatus="PUBLISHED"
+                draftSavedAt="2026-12-04T10:15:30"
+                onDiscardDraft={onDiscardDraft}
+                onSave={() => undefined}
+            />,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'legal.draftSnackbar.confirmCancel' }));
+
+        expect(onDiscardDraft).not.toHaveBeenCalled();
+        expect(await screen.findByRole('button', { name: 'legal.draftSnackbar.discard' })).toBeInTheDocument();
     });
 
     it('offers no discard action on a read-only card', () => {

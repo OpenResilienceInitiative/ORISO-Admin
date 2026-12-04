@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves in Storybook/Vite
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DepartmentDataProtectionCard } from './index';
 
 const meta = {
@@ -75,8 +75,10 @@ export const DiscardDraftAsksFirst: Story = {
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
         await userEvent.click(await page.findByRole('button', { name: 'Verwerfen' }));
-        await expect(await page.findByRole('dialog')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Entwurf verwerfen' })).toBeVisible();
+        const dialog = await page.findByRole('dialog');
+        // The dialog zooms in; wait until it has opened.
+        await waitFor(() => expect(dialog).toBeVisible());
+        await expect(within(dialog).getByRole('button', { name: 'Entwurf verwerfen' })).toBeVisible();
     },
 };
 

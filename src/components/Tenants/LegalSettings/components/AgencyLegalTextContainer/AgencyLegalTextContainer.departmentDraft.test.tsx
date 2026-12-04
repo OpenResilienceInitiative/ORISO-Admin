@@ -160,6 +160,47 @@ describe('AgencyLegalTextContainer — Fachbereich draft beside the published te
         expect(h.card.mock.calls.at(-1)?.[0].errorMessage).toBe('legal.serverDraft.discardError');
     });
 
+    it('clears the earlier error when a retried discard succeeds', async () => {
+        publishedWithDraft();
+        h.discardDepartmentLegalDraft.mockRejectedValueOnce(new Error('boom'));
+
+        renderContainer();
+        await selectDepartment('U25 Suizidprävention');
+        await act(async () => {
+            await h.card.mock.calls.at(-1)?.[0].onDiscardDraft();
+        });
+        expect(h.card.mock.calls.at(-1)?.[0].errorMessage).toBe('legal.serverDraft.discardError');
+        await act(async () => {
+            await h.card.mock.calls.at(-1)?.[0].onDiscardDraft();
+        });
+
+        expect(h.card.mock.calls.at(-1)?.[0].errorMessage).toBeUndefined();
+    });
+
+    it('keeps Save and Publish busy until the discard has finished', async () => {
+        publishedWithDraft();
+        let finishDiscard: () => void = () => undefined;
+        h.discardDepartmentLegalDraft.mockReturnValue(
+            new Promise<void>((resolve) => {
+                finishDiscard = resolve;
+            }),
+        );
+
+        renderContainer();
+        await selectDepartment('U25 Suizidprävention');
+        let discard: Promise<void> | undefined;
+        act(() => {
+            discard = h.card.mock.calls.at(-1)?.[0].onDiscardDraft();
+        });
+        expect(h.card.mock.calls.at(-1)?.[0].saving).toBe(true);
+        await act(async () => {
+            finishDiscard();
+            await discard;
+        });
+
+        expect(h.card.mock.calls.at(-1)?.[0].saving).toBe(false);
+    });
+
     it('shows no department draft for a published Fachbereich without one', async () => {
         h.useDepartmentDpp.mockReturnValue({
             data: {

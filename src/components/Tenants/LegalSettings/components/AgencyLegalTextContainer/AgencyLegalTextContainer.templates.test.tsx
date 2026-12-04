@@ -362,8 +362,12 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
     });
 
     it('publishing the adopted draft goes through the one server transaction (#1724)', async () => {
-        h.server = { ...defaultServer(), draft: { ...adoptedDraft, originProposalId: 5001, replaceTopicIds: [3] } };
-        h.serverSave.mockResolvedValue({ ...adoptedDraft, revision: '8c65:5' });
+        const templateConsent = { de: 'Ich habe die {{legal_links}} der Vorlage gelesen.' };
+        h.server = {
+            ...defaultServer(),
+            draft: { ...adoptedDraft, consentText: templateConsent, originProposalId: 5001, replaceTopicIds: [3] },
+        };
+        h.serverSave.mockResolvedValue({ ...adoptedDraft, consentText: templateConsent, revision: '8c65:5' });
         h.serverPublish.mockResolvedValue({ releasedTopicIds: [3] });
         renderContainer(inbox({ current: undefined }), {
             ...agencyData,
@@ -373,6 +377,6 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
         expect(h.serverPublish).toHaveBeenCalledWith('8c65:5');
         expect(h.serverDiscard).not.toHaveBeenCalled();
         // The template's consent sentence stays with the draft that is published.
-        expect(h.serverSave).toHaveBeenCalledWith(expect.objectContaining({ consentText: {} }));
+        expect(h.serverSave).toHaveBeenCalledWith(expect.objectContaining({ consentText: templateConsent }));
     });
 });

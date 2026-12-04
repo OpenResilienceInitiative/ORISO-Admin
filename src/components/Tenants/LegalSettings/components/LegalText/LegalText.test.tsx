@@ -14,7 +14,12 @@ import type {
 import type { TenantTemplateInbox } from '../../hooks/useLegalProposalInbox';
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'de' } }),
+    useTranslation: () => ({
+        // The discard confirmation must name its document (#1724), so its keys carry that name.
+        t: (key: string, options?: { document?: string }) =>
+            key.startsWith('legal.draftSnackbar.confirm') && options?.document ? `${key}:${options.document}` : key,
+        i18n: { language: 'de' },
+    }),
     Trans: ({ i18nKey }: { i18nKey: string }) => <span>{i18nKey}</span>,
 }));
 
@@ -701,10 +706,13 @@ describe('LegalText — tenant server draft', () => {
         renderImprint();
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
 
-        expect(screen.getByText('legal.draftSnackbar.confirmDescription')).toBeInTheDocument();
+        expect(screen.getByText('legal.draftSnackbar.confirmDescription:imprint.title')).toBeInTheDocument();
+        expect(screen.getByText('legal.draftSnackbar.confirmTitle:imprint.title')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmCancel' }));
 
-        await waitFor(() => expect(screen.queryByText('legal.draftSnackbar.confirmDescription')).toBeNull());
+        await waitFor(() =>
+            expect(screen.queryByText('legal.draftSnackbar.confirmDescription:imprint.title')).toBeNull(),
+        );
         expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>edited</p>');
         expect(await screen.findByRole('button', { name: 'legal.draftSnackbar.discard' })).toBeInTheDocument();
     });

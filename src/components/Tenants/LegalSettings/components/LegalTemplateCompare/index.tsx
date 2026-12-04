@@ -7,7 +7,7 @@ import {
     EditorSnackbarQueueItem,
     editorSnackbarItems,
 } from '../../../../FormPluginEditor/EditorSnackbarQueue';
-import type { M3RichTextEditorProps } from '../../../../FormPluginEditor/M3RichTextEditor';
+import { EDITOR_FULLSCREEN_Z_INDEX, type M3RichTextEditorProps } from '../../../../FormPluginEditor/M3RichTextEditor';
 import { DpaLegalReader } from '../../../../DpaLegalForm/DpaLegalReader';
 import { M3Button } from '../../../../M3Button';
 import { Modal } from '../../../../Modal';
@@ -310,6 +310,8 @@ export const LegalTemplateCompare = ({
                 )}
                 {choosing && ownTexts && (
                     <Modal
+                        // Above a maximised editor, where the adopt button can sit (#1724).
+                        zIndex={EDITOR_FULLSCREEN_Z_INDEX + 1}
                         titleKey="legal.proposal.scope.title"
                         okLabelKey="legal.proposal.scope.confirm"
                         cancelLabelKey="cancel"
