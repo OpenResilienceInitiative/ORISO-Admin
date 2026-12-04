@@ -63,14 +63,26 @@ export const AgencyPermissionsSettings = ({
 
     const allowedPermissionToggles = agencyData?.settings?.agencyAdminControls?.allowedPermissionToggles;
     const enforcedPermissionToggles = agencyData?.settings?.agencyAdminControls?.enforcedPermissionToggles;
+    const confirmedPolicies = useMemo(
+        () => (agencyData ? agencyPermissionPolicies(agencyData.settings) : undefined),
+        [agencyData],
+    );
     const restrictedFields = useMemo(() => {
         const fields = getRestrictedFields(allowedPermissionToggles, enforcedPermissionToggles);
         Object.entries(agencyData?.settings?.permissionPolicies ?? {}).forEach(([field, policy]) => {
             if (policy.mode === 'ENFORCED') fields.add(field);
             else fields.delete(field);
         });
+        if (confirmedPolicies?.featureMultipleSupervisorsEnabled?.mode === 'SUGGESTED') {
+            fields.delete('featureMultipleSupervisorsEnabled');
+        }
         return fields;
-    }, [agencyData?.settings?.permissionPolicies, allowedPermissionToggles, enforcedPermissionToggles]);
+    }, [
+        agencyData?.settings?.permissionPolicies,
+        allowedPermissionToggles,
+        enforcedPermissionToggles,
+        confirmedPolicies,
+    ]);
 
     const initialValues = useMemo(
         () => ({
@@ -88,10 +100,7 @@ export const AgencyPermissionsSettings = ({
     );
 
     const formStateKey = useMemo(() => Array.from(restrictedFields).sort().join('|'), [restrictedFields]);
-    const confirmedPolicies = useMemo(
-        () => (agencyData ? agencyPermissionPolicies(agencyData.settings) : undefined),
-        [agencyData],
-    );
+
     const savePolicy = useCallback(
         async (field: string, policy: PolicyValue<boolean>) => {
             try {

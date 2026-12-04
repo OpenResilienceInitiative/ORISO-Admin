@@ -5199,6 +5199,8 @@
     "tenants.permissions.intro.purpose.groupInternal": "Austausch innerhalb der Organisation, ohne Ratsuchende.",
     "tenants.permissions.intro.hint": "„Anpassbar“ heißt: die Ebene darunter darf ändern. „Vorgabe“ heißt: festgelegt von oben.",
     "tenants.permissions.supervision.title": "Supervision",
+    "tenants.permissions.supervision.multiple": "Mehrere Supervisor:innen pro Fall",
+    "tenants.permissions.supervision.multipleHint": "Träger und Beratungsstelle müssen beide zustimmen.",
     "tenants.permissions.supervision.description": "Eine Supervisorin liest in einem Gespräch mit und berät die Berater:in in einem geschützten Chat. Hier schalten Sie Supervision ein und stellen ein, was im Supervisions-Chat möglich ist. Ob sie in Mail Beratung und Live Chat angefragt werden kann, legt dort jeweils der Schalter „Supervision“ unter den Zusatzfunktionen fest.",
     "tenants.permissions.supervision.configure": "Konfigurieren",
     "tenants.permissions.supervision.configureNeedsMaster": "Verfügbar, sobald Supervision aktiviert ist.",
