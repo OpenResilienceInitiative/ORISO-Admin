@@ -113,7 +113,10 @@ export const useAddOrUpdateStatisticsReader = ({ id, ...options }: AddOrUpdateSt
                     FETCH_SUCCESS.CONTENT,
                     FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
                     FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
-                    FETCH_ERRORS.CATCH_ALL,
+                    // Silent: the form shows the one error toast and needs the Response for it. With
+                    // CATCH_ALL the form only got Error('CATCH_ALL') and its generic text replaced the
+                    // transport toast's specific one (e.g. 404 ROLE_NOT_FOUND).
+                    FETCH_ERRORS.CATCH_ALL_SILENT,
                 ],
                 bodyData: JSON.stringify(body),
             });

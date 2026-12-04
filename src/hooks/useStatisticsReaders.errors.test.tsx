@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import i18next from 'i18next';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { snackbar } from '../components/Snackbar';
+import { extractApiErrorMessage } from '../utils/extractApiErrorMessage';
+import de from '../locales/de/translation.json';
+import en from '../locales/en/translation.json';
+import { useAddOrUpdateStatisticsReader } from './useStatisticsReaders';
+
+vi.mock('../api/auth/auth', () => ({ getAccessTokenForRequests: () => null, tryRefreshAccessToken: vi.fn() }));
+
+/**
+ * Creating a Statistik-Leser·in through the real request client: a failed save shows exactly one
+ * error toast, and it carries the server's reason. Before, the hook used CATCH_ALL, so the form only
+ * got Error('CATCH_ALL') and its generic text replaced the specific transport toast.
+ */
+const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
+        {children}
+    </QueryClientProvider>
+);
+
+const respond = (status: number, init: { reason?: string; body?: unknown } = {}) =>
+    vi.fn().mockResolvedValue(
+        new Response(init.body === undefined ? null : JSON.stringify(init.body), {
+            status,
+            headers: {
+                'Content-Type': 'application/json',
+                ...(init.reason ? { 'X-Reason': init.reason } : {}),
+            },
+        }),
+    );
+
+const saveAndCollectToasts = async () => {
+    const toast = vi.spyOn(snackbar, 'error');
+    const { result } = renderHook(
+        () =>
+            useAddOrUpdateStatisticsReader({
+                onError: async (error) => {
+                    snackbar.error({ message: await extractApiErrorMessage(error) });
+                },
+            }),
+        { wrapper },
+    );
+    result.current.mutate({
+        firstname: 'Immanuel',
+        lastname: 'Kant',
+        username: 'statistic_user_1',
+        email: 'kant@example.test',
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    return toast;
+};
+
+describe.each([
+    ['de', de],
+    ['en', en],
+])('Statistik-Leser save errors (%s)', (lng, resources) => {
+    const text = (key: string) => (resources as Record<string, string>)[key];
+
+    beforeAll(async () => {
+        await i18next.init({ lng, resources: { [lng]: { translation: resources } }, keySeparator: false });
+        await i18next.changeLanguage(lng);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('names the missing Keycloak role on 404 ROLE_NOT_FOUND, in one toast', async () => {
+        vi.stubGlobal('fetch', respond(404, { reason: 'ROLE_NOT_FOUND', body: { reason: 'ROLE_NOT_FOUND' } }));
+
+        const toast = await saveAndCollectToasts();
+
+        expect(text('message.error.ROLE_NOT_FOUND')).toBeTruthy();
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast.mock.calls[0][0]).toMatchObject({ message: text('message.error.ROLE_NOT_FOUND') });
+    });
+
+    it.each(['USERNAME_NOT_AVAILABLE', 'EMAIL_NOT_AVAILABLE'])(
+        'says which field is taken on 409 %s, in one toast',
+        async (reason) => {
+            vi.stubGlobal('fetch', respond(409, { reason, body: { reason } }));
+
+            const toast = await saveAndCollectToasts();
+
+            expect(toast).toHaveBeenCalledTimes(1);
+            expect(toast.mock.calls[0][0]).toMatchObject({ message: text(`message.error.${reason}`) });
+        },
+    );
+
+    it('falls back to the generic text on a 500 without a reason, in one toast', async () => {
+        vi.stubGlobal('fetch', respond(500));
+
+        const toast = await saveAndCollectToasts();
+
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast.mock.calls[0][0]).toMatchObject({ message: text('message.error.default') });
+    });
+});
