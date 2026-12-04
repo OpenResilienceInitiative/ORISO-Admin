@@ -7,8 +7,8 @@
     width: calc(100% - 71px);
     margin-top: 4px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .smtpCard {
@@ -50,19 +50,19 @@
 .switchTitle {
     color: var(--admin-scheme-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 400;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .switchDescription {
     color: var(--admin-scheme-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 400;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .fieldGrid {
@@ -89,13 +89,13 @@
 
     dt {
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 
     dd {
         overflow-wrap: anywhere;
         margin: 4px 0 0;
-        font-size: 16px;
+        font-size: 1rem;
     }
 }
 
@@ -117,10 +117,10 @@
     background: var(--m3-inverse-surface);
     color: var(--m3-inverse-on-surface);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
     text-transform: none;
 
     &:hover,
@@ -149,8 +149,8 @@
     margin: 8px 0 0;
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 // The compact cards share a column without taking the height of the chat settings.

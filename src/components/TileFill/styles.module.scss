@@ -40,16 +40,16 @@
     align-items: flex-start;
     margin-top: auto;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 8px;
-    line-height: 20px;
+    line-height: 1.25rem;
     order: 1;
     padding-top: 12px;
 
     svg {
         flex: 0 0 auto;
         color: var(--oriso-primary-text, #a5000a);
-        font-size: 20px;
+        font-size: 1.25rem;
     }
 }
 

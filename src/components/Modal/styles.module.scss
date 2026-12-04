@@ -37,9 +37,9 @@
         .ant-modal-body {
             padding: 16px 24px 0;
             color: var(--m3-on-surface-variant, #444748);
-            font-size: calc(0.875rem * var(--admin-personal-text-scale, 1));
+            font-size: 0.875rem;
             letter-spacing: 0.25px;
-            line-height: calc(1.25rem * var(--admin-personal-text-scale, 1));
+            line-height: 1.25rem;
         }
 
         .ant-modal-footer {
@@ -73,7 +73,7 @@
        itself against a rect expressed in the same unit. Sizing by font-size —
        not only by width/height — keeps both in step, so an icon can never come
        out cropped to a fraction of its artboard. */
-    font-size: 32px;
+    font-size: 2rem;
 
     svg {
         width: 32px;
@@ -84,10 +84,10 @@
 .title {
     margin: 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: calc(1.5rem * var(--admin-personal-text-scale, 1));
+    font-size: 1.5rem;
     font-weight: 400;
     letter-spacing: 0;
-    line-height: calc(2rem * var(--admin-personal-text-scale, 1));
+    line-height: 2rem;
     text-align: center;
 }
 
@@ -99,9 +99,9 @@
     max-width: 52ch;
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: calc(0.875rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.875rem;
     font-weight: 400;
-    line-height: calc(1.25rem * var(--admin-personal-text-scale, 1));
+    line-height: 1.25rem;
     text-align: center;
 }
 
@@ -180,10 +180,10 @@
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
     font-family: inherit;
-    font-size: calc(0.875rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
-    line-height: calc(1.25rem * var(--admin-personal-text-scale, 1));
+    line-height: 1.25rem;
     transition: background-color 150ms ease;
 
     &:hover:not(:disabled) {

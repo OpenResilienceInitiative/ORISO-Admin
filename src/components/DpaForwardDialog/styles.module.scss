@@ -60,7 +60,7 @@
 }
 
 .linkLabel {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--m3-on-surface-variant, #444748);
 }
@@ -80,7 +80,7 @@
     height: 40px;
     padding: 0 12px;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--m3-on-surface, #1b1b1c);
     background: var(--m3-surface-container-highest, #e4e2e2);
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
@@ -95,7 +95,7 @@
 
 .validityNote {
     margin: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--m3-on-surface-variant, #444748);
 }
@@ -117,7 +117,7 @@
 
 .sectionTitle {
     margin: 0 0 8px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: var(--m3-on-surface, #1b1b1c);
 }
@@ -157,20 +157,20 @@
 }
 
 .plainMetaLabel {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--m3-on-surface-variant, #444748);
 }
 
 .plainMetaSubject {
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: var(--m3-on-surface, #1b1b1c);
 }
 
 .plainBody {
     margin: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.55;
     color: var(--m3-on-surface, #1b1b1c);
 
@@ -183,7 +183,7 @@
 
 .plainNote {
     margin: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.45;
     color: var(--m3-on-surface-variant, #444748);
 }

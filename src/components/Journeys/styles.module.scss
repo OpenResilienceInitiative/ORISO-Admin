@@ -59,15 +59,15 @@ $focus-ring: var(--admin-focus-ring-width, 2px) solid var(--admin-focus-ring-col
 .help {
     margin: 0;
     color: $muted;
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .help {
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .grid {
@@ -134,10 +134,10 @@ code {
 
 .flightName {
     color: $text;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
 
     .flightStopOff & {
         color: $muted;
@@ -146,28 +146,28 @@ code {
 
 .flightCaption {
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .flightPathCaptions .flightName {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 /* ---- the entry on a conversation type's tile ---- */
 .entryCount {
     margin: 0;
     color: $text;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
 
     strong {
-        font-size: 22px;
+        font-size: 1.375rem;
         font-weight: 500;
-        line-height: 28px;
+        line-height: 1.75rem;
     }
 }
 
@@ -177,10 +177,10 @@ code {
     align-items: center;
     margin: 0;
     color: $error;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     gap: 4px;
-    line-height: 16px;
+    line-height: 1rem;
 
     svg {
         width: 16px;
@@ -212,10 +212,10 @@ code {
     border: 1px solid $outline;
     border-radius: 8px;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     gap: 4px;
-    line-height: 16px;
+    line-height: 1rem;
     white-space: nowrap;
 
     svg {
@@ -270,10 +270,10 @@ code {
     align-items: baseline;
     margin: 0;
     color: $text;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 500;
     gap: 4px mui.$mui-unit;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .journeyNumber {
@@ -360,18 +360,18 @@ button.phase {
 }
 
 .phaseName {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .phaseValue {
     margin-left: auto;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
     white-space: nowrap;
 }
 
@@ -381,10 +381,10 @@ button.phase {
     padding: 0 0 0 20px;
     margin: 0;
     color: $text;
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: 2px;
     letter-spacing: 0.2px;
-    line-height: 18px;
+    line-height: 1.125rem;
 
     li {
         hyphens: auto;
@@ -412,8 +412,8 @@ ul.tileList {
 
 .tileEmpty {
     color: $muted;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .tileRoute {
@@ -421,9 +421,9 @@ ul.tileList {
     flex-wrap: wrap;
     align-items: center;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     gap: 6px;
-    line-height: 16px;
+    line-height: 1rem;
 
     code {
         padding: 1px 6px;
@@ -452,8 +452,8 @@ ul.tileList {
 
     p {
         margin: 0;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 }
 
@@ -479,8 +479,8 @@ ul.tileList {
 
     h3 {
         margin: 0;
-        font-size: 16px;
-        line-height: 24px;
+        font-size: 1rem;
+        line-height: 1.5rem;
     }
 }
 
@@ -504,11 +504,11 @@ ul.tileList {
 
 .stepLabel {
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     grid-column: 2;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
     text-transform: uppercase;
 }
 
@@ -622,18 +622,18 @@ ul.tileList {
 }
 
 .stepTitle {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
     overflow-wrap: anywhere;
 }
 
 .stepDescription {
     color: $muted;
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 }
 
@@ -644,9 +644,9 @@ ul.tileList {
     border: 1px solid $outline;
     border-radius: 16px;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .translationCounts {
@@ -749,10 +749,10 @@ ul.tileList {
 .pickerHeading {
     margin: 0;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
     text-transform: uppercase;
 }
 
@@ -811,15 +811,15 @@ ul.tileList {
     gap: 2px;
 
     strong {
-        font-size: 14px;
+        font-size: 0.875rem;
         font-weight: 500;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 
     span {
         color: $muted;
-        font-size: 12px;
-        line-height: 16px;
+        font-size: 0.75rem;
+        line-height: 1rem;
     }
 }
 
@@ -844,9 +844,9 @@ ul.tileList {
 
 .blockTitle {
     margin: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .fieldRow {
@@ -874,9 +874,9 @@ ul.tileList {
 /* ---- destinations: routes as buttons, one row per topic ---- */
 .sectionTitle {
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .routes {
@@ -898,10 +898,10 @@ ul.tileList {
     background: none;
     color: $text;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     gap: mui.$mui-unit;
-    line-height: 20px;
+    line-height: 1.25rem;
 
     svg {
         width: 18px;
@@ -924,7 +924,7 @@ button.route {
 
 .routeCount {
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 400;
 }
 
@@ -966,9 +966,9 @@ button.route {
 
 .topicName {
     min-width: 0;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
     overflow-wrap: anywhere;
 }
 
@@ -991,9 +991,9 @@ button.route {
     color: $text;
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: 4px;
-    line-height: 18px;
+    line-height: 1.125rem;
 
     svg {
         width: 18px;
@@ -1016,8 +1016,8 @@ button.route {
 
 .topicElsewhere {
     color: $muted;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .linkHeader {
@@ -1037,13 +1037,13 @@ button.route {
     align-items: center;
     margin: 0;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     gap: 6px;
-    line-height: 16px;
+    line-height: 1rem;
 
     code {
         color: $text;
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 
     svg {
@@ -1094,9 +1094,9 @@ button.route {
 .languageMenuTitle {
     margin: 0 0 mui.$mui-unit;
     color: $text;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .languageList {
@@ -1124,18 +1124,18 @@ button.route {
     min-width: 0;
     flex: 1;
     color: $text;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .languageState {
     display: inline-flex;
     align-items: center;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     gap: 4px;
-    line-height: 16px;
+    line-height: 1rem;
 
     svg {
         width: 16px;
@@ -1192,8 +1192,8 @@ button.route {
     p {
         margin: 0;
         color: $muted;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 }
 
@@ -1224,8 +1224,8 @@ p.aboutTitle {
     min-width: 0;
     flex: 1;
     color: $text;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1282,9 +1282,9 @@ p.aboutTitle {
     color: $text;
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: 6px;
-    line-height: 18px;
+    line-height: 1.125rem;
 
     svg {
         width: 18px;
@@ -1350,7 +1350,7 @@ p.aboutTitle {
 }
 
 .answerNumber {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
 }
 
@@ -1364,7 +1364,7 @@ p.aboutTitle {
     border: 1px dashed $outline;
     border-radius: 4px;
     color: $muted;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-style: italic;
 }
 
@@ -1375,7 +1375,7 @@ p.aboutTitle {
     border: 1px dashed $outline;
     border-radius: 4px;
     color: $muted;
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: mui.$mui-unit;
 
     svg {
@@ -1413,7 +1413,7 @@ p.aboutTitle {
     color: $text;
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     gap: 4px;
 
@@ -1467,14 +1467,14 @@ p.aboutTitle {
     display: grid;
     margin: 4px 0 0;
     color: $text;
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 2px mui.$mui-unit * 1.5;
     grid-template-columns: max-content minmax(0, 1fr);
-    line-height: 20px;
+    line-height: 1.25rem;
 
     dt {
         color: $muted;
-        font-size: 12px;
+        font-size: 0.75rem;
         font-weight: 500;
         letter-spacing: 0.5px;
     }
@@ -1499,7 +1499,7 @@ p.aboutTitle {
     color: $primary-text;
     cursor: pointer;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     gap: 4px;
 
@@ -1652,7 +1652,7 @@ $secondary: var(--m3-secondary, #5d5f5f);
     background: none;
     cursor: pointer;
     font: inherit;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     gap: 4px;
 
@@ -1703,16 +1703,16 @@ $secondary: var(--m3-secondary, #5d5f5f);
     border: 1px solid $outline;
     border-radius: 16px;
     color: $text;
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 4px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 button.keyword {
     background: none;
     cursor: pointer;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
 
     &:hover {
         border-color: $primary-text;
@@ -1766,10 +1766,10 @@ button.keyword {
     align-items: center;
     margin: 0;
     color: $text;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     gap: 6px;
-    line-height: 20px;
+    line-height: 1.25rem;
 
     svg {
         width: 18px;
@@ -1804,8 +1804,8 @@ button.keyword {
         background: none;
         color: $text;
         font: inherit;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
         outline: none;
     }
 }

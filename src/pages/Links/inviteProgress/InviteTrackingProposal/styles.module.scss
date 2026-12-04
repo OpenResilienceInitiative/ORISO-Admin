@@ -17,7 +17,7 @@
 
     h1 {
         margin: 12px 0 8px;
-        font-size: clamp(24px, 3vw, 36px);
+        font-size: clamp(1.5rem, 3vw, 2.25rem);
         font-weight: 500;
     }
 
@@ -32,7 +32,7 @@
     border: 1px solid var(--m3-outline-variant);
     border-radius: 8px;
     color: var(--m3-on-surface-variant);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .toolbar {
@@ -51,7 +51,7 @@
 .help {
     margin: 12px 0;
     color: var(--m3-on-surface-variant);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .notice,
@@ -89,14 +89,14 @@
 
     h2 {
         margin: 0 0 4px;
-        font-size: 16px;
+        font-size: 1rem;
         font-weight: 600;
     }
 
     p {
         margin: 0 0 8px;
         color: var(--m3-on-surface-variant);
-        font-size: 12px;
+        font-size: 0.75rem;
     }
 }
 
@@ -108,13 +108,13 @@
     background: var(--m3-secondary-container);
     border-radius: 50%;
     color: var(--m3-on-secondary-container);
-    font-size: 18px;
+    font-size: 1.125rem;
     place-items: center;
 }
 
 .purpose {
     color: var(--m3-on-surface-variant);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .progress {
@@ -167,7 +167,7 @@
     height: 24px;
     border: 2px solid var(--m3-outline);
     border-radius: 50%;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     place-items: center;
 }
@@ -188,13 +188,13 @@
 }
 
 .stepLabel {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
 }
 
 .time {
     color: var(--m3-on-surface-variant);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
 }
 
@@ -226,7 +226,7 @@
     color: var(--m3-on-surface-variant);
     cursor: pointer;
     font: inherit;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     text-align: left;
 }
@@ -243,7 +243,7 @@
     flex-direction: column;
     gap: 4px;
     color: var(--m3-on-surface-variant);
-    font-size: 11px;
+    font-size: 0.6875rem;
 
     select {
         max-width: 100%;
@@ -254,14 +254,14 @@
         border-radius: 8px;
         color: var(--m3-on-surface);
         font: inherit;
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 }
 
 .roleHint {
     width: 100%;
     color: var(--m3-on-surface-variant);
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .explanation {

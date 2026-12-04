@@ -17,8 +17,8 @@
     --sb-pad-left: 24px;
     --sb-pad-right: 24px;
     --sb-gap: 8px; /* icon ↔ label */
-    --sb-font-size: 16px; /* M3/title/medium */
-    --sb-line-height: 24px;
+    --sb-font-size: 1rem; /* M3/title/medium */
+    --sb-line-height: 1.5rem;
     --sb-letter-spacing: 0.15px;
     --sb-font-weight: 500;
     --sb-icon: 24px;
@@ -40,8 +40,8 @@
     --sb-pad-left: 12px;
     --sb-pad-right: 10px;
     --sb-gap: 4px;
-    --sb-font-size: 14px; /* M3/label/large */
-    --sb-line-height: 20px;
+    --sb-font-size: 0.875rem; /* M3/label/large */
+    --sb-line-height: 1.25rem;
     --sb-letter-spacing: 0.1px;
     --sb-font-weight: 500;
     --sb-icon: 20px;
@@ -58,8 +58,8 @@
     --sb-pad-left: 16px;
     --sb-pad-right: 12px;
     --sb-gap: 8px;
-    --sb-font-size: 14px; /* M3/label/large */
-    --sb-line-height: 20px;
+    --sb-font-size: 0.875rem; /* M3/label/large */
+    --sb-line-height: 1.25rem;
     --sb-letter-spacing: 0.1px;
     --sb-font-weight: 500;
     --sb-icon: 20px;
@@ -83,8 +83,8 @@
     --sb-pad-left: 48px;
     --sb-pad-right: 48px;
     --sb-gap: 12px;
-    --sb-font-size: 24px; /* M3/headline/small */
-    --sb-line-height: 32px;
+    --sb-font-size: 1.5rem; /* M3/headline/small */
+    --sb-line-height: 2rem;
     --sb-letter-spacing: 0;
     --sb-font-weight: 400;
     --sb-icon: 32px;
@@ -100,8 +100,8 @@
     --sb-pad-left: 64px;
     --sb-pad-right: 64px;
     --sb-gap: 16px;
-    --sb-font-size: 32px; /* M3/headline/large */
-    --sb-line-height: 40px;
+    --sb-font-size: 2rem; /* M3/headline/large */
+    --sb-line-height: 2.5rem;
     --sb-letter-spacing: 0;
     --sb-font-weight: 400;
     --sb-icon: 40px;
@@ -367,8 +367,8 @@
     :global(.ant-dropdown-menu-item-group-title) {
         padding: 8px 12px 4px;
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: 0.75rem;
+        line-height: 1rem;
     }
 
     :global(.ant-dropdown-menu-item) {
@@ -395,7 +395,7 @@
     background: var(--m3-secondary-container, #646d78);
     border-radius: 50%;
     color: var(--m3-on-secondary-container, #e7effc);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 500;
     vertical-align: middle;
 }

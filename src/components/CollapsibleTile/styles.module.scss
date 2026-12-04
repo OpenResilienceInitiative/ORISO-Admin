@@ -52,16 +52,16 @@
     svg {
         width: 32px;
         height: 32px;
-        font-size: 32px;
+        font-size: 2rem;
     }
 }
 
 .title {
     min-width: 0;
     flex: 1 1 auto;
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 400;
-    line-height: 28px;
+    line-height: 1.75rem;
     overflow-wrap: anywhere;
 }
 
@@ -72,8 +72,8 @@
     border-radius: 8px;
     background: var(--m3-surface-container-lowest, #ffffff);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     white-space: nowrap;
 }
 
@@ -165,8 +165,8 @@
     }
 
     .title {
-        font-size: 18px;
-        line-height: 24px;
+        font-size: 1.125rem;
+        line-height: 1.5rem;
     }
 
     .body {
@@ -244,7 +244,7 @@
     background: var(--m3-surface-container-lowest, #ffffff);
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px !important;
+    font-size: 0.875rem !important;
 }
 
 @media (max-width: 599px) {

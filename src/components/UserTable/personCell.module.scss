@@ -36,7 +36,7 @@
 
 .name {
     color: var(--m3-on-surface, #1b1b1c);
-    font: 600 14px/20px var(--m3-body-font-family);
+    font: 600 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.1px;
 }
 
@@ -49,14 +49,14 @@
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     border-radius: 11px;
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 12px/16px var(--m3-body-font-family);
+    font: 400 0.75rem/1rem var(--m3-body-font-family);
     white-space: nowrap;
 }
 
 .email,
 .username {
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 12px/16px var(--m3-body-font-family);
+    font: 400 0.75rem/1rem var(--m3-body-font-family);
 }
 
 .username:before {

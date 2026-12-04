@@ -18,10 +18,10 @@
     box-shadow: none;
     color: var(--admin-form-field-text);
     font-family: var(--m3-body-font-family);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 400;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
     outline: none;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -127,7 +127,7 @@
     max-width: calc(100% - 24px);
     padding: 0 4px !important;
     background: var(--input-label-bg);
-    line-height: 16px !important;
+    line-height: 1rem !important;
     overflow: visible !important;
     pointer-events: none;
     white-space: nowrap;
@@ -139,10 +139,10 @@
     align-items: center;
     color: var(--label-color);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .item :global(.ant-form-item-control) {
@@ -161,10 +161,10 @@
     padding: 0 16px;
     color: var(--form-error);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .item:global(.ant-form-item-has-error):not(:global(.ant-input-disabled)) .input,
@@ -184,6 +184,6 @@
     color: var(--form-error);
     content: '*';
     font-family: SimSun, sans-serif;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1;
 }

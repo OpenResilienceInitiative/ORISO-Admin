@@ -61,9 +61,9 @@
         border-radius: 4px;
         background: transparent;
         color: var(--m3-on-surface, #1b1b1c);
-        font-size: 16px;
+        font-size: 1rem;
         letter-spacing: 0.5px;
-        line-height: 24px;
+        line-height: 1.5rem;
 
         &:focus {
             box-shadow: none;
@@ -83,9 +83,9 @@
         :global(.ant-input) {
             background: transparent;
             color: var(--m3-on-surface, #1b1b1c);
-            font-size: 16px;
+            font-size: 1rem;
             letter-spacing: 0.5px;
-            line-height: 24px;
+            line-height: 1.5rem;
         }
 
         :global(.ant-input-suffix) {
@@ -110,9 +110,9 @@
     left: 12px;
     padding: 0 4px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
     pointer-events: none;
     transform: translateY(-50%);
     transition: top 160ms cubic-bezier(0.2, 0, 0, 1), font-size 160ms cubic-bezier(0.2, 0, 0, 1),
@@ -128,9 +128,9 @@
 .fieldMultiline.labelFloating .label {
     top: 0;
     background: var(--admin-field-label-surface, var(--global-search-field-surface, var(--m3-background, #eae7e8)));
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 /* Measure at resting size even while the real label floats. */
@@ -140,9 +140,9 @@
     max-width: calc(100% - 24px);
     overflow: hidden;
     padding: 0 4px;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
     visibility: hidden;
     white-space: nowrap;
 }
@@ -160,9 +160,9 @@
     margin-bottom: 8px;
     padding: 0;
     background: transparent;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
     overflow-wrap: anywhere;
     pointer-events: auto;
     transform: none;
@@ -179,9 +179,9 @@
 .supportingText {
     padding: 4px 16px 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .fieldError .supportingText {

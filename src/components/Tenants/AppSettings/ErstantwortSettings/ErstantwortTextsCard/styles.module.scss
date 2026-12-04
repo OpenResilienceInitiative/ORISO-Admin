@@ -45,18 +45,18 @@
 .help {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .mandatory {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .sectionToggle {
@@ -81,7 +81,7 @@
 
 .sectionToggleTitle {
     flex: 1;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
 }
 
@@ -101,7 +101,7 @@
     border-radius: mui.$mui-unit * 1.5;
     background: var(--m3-secondary-container, #646d78);
     color: var(--m3-on-secondary-container, #e7effc);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
 }
 
@@ -131,7 +131,7 @@
 
 .platformPreviewLabel {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.4px;
 }
@@ -139,6 +139,6 @@
 .platformPreviewText {
     margin: 0;
     color: var(--m3-on-surface, #1b1c1c);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }

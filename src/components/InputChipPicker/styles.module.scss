@@ -24,7 +24,7 @@
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     border-radius: 8px;
     color: var(--m3-on-surface, #1b1b1c);
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.1px;
 }
 
@@ -101,7 +101,7 @@
     padding: 0 12px;
     border-radius: 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
 }
 
 .menu :global(.ant-dropdown-menu-item:hover) {

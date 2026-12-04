@@ -107,12 +107,26 @@ const StoryScheme = ({
     );
 };
 
+const readTextScale = (value: unknown): number =>
+    typeof value === 'number' && [1, 1.25, 1.5, 2].includes(value) ? value : 1;
+
+/** The `textScale` global: the root font size the app sets from the personal text size (ORISO-Admin#1742). */
+const StoryTextScale = ({ textScale, children }: { textScale: number; children: React.ReactNode }) => {
+    React.useLayoutEffect(() => {
+        if (textScale === 1) return undefined;
+        const root = document.documentElement;
+        root.style.setProperty('--admin-personal-text-scale', String(textScale));
+        return () => root.style.removeProperty('--admin-personal-text-scale');
+    }, [textScale]);
+    return <>{children}</>;
+};
+
 const readContrast = (value: unknown): StoryContrast => (value === 'medium' || value === 'high' ? value : 'standard');
 const readSeed = (value: unknown): string | undefined =>
     typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
 
 const preview: Preview = {
-    initialGlobals: { scheme: 'light', contrast: 'standard' },
+    initialGlobals: { scheme: 'light', contrast: 'standard', textScale: 1 },
     globalTypes: {
         scheme: {
             description: 'Admin colour scheme (personal display setting)',
@@ -135,6 +149,20 @@ const preview: Preview = {
                     { value: 'default', title: 'ORISO red #a5000a' },
                     { value: '#f9a825', title: 'Yellow #f9a825' },
                     { value: '#1565c0', title: 'Blue #1565c0' },
+                ],
+                dynamicTitle: true,
+            },
+        },
+        textScale: {
+            description: 'Admin text size (personal display setting, ORISO-Admin#1742)',
+            toolbar: {
+                title: 'Text size',
+                icon: 'zoom',
+                items: [
+                    { value: 1, title: '100 %' },
+                    { value: 1.25, title: '125 %' },
+                    { value: 1.5, title: '150 %' },
+                    { value: 2, title: '200 %' },
                 ],
                 dynamicTitle: true,
             },
@@ -222,20 +250,23 @@ const preview: Preview = {
             const scheme: StoryScheme = context.globals.scheme === 'dark' ? 'dark' : 'light';
             const contrast = readContrast(context.globals.contrast);
             const seed = readSeed(context.parameters.orisoSeed) ?? readSeed(context.globals.seed);
-            const personal = scheme === 'dark' || contrast !== 'standard' || Boolean(seed);
+            const textScale = readTextScale(context.globals.textScale);
+            const personal = scheme === 'dark' || contrast !== 'standard' || Boolean(seed) || textScale !== 1;
             const seeds = seed ? { accentDark: seed, primary: seed } : undefined;
             return (
                 <StoryProviders>
                     <ConfigProvider
                         locale={de_DE}
-                        theme={buildAdminAntdTheme(personal ? { scheme, contrast, seeds } : undefined)}
+                        theme={buildAdminAntdTheme(personal ? { scheme, contrast, seeds, textScale } : undefined)}
                         renderEmpty={() => <AdminEmpty />}
                     >
                         <AntdApp component={false}>
                             {/* `parameters.route` opens a story at an address, e.g. a list narrowed by `?q=`. */}
                             <MemoryRouter initialEntries={[context.parameters.route ?? '/']}>
                                 <StoryScheme scheme={scheme} contrast={contrast} seed={seed}>
-                                    <Story />
+                                    <StoryTextScale textScale={textScale}>
+                                        <Story />
+                                    </StoryTextScale>
                                 </StoryScheme>
                             </MemoryRouter>
                             {context.parameters.ownSnackbarHost ? null : <StorySnackbarHost />}

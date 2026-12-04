@@ -13,7 +13,7 @@
     background: transparent;
     color: var(--m3-on-surface-variant, #444748);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     cursor: pointer;
@@ -67,12 +67,12 @@
 
 .addendumText {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.5;
 }
 
 .addendumCaption {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-style: italic;
 }

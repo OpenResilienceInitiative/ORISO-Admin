@@ -19,7 +19,7 @@
     border-radius: 4px;
     // stylelint-disable-next-line oriso/scheme-ink -- every tooltip is solid black with white text whatever the scheme (#1299)
     color: #ffffff;
-    font: 400 12px/16px var(--m3-body-font-family);
+    font: 400 0.75rem/1rem var(--m3-body-font-family);
     letter-spacing: 0.4px;
     pointer-events: none;
     transform: translateX(-50%);

@@ -47,7 +47,7 @@
     border-radius: 20px;
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     gap: 6px;
     letter-spacing: 0.1px;
 
@@ -77,8 +77,8 @@
     border-radius: 10px;
     background: var(--m3-primary, #a5000a);
     color: var(--m3-on-primary, #ffffff);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .visuallyHidden {
