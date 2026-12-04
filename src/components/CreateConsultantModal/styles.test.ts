@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
-import { contrastRatio } from '../../utils/contrastRatio';
 
 /*
  * Owner, 2026-09-19: "dann ist das popup halt in zwei columns designed fertig".
@@ -62,12 +61,10 @@ describe('the dialog text contrast', () => {
      * 1.4.3 asks for 4.5:1 — a muted caption grey would land around 3:1.
      */
     it('states the disabled reason at body contrast, not caption grey', () => {
-        const fallbacks = [...stylesheet.matchAll(/color:\s*var\([^,]+,\s*(#[0-9a-f]{3,6})\)/gi)].map(([, hex]) => hex);
-
-        expect(fallbacks.length).toBeGreaterThan(0);
-        fallbacks.forEach((hex) => {
-            expect(contrastRatio(hex, '#ffffff')).toBeGreaterThanOrEqual(4.5);
-        });
+        // The body ink role, so it reads in light and dark (the MUI #1a1a1a fallback was 1.21:1 on the dark card,
+        // ORISO-Admin#1685).
+        const rule = /\.disabledReason\s*\{[^}]*\}/.exec(stylesheet)?.[0] ?? '';
+        expect(rule).toMatch(/color:\s*var\(--m3-on-surface\)/);
     });
 
     it('does not reach for a muted foreground token', () => {

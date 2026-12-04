@@ -337,6 +337,7 @@ export const UserManagementTable = ({ figmaTableHeader = false }: UserManagement
                 icon={<PlusOutlined />}
                 onClick={handleAdd}
                 disabled={atConsultantLimit}
+                data-tour-target="users-new"
             >
                 {t('new')}
             </Button>

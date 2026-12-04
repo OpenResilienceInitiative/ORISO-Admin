@@ -341,12 +341,15 @@ export const UserDataTable = ({
                             />
                         )}
                         {canEdit && (
-                            <IconButton
-                                icon={<EditOutlinedIcon />}
-                                ariaLabel={t('userTable.card.edit', '{{name}} bearbeiten', { name })}
-                                disabled={pending}
-                                onClick={() => onEdit(row)}
-                            />
+                            // Product-tour anchor: "open this account" click step.
+                            <span className={styles.tourAnchor} data-tour-target="users-row-edit">
+                                <IconButton
+                                    icon={<EditOutlinedIcon />}
+                                    ariaLabel={t('userTable.card.edit', '{{name}} bearbeiten', { name })}
+                                    disabled={pending}
+                                    onClick={() => onEdit(row)}
+                                />
+                            </span>
                         )}
                         {pending && onCancelDeletion && (
                             <IconButton
@@ -401,7 +404,12 @@ export const UserDataTable = ({
     };
 
     return (
-        <div ref={containerRef} className={styles.responsiveContainer} data-testid="account-list">
+        <div
+            ref={containerRef}
+            className={styles.responsiveContainer}
+            data-testid="account-list"
+            data-tour-target="users-list"
+        >
             {layout === 'phone' ? (
                 <UserCardList
                     rows={rows}
@@ -435,7 +443,7 @@ export const UserDataTable = ({
                         />
                     }
                 >
-                    {rows.map((row) => (
+                    {rows.map((row, rowIndex) => (
                         <DataTableRow
                             key={row.id}
                             expanded={openRows.includes(row.id)}
@@ -444,7 +452,14 @@ export const UserDataTable = ({
                         >
                             {columns.map((column) => (
                                 <DataTableCell key={column.key} align={column.align}>
-                                    {renderCell(column.key, row)}
+                                    {column.key === 'actions' && rowIndex === 0 ? (
+                                        // Product-tour anchor: the first row's actions stand for every row.
+                                        <span className={styles.tourAnchor} data-tour-target="users-row-actions">
+                                            {renderCell(column.key, row)}
+                                        </span>
+                                    ) : (
+                                        renderCell(column.key, row)
+                                    )}
                                 </DataTableCell>
                             ))}
                         </DataTableRow>

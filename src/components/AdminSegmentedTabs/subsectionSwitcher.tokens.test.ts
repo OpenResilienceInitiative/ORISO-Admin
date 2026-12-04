@@ -57,7 +57,7 @@ describe('desktop sub-navigation tab bar (#1374)', () => {
     it('marks the active tab with primary text and a 3px primary underline', () => {
         expect(block(desktopTabs, '.item {', '&:hover')).toMatch(/height:\s*3px/);
         const active = block(desktopTabs, '.itemActive,', '.itemDisabled {');
-        expect(active).toMatch(/color:\s*var\(--m3-primary,\s*#a5000a\)/);
+        expect(active).toMatch(/[^-]color:\s*var\(--oriso-primary-text,\s*#a5000a\)/);
         expect(active).toMatch(/background:\s*var\(--m3-primary,\s*#a5000a\)/);
     });
 

@@ -1,7 +1,6 @@
 import { Button, Form } from 'antd';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminFeedback } from '../../hooks/useAdminFeedback';
@@ -10,7 +9,7 @@ import { CardEditable } from '../../components/CardEditable';
 import { Card } from '../../components/Card';
 import { CardGrid } from '../../components/CardGrid';
 import { MuiSwitchField } from '../../components/mui/MuiSwitchField/index';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { useSettingsAdminMutation } from '../../hooks/useSettingsAdminMutation.hook';
 import { useUserData } from '../../hooks/useUserData.hook';
@@ -53,7 +52,7 @@ export const GlobalLoginSettingsPage = () => {
     const recoverySettings = useChatRecoverySettings(isSuperAdmin);
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardGrid raster>
                 <CardGrid.Item>
                     <OneTopicPerAgencySettingsCardContainer />
@@ -115,7 +114,7 @@ export const GlobalLoginSettingsPage = () => {
                     <DocumentMasterDataCardContainer />
                 </CardGrid.Item>
             </CardGrid>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };
 
@@ -265,7 +264,7 @@ export const GlobalSmtpSettingsPage = () => {
         value == null || value === '' ? t('globalSettings.smtp.saved.unavailable') : String(value);
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardGrid raster>
                 <CardGrid.Item span={2}>
                     <CardEditable
@@ -459,6 +458,6 @@ export const GlobalSmtpSettingsPage = () => {
                     </Card>
                 </CardGrid.Item>
             </CardGrid>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

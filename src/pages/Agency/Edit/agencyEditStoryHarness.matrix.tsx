@@ -187,7 +187,7 @@ export const AgencyEditFrame = ({
             <div style={{ display: 'flex', minHeight: '100vh' }}>
                 <div
                     data-story-sidebar
-                    style={{ width: 128, flex: '0 0 128px', background: 'var(--m3-on-background, #281715)' }}
+                    style={{ width: 128, flex: '0 0 128px', background: 'var(--admin-stage-surface, #a5000a)' }}
                     aria-hidden
                 />
                 <div style={{ flex: '1 1 auto', minWidth: 0 }}>

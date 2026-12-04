@@ -114,3 +114,8 @@
         color: var(--m3-on-surface, #1b1b1c);
     }
 }
+
+/* Product-tour anchor around the first row actions; keeps the cell layout. */
+.tourAnchor {
+    display: inline-flex;
+}

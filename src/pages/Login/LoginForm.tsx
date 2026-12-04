@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import InputAdornment from '@mui/material/InputAdornment';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
@@ -11,7 +10,7 @@ import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import { useAdminFeedback } from '../../hooks/useAdminFeedback';
 import { M3Button } from '../../components/M3Button';
 import { MuiFormField, MuiPasswordFormField } from '../../components/mui/MuiFormField';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import routePathNames from '../../appConfig';
 import { agencySetupFromSearch } from '../../constants/agencySetupContinuation';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -27,6 +26,7 @@ import { usePublicTenantData } from '../../hooks/usePublicTenantData.hook';
 import { LoginCredentialsHint } from './LoginCredentialsHint';
 import OtpResendLink, { RESEND_ERROR_ALREADY_SHOWN, RESEND_NOT_ATTEMPTED, ResendError } from './OtpResendLink';
 import { Notify } from '../../components/Notify';
+import { readInputValuesByAutocomplete, useBrowserAutofill } from './useBrowserAutofill';
 
 const startIcon = (icon: React.ReactNode) => <InputAdornment position="start">{icon}</InputAdornment>;
 
@@ -66,6 +66,8 @@ const positiveSeconds = (value: unknown): number | undefined =>
 const LoginForm = () => {
     const { message } = useAdminFeedback();
     const [form] = Form.useForm();
+    const formContainerRef = useRef<HTMLDivElement>(null);
+    const autofilled = useBrowserAutofill(formContainerRef);
     const { data: tenantData } = usePublicTenantData();
     const navigate = useNavigate();
     const { search } = useLocation();
@@ -221,9 +223,24 @@ const LoginForm = () => {
         }
     };
 
+    /**
+     * A-W1: the click is the user gesture that makes Chrome release autofilled
+     * values. Copy each autofilled field into the form store before the submit
+     * validates, but never overwrite what the user typed: one field may be typed and
+     * the other autofilled.
+     */
+    const syncAutofilledCredentials = () => {
+        const { username, password } = form.getFieldsValue();
+        const dom = readInputValuesByAutocomplete(formContainerRef.current, ['username', 'current-password']);
+        form.setFieldsValue({
+            username: username || (autofilled.username ? dom.username : username),
+            password: password || (autofilled['current-password'] ? dom['current-password'] : password),
+        });
+    };
+
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
-            <div className="loginForm">
+        <OrisoMuiThemeProvider>
+            <div className="loginForm" ref={formContainerRef}>
                 <Form
                     form={form}
                     name="basic"
@@ -283,7 +300,9 @@ const LoginForm = () => {
                     <Form.Item shouldUpdate noStyle>
                         {({ getFieldsValue }) => {
                             const { username, password } = getFieldsValue();
-                            const formIsComplete = !!username && !!password;
+                            const formIsComplete =
+                                (!!username || !!autofilled.username) &&
+                                (!!password || !!autofilled['current-password']);
                             return (
                                 // The public surface's shared primary action — the same
                                 // control the tenant-admin onboarding submits with (see
@@ -301,6 +320,7 @@ const LoginForm = () => {
                                     className="loginSubmit"
                                     disabled={!formIsComplete}
                                     loading={postLoading}
+                                    onClick={syncAutofilledCredentials}
                                 >
                                     {t('message.form.login.loginBtn')}
                                 </M3Button>
@@ -309,7 +329,7 @@ const LoginForm = () => {
                     </Form.Item>
                 </Form>
             </div>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };
 

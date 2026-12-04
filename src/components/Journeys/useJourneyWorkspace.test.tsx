@@ -16,12 +16,12 @@ const extra: JourneyStep = {
     body: { de: 'Hallo' },
 };
 
-const mount = (store: JourneyStore, scope: JourneyScope) => {
+const mount = (store: JourneyStore, scope: JourneyScope, topicsComplete = true) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-    return renderHook(() => useJourneyWorkspace(store, scope, topics), { wrapper });
+    return renderHook(() => useJourneyWorkspace(store, scope, topics, true, topicsComplete), { wrapper });
 };
 
 const ready = async (result: { current: { status: string } }) =>
@@ -130,6 +130,27 @@ describe('the journeys of one level against the store (#1571)', () => {
         const store = { ...memoryJourneyStore(), loadPlatform: () => Promise.reject(new Error('FORBIDDEN')) };
         const { result } = mount(store, { level: 'platform' });
         await waitFor(() => expect(result.current.status).toBe('forbidden'));
+    });
+
+    it("keeps the platform's routes when the topic list holds only this admin's topics (#1565)", async () => {
+        const withOther = { ...mail('a'), routes: { ...mail('a').routes, registration: [1, 99] } };
+        const store = memoryJourneyStore([withOther]);
+        const { result } = mount(store, { level: 'platform' }, false);
+        await ready(result);
+        expect(result.current.prunedTopicsOf('AGENCY_COUNSELLING')).toBe(0);
+        expect(result.current.journeys[0].routes.registration).toEqual([1, 99]);
+        await act(async () => {
+            await result.current.save([{ ...result.current.journeys[0], name: 'Edited' }], result.current.base);
+        });
+        expect((await store.loadPlatform())[0].journey.routes.registration).toEqual([1, 99]);
+    });
+
+    it('calls no topic deleted below the platform when the topic list is not complete (#1565)', async () => {
+        const withOther = { ...mail('a'), routes: { ...mail('a').routes, registration: [1, 99] } };
+        const { result } = mount(memoryJourneyStore([withOther]), { level: 'tenant', tenantId: 't1' }, false);
+        await ready(result);
+        expect(result.current.prunedTopicsOf('AGENCY_COUNSELLING')).toBe(0);
+        expect(result.current.journeys[0].routes.registration).toEqual([1]);
     });
 
     it('counts deleted topics per conversation type', async () => {

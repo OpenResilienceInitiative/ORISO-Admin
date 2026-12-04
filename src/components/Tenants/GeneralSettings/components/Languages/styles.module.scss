@@ -50,7 +50,7 @@
 
         .ant-form-item-explain-error {
             margin-top: 8px;
-            color: #b1005e;
+            color: var(--form-error);
             font-size: 12px;
             line-height: 16px;
         }
@@ -63,7 +63,7 @@
 
 .languageToggle {
     margin: 0 !important;
-    color: #141c25;
+    color: var(--m3-on-surface);
 
     :global(.ant-checkbox) {
         position: absolute;

@@ -15,6 +15,8 @@ export interface PillGroupProps {
     value: string[];
     onChange: (next: string[]) => void;
     mode?: 'single' | 'multiple';
+    /** Shows the choice without letting it change (e.g. a Träger admin without editing rights). */
+    disabled?: boolean;
     className?: string;
 }
 
@@ -22,7 +24,14 @@ export interface PillGroupProps {
  * M3 pill group (Figma Admin.ORISO — Languages / language selector). A wrap of
  * selectable <Pill>s, single- or multi-select. Locked options are always on.
  */
-export const PillGroup = ({ options, value, onChange, mode = 'multiple', className }: PillGroupProps) => {
+export const PillGroup = ({
+    options,
+    value,
+    onChange,
+    mode = 'multiple',
+    disabled = false,
+    className,
+}: PillGroupProps) => {
     const toggle = (option: PillOption) => {
         if (option.locked) return;
         if (mode === 'single') {
@@ -40,6 +49,7 @@ export const PillGroup = ({ options, value, onChange, mode = 'multiple', classNa
                     label={option.label}
                     locked={option.locked}
                     selected={value.includes(option.value)}
+                    disabled={disabled}
                     onClick={() => toggle(option)}
                 />
             ))}

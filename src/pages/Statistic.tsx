@@ -1033,11 +1033,12 @@ const isFilterStatsEmpty = (stats: FilterTargetStatistics): boolean =>
     Object.values(stats.conversation).every((segmentValues) => segmentValues.every((value) => value === 0));
 
 const buildChangeTrend = (current: MetricValue, previous: MetricValue): TrendBadgeDefinition | undefined => {
-    if (current === null || previous === null || (previous === 0 && current === 0)) {
+    // Without requests last month there is nothing to compare with: a "+100 %" would be made up (A-B2).
+    if (current === null || previous === null || previous === 0) {
         return undefined;
     }
 
-    const change = previous === 0 ? 100 : Math.round(((current - previous) / previous) * 100);
+    const change = Math.round(((current - previous) / previous) * 100);
     const magnitude = Math.abs(change);
 
     if (change < 0) {
@@ -1983,7 +1984,11 @@ export const Statistic = () => {
         isLoading: isDashboardLoading,
         isUnavailable: isStatisticUnavailable,
         drill,
-    } = useStatisticDashboardData({ drillTenantId, isStatisticsReader });
+    } = useStatisticDashboardData({
+        drillTenantId,
+        isStatisticsReader,
+        canReadTopics: isSuperAdmin || hasRole(UserRole.TopicAdmin),
+    });
     const { isLoading: isStatisticLoading, agencyLevelHint } = resolveStatisticView({
         isSuperAdmin: hasPlatformView,
         activeScope,

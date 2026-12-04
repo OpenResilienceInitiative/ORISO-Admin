@@ -27,7 +27,7 @@
     --input-autofill-surface: var(--m3-surface-container-highest);
     --input-border-color: var(--m3-outline-variant);
     --input-hover-border-color: var(--m3-on-surface);
-    --input-focus-border-color: var(--m3-primary);
+    --input-focus-border-color: var(--oriso-primary-text);
 
     @media (max-width: 599px) {
         padding: 20px 0;
@@ -89,6 +89,13 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+/* Two stacks in a row (organisation fields, then the sender block) keep the same rhythm as the
+   fields inside one stack; without it an error under the address touched the next field. */
+
+.fieldStack + .fieldStack {
+    margin-top: 16px;
 }
 
 /* The two short organisation identifiers pair up once there is a reading

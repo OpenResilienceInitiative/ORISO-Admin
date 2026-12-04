@@ -700,7 +700,7 @@ export const LegalText = ({
         (historyState === 'available' ? versions?.find((version) => !version.supersededAt)?.publishedAt : undefined);
     const publicationStatus = isPublished && (
         <div className={styles.publicationStatus}>
-            <Tag color="green" className={styles.publishedTag} data-testid="legal-publication-status">
+            <Tag color="green" data-testid="legal-publication-status">
                 {publishedAt ? (
                     <>
                         {t('legal.status.publishedAt')}{' '}
@@ -1178,6 +1178,7 @@ export const LegalText = ({
             help={tileHelp}
             intro={helpSlotContent}
             defaultOpen={defaultOpen}
+            tourTarget={legalType ? `legal-${legalType}` : undefined}
         >
             {card}
         </LegalDocumentTile>

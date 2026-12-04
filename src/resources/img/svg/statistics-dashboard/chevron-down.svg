@@ -12,7 +12,7 @@
         <path
             id="Stroke-1"
             d="M12.2917 0.625L6.45833 6.45833L0.625 0.625"
-            stroke="var(--stroke-0, black)"
+            stroke="currentColor"
             stroke-width="1.25"
             stroke-linecap="round"
             stroke-linejoin="round"

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
 import type { ValidateErrorEntity } from 'rc-field-form/lib/interface';
 import { useAdminFeedback } from '../../../hooks/useAdminFeedback';
 import { Card } from '../../../components/Card';
@@ -14,7 +13,7 @@ import {
     ConsultantSettingsFields,
     type ConsultantFieldName,
 } from '../../../components/ConsultantFields';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
 import { Page } from '../../../components/Page';
 import { MuiSelectField, Option } from '../../../components/mui/MuiSelectField';
@@ -53,6 +52,8 @@ import { resolveAgencyTenantId } from '../../../api/agency/addAgencyData';
 import { isActiveDeleteDate } from '../../../utils/deleteDate';
 import { canGrantConsultantIdentity } from '../../../utils/canGrantConsultantIdentity';
 import { focusFirstInvalidField } from '../../../utils/formErrorNavigation';
+import { pictureWriteErrorKey, uploadConsultantPicture } from '../../../api/counselor/consultantPicture';
+import { ConsultantPictureControl } from './ConsultantPictureControl';
 import routePathNames, { appURL } from '../../../appConfig';
 import { CopyLinkRow } from '../../../components/DpaForwardDialog/CopyLinkRow';
 import { buildPublicContactLinkUrl, isValidPublicSlug, PUBLIC_SLUG_MAX_LENGTH } from '../../../utils/publicContactLink';
@@ -235,6 +236,9 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
     const showGrantConsultantIdentity = canGrantConsultantIdentity(isEditing, typeOfUsers, singleData);
     const [isReadOnly, setReadOnly] = useState(isEditing);
     const [submitted] = useState(false);
+    // Create mode: the photo chosen before the account exists, stored right after the POST.
+    const [selectedPicture, setSelectedPicture] = useState<File | null>(null);
+    const [storingNewPicture, setStoringNewPicture] = useState(false);
     const [tenantsData, setTenantsData] = useState([]);
     const [userTenantId, setUserTenantId] = useState<number>(0);
     const [filteredAgencies, setFilteredAgencies] = useState([]);
@@ -561,7 +565,31 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
     const { mutate } = useAddOrUpdateConsultantOrAdmin({
         id: isEditing ? id : null,
         typeOfUser: typeOfUsers,
-        onSuccess: (response) => {
+        onSuccess: async (response) => {
+            const createdId = (response as { id?: string } | undefined)?.id;
+            if (!isEditing && isConsultantForm && selectedPicture && createdId) {
+                // The account exists now. A refused photo must not undo that: open the new
+                // consultant instead, where the photo can be added again on its own.
+                setStoringNewPicture(true);
+                try {
+                    await uploadConsultantPicture(createdId, selectedPicture);
+                } catch (error) {
+                    const scanUnavailable =
+                        (await pictureWriteErrorKey(error)) === 'counselor.picture.error.scanUnavailable';
+                    message.warning({
+                        content: t(
+                            scanUnavailable
+                                ? 'message.counselor.picture.partialCreateScanUnavailable'
+                                : 'message.counselor.picture.partialCreate',
+                        ),
+                        duration: 8,
+                    });
+                    navigate(`/admin/users/${typeOfUsers}/${createdId}`);
+                    return;
+                } finally {
+                    setStoringNewPicture(false);
+                }
+            }
             const messagePrefix = isConsultantForm ? 'counselor' : 'agencyAdmin';
             message.success({
                 content: t(`message.${messagePrefix}.${isEditing ? 'update' : 'add'}`),
@@ -997,7 +1025,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                     />
                 )}
                 {isReadOnly && (
-                    <Button type="text" className="admin-m3-text-button" onClick={() => setReadOnly(false)}>
+                    <Button type="primary" onClick={() => setReadOnly(false)} data-tour-target="user-edit">
                         {t('edit')}
                     </Button>
                 )}
@@ -1007,10 +1035,10 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                             {t('btn.cancel')}
                         </Button>
                         <Button
-                            type="text"
-                            className="admin-m3-text-button"
+                            type="primary"
                             onClick={() => form.submit()}
-                            disabled={submitted || savingContactRoles}
+                            disabled={submitted || savingContactRoles || storingNewPicture}
+                            data-tour-target="user-save"
                         >
                             {t('save')}
                         </Button>
@@ -1018,10 +1046,10 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                 )}
             </Page.BackWithActions>
 
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     className={profileStyles.form}
-                    disabled={isReadOnly}
+                    disabled={isReadOnly || storingNewPicture}
                     labelAlign="left"
                     labelWrap
                     layout="vertical"
@@ -1062,7 +1090,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                             singleData?.tenantId?.toString() || (userTenantId > 0 && userTenantId.toString()) || '',
                     }}
                 >
-                    <Row gutter={[20, 10]}>
+                    <Row gutter={[20, 10]} data-tour-target="user-form">
                         <Col xs={24} lg={12}>
                             <Card titleKey="agency.edit.general.general_information">
                                 <ConsultantPersonalFields
@@ -1169,6 +1197,24 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                                 )}
 
                                 {isConsultantForm && (
+                                    <Card titleKey="counselor.picture.title">
+                                        <ConsultantPictureControl
+                                            consultantId={isEditing ? id : undefined}
+                                            disabled={
+                                                isReadOnly ||
+                                                storingNewPicture ||
+                                                !can(PermissionAction.Update, Resource.Consultant)
+                                            }
+                                            pendingDeletion={
+                                                isEditing &&
+                                                (consultantById?.status === 'IN_DELETION' ||
+                                                    !isActiveDeleteDate(consultantById?.deleteDate))
+                                            }
+                                            onSelectedFileChange={isEditing ? undefined : setSelectedPicture}
+                                        />
+                                    </Card>
+                                )}
+                                {isConsultantForm && (
                                     <Card titleKey="counselor.publicSlug.status.title">
                                         <MuiFormField
                                             name="publicSlug"
@@ -1250,7 +1296,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                         )}
                     />
                 )}
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
             {tenantMove && (
                 <ChangeTraegerDialog
                     consultantName={tenantMove.consultantName}

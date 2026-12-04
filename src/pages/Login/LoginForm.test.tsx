@@ -282,6 +282,110 @@ describe('LoginForm', () => {
         expect(signInButton).toBeEnabled();
     });
 
+    /**
+     * A-W1 (Dev flow test, 30 Nov): Chrome autofills username and password on load, but
+     * keeps the values hidden from scripts until the user interacts with the page. The
+     * form saw two empty fields and kept "Sign in" disabled. MUI's input runs the
+     * `mui-auto-fill` animation on `:-webkit-autofill`, which is the signal we can see.
+     */
+    const browserAutofill = (input: HTMLElement, animationName = 'mui-auto-fill') => {
+        const event = new Event('animationstart', { bubbles: true });
+        Object.defineProperty(event, 'animationName', { value: animationName });
+        act(() => {
+            input.dispatchEvent(event);
+        });
+    };
+
+    /** What the page can read once Chrome releases the autofilled value (on a click). */
+    const releaseAutofilledValue = (input: HTMLElement, value: string) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, value);
+    };
+
+    it('enables sign in when the browser autofilled username and password (A-W1)', () => {
+        render(<LoginForm />);
+        const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+        browserAutofill(screen.getByPlaceholderText('Username/Email'));
+        expect(signInButton).toBeDisabled();
+
+        browserAutofill(screen.getByPlaceholderText('Password'));
+        expect(signInButton).toBeEnabled();
+    });
+
+    it('disables sign in again when the browser withdraws its autofill', () => {
+        render(<LoginForm />);
+        const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+        browserAutofill(screen.getByPlaceholderText('Username/Email'));
+        browserAutofill(screen.getByPlaceholderText('Password'));
+        expect(signInButton).toBeEnabled();
+
+        browserAutofill(screen.getByPlaceholderText('Password'), 'mui-auto-fill-cancel');
+        expect(signInButton).toBeDisabled();
+    });
+
+    it('signs in with the autofilled values without any typing (A-W1)', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<LoginForm />);
+        const usernameInput = screen.getByPlaceholderText('Username/Email');
+        const passwordInput = screen.getByPlaceholderText('Password');
+
+        browserAutofill(usernameInput);
+        browserAutofill(passwordInput);
+        releaseAutofilledValue(usernameInput, 'admin@example.com');
+        releaseAutofilledValue(passwordInput, 'correct-password');
+
+        await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+        await waitFor(() => {
+            expect(mocks.loginAsync).toHaveBeenCalledWith(
+                expect.objectContaining({ username: 'admin@example.com', password: 'correct-password' }),
+            );
+        });
+    });
+
+    it('signs in with a typed username and an autofilled password', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<LoginForm />);
+        const passwordInput = screen.getByPlaceholderText('Password');
+        const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+        await user.type(screen.getByPlaceholderText('Username/Email'), 'typed@example.com');
+        browserAutofill(passwordInput);
+        expect(signInButton).toBeEnabled();
+        releaseAutofilledValue(passwordInput, 'correct-password');
+
+        await user.click(signInButton);
+
+        await waitFor(() => {
+            expect(mocks.loginAsync).toHaveBeenCalledWith(
+                expect.objectContaining({ username: 'typed@example.com', password: 'correct-password' }),
+            );
+        });
+    });
+
+    it('signs in with an autofilled username and a typed password', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<LoginForm />);
+        const usernameInput = screen.getByPlaceholderText('Username/Email');
+        const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+        browserAutofill(usernameInput);
+        expect(signInButton).toBeDisabled();
+        await user.type(screen.getByPlaceholderText('Password'), 'typed-password');
+        expect(signInButton).toBeEnabled();
+        releaseAutofilledValue(usernameInput, 'admin@example.com');
+
+        await user.click(signInButton);
+
+        await waitFor(() => {
+            expect(mocks.loginAsync).toHaveBeenCalledWith(
+                expect.objectContaining({ username: 'admin@example.com', password: 'typed-password' }),
+            );
+        });
+    });
+
     it('submits the entered username and password to the login mutation', async () => {
         render(<LoginForm />);
         const user = await fillRequiredFields();

@@ -61,7 +61,11 @@ describe('applyAdminTheme', () => {
         expect(applyAdminTheme(theming, root, 'dark')).toBe(true);
         expect(text('--admin-workspace-background')).toBe('#131314');
         expect(text('--admin-form-card-surface')).not.toBe(inverted['--admin-form-card-surface']);
-        expect(text('--m3-on-background')).toBe(inverted['--m3-on-background']);
+        expect(text('--admin-stage-surface')).toBe(inverted['--admin-stage-surface']);
+        // Brand-coloured text reaches the root and reads on the dark cards (ORISO-Frontend#2618).
+        expect(contrastRatio(text('--oriso-primary-text'), text('--admin-form-card-surface'))).toBeGreaterThanOrEqual(
+            4.5,
+        );
         expect(contrastRatio(text('--m3-on-surface'), text('--admin-form-card-surface'))).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(text('--admin-form-field-text'), text('--admin-field-surface'))).toBeGreaterThanOrEqual(
             4.5,

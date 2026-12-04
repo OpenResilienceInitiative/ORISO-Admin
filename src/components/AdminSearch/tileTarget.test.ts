@@ -71,6 +71,41 @@ describe('revealTile', () => {
         expect(element.hasAttribute(HIGHLIGHT_ATTRIBUTE)).toBe(false);
     });
 
+    it('opens the folded tile and section around a target before scrolling to it', () => {
+        document.body.innerHTML = `
+            <button aria-controls="tile-body" aria-expanded="false"></button>
+            <div id="tile-body" hidden>
+                <button aria-controls="section-body" aria-expanded="false"></button>
+                <div id="section-body" hidden><section data-search-tile="side.chat"></section></div>
+            </div>`;
+        const opened: string[] = [];
+        document.querySelectorAll<HTMLButtonElement>('button').forEach((button) =>
+            button.addEventListener('click', () => {
+                const id = button.getAttribute('aria-controls') as string;
+                opened.push(id);
+                (document.getElementById(id) as HTMLElement).hidden = false;
+                button.setAttribute('aria-expanded', 'true');
+            }),
+        );
+
+        revealTile('side.chat');
+
+        expect(opened).toEqual(['tile-body', 'section-body']);
+        expect(findTile(document, 'side.chat')?.scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('leaves an open tile alone', () => {
+        document.body.innerHTML = `
+            <button aria-controls="open-body" aria-expanded="true"></button>
+            <div id="open-body"><div data-search-tile="x"></div></div>`;
+        const click = vi.fn();
+        document.querySelector('button')?.addEventListener('click', click);
+
+        revealTile('x');
+
+        expect(click).not.toHaveBeenCalled();
+    });
+
     it('waits for a tile that renders later', async () => {
         revealTile('late.tile');
         document.body.innerHTML = '<div data-search-tile="late.tile"></div>';

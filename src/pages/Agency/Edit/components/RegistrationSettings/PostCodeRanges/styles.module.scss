@@ -1,90 +1,86 @@
 @use '../../../../../../styles/breakpoints' as bp;
 
-.postCodeRangesContainer {
-    --post-code-ranges-bg: color-mix(in srgb, var(--skin-main-background) 97%, var(--black));
-    --input-label-bg: var(--post-code-ranges-bg);
+/* Every colour is a scheme token: the block follows light, dark and the contrast levels.
+   applyAdminTheme keeps the field ink readable on --admin-field-surface in every scheme. */
 
-    background-color: var(--post-code-ranges-bg);
-    padding: 1rem;
+.area {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 16px;
+    gap: 16px;
+}
+
+.ranges {
+    /* The floating field labels cut the outline on this surface, not on a fixed light grey. */
+    --input-label-bg: var(--admin-field-surface, var(--admin-form-field-surface));
+
+    /* The shared field paints errors with --form-error; take the scheme's error colour here. */
+    --form-error: var(--m3-error, #ba1a1a);
+
+    padding: 16px;
+    border: 1px solid var(--m3-outline-variant, #c4c7c8);
+    border-radius: 12px;
+    background: var(--admin-field-surface, var(--admin-form-field-surface));
+    color: var(--admin-form-field-text);
+}
+
+.label {
+    margin: 0 0 16px;
+    color: var(--admin-form-label-text, var(--admin-form-muted-text));
+    font: 500 14px/20px var(--m3-body-font-family);
+}
+
+.row {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 4px;
+    gap: 12px;
+}
+
+.field {
+    min-width: 0;
+    flex: 1 1 0;
+}
+
+.dash {
+    display: flex;
+    height: 56px;
+    flex: 0 0 auto;
+    align-items: center;
+    color: var(--admin-form-muted-text);
 }
 
 .remove {
-    margin-top: 12px;
-    background-color: var(--primary);
-    width: 32px;
-    display: flex;
-    height: 32px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50px;
-
-    --webkit-appearance: none;
-
-    padding: 0;
-    border: 0;
-    flex-shrink: 0;
-
-    path {
-        fill: var(--white);
-        fill-opacity: 1;
-    }
+    flex: 0 0 auto;
+    margin-top: 8px;
 }
 
-.disabled {
-    path {
-        fill: black;
-        fill-opacity: 0.4;
-    }
-}
-
-.input {
-    margin-bottom: 0;
-    width: 100%;
-}
-
-.space {
-    margin-bottom: 1rem;
-    width: 100%;
-}
-
-.newRangeLabel {
-    margin-bottom: 1em;
-    color: var(--admin-form-field-text);
-    font-family: var(--m3-body-font-family);
-}
-
-.fieldsContainer {
-    display: flex;
-    align-items: flex-start;
-    gap: 17px;
-}
-
-.minusContainer {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 56px;
-    flex: 0 0 14px;
-}
-
-.addButton {
-    padding: 2px 21px;
-    border: 2px solid rgb(0 0 0 / 90%);
-    margin-right: 15px;
-    margin-bottom: 20px;
+.add {
+    /* On a narrow phone the label wraps beside its icon instead of overflowing the box. */
+    max-width: 100%;
+    height: auto;
+    min-height: 40px;
+    margin-top: 4px;
+    padding-block: 8px;
+    text-align: start;
 }
 
 @media (max-width: bp.$to-mobile) {
-    .fieldsContainer {
+    .ranges {
+        padding: 12px;
+    }
+
+    .row {
         display: grid;
+        gap: 0 12px;
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .fieldsContainer > .input:first-child {
+    .row > .field:first-child {
         grid-column: 1 / -1;
     }
 
-    .minusContainer {
+    .dash {
         display: none;
     }
 }

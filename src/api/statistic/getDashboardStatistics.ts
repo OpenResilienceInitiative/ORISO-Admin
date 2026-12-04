@@ -59,6 +59,11 @@ export interface AdminDashboardTarget {
      */
     counselorCount: number;
     /**
+     * Beratungsstellen with at least one active counsellor, on PLATFORM and TENANT rows. Missing
+     * from older backends; the Träger level then counts its Beratungsstelle rows instead.
+     */
+    activeAgencyCount?: number | null;
+    /**
      * KDG small-cell suppression: true when the target covers fewer active counsellors than the
      * minimum set for its level in the global statistics settings, or when showing it would let
      * a hidden row be worked out from a total. A tenant or platform total can be hidden as well.

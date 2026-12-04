@@ -12,9 +12,9 @@ import { CaseSharingSection } from './CaseSharingSection';
 import { TileSections } from '../../../TileSections';
 import { SectionHelp } from './SectionHelp';
 import { PermissionsIntro } from './PermissionsIntro';
-import { SupervisionSection, supervisionSummaryKey } from './SupervisionSection';
-import { SUPERVISION_MASTER } from './traegerFunctions';
-import { TeamChatTile } from './TeamChatTile';
+import { SideChatsSection, supervisionSummaryKey, teamSideChatSummaryKey } from './SideChatsSection';
+import { SUPERVISION_MASTER, TEAM_CHAT_MASTER } from './traegerFunctions';
+import { TEAM_FUNCTIONS } from '../../../TeamFunctions';
 import {
     GROUP_CHAT_UMBRELLA,
     affectsCalls,
@@ -496,6 +496,8 @@ export const PermissionsSettingsView = ({
         if (card.key === 'oneOnOne') {
             const supervisionOn = policyFor(SUPERVISION_MASTER, getFieldValue(['settings', SUPERVISION_MASTER])).value;
             parts.push(t(supervisionSummaryKey(supervisionOn)));
+            const teamSideChatOn = policyFor(TEAM_CHAT_MASTER, getFieldValue(['settings', TEAM_CHAT_MASTER])).value;
+            parts.push(t(teamSideChatSummaryKey(teamSideChatOn), { name: t(TEAM_FUNCTIONS.chat.nameKey) }));
         }
         return parts.join(' · ');
     };
@@ -595,6 +597,7 @@ export const PermissionsSettingsView = ({
                     title={title}
                     onIconClick={onEditTypeAppearance ? () => onEditTypeAppearance(card.key) : undefined}
                     iconLabel={t('tenants.permissions.card.editAppearance', { name: title })}
+                    tourTarget={`permissions-${card.key}`}
                     status={tileSummary(card, getFieldValue, masterEnabled)}
                     defaultOpen
                 >
@@ -672,10 +675,10 @@ export const PermissionsSettingsView = ({
                                 />
                             )}
 
-                            {/* Frank, 2026-11-25 (ORISO-Admin#1577 decision update): supervision is a section
-                                of the Mail-Beratung tile on every level, next to the case sharing. */}
+                            {/* ORISO-Admin#1561 (Frank, 2026-11-27): Supervision and Team-Sidechat side by side as
+                                "Zusatzchats" of the Mail-Beratung tile on every level, after the case sharing. */}
                             {card.key === 'oneOnOne' && (
-                                <SupervisionSection
+                                <SideChatsSection
                                     level={policyLevel}
                                     policyOf={(field) => policyFor(field, form.getFieldValue(['settings', field]))}
                                     pending={policyPending}
@@ -835,9 +838,11 @@ export const PermissionsSettingsView = ({
                                     shouldUpdate={(prev, curr) => {
                                         if (!card.masterField) return false;
                                         const [, masterKey] = card.masterField;
-                                        // The Mail-Beratung summary also says whether supervision is on.
+                                        // The Mail-Beratung summary also says whether the side chats are on.
                                         const keys =
-                                            card.key === 'oneOnOne' ? [masterKey, SUPERVISION_MASTER] : [masterKey];
+                                            card.key === 'oneOnOne'
+                                                ? [masterKey, SUPERVISION_MASTER, TEAM_CHAT_MASTER]
+                                                : [masterKey];
                                         return keys.some((key) => prev?.settings?.[key] !== curr?.settings?.[key]);
                                     }}
                                 >
@@ -851,15 +856,6 @@ export const PermissionsSettingsView = ({
                                 </Form.Item>
                             </CardGrid.Item>
                         ))}
-                        {/* ORISO-Frontend#2491 (Frank, 2026-11-24): Team-Chat as its own tile, built like supervision. */}
-                        <CardGrid.Item span={3}>
-                            <TeamChatTile
-                                level={policyLevel}
-                                policyOf={(field) => policyFor(field, form.getFieldValue(['settings', field]))}
-                                pending={policyPending}
-                                onChange={(changes) => changePolicies(changes, form)}
-                            />
-                        </CardGrid.Item>
                         {calendar && policyLevel !== 'agency' && (
                             <CardGrid.Item span={2}>
                                 <CalendarCard {...calendar} level={policyLevel} />

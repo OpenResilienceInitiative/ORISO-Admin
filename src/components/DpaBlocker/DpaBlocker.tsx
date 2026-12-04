@@ -4,11 +4,10 @@ import type { ValidateErrorEntity } from 'rc-field-form/lib/interface';
 import DOMPurify from 'dompurify';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
-import { ThemeProvider } from '@mui/material/styles';
 import Draw from '@mui/icons-material/Draw';
 import Logout from '@mui/icons-material/Logout';
 import Refresh from '@mui/icons-material/Refresh';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import { DpaIcon } from '../CustomIcons/LegalIcons';
 import { DPA_CONSENT_ANCHOR_ID, DpaFormSection, focusDpaConsent } from '../DpaLegalForm/DpaFormSection';
 import { DpaDeadlineInfo } from '../DpaLegalForm/DpaDeadlineInfo';
@@ -163,7 +162,7 @@ export const DpaBlocker = ({
     );
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <div
                 className={styles.overlay}
                 role="dialog"
@@ -338,6 +337,6 @@ export const DpaBlocker = ({
                     />
                 )}
             </div>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

@@ -93,7 +93,7 @@ export const Card = ({
                     </Title>
 
                     {tooltip && (
-                        <Tooltip className={styles.tooltip} trigger={<InfoIcon fill="var(--m3-primary)" />}>
+                        <Tooltip className={styles.tooltip} trigger={<InfoIcon fill="var(--oriso-primary-text)" />}>
                             {tooltip}
                         </Tooltip>
                     )}
@@ -106,6 +106,7 @@ export const Card = ({
                 </div>
             )}
             <div
+                data-admin-card-body
                 className={classNames(styles.container, {
                     [styles.isLoading]: isLoading,
                     [styles.dialogContainer]: isDialog,

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { ThemeProvider } from '@mui/material/styles';
 import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined';
 import { snackbar } from '../../Snackbar';
 import { Card } from '../../Card';
@@ -10,7 +9,7 @@ import { MuiPasswordFormField } from '../../mui/MuiFormField';
 import { TileSections } from '../../TileSections';
 import { HintText } from '../../HintText';
 import { getTranslationErrorKey } from '../../Tenants/LegalSettings/utils/translationErrors';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import {
     TRANSLATION_PROVIDERS,
     TranslationKeyTestResult,
@@ -129,7 +128,7 @@ export const TranslationApiKeysCard = ({
             isLoading={isLoading}
             autoHeight
         >
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form form={form} layout="vertical" disabled={disabled}>
                     <TileSections>
                         {TRANSLATION_PROVIDERS.map((provider) => (
@@ -176,7 +175,7 @@ export const TranslationApiKeysCard = ({
                         ))}
                     </TileSections>
                 </Form>
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         </Card>
     );
 };

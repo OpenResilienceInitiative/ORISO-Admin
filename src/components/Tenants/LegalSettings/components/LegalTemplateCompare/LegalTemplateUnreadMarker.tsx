@@ -7,7 +7,7 @@ export const LegalTemplateUnreadMarker = ({ className }: { className?: string })
     return (
         <FiberManualRecordIcon
             className={className}
-            htmlColor="var(--m3-primary)"
+            htmlColor="var(--oriso-primary-text)"
             titleAccess={t('legal.proposal.unreadMarker')}
             data-testid="legal-template-unread-marker"
         />

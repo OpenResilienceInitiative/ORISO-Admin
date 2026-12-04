@@ -1,9 +1,10 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { ProductTourAdapter } from './ProductTourAdapter';
 import { ProductTourTooltip } from './ProductTourTooltip';
 import { adminTours } from './tourDefinitions';
 import { tourLaunchStore, useTourLaunchState } from './tourLaunchStore';
 import { versionedTourProgressRepository } from './versionedTourProgressRepository';
+import { createTourRouteResolver } from './tourRouteParams';
 import type { TourDefinition, TourProgress } from './types';
 
 export interface TourHostProps {
@@ -19,6 +20,8 @@ export interface TourHostProps {
 export const TourHost = ({ tours = adminTours }: TourHostProps) => {
     const { request } = useTourLaunchState();
     const tour = request ? tours.find((candidate) => candidate.id === request.tourId) : undefined;
+    // One resolver per run: a restarted tour looks up the first centre again.
+    const resolveRoute = useMemo(() => createTourRouteResolver(), [request?.requestedAt]);
 
     useEffect(() => {
         if (request && !tour) {
@@ -46,6 +49,7 @@ export const TourHost = ({ tours = adminTours }: TourHostProps) => {
             tooltipComponent={ProductTourTooltip}
             onTerminalStatus={handleTerminalStatus}
             onAbort={tourLaunchStore.cancel}
+            resolveRoute={resolveRoute}
         />
     );
 };

@@ -7,7 +7,7 @@
 .icon {
     width: 20px;
     height: 20px;
-    color: #3f373f;
+    color: var(--m3-on-surface-variant);
     opacity: 0.85;
 }
 
@@ -16,6 +16,7 @@
 }
 
 .login .icon {
+    /* stylelint-disable-next-line oriso/brand-text-contrast -- the fixed ORISO navy on the always-light sign-in card, not a brand fill */
     color: var(--primary);
     opacity: 1;
 }

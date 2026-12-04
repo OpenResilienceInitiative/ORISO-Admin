@@ -35,6 +35,7 @@
     border: 1px solid var(--side-scroller-button-border, #eae7e8);
     border-radius: 100px;
     background: #bec7d4;
+    // stylelint-disable-next-line oriso/scheme-ink -- fixed light-on-grey of the side scroller (dark fill #410001 when active, disabled grey otherwise)
     color: #e7effc;
     cursor: default;
     pointer-events: auto;

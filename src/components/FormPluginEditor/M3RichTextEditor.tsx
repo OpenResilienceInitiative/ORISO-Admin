@@ -1573,9 +1573,21 @@ export const M3RichTextEditor = ({
                 historyUnavailable ||
                 comparison) && (
                 <div className={styles.functionBarShell}>
-                    <div ref={functionBarRef} className={styles.functionBar} data-testid="m3-editor-function-bar">
-                        {languageControl}
-                        {consentSlot}
+                    <div
+                        ref={functionBarRef}
+                        className={styles.functionBar}
+                        data-testid="m3-editor-function-bar"
+                        data-tour-target="legal-tools"
+                    >
+                        {/* Tour anchors around slot content the editor does not own. */}
+                        <span className={styles.tourAnchor} data-tour-target="legal-language">
+                            {languageControl}
+                        </span>
+                        {consentSlot && (
+                            <span className={styles.tourAnchor} data-tour-target="legal-consent">
+                                {consentSlot}
+                            </span>
+                        )}
                         {topicSlot}
                         {historyUnavailable && !versionSections && versionHistoryStatusLabel && (
                             <span
@@ -1656,6 +1668,7 @@ export const M3RichTextEditor = ({
                                 type="button"
                                 className={styles.comparisonToggle}
                                 aria-pressed={comparisonOpen}
+                                data-tour-target="legal-compare"
                                 onClick={() => setComparisonOpen(!comparisonOpen)}
                             >
                                 <CompareArrows fontSize="small" />
@@ -1698,13 +1711,14 @@ export const M3RichTextEditor = ({
                 <>
                     <hr className={styles.divider} />
 
-                    <div className={styles.actions}>
+                    <div className={styles.actions} data-tour-target="legal-actions">
                         {actionsLeading && <div className={styles.actionsLeading}>{actionsLeading}</div>}
                         {onPublishTemplate && (
                             <span className={styles.actionWithReason} title={publishTemplateDisabledReason}>
                                 <button
                                     type="button"
                                     className={`${styles.textBtn} ${styles.publishTemplate}`}
+                                    data-tour-target="legal-forward"
                                     disabled={publishing || imageUpload.uploading || !!publishTemplateDisabledReason}
                                     aria-describedby={
                                         publishTemplateDisabledReason ? publishTemplateReasonId : undefined
@@ -1726,6 +1740,7 @@ export const M3RichTextEditor = ({
                             <button
                                 type="button"
                                 className={`${styles.textBtn} ${styles.publish}`}
+                                data-tour-target="legal-publish"
                                 disabled={publishing || imageUpload.uploading}
                                 aria-busy={publishing || imageUpload.uploading}
                                 onClick={() => onPublish(html())}
@@ -1739,6 +1754,9 @@ export const M3RichTextEditor = ({
                             <button
                                 type="button"
                                 className={`${styles.textBtn} ${styles.draft} ${editing ? styles.editActive : ''}`}
+                                // Two anchors, one button: a tour may click "Bearbeiten" (opens
+                                // the editor, saves nothing) but never "Speichern".
+                                data-tour-target={canSaveDraft ? 'legal-save' : 'legal-edit'}
                                 // `publishing` means "a submit is in flight" for every consumer
                                 // of this shell (see LegalText/DataProcessingAgreement*/Dpia*),
                                 // not specifically "the publish button was clicked" — so it must

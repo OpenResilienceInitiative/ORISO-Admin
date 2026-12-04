@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { UserRole } from '../../enums/UserRole';
 import { hasRoleFor } from '../../components/Layout/adminNavFixtures';
+import { buildAdminNavTree } from '../../components/Layout/adminNavTree';
+import translationDe from '../../locales/de/translation.json';
+import translationEn from '../../locales/en/translation.json';
 import type { AdminSidebarNavItem } from '../../components/Layout/AdminSidebar';
 import {
     buildChecklist,
@@ -162,6 +165,29 @@ describe('buildHomeTiles — only areas this admin can open', () => {
 
         expect(logs.links.map((link) => link.to)).toEqual(['/admin/logs/deletions']);
         expect(logs.links[0].descriptionKey).toBe('home.logs.description.deletions');
+    });
+
+    it('names every Home entry of the platform admin in German and English (#1504)', () => {
+        const fullTree = buildAdminNavTree({
+            isSuperAdmin: true,
+            canManageServiceNotices: true,
+            shouldShowThemeSettings: true,
+            isTenantSettingsEditEnabled: false,
+            hasRole: () => false,
+            can: () => true,
+        });
+        const tiles = buildHomeTiles({
+            role: 'platform',
+            navItems: nav('theme', 'tenants', 'agency', 'counselors', 'statistics', 'links', 'logs'),
+            tree: fullTree,
+        });
+        const keys = tiles.flatMap((tile) =>
+            tile.links.flatMap((link) => [link.descriptionKey, ...(link.detailKeys ?? [])]).filter(Boolean),
+        );
+
+        expect(keys).toContain('home.logs.description.addons');
+        expect(keys.filter((key) => !(key in translationDe))).toEqual([]);
+        expect(keys.filter((key) => !(key in translationEn))).toEqual([]);
     });
 
     it('leads each level with its first job, and only with what its tiles offer', () => {

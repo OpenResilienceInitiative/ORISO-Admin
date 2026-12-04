@@ -32,7 +32,7 @@
     transition: color 150ms ease, text-decoration-color 150ms ease;
 
     &:hover {
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
         text-decoration-color: currentcolor;
     }
 
@@ -44,13 +44,13 @@
 
 /* The chosen template stays legible as the row's answer, not as an extra badge. */
 .selectedName {
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-weight: 500;
 }
 
 .selectedMark {
     flex: none;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 /* antd applies these on <tr>; the cell background comes from the row itself. */

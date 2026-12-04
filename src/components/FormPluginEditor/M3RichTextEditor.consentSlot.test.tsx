@@ -67,12 +67,12 @@ describe('M3RichTextEditor consentSlot', () => {
         expect(bar).toContainElement(version);
 
         // … in the order the footer design specifies.
+        // Language and consent sit in tour-anchor wrappers, so compare the bar's children that hold them.
         const order = Array.from(bar.children);
-        expect(order.indexOf(language)).toBeLessThan(order.indexOf(consent));
-        expect(order.indexOf(consent)).toBeLessThan(order.indexOf(topic));
-        expect(order.indexOf(topic)).toBeLessThan(
-            order.findIndex((child) => child === version || child.contains(version)),
-        );
+        const position = (element: Element) => order.findIndex((child) => child === element || child.contains(element));
+        expect(position(language)).toBeLessThan(position(consent));
+        expect(position(consent)).toBeLessThan(position(topic));
+        expect(position(topic)).toBeLessThan(position(version));
     });
 
     it('keeps the bar when the consent slot is the only control in it', async () => {

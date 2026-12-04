@@ -5,6 +5,8 @@ export interface TenantSettings {
     featureTopicsEnabled?: boolean | null;
     topicsInRegistrationEnabled?: boolean | null;
     featureStatisticsEnabled?: boolean | null;
+    /** ORISO-Frontend#1870: label on Erstanfragen from the agency link; default on. */
+    featureAgencyLinkLabelEnabled?: boolean | null;
     featureGroupChatV2Enabled?: boolean | null;
     featureTeamDiscussionEnabled?: boolean | null;
     /** ORISO-Frontend#2491: the team chat of a case stays open after the enquiry is accepted. */
@@ -133,6 +135,8 @@ export interface TenantDataProtectionOfficer {
 
 export interface BasicTenantData {
     active?: boolean | null;
+    /** T-W12: false while a Träger from public onboarding waits for the platform operator. */
+    approved?: boolean | null;
     /** Set while the Träger is being deleted (ORISO-Admin#1525); absent otherwise. */
     deleteDate?: string | null;
     id: number | null;
@@ -184,6 +188,9 @@ export interface TenantData extends BasicTenantData {
         secondaryColor: string | null;
         accent?: string | null;
         signal?: string | null;
+        /** ORISO-Admin#1527. The effective set in a public read; null or absent reads as animals. */
+        avatarSetAskers?: 'animals' | 'geometry' | 'persons' | null;
+        avatarSetCounsellors?: 'animals' | 'geometry' | 'persons' | 'initials' | null;
     };
     content: {
         impressum: string | null;

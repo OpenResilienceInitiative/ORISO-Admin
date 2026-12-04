@@ -2,6 +2,7 @@ import { theme as antdTheme } from 'antd';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { buildAdminAntdTheme } from './antdM3Theme';
 import { observationStatus } from './appliedTokenInspection';
+import { contrastRatio } from '../utils/contrastRatio';
 import { computeOrisoPalette } from '../utils/theme/orisoScheme';
 
 // The bridge must stay a pure derivation of the OrisoScheme palette. To test the
@@ -25,6 +26,33 @@ vi.mock('../utils/theme/orisoScheme', async (importOriginal) => {
 describe('buildAdminAntdTheme', () => {
     afterEach(() => {
         mocks.tokensOverride = null;
+    });
+
+    it('gives primary buttons the scheme ink in dark, so the label reads on the pale primary', () => {
+        const { tokens } = computeOrisoPalette({}, 'dark');
+        const { components } = buildAdminAntdTheme({ scheme: 'dark' });
+
+        expect(components?.Button?.primaryColor).toBe(tokens['--m3-on-primary']);
+        expect(components?.Button?.dangerColor).toBe(tokens['--m3-on-error']);
+    });
+
+    it('keeps the white label on the platform red in light', () => {
+        expect(buildAdminAntdTheme().components?.Button?.primaryColor).toBe('#ffffff');
+    });
+
+    it('gives a yellow brand fill its own dark label in light, and brand-ink active states (ORISO-Admin#1685)', () => {
+        const seeds = { primary: '#f9a825' };
+        const { tokens } = computeOrisoPalette(seeds, 'light');
+        const { components, token } = buildAdminAntdTheme({ seeds });
+
+        expect(contrastRatio(components!.Button!.primaryColor!, '#f9a825')).toBeGreaterThanOrEqual(4.5);
+        // White on yellow read 1.8:1 (active page "1" in the logs).
+        const ink = tokens['--oriso-primary-text'];
+        expect(contrastRatio(ink, tokens['--m3-surface-container-low'])).toBeGreaterThanOrEqual(4.5);
+        expect(components?.Pagination?.itemActiveColor).toBe(tokens['--admin-link-text'] ?? ink);
+        expect(components?.Tabs?.itemSelectedColor).toBe(tokens['--admin-link-text'] ?? ink);
+        expect(token?.colorPrimaryText).toBe(tokens['--admin-link-text'] ?? ink);
+        expect(token?.colorPrimary).toBe('#f9a825');
     });
 
     it('derives the antd colour tokens from the M3 light palette (single source of truth)', () => {

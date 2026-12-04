@@ -38,7 +38,7 @@
     --admin-form-field-text: #1b1b1c;
     --admin-form-muted-text: #444748;
     --admin-form-disabled-text: #444748;
-    --input-active-border-color: var(--m3-primary, #a5000a);
+    --input-active-border-color: var(--admin-input-active-border, var(--oriso-primary-text, #a5000a));
     --input-disabled-border-color: color-mix(in srgb, var(--admin-field-outline, #c4c7c8) 56%, transparent);
     --input-bg: var(--admin-form-field-surface, #fcf9f9);
     --input-disabled-bg: var(--input-bg);
@@ -56,9 +56,10 @@
     --white: #ffffff;
     --white-50: rgb(255 255 255 / 50%);
     --black: #000000;
-    --black-87: rgb(0 0 0 / 87%);
-    --black-90: rgb(0 0 0 / 90%);
-    --black-60: rgb(0 0 0 / 60%);
+
+    /* --black-87/-90/-60 and --text-color are retired: fixed black ink vanished on the dark
+       scheme (ORISO-Admin#1685). Text uses --m3-on-surface / --m3-on-surface-variant, which the
+       engine writes per scheme; stylelint (oriso/scheme-ink) keeps them out. */
     --black-25: rgb(0 0 0 / 25%);
     --black-10: rgb(0 0 0 / 10%);
     --black-5: rgb(0 0 0 / 5%);
@@ -76,7 +77,9 @@
     --form-secondary: #3f373f;
     --form-success: #0dcd21;
     --form-medium: #ff9f00;
-    --form-error: #cc0000;
+
+    /* Engine-written per scheme (orisoScheme.ts): #cc0000 in light, a lighter red that reads on the dark card. */
+    --form-error: var(--admin-form-error, #cc0000);
     --form-disabled: #c4bfc4;
     --form-active: #3f373f;
     --light-grey: #787378;
@@ -87,7 +90,6 @@
     --dark-brown: #432000;
     --light-brown: #b5906e;
     --dark-grey: #e7e3e1;
-    --text-color: rgb(0 0 0 / 90%);
     --skin-main-background: #f2efea;
     --success-color: #0dcd21;
     --info-color: #273270;
@@ -154,6 +156,10 @@
     --m3-error-container: #de0077;
     --m3-on-error: #ffffff;
     --m3-on-error-container: #fff7f9;
+
+    /* Count badges: the error container in light; dark writes the light error tone (orisoScheme.ts). */
+    --admin-alert-badge-surface: var(--m3-error-container, #de0077);
+    --admin-alert-badge-on-surface: var(--m3-on-error-container, #fff7f9);
     --m3-outline-variant: #c4c7c8;
 
     /* M3 container/fixed roles (OrisoScheme, seed #A5000A). secondary-container is
@@ -166,8 +172,7 @@
 
     /* The rose SURFACE of the active sidebar pill. Figma calls that style
        `M3/sys/light/on-primary-container` because it was applied as the pill's
-       FILL — see the `--m3-on-background` note below for why this palette's
-       `on-*` names are read inverted. Figma's value (#FFE2DE) wins (#594.13b);
+       FILL, so Figma reads that `on-*` name inverted. Figma's value (#FFE2DE) wins (#594.13b);
        the role stays `primary-container`, because in this codebase `on-*` is
        the readable FOREGROUND produced by readableOn() in
        utils/theme/orisoScheme.ts. Putting the rose on `--m3-on-primary-container`
@@ -176,41 +181,53 @@
     --m3-primary-container: #ffe2de;
     --m3-on-primary-container: #141c25;
     --m3-primary-fixed: #ffe2de;
+
+    /* Ink on the fixed rose in every scheme (sidebar active pill). Static fallback for the
+       default seed; the runtime palette keeps it readable on a tenant's own light accent. */
+    --m3-on-primary-fixed: #410001;
     --m3-tertiary-container: #ffdad6;
     --m3-on-tertiary-container: #410005;
 
     /*
-     * THE DARK STAGE SURFACE — read this before "fixing" the name (#594.13a).
-     *
-     * #281715 is the deliberately dark, elegant tone of the desktop sidebar and
-     * of the public sign-in/sign-up stage panel. Figma names the style
-     * `M3/sys/light/on-background`, so the name is kept 1:1 with Figma even
-     * though M3's own semantics would make `on-background` a FOREGROUND colour.
-     *
-     * This palette therefore uses some M3 *system* names in an INVERTED way —
-     * exactly the same deliberate stopgap as the mail palette — because the
-     * product has no real dark-mode token set yet. It has no other consumer, so
-     * nothing reads it as a text colour. Do NOT "correct" it into
-     * `--m3-background`/`--m3-surface-dim` or swap the value: the sidebar
-     * (styles/components/protectedLayout.less) and the public stage
-     * (styles/components/stage.less) must provably resolve to the SAME token,
-     * which is the whole point of naming it.
+     * THE STAGE SURFACE: the desktop sidebar and the public sign-in/sign-up stage panel
+     * (styles/components/protectedLayout.less, styles/components/stage.less) resolve to this ONE
+     * token. It follows the platform brand (orisoScheme.ts `adminStageTokens`): the exact brand
+     * colour in light with an automatic black/white label, the darkened brand in dark. It replaced
+     * the fixed brown #281715, which belonged to no brand. Static fallbacks = default seed #a5000a.
      */
-    --m3-on-background: #281715;
+    --admin-stage-surface: #a5000a;
+    --admin-stage-on-surface: #ffffff;
+    --admin-stage-on-surface-muted: #edccce;
+    --admin-stage-hover-layer: #b2242c;
+
+    /* Text, icons and strokes drawn IN the brand colour (ORISO-Frontend#2618). Fills keep
+       --m3-primary; this ink is kept >= 4.5:1 on the workspace surfaces by the engine. */
+    --oriso-primary-text: #a5000a;
+    --oriso-primary-text-hover: #8c0009;
     --oriso-app-accent-dark: #a5000a;
-    --admin-control-selected: var(--oriso-app-accent-dark, var(--m3-primary, #a5000a));
+
+    /* The FILL of a selected control (checkbox box, switch track, slider): the scheme's primary, so its
+       own on-primary ink always reads on it. A selected control drawn as a stroke or glyph on the surface
+       (radio dot, selected tab line, outline) uses --oriso-primary-text instead. It used to point at
+       --oriso-app-accent-dark, which the engine never writes, so it stayed #a5000a in dark and for every brand.
+       Round 3: it is the engine's --admin-control-active, the brand fill in light and the brand's light accent
+       (tone 80) in dark, >= 3:1 on every surface, so an active control looks active in both schemes; its ink
+       (tick, thumb, FAB icon) is --admin-on-control-active. */
+    --admin-control-selected: var(--admin-control-active, var(--m3-primary, #a5000a));
 
     /* Workspace = M3 surface (lightest tier). Tiles, containers and dialogs sit ON it in
        surface-container-high, exactly like the M3 dialog over its light scrim. */
     --admin-workspace-background: #fcf9f9;
 
-    /* ONE keyboard focus ring for every control (one token, not three looks). The default colour is the
-       fixed brand accent: the workspace and the tiles are light in every scheme (7.7:1 on #fcf9f9).
-       Surfaces that DO follow the scheme (the dialog-variant card, the dark hint box) set only the colour
-       locally, to a light tone, so the ring stays >= 3:1 on them too. */
+    /* ONE keyboard focus ring for every control (one token, not three looks). Its colour is the legible
+       brand ink, like the Frontend's --oriso-focus-ring-color: a dark brand tone on light surfaces, a light
+       one on dark surfaces. The engine writes it per scheme and contrast level (orisoScheme.ts,
+       `withFocusRing`), >= 3:1 on every workspace surface; this is only the pre-theme default (7.7:1 on
+       #fcf9f9). Surfaces with their own colour (the brand sidebar, the always-white editor, the snackbar)
+       set only the colour locally. */
     --admin-focus-ring-width: 2px;
     --admin-focus-ring-offset: 2px;
-    --admin-focus-ring-color: var(--oriso-app-accent-dark, #a5000a);
+    --admin-focus-ring-color: var(--oriso-primary-text, #a5000a);
 
     /* One surface for every tile, container and dialog. A later "light" mode remaps only this. */
     --admin-form-card-surface: #eae7e8;
@@ -289,6 +306,9 @@
        these static values must match what it writes for the default seed. */
     --admin-nav-indicator-surface: #410001;
     --admin-nav-indicator-icon: #ffffff;
+
+    /* The brand container tone ON the indicator (FAB menu, Figma 1683:39454), kept >= 4.5:1 by the engine. */
+    --admin-nav-indicator-accent: #ffe2de;
     --admin-status-success: var(--tag-success, #0a882f);
     --admin-status-success-container: color-mix(
         in srgb,
@@ -301,6 +321,22 @@
     --admin-status-error-border: color-mix(in srgb, var(--admin-status-error) 42%, transparent);
     --admin-status-warning: var(--warning-dark, #ff9f00);
     --admin-status-muted: var(--m3-outline, #747878);
+
+    /* Status WORDS (tags such as "Granted", "Scheduled", "Published"): ink >= 4.5:1 on its own tinted
+       container. antd's preset gold/green tags read 2.76:1 and 3.37:1 (ORISO-Admin#1685). The dark
+       scheme writes its own light pair (orisoScheme.ts). */
+    --admin-status-success-text: #146c2e;
+    --admin-status-success-text-container: color-mix(
+        in srgb,
+        var(--admin-status-success-text) 14%,
+        var(--m3-surface-container-low)
+    );
+    --admin-status-warning-text: #8a5300;
+    --admin-status-warning-text-container: color-mix(
+        in srgb,
+        var(--admin-status-warning-text) 14%,
+        var(--m3-surface-container-low)
+    );
 
     /* YELLOW THEME */
     --yellow-1: #ffeed2;
@@ -375,7 +411,8 @@ body {
 
 /* M3 text button used in edit shells (Edit / Cancel / Save) and other places
    that used to render antd filled/primary buttons. Flat, pill-shaped, sentence
-   case, brand-blue label with a subtle state-layer on hover. */
+   case, legible brand ink label with a subtle state-layer on hover. The label was the retired
+   navy #273270 (1.57:1 on the dark card, ORISO-Admin#1685). */
 
 .ant-btn.admin-m3-text-button {
     height: 40px;
@@ -384,7 +421,7 @@ body {
     background: transparent;
     box-shadow: none;
     border-radius: 100px;
-    color: #273270;
+    color: var(--oriso-primary-text);
     font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.1px;
@@ -393,18 +430,49 @@ body {
 
 .ant-btn.admin-m3-text-button:not(:disabled):hover,
 .ant-btn.admin-m3-text-button:not(:disabled):focus {
-    background: rgb(68 71 72 / 8%);
-    color: #273270;
+    background: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
+    color: var(--oriso-primary-text-hover, var(--oriso-primary-text));
 }
 
-/* Destructive variant: brand red label. */
-.ant-btn.admin-m3-text-button--danger {
-    color: #a5000a;
-}
-
+/* Destructive variant: the error ink of the scheme, not the brand (a yellow brand is no warning). */
+.ant-btn.admin-m3-text-button--danger,
 .ant-btn.admin-m3-text-button--danger:not(:disabled):hover,
 .ant-btn.admin-m3-text-button--danger:not(:disabled):focus {
-    color: #a5000a;
+    color: var(--form-error);
+}
+
+/* antd draws the pagination "•••" in its disabled text (25 % alpha, 1.7:1), though it is a live jump control.
+   It takes the variant ink of the scheme (ORISO-Admin#1685); the doubled class outranks antd's rule. The select
+   arrow gets the same ink through the Select theme token (antdM3Theme.ts). */
+
+.ant-pagination.ant-pagination .ant-pagination-item-link .ant-pagination-item-container .ant-pagination-item-ellipsis {
+    color: var(--m3-on-surface-variant);
+}
+
+/* The checked Switch thumb sits on the active fill (the brand's light accent in dark), so it takes the ink on
+   that fill. antd has one handle colour for both states; the unchecked thumb keeps antd's white on the neutral
+   track (ORISO-Admin#1685). */
+
+.ant-switch.ant-switch-checked .ant-switch-handle:before {
+    background-color: var(--admin-on-control-active, var(--m3-on-primary));
+}
+
+/* antd's preset status tags paint fixed light colours (gold 2.76:1, green 3.37:1, and light on the dark
+   scheme). Every preset status tag takes the scheme's status pair instead (ORISO-Admin#1685). */
+
+.ant-tag.ant-tag-green,
+.ant-tag.ant-tag-success {
+    border-color: color-mix(in srgb, var(--admin-status-success-text) 42%, transparent);
+    background: var(--admin-status-success-text-container);
+    color: var(--admin-status-success-text);
+}
+
+.ant-tag.ant-tag-gold,
+.ant-tag.ant-tag-orange,
+.ant-tag.ant-tag-warning {
+    border-color: color-mix(in srgb, var(--admin-status-warning-text) 42%, transparent);
+    background: var(--admin-status-warning-text-container);
+    color: var(--admin-status-warning-text);
 }
 
 .ant-table-wrapper {

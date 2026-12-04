@@ -21,6 +21,8 @@ import { createSharedStoryHandlers } from './fixtures';
 import { clearStoryQueryClients, createStoryQueryClient, releaseStoryQueryClient } from './queryClients';
 import { buildAdminAntdTheme } from '../src/theme/antdM3Theme';
 import { AdminEmpty } from '../src/components/AdminEmpty';
+import { applyAdminTheme, clearAdminInvertedThemeTokens } from '../src/utils/applyAdminTheme';
+import type { AdminContrast } from '../src/utils/theme/orisoScheme';
 
 // Global Admin styling: antd v5 reset + app less/overrides. Mirrors src/App.tsx.
 import 'antd/dist/reset.css';
@@ -63,7 +65,94 @@ const StoryProviders = ({ children }: { children: React.ReactNode }) => {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };
 
+type StoryScheme = 'light' | 'dark';
+type StoryContrast = AdminContrast;
+
+/**
+ * The `scheme` and `contrast` globals: the personal display settings the app applies through
+ * AdminDisplayProvider (applyAdminTheme on the root, `data-admin-personal-contrast`, and the antd
+ * theme for the same scheme/contrast). `light` + `standard` (default) leave everything as before,
+ * so stories that set their own tokens are not touched.
+ */
+const StoryScheme = ({
+    scheme,
+    contrast,
+    seed,
+    children,
+}: {
+    scheme: StoryScheme;
+    contrast: StoryContrast;
+    /** A platform/Träger colour (`globals.seed` or `parameters.orisoSeed`); unset = the ORISO default. */
+    seed?: string;
+    children: React.ReactNode;
+}) => {
+    const personal = scheme === 'dark' || contrast !== 'standard' || Boolean(seed);
+    React.useLayoutEffect(() => {
+        if (!personal) return undefined;
+        const root = document.documentElement;
+        applyAdminTheme(seed ? { primaryColor: seed } : null, root, scheme, contrast);
+        if (contrast !== 'standard') root.dataset.adminPersonalContrast = contrast;
+        return () => {
+            clearAdminInvertedThemeTokens();
+            delete root.dataset.adminPersonalContrast;
+        };
+    }, [personal, scheme, contrast, seed]);
+    if (scheme !== 'dark') return <>{children}</>;
+    return (
+        <div
+            style={{ minHeight: '100vh', padding: 24, background: 'var(--m3-surface)', color: 'var(--m3-on-surface)' }}
+        >
+            {children}
+        </div>
+    );
+};
+
+const readContrast = (value: unknown): StoryContrast => (value === 'medium' || value === 'high' ? value : 'standard');
+const readSeed = (value: unknown): string | undefined =>
+    typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
+
 const preview: Preview = {
+    initialGlobals: { scheme: 'light', contrast: 'standard' },
+    globalTypes: {
+        scheme: {
+            description: 'Admin colour scheme (personal display setting)',
+            toolbar: {
+                title: 'Scheme',
+                icon: 'mirror',
+                items: [
+                    { value: 'light', title: 'Light' },
+                    { value: 'dark', title: 'Dark' },
+                ],
+                dynamicTitle: true,
+            },
+        },
+        seed: {
+            description: 'Platform / Träger colour the theme engine derives every token from',
+            toolbar: {
+                title: 'Brand',
+                icon: 'paintbrush',
+                items: [
+                    { value: 'default', title: 'ORISO red #a5000a' },
+                    { value: '#f9a825', title: 'Yellow #f9a825' },
+                    { value: '#1565c0', title: 'Blue #1565c0' },
+                ],
+                dynamicTitle: true,
+            },
+        },
+        contrast: {
+            description: 'Admin contrast level (personal display setting)',
+            toolbar: {
+                title: 'Contrast',
+                icon: 'contrast',
+                items: [
+                    { value: 'standard', title: 'Standard' },
+                    { value: 'medium', title: 'Medium' },
+                    { value: 'high', title: 'High' },
+                ],
+                dynamicTitle: true,
+            },
+        },
+    },
     parameters: {
         // WCAG 2.2 AA: run axe-core (incl. the 2.2-specific rules) against each
         // story and flag violations as errors (A11y panel + storybook test-runner).
@@ -129,19 +218,32 @@ const preview: Preview = {
         });
     },
     decorators: [
-        (Story, context) => (
-            <StoryProviders>
-                <ConfigProvider locale={de_DE} theme={buildAdminAntdTheme()} renderEmpty={() => <AdminEmpty />}>
-                    <AntdApp component={false}>
-                        {/* `parameters.route` opens a story at an address, e.g. a list narrowed by `?q=`. */}
-                        <MemoryRouter initialEntries={[context.parameters.route ?? '/']}>
-                            <Story />
-                        </MemoryRouter>
-                        {context.parameters.ownSnackbarHost ? null : <StorySnackbarHost />}
-                    </AntdApp>
-                </ConfigProvider>
-            </StoryProviders>
-        ),
+        (Story, context) => {
+            const scheme: StoryScheme = context.globals.scheme === 'dark' ? 'dark' : 'light';
+            const contrast = readContrast(context.globals.contrast);
+            const seed = readSeed(context.parameters.orisoSeed) ?? readSeed(context.globals.seed);
+            const personal = scheme === 'dark' || contrast !== 'standard' || Boolean(seed);
+            const seeds = seed ? { accentDark: seed, primary: seed } : undefined;
+            return (
+                <StoryProviders>
+                    <ConfigProvider
+                        locale={de_DE}
+                        theme={buildAdminAntdTheme(personal ? { scheme, contrast, seeds } : undefined)}
+                        renderEmpty={() => <AdminEmpty />}
+                    >
+                        <AntdApp component={false}>
+                            {/* `parameters.route` opens a story at an address, e.g. a list narrowed by `?q=`. */}
+                            <MemoryRouter initialEntries={[context.parameters.route ?? '/']}>
+                                <StoryScheme scheme={scheme} contrast={contrast} seed={seed}>
+                                    <Story />
+                                </StoryScheme>
+                            </MemoryRouter>
+                            {context.parameters.ownSnackbarHost ? null : <StorySnackbarHost />}
+                        </AntdApp>
+                    </ConfigProvider>
+                </StoryProviders>
+            );
+        },
     ],
 };
 

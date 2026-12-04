@@ -37,3 +37,25 @@ describe('FloatingLabelSelect focus input size (#1127)', () => {
         expect(classes).toBeGreaterThan(ANTD_SINGLE_SPECIFICITY);
     });
 });
+
+describe('FloatingLabelSelect selected option ink (ORISO-Admin#1685)', () => {
+    const rules = [...source.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+        selector: selector.trim(),
+        body,
+    }));
+
+    it('paints the selected-text ink only where the selected surface is painted', () => {
+        const surface = rules.filter(({ body }) => body.includes('--admin-field-selected-surface'));
+        const ink = rules.filter(({ body }) => body.includes('--admin-field-selected-text'));
+        expect(surface.length).toBeGreaterThan(0);
+        expect(ink.length).toBeGreaterThan(0);
+        [...surface, ...ink].forEach(({ selector }) =>
+            expect(selector).toContain(':not(.ant-select-item-option-disabled)'),
+        );
+    });
+
+    it('leaves a selected disabled option on the popup ink, which reads on the popup surface', () => {
+        const content = rules.find(({ selector }) => selector === ':global(.ant-select-item-option-content)');
+        expect(content?.body).toMatch(/color:\s*var\(--m3-on-surface/);
+    });
+});

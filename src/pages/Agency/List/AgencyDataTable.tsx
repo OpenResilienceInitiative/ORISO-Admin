@@ -390,12 +390,15 @@ export const AgencyDataTable = ({
                             onClick={() => toggleRow(String(row.id))}
                         />
                         {onEdit && (
-                            <IconButton
-                                icon={<EditOutlinedIcon />}
-                                ariaLabel={t('userTable.card.edit', '{{name}} bearbeiten', { name })}
-                                disabled={pending}
-                                onClick={() => onEdit(row)}
-                            />
+                            // Product-tour anchor: "open this centre" click step (the first match is the first row).
+                            <span className={styles.tourAnchor} data-tour-target="agency-row-edit">
+                                <IconButton
+                                    icon={<EditOutlinedIcon />}
+                                    ariaLabel={t('userTable.card.edit', '{{name}} bearbeiten', { name })}
+                                    disabled={pending}
+                                    onClick={() => onEdit(row)}
+                                />
+                            </span>
                         )}
                         {onDelete && (
                             <IconButton

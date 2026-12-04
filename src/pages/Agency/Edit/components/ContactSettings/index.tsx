@@ -1,13 +1,12 @@
 import { Col, Form, FormInstance, Row } from 'antd';
 import { useTranslation } from 'react-i18next';
-import Paragraph from 'antd/lib/typography/Paragraph';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import { useMemo } from 'react';
 import { Card } from '../../../../../components/Card';
 import { FormInputField } from '../../../../../components/FormInputField';
-import styles from '../RegistrationSettings/styles.module.scss';
 import { MuiRadioGroupField } from '../../../../../components/mui/MuiRadioGroupField';
 import { CardEditable } from '../../../../../components/CardEditable';
+import { HintText } from '../../../../../components/HintText';
 import { TenantDataProtectionOfficer } from '../../../../../types/tenant';
 import { formatDpo, hasOwnAgencyDpo } from '../../../../../utils/dataProtectionOfficer';
 import ownStyles from './styles.module.scss';
@@ -62,12 +61,12 @@ const ContactSettingsFields = ({
 
     return (
         <>
-            <Paragraph className="text desc">{t('agency.edit.settings.legal.contact.text')}</Paragraph>
+            <HintText className={ownStyles.intro}>{t('agency.edit.settings.legal.contact.text')}</HintText>
             {inheritedDpo && <InheritedDpoHint value={inheritedDpo} />}
 
             <MuiRadioGroupField
                 required
-                className={`${styles.radioGroup} ${ownStyles.radioGroupSpaced}`}
+                className={ownStyles.radioGroupSpaced}
                 vertical
                 name={['dataProtection', 'dataProtectionResponsibleEntity']}
                 labelKey="agency.edit.settings.legal.contact.type.title"

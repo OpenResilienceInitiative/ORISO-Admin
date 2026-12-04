@@ -71,6 +71,10 @@
     }
 }
 
+.rowLabel[data-label]:before {
+    content: attr(data-label);
+}
+
 .rowText {
     display: none;
 }

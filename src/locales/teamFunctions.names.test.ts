@@ -10,15 +10,16 @@ const locales: Array<[string, Locale]> = [
 
 /**
  * Glossary decision (Frank, 2026-11-07): the platform has two different team functions and each has one
- * name and one description, set in one place (`teamFunctions.*`). "Team-Chat" must mean only the internal
- * room on an open enquiry; the old names must not return in any other string.
+ * name and one description, set in one place (`teamFunctions.*`). "Team-Sidechat" (renamed from "Team-Chat",
+ * Frank 2026-11-27, ORISO-Admin#1561) means only the internal room on an open enquiry; the old names must
+ * not return in any other string.
  */
 describe('team function names', () => {
     it('defines the pair in German and English', () => {
         expect(de['teamFunctions.counselling.name']).toBe('Teamberatung');
-        expect(de['teamFunctions.chat.name']).toBe('Team-Chat');
+        expect(de['teamFunctions.chat.name']).toBe('Team-Sidechat');
         expect(en['teamFunctions.counselling.name']).toBe('Team counselling');
-        expect(en['teamFunctions.chat.name']).toBe('Team chat');
+        expect(en['teamFunctions.chat.name']).toBe('Team side chat');
         locales.forEach(([lang, strings]) => {
             ['counselling', 'chat'].forEach((fn) => {
                 expect(strings[`teamFunctions.${fn}.description`], `${lang} ${fn}`).toEqual(expect.any(String));
@@ -51,7 +52,7 @@ describe('team function names', () => {
 
     it('keeps retired names out of every other string', () => {
         const retired: Record<string, RegExp> = {
-            de: /Teamchat|Team-Besprechung|Teamberatungsstelle/i,
+            de: /Teamchat|Team-Chat|Team-Besprechung|Teamberatungsstelle/i,
             en: /team chats?\b|team discussion|team counseling|team counselling cent/i,
         };
         locales.forEach(([lang, strings]) => {

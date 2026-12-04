@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'antd/lib/form/Form';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { snackbar } from '../../../../components/Snackbar';
 import { deleteTenantData } from '../../../../api/tenant/deleteTenantData';
 import { Card } from '../../../../components/Card';
@@ -23,12 +22,14 @@ import { TenantAdminData } from '../../../../types/TenantAdminData';
 import { createTenantSaveErrorHandler } from '../../../../utils/tenantSaveErrorHandler';
 import { extractApiErrorMessage } from '../../../../utils/extractApiErrorMessage';
 import { M3Button } from '../../../../components/M3Button';
-import { orisoMuiTheme } from '../../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import { MuiFormField, MuiPasswordFormField } from '../../../../components/mui/MuiFormField';
-import { SUBDOMAIN_PATTERN } from '../../../../utils/isValidSubdomain';
+import { isValidSubdomain } from '../../../../utils/isValidSubdomain';
 import { SUBDOMAINS_TECHNICALLY_FINISHED } from '../../../../config/subdomainFeature';
 import { TraegerFieldSections } from './TraegerFieldSections';
 import { TenantInformationCard } from './TenantInformationCard';
+import { TraegerApproval } from '../../../../components/Tenants/TraegerApproval';
+import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
 import { TenantUnitAdmins } from './TenantUnitAdmins';
 import { TraegerContactPersonTile } from './TraegerContactPersonTile';
 
@@ -46,7 +47,8 @@ export const GeneralTenantSettings = () => {
     const [form] = useForm();
     const { settings } = useAppConfigContext();
     const { t } = useTranslation();
-    const { data, isLoading } = useSingleTenantData({ id, enabled: isEditing });
+    const { data, isLoading, refetch } = useSingleTenantData({ id, enabled: isEditing });
+    const { isSuperAdmin } = useUserRoles();
     // Name & Slogan edits the same name in the neighbouring tile. Without this, saving this card would
     // send the name it loaded with and undo the rename.
     useEffect(() => {
@@ -166,58 +168,61 @@ export const GeneralTenantSettings = () => {
     };
 
     const requiredRule = { required: true, message: t('form.errors.required') };
+    // Format and the names TenantService reserves for its own public routes (TenantService#416).
     const subdomainFormatRule = {
-        pattern: SUBDOMAIN_PATTERN,
-        message: t('tenants.add.form.subdomain.invalid'),
+        validator: (_rule: unknown, value?: string) =>
+            isValidSubdomain(value)
+                ? Promise.resolve()
+                : Promise.reject(new Error(t('tenants.add.form.subdomain.invalid'))),
     };
 
     // ----- EDIT MODE: single editable card (migrated to MUI fields) -----
     if (isEditing) {
         return (
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <GeneralSettings
                     tenantId={id}
                     section="masterData"
                     leadingTiles={
-                        <>
-                            <CardGrid.Item span={3}>
-                                <TenantInformationCard
-                                    form={form}
-                                    initialValues={data ? (data as unknown as Record<string, unknown>) : {}}
-                                    isLoading={isLoading}
-                                    shouldShowSubdomainField={shouldShowSubdomainField}
-                                    requiredRule={requiredRule}
-                                    onSave={handleSave}
-                                    leading={
-                                        <TileSections.Section wide id="traeger-status" title={t('entityStatus.title')}>
-                                            <ManagedEntityStatus
-                                                embedded
-                                                entityKind="tenant"
-                                                entityName={data?.name}
-                                                entityId={id}
-                                                canManage
-                                            />
-                                        </TileSections.Section>
-                                    }
-                                />
-                            </CardGrid.Item>
-                            {Number(id) > 0 && (
-                                <CardGrid.Item>
-                                    <TraegerContactPersonTile tenantId={Number(id)} />
-                                </CardGrid.Item>
-                            )}
-                        </>
+                        <CardGrid.Item span={3}>
+                            <TenantInformationCard
+                                form={form}
+                                initialValues={data ? (data as unknown as Record<string, unknown>) : {}}
+                                isLoading={isLoading}
+                                shouldShowSubdomainField={shouldShowSubdomainField}
+                                requiredRule={requiredRule}
+                                onSave={handleSave}
+                                leading={
+                                    <TileSections.Section wide id="traeger-status" title={t('entityStatus.title')}>
+                                        <TraegerApproval
+                                            tenantId={id}
+                                            approved={data?.approved}
+                                            canApprove={isSuperAdmin}
+                                            onApproved={() => refetch()}
+                                        />
+                                        <ManagedEntityStatus
+                                            embedded
+                                            entityKind="tenant"
+                                            entityName={data?.name}
+                                            entityId={id}
+                                            canManage
+                                        />
+                                    </TileSections.Section>
+                                }
+                            />
+                        </CardGrid.Item>
                     }
+                    contactPersonTile={Number(id) > 0 && <TraegerContactPersonTile tenantId={Number(id)} />}
                 />
                 {/* Keyed by tenant so an open removal dialog cannot survive a tenant change. */}
                 <TenantUnitAdmins key={id} tenantId={id} />
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         );
     }
 
     // ----- CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form -----
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <Form form={form} onFinish={handleSave} layout="vertical">
                 <CardGrid raster>
                     <CardGrid.Item span={3}>
@@ -316,6 +321,6 @@ export const GeneralTenantSettings = () => {
                     </CardGrid.Item>
                 </CardGrid>
             </Form>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

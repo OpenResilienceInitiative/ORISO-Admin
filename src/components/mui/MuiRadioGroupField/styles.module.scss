@@ -7,6 +7,33 @@
     font-family: var(--m3-body-font-family);
 }
 
+/* MUI's own label colours (#111 at rest, its blue while focused) outrank the class above and
+   ignore the scheme: in dark mode the group heading was near-invisible (ORISO-Admin#1208). */
+
+.root :global(.MuiFormLabel-root),
+.root :global(.MuiFormLabel-root.Mui-focused) {
+    color: var(--label-color);
+}
+
+.root :global(.MuiFormLabel-root.Mui-error) {
+    color: var(--form-error, #cc0000);
+}
+
+/* MUI's helper colour is light-only (rgba(0, 0, 0, 0.6)); in dark it vanished on the card. */
+.root :global(.MuiFormHelperText-root:not(.Mui-error)) {
+    color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
+}
+
+/* Selected dot and ring: the active-control colour (brand fill in light, light brand accent in dark), 3:1 on the card. */
+.root :global(.MuiRadio-root.Mui-checked) {
+    color: var(--admin-control-active, var(--oriso-primary-text, #a5000a));
+}
+
+/* The unselected ring follows the scheme too (it was #111 on the dark card). */
+.root :global(.MuiRadio-root:not(.Mui-checked, .Mui-disabled)) {
+    color: var(--admin-form-muted-text);
+}
+
 .group {
     margin-top: 24px;
 }
@@ -40,8 +67,9 @@
         color: var(--admin-form-muted-text);
     }
 
+    /* The card at rest shows its stored choice with read-only radios: the chosen one still looks active. */
     .option :global(.MuiRadio-root.Mui-checked.Mui-disabled) {
-        color: var(--admin-control-selected, var(--m3-primary, #a5000a));
+        color: var(--admin-control-active, var(--oriso-primary-text, #a5000a));
     }
 }
 
