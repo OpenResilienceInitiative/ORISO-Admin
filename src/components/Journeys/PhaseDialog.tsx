@@ -10,24 +10,31 @@ import {
     canMoveBy,
     canMoveStep,
     editablePhases,
+    isAccountCore,
+    isFirstStep,
     isSkipped,
     markChecked,
+    mayShareScreen,
     missingSafetyAspects,
     moveRefusal,
-    movesWith,
     type MoveRefusal,
     type MoveTarget,
     START_OF_PHASE,
+    canHaveCondition,
+    screenNumbers,
+    sharesScreenWithPrevious,
     canPreselectTopic,
-    firstFreeIndex,
     isTopicPreselected,
     updateStep,
     type Journey,
     type JourneyLevel,
     type JourneyPhase,
+    isComingSoon,
     type JourneyStep,
+    type JourneyTopic,
     type NewStep,
 } from './journey';
+import { conditionSources } from './stepConditions';
 import { AddStepDialog } from './AddStepDialog';
 import { nextId } from './ids';
 import { PhaseIcon } from './PhaseIcon';
@@ -39,7 +46,13 @@ import {
     type KeywordSuggester,
     type Translator,
 } from './journeyTranslation';
-import { editJourney, mayEditJourney, type EditingContext, type JourneyCommand } from './journeyEditing';
+import {
+    editJourney,
+    mayEditJourney,
+    type EditingContext,
+    type JourneyCommand,
+    type JourneyProblemCode,
+} from './journeyEditing';
 import { BlockDialog } from './BlockDialog';
 import type { ProfileView } from './ProfileDialog';
 import { getTranslationErrorKey } from '../Tenants/LegalSettings/utils/translationErrors';
@@ -61,6 +74,8 @@ export interface PhaseDialogProps {
     level?: JourneyLevel;
     /** Opens one step, or the "add step" list, right away (stories). */
     initially?: { stepId?: string; adding?: boolean; language?: string };
+    /** The topics a condition may name. */
+    topics?: JourneyTopic[];
     onApply: (journey: Journey) => void;
     onClose: () => void;
 }
@@ -82,6 +97,7 @@ export const PhaseDialog = ({
     blocked = [],
     level = 'platform',
     initially,
+    topics = [],
     onApply,
     onClose,
 }: PhaseDialogProps) => {
@@ -101,14 +117,38 @@ export const PhaseDialog = ({
 
     const context: EditingContext = { level, blocked };
     const readOnly = !editablePhases(level).includes(phase);
-    /** Every change goes through the rules of `journeyEditing`; a refused one changes nothing. */
-    const edit = (...commands: JourneyCommand[]) =>
-        setDraft((current) =>
-            commands.reduce((before, command) => {
-                const result = editJourney(before, command, context);
-                return result.ok ? result.value : before;
-            }, current),
-        );
+
+    /** A change refused by a rule of the journey says which one (ADR-040). */
+    const explainProblem = (problem: JourneyProblemCode) => {
+        const text = t(`journeys.problem.${problem}`);
+        setAnnouncement(text);
+        snackbar.info({
+            title: t('journeys.problem.title'),
+            description: text,
+            causeKey: `journey-rule-${problem}`,
+            testId: 'journey-rule-refused',
+        });
+    };
+
+    /**
+     * Every change goes through the rules of `journeyEditing`; a refused one changes nothing and,
+     * when a rule refused it, says which. Returns whether every change went through.
+     */
+    const edit = (...commands: JourneyCommand[]) => {
+        let next = draft;
+        let refusedBy: JourneyProblemCode | undefined;
+        let applied = true;
+        commands.forEach((command) => {
+            const result = editJourney(next, command, context);
+            if (result.ok === false) {
+                applied = false;
+                refusedBy = refusedBy ?? result.problem;
+            } else next = result.value;
+        });
+        setDraft(next);
+        if (refusedBy) explainProblem(refusedBy);
+        return applied;
+    };
 
     const language = MODULE_SOURCE_LANGUAGE;
     const steps = draft.phases[phase];
@@ -116,6 +156,13 @@ export const PhaseDialog = ({
     const phaseName = t(`journeys.phase.${phase}`);
     const journeyName = journeyLabel(draft, t);
     const profileStep = profileOf && steps.find((step) => step.id === profileOf.id);
+    const checkIn = phase === 'departure';
+    const screens = checkIn ? screenNumbers(steps) : undefined;
+    const linkedAbove = (index: number) => checkIn && index > 0 && steps[index]?.withPrevious === true;
+    const sameScreen = (index: number) => checkIn && sharesScreenWithPrevious(steps, index);
+    const onAccountPage = (step: JourneyStep) => checkIn && isAccountCore(step);
+    const firstOnAccountPage = steps.findIndex(onAccountPage);
+    const topicPinned = checkIn && steps[0] !== undefined && isFirstStep(steps[0]);
     const missingSafety = phase === 'flight' ? missingSafetyAspects(draft) : [];
     const firstReplyPhase = phase === 'flight' && draft.conversationType === 'AGENCY_COUNSELLING';
 
@@ -139,6 +186,10 @@ export const PhaseDialog = ({
     const moveTo = (step: JourneyStep, toIndex: MoveTarget) => {
         const result = editJourney(draft, { type: 'moveStep', phase, stepId: step.id, toIndex }, context);
         if (result.ok === false) {
+            if (result.problem) {
+                explainProblem(result.problem);
+                return;
+            }
             explainRefusal(
                 step,
                 result.reason === 'againstTheRules' ? moveRefusal(draft, phase, step.id, toIndex) : undefined,
@@ -147,20 +198,12 @@ export const PhaseDialog = ({
         }
         const next = result.value;
         setDraft(next);
-        const together = movesWith(steps, step.id);
-        const position = (id: string) => next.phases[phase].findIndex((candidate) => candidate.id === id) + 1;
         setAnnouncement(
-            together.length > 1
-                ? t('journeys.step.movedPair', {
-                      position: position(together[0]),
-                      next: position(together[1]),
-                      total: steps.length,
-                  })
-                : t('journeys.step.moved', {
-                      name: stepTitle(step, language, t),
-                      position: position(step.id),
-                      total: steps.length,
-                  }),
+            t('journeys.step.moved', {
+                name: stepTitle(step, language, t),
+                position: next.phases[phase].findIndex((candidate) => candidate.id === step.id) + 1,
+                total: steps.length,
+            }),
         );
     };
 
@@ -172,14 +215,21 @@ export const PhaseDialog = ({
         if (newStep.kind !== 'core' && newStep.kind !== 'addon') setEditingId(id);
     };
 
+    const addStepButton = (
+        <div className={classNames(styles.addStep, { [styles.addStepAboveAccount]: firstOnAccountPage >= 0 })}>
+            <M3Button variant="tonal" icon={<Add />} onClick={() => setAddingAfter(null)}>
+                {t('journeys.add.title')}
+            </M3Button>
+        </div>
+    );
+
     const endDrag = () => {
         setDraggedId(undefined);
         setDrop(undefined);
     };
 
     const onDragOver = (event: DragEvent<HTMLLIElement>, step: JourneyStep) => {
-        // The pair moves as one: its own partner is no drop target.
-        if (!draggedId || movesWith(steps, draggedId).includes(step.id)) return;
+        if (!draggedId || draggedId === step.id) return;
         event.preventDefault();
         const box = event.currentTarget.getBoundingClientRect();
         const side = event.clientY < box.top + box.height / 2 ? 'before' : 'after';
@@ -189,7 +239,7 @@ export const PhaseDialog = ({
     const onDrop = (event: DragEvent<HTMLLIElement>) => {
         event.preventDefault();
         const dragged = steps.find((step) => step.id === draggedId);
-        // Where the drop line was shown, not an index: the pair must land exactly there, too.
+        // Where the drop line was shown, not an index.
         if (dragged && drop) moveTo(dragged, { targetId: drop.stepId, side: drop.side });
         endDrag();
     };
@@ -231,6 +281,13 @@ export const PhaseDialog = ({
                     </p>
 
                     <p className={styles.help}>{t(`journeys.phaseUnit.${phase}`)}</p>
+
+                    {isComingSoon(phase) && (
+                        <div className={styles.notice} data-testid="journey-phase-coming-soon">
+                            <p className={styles.noticeTitle}>{t('journeys.comingSoon.label')}</p>
+                            <p>{t(`journeys.comingSoon.${phase}`)}</p>
+                        </div>
+                    )}
 
                     {readOnly && (
                         <div className={styles.notice} data-testid="journey-phase-read-only">
@@ -278,7 +335,7 @@ export const PhaseDialog = ({
                         <p className={styles.intro}>{t('journeys.phase.empty')}</p>
                     ) : (
                         <>
-                            {!readOnly && firstFreeIndex(steps) === 0 && (
+                            {!readOnly && !topicPinned && (
                                 <button
                                     type="button"
                                     className={classNames(styles.insertLine, styles.insertLineStart, {
@@ -303,13 +360,27 @@ export const PhaseDialog = ({
                                         skipped={isSkipped(step, blocked)}
                                         position={index + 1}
                                         total={steps.length}
-                                        language={language}
-                                        dragging={
-                                            draggedId !== undefined && movesWith(steps, draggedId).includes(step.id)
+                                        screenNumber={screens?.[index]}
+                                        sameScreen={sameScreen(index)}
+                                        joinedBelow={sameScreen(index + 1)}
+                                        accountPage={index === firstOnAccountPage}
+                                        above={index === firstOnAccountPage && !readOnly ? addStepButton : undefined}
+                                        onToggleSameScreen={
+                                            checkIn && !readOnly && (linkedAbove(index) || mayShareScreen(steps, index))
+                                                ? () =>
+                                                      edit({
+                                                          type: 'setSameScreen',
+                                                          phase,
+                                                          stepId: step.id,
+                                                          linked: !linkedAbove(index),
+                                                      })
+                                                : undefined
                                         }
+                                        language={language}
+                                        dragging={draggedId === step.id}
                                         dropLine={drop?.stepId === step.id ? drop.side : undefined}
                                         onOpen={() => setEditingId(step.id)}
-                                        onAddBelow={() => setAddingAfter(step.id)}
+                                        onAddBelow={onAccountPage(step) ? undefined : () => setAddingAfter(step.id)}
                                         onMove={(direction) => moveTo(step, index + direction)}
                                         onRemove={() =>
                                             step.core === 'postcode'
@@ -317,7 +388,9 @@ export const PhaseDialog = ({
                                                 : edit({ type: 'removeStep', phase, stepId: step.id })
                                         }
                                         onOpenProfile={(view) => setProfileOf({ id: step.id, view })}
-                                        onInsertBelow={readOnly ? undefined : () => setAddingAfter(step.id)}
+                                        onInsertBelow={
+                                            readOnly || onAccountPage(step) ? undefined : () => setAddingAfter(step.id)
+                                        }
                                         insertActive={addingAfter === step.id}
                                         readOnly={readOnly}
                                         canMoveUp={canMoveBy(draft, phase, step.id, -1)}
@@ -385,16 +458,15 @@ export const PhaseDialog = ({
                                     />
                                 ))}
                             </ol>
+                            {firstOnAccountPage >= 0 && (
+                                <p className={styles.help} data-testid="journey-account-page-hint">
+                                    {t('journeys.accountPage.hint')}
+                                </p>
+                            )}
                         </>
                     )}
 
-                    {!readOnly && (
-                        <div className={styles.addStep}>
-                            <M3Button variant="tonal" icon={<Add />} onClick={() => setAddingAfter(null)}>
-                                {t('journeys.add.title')}
-                            </M3Button>
-                        </div>
-                    )}
+                    {!readOnly && firstOnAccountPage < 0 && addStepButton}
                 </div>
             </Modal>
             {profileOf && profileStep && (
@@ -449,9 +521,13 @@ export const PhaseDialog = ({
                     initialLanguage={initially?.stepId === editing.id ? initially.language : undefined}
                     translator={translator}
                     suggester={suggester}
+                    condition={
+                        canHaveCondition(editing, phase)
+                            ? { sources: conditionSources(draft, editing.id), topics }
+                            : undefined
+                    }
                     onApply={(step) => {
-                        edit({ type: 'replaceStep', phase, step });
-                        setEditingId(undefined);
+                        if (edit({ type: 'replaceStep', phase, step })) setEditingId(undefined);
                     }}
                     onSplit={(step) => {
                         edit(

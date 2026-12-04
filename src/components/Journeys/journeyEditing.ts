@@ -1,28 +1,44 @@
-import type { ConversationType } from '../ConversationModules/conversationModule';
+import type { ConversationType, Question } from '../ConversationModules/conversationModule';
 import {
+    ADDONS,
+    HANDOVER_ARTWORKS,
+    HANDOVER_LIMITS,
     JOURNEY_PHASES,
     addStep,
+    allowsStatistics,
+    answerUseOf,
     assignRegistrationTopic,
+    canHaveCondition,
+    canHaveHandover,
     canRemoveStep,
     duplicateJourney,
     editablePhases,
-    hasValidOrder,
+    mayShareScreen,
     moveStep,
     newJourney,
     removeStep,
+    setHandover,
     setRoutes,
+    setSameScreen,
     setTopicPreselected,
     splitQuestionStep,
+    stepAfterAccount,
+    topicNotFirst,
     unassignRegistrationTopic,
     updateStep,
+    withCheckInOrder,
     type Journey,
+    type JourneyHandover,
     type JourneyLevel,
     type JourneyPhase,
     type JourneyRoutes,
     type JourneyStep,
     type MoveTarget,
     type NewStep,
+    type StepCondition,
 } from './journey';
+import { isDraftId } from './ids';
+import { OTHER_OPTION_ID, isChoiceQuestion, offersOption, withoutStaleConditions } from './stepConditions';
 
 /**
  * The one way to change journeys. Every dialog sends a command with the editing context and gets
@@ -48,10 +64,14 @@ export type JourneyCommand =
     | { type: 'replaceStep'; phase: JourneyPhase; step: JourneyStep }
     | { type: 'updateStep'; phase: JourneyPhase; stepId: string; patch: Partial<Omit<JourneyStep, 'id' | 'kind'>> }
     | { type: 'splitStep'; phase: JourneyPhase; stepId: string; ids: string[] }
+    /** Check-in: the step goes on the screen of the step before it, or on a screen of its own. */
+    | { type: 'setSameScreen'; phase: JourneyPhase; stepId: string; linked: boolean }
     | { type: 'preselectTopic'; on: boolean }
     | { type: 'rename'; name: string }
     | { type: 'setSurvey'; anonymous: boolean }
-    | { type: 'setRoutes'; routes: JourneyRoutes };
+    | { type: 'setRoutes'; routes: JourneyRoutes }
+    /** The screen after the registration; `undefined` brings back the platform's. */
+    | { type: 'setHandover'; handover: JourneyHandover | undefined };
 
 /** Changes to the journeys of an installation. */
 export type JourneysCommand =
@@ -68,9 +88,12 @@ export type JourneysCommand =
  */
 export type Refusal = 'phaseOfHigherLevel' | 'platformOnly' | 'againstTheRules' | 'unknownJourney';
 
-export type EditResult<T> = { ok: true; value: T } | { ok: false; reason: Refusal };
+export type EditResult<T> =
+    | { ok: true; value: T }
+    | { ok: false; reason: Refusal; /** The rule the change would break. */ problem?: JourneyProblemCode };
 
-const refuse = <T>(reason: Refusal): EditResult<T> => ({ ok: false, reason });
+const refuse = <T>(reason: Refusal, problem?: JourneyProblemCode): EditResult<T> =>
+    problem ? { ok: false, reason, problem } : { ok: false, reason };
 const accept = <T>(value: T): EditResult<T> => ({ ok: true, value });
 
 const phaseOf = (command: JourneyCommand): JourneyPhase | undefined => {
@@ -81,8 +104,12 @@ const phaseOf = (command: JourneyCommand): JourneyPhase | undefined => {
         case 'replaceStep':
         case 'updateStep':
         case 'splitStep':
+        case 'setSameScreen':
             return command.phase;
         case 'preselectTopic':
+            return 'departure';
+        case 'setHandover':
+            // The screen after the registration belongs to the check-in, like the registration itself.
             return 'departure';
         default:
             return undefined;
@@ -135,6 +162,8 @@ const run = (journey: Journey, command: JourneyCommand, context: EditingContext)
             );
             return changed(journey, next);
         }
+        case 'setSameScreen':
+            return changed(journey, setSameScreen(journey, command.phase, command.stepId, command.linked));
         case 'preselectTopic':
             return changed(journey, setTopicPreselected(journey, command.on));
         case 'rename':
@@ -143,9 +172,345 @@ const run = (journey: Journey, command: JourneyCommand, context: EditingContext)
             return accept({ ...journey, survey: { anonymous: command.anonymous } });
         case 'setRoutes':
             return accept(setRoutes(journey, command.routes));
+        case 'setHandover':
+            return accept(setHandover(journey, command.handover));
         default:
             return refuse('againstTheRules');
     }
+};
+
+// ---- the rules of a journey (ADR-036 decision 36, amended by ADR-040) ---------------------------
+
+export const JOURNEY_PROBLEMS = [
+    /** T1: in the check-in "Thema wählen", where present, is the first step. */
+    'topicNotFirst',
+    /** Decision 2: only check-in steps other than topic, centre, user name and consent have a condition. */
+    'conditionNotAllowed',
+    /** Decision 2: a condition has rules, and every rule has values. */
+    'conditionEmpty',
+    /** Decision 2 and Q1: a rule reads only what a step before asks, or a question above in the same step. */
+    'conditionReadsLater',
+    /** A rule on an answer reads a choice question. */
+    'conditionNotChoice',
+    /** A rule on an answer names only options of its question ("Etwas anderes" only where offered). */
+    'conditionUnknownOption',
+    /** A rule on the topic or the ticked topics names topic ids, positive integers. */
+    'conditionInvalidTopic',
+    /** An option id is letters, digits, `_` or `-` (at most 64), and never the id of "Etwas anderes". */
+    'optionIdInvalid',
+    /** An option id is unique within its question. */
+    'optionIdDuplicate',
+    /** A question id is unique within the whole journey. */
+    'questionIdDuplicate',
+    /** A question's version never goes below the stored one. */
+    'versionLowered',
+    /** An add-on step names an add-on the platform knows. */
+    'unknownAddon',
+    /** A Mailberatung check-in keeps "Thema wählen", "Benutzername und Passwort" and "Einwilligung". */
+    'mustStepMissing',
+    /** Decision 7: free text never goes into the statistics. */
+    'statisticsOnFreeText',
+    /** Decision 14: without a preselected centre, the centre is chosen before consent. */
+    'agencyBeforeConsent',
+    /** A check-in step shares the screen of the step before it only where both may share one. */
+    'sameScreenNotAllowed',
+    /** A1: in the check-in no step comes after user name, consent or e-mail (the account page). */
+    'accountNotLast',
+    /** H4: only Mailberatung has a screen after the registration, and it holds only the known fields. */
+    'handoverNotAllowed',
+    /** H1: one to six cards, each with an id (letters, digits, `_`, `-`, unique) and a title. */
+    'handoverCards',
+    /** H2: a card's picture is one of the Frontend's motifs. */
+    'handoverArtwork',
+    /** H3: no text after the registration is longer than 500 characters. */
+    'handoverTooLong',
+] as const;
+export type JourneyProblemCode = (typeof JOURNEY_PROBLEMS)[number];
+
+export interface JourneyProblem {
+    code: JourneyProblemCode;
+    journeyId: string;
+    stepId?: string;
+    questionId?: string;
+}
+
+const problemKey = (problem: JourneyProblem) =>
+    [problem.code, problem.journeyId, problem.stepId ?? '', problem.questionId ?? ''].join('/');
+
+/** A question of the condition's own step it may read: the ones above the question (Q1). */
+interface OwnStep {
+    id: string;
+    earlier: Question[];
+}
+
+/** The first rule a condition breaks, reading `before` (the check-in steps before its step). */
+const conditionBreak = (
+    when: StepCondition,
+    before: readonly JourneyStep[],
+    own?: OwnStep,
+): JourneyProblemCode | undefined => {
+    const { rules } = when;
+    if (
+        rules.length === 0 ||
+        rules.some((rule) => (rule.kind === 'answer' ? rule.optionIds : rule.topicIds).length === 0)
+    ) {
+        return 'conditionEmpty';
+    }
+    if (
+        rules.some(
+            (rule) =>
+                rule.kind !== 'answer' &&
+                rule.topicIds.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id <= 0),
+        )
+    ) {
+        return 'conditionInvalidTopic';
+    }
+    const questionBefore = (stepId: string, questionId: string) =>
+        own && stepId === own.id
+            ? own.earlier.find((question) => question.id === questionId)
+            : before
+                  .find((candidate) => candidate.id === stepId)
+                  ?.questions?.find((question) => question.id === questionId);
+    const readsEarlier = rules.every((rule) => {
+        if (rule.kind === 'topic') return before.some((candidate) => candidate.core === 'topic');
+        if (rule.kind === 'topics') return before.some((candidate) => candidate.addon === 'topics');
+        return questionBefore(rule.stepId, rule.questionId) !== undefined;
+    });
+    if (!readsEarlier) return 'conditionReadsLater';
+    const answerRules = rules.flatMap((rule) => {
+        if (rule.kind !== 'answer') return [];
+        const question = questionBefore(rule.stepId, rule.questionId);
+        return question ? [{ rule, question }] : [];
+    });
+    if (answerRules.some(({ question }) => !isChoiceQuestion(question))) return 'conditionNotChoice';
+    if (answerRules.some(({ rule, question }) => rule.optionIds.some((id) => !offersOption(question, id)))) {
+        return 'conditionUnknownOption';
+    }
+    return undefined;
+};
+
+const conditionProblems = (journey: Journey): JourneyProblem[] =>
+    JOURNEY_PHASES.flatMap((phase) =>
+        journey.phases[phase].flatMap((step, index): JourneyProblem[] => {
+            const before = journey.phases.departure.slice(0, index);
+            const problems: JourneyProblem[] = [];
+            if (step.when) {
+                const code = canHaveCondition(step, phase) ? conditionBreak(step.when, before) : 'conditionNotAllowed';
+                if (code) problems.push({ code, journeyId: journey.id, stepId: step.id });
+            }
+            (step.questions ?? []).forEach((question, position, questions) => {
+                if (!question.when) return;
+                const code =
+                    phase === 'departure'
+                        ? conditionBreak(question.when, before, { id: step.id, earlier: questions.slice(0, position) })
+                        : 'conditionNotAllowed';
+                if (code) problems.push({ code, journeyId: journey.id, stepId: step.id, questionId: question.id });
+            });
+            return problems;
+        }),
+    );
+
+const OPTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** A draft id is replaced by an id of the server before the server checks it. */
+const isValidOptionId = (id: string) => isDraftId(id) || (OPTION_ID.test(id) && id !== OTHER_OPTION_ID);
+
+const stepsOf = (journey: Journey) =>
+    JOURNEY_PHASES.flatMap((phase) => journey.phases[phase].map((step) => ({ phase, step })));
+
+const optionProblems = (journey: Journey): JourneyProblem[] =>
+    stepsOf(journey).flatMap(({ step }) =>
+        (step.questions ?? []).flatMap((question): JourneyProblem[] => {
+            const at = { journeyId: journey.id, stepId: step.id, questionId: question.id };
+            const ids = (question.options ?? []).map((option) => option.id);
+            const problems: JourneyProblem[] = [];
+            if (ids.some((id) => typeof id !== 'string' || !isValidOptionId(id))) {
+                problems.push({ code: 'optionIdInvalid', ...at });
+            }
+            if (new Set(ids).size !== ids.length) problems.push({ code: 'optionIdDuplicate', ...at });
+            return problems;
+        }),
+    );
+
+const questionIdProblems = (journey: Journey): JourneyProblem[] => {
+    const seen = new Set<string>();
+    return stepsOf(journey).flatMap(({ step }) =>
+        (step.questions ?? []).flatMap((question): JourneyProblem[] => {
+            if (!seen.has(question.id)) {
+                seen.add(question.id);
+                return [];
+            }
+            return [{ code: 'questionIdDuplicate', journeyId: journey.id, stepId: step.id, questionId: question.id }];
+        }),
+    );
+};
+
+/** Stored answers keep the meaning of their version, so a version only ever goes up (ADR-018 amendment). */
+const versionProblems = (journey: Journey, stored: Journey | undefined): JourneyProblem[] => {
+    if (!stored) return [];
+    const storedVersions = new Map(
+        stepsOf(stored).flatMap(({ step }) =>
+            (step.questions ?? []).map((question) => [`${step.id}/${question.id}`, question.version] as const),
+        ),
+    );
+    return stepsOf(journey).flatMap(({ step }) =>
+        (step.questions ?? [])
+            .filter((question) => question.version < (storedVersions.get(`${step.id}/${question.id}`) ?? 0))
+            .map(
+                (question): JourneyProblem => ({
+                    code: 'versionLowered',
+                    journeyId: journey.id,
+                    stepId: step.id,
+                    questionId: question.id,
+                }),
+            ),
+    );
+};
+
+const addonProblems = (journey: Journey): JourneyProblem[] =>
+    stepsOf(journey)
+        .filter(({ step }) => step.kind === 'addon' && !(ADDONS as readonly unknown[]).includes(step.addon))
+        .map(({ step }): JourneyProblem => ({ code: 'unknownAddon', journeyId: journey.id, stepId: step.id }));
+
+const REQUIRED_CHECK_IN = ['topic', 'username', 'consent'] as const;
+
+const mustStepProblems = (journey: Journey): JourneyProblem[] => {
+    const { departure } = journey.phases;
+    if (journey.conversationType !== 'AGENCY_COUNSELLING' || departure.length === 0) return [];
+    const missing = REQUIRED_CHECK_IN.some(
+        (core) => !departure.some((step) => step.kind === 'core' && step.core === core),
+    );
+    return missing ? [{ code: 'mustStepMissing', journeyId: journey.id }] : [];
+};
+
+const statisticsProblems = (journey: Journey): JourneyProblem[] =>
+    JOURNEY_PHASES.flatMap((phase) =>
+        journey.phases[phase].flatMap((step) =>
+            (step.questions ?? [])
+                .filter((question) => answerUseOf(question).statistics && !allowsStatistics(question))
+                .map(
+                    (question): JourneyProblem => ({
+                        code: 'statisticsOnFreeText',
+                        journeyId: journey.id,
+                        stepId: step.id,
+                        questionId: question.id,
+                    }),
+                ),
+        ),
+    );
+
+/**
+ * L1: the link to the step before is a boolean. L2: only in the check-in, never on its first step.
+ * L3: the step and the step before it both may share a screen.
+ */
+const sameScreenProblems = (journey: Journey): JourneyProblem[] =>
+    JOURNEY_PHASES.flatMap((phase) =>
+        journey.phases[phase].flatMap((step, index, steps): JourneyProblem[] => {
+            const linked: unknown = step.withPrevious;
+            if (linked === undefined || linked === false) return [];
+            if (linked === true && phase === 'departure' && mayShareScreen(steps, index)) return [];
+            return [{ code: 'sameScreenNotAllowed', journeyId: journey.id, stepId: step.id }];
+        }),
+    );
+
+const topicProblems = (journey: Journey): JourneyProblem[] => {
+    const topic = topicNotFirst(journey.phases.departure);
+    return topic ? [{ code: 'topicNotFirst', journeyId: journey.id, stepId: topic.id }] : [];
+};
+
+const accountProblems = (journey: Journey): JourneyProblem[] => {
+    const after = stepAfterAccount(journey.phases.departure);
+    return after ? [{ code: 'accountNotLast', journeyId: journey.id, stepId: after.id }] : [];
+};
+
+const HANDOVER_KEYS = ['headline', 'subline', 'cta', 'cards'];
+const CARD_KEYS = ['id', 'title', 'text', 'artwork'];
+const CARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+const onlyKeys = (value: object, keys: readonly string[]) => Object.keys(value).every((key) => keys.includes(key));
+const texts = (text: unknown): unknown[] => (text && typeof text === 'object' ? Object.values(text) : []);
+const hasTitle = (title: unknown) => texts(title).some((value) => typeof value === 'string' && value.trim() !== '');
+
+/** The first of H1 to H4 the screen after the registration breaks; the server refuses the same. */
+export const handoverProblem = (journey: Journey): JourneyProblemCode | undefined => {
+    const { handover }: { handover?: unknown } = journey;
+    if (handover === undefined || handover === null) return undefined;
+    if (!canHaveHandover(journey) || typeof handover !== 'object' || !onlyKeys(handover, HANDOVER_KEYS)) {
+        return 'handoverNotAllowed';
+    }
+    const { headline, subline, cta, cards } = handover as JourneyHandover;
+    if (cards !== undefined) {
+        if (!Array.isArray(cards) || cards.length === 0 || cards.length > HANDOVER_LIMITS.cards) return 'handoverCards';
+        if (cards.some((card) => !card || typeof card !== 'object' || !onlyKeys(card, CARD_KEYS))) {
+            return 'handoverNotAllowed';
+        }
+        const ids = cards.map((card) => card.id);
+        if (
+            ids.some((id) => typeof id !== 'string' || !CARD_ID.test(id)) ||
+            new Set(ids).size !== ids.length ||
+            cards.some((card) => !hasTitle(card.title))
+        ) {
+            return 'handoverCards';
+        }
+        if (cards.some((card) => card.artwork !== undefined && !HANDOVER_ARTWORKS.includes(card.artwork))) {
+            return 'handoverArtwork';
+        }
+    }
+    const all = [headline, subline, cta, ...(cards ?? []).flatMap((card) => [card.title, card.text])].flatMap(texts);
+    if (all.some((value) => typeof value === 'string' && value.length > HANDOVER_LIMITS.text)) return 'handoverTooLong';
+    return undefined;
+};
+
+const handoverProblems = (journey: Journey): JourneyProblem[] => {
+    const code = handoverProblem(journey);
+    return code ? [{ code, journeyId: journey.id }] : [];
+};
+
+/** Everything that breaks a rule of this journey. `stored` is the journey as loaded, for the rule on versions. */
+export const journeyProblems = (journey: Journey, stored?: Journey): JourneyProblem[] => {
+    const problems: JourneyProblem[] = [
+        ...conditionProblems(journey),
+        ...statisticsProblems(journey),
+        ...optionProblems(journey),
+        ...questionIdProblems(journey),
+        ...versionProblems(journey, stored),
+        ...addonProblems(journey),
+        ...mustStepProblems(journey),
+        ...sameScreenProblems(journey),
+        ...topicProblems(journey),
+        ...accountProblems(journey),
+        ...handoverProblems(journey),
+    ];
+    const { departure } = journey.phases;
+    const needsAgency =
+        journey.conversationType === 'AGENCY_COUNSELLING' &&
+        (journey.routes.registration.length > 0 || journey.routes.links.some((link) => link.agencyId === undefined));
+    if (needsAgency) {
+        const agency = departure.findIndex((step) => step.core === 'agency');
+        const consent = departure.findIndex((step) => step.core === 'consent');
+        if (agency < 0 || (consent >= 0 && consent < agency)) {
+            problems.push({ code: 'agencyBeforeConsent', journeyId: journey.id });
+        }
+    }
+    return problems;
+};
+
+/** The problems of every journey of an installation; `stored` are the journeys as loaded. */
+export const installationProblems = (journeys: readonly Journey[], stored: readonly Journey[] = []): JourneyProblem[] =>
+    journeys.flatMap((journey) =>
+        journeyProblems(
+            journey,
+            stored.find((candidate) => candidate.id === journey.id),
+        ),
+    );
+
+/**
+ * The first rule a change breaks that was not broken before. A journey stored with a broken rule
+ * stays editable; only a change that adds a break is refused.
+ */
+const newProblem = (before: JourneyProblem[], after: JourneyProblem[]) => {
+    const known = new Set(before.map(problemKey));
+    return after.find((problem) => !known.has(problemKey(problem)));
 };
 
 /** Below the platform only the steps of the phases that level owns change; the rest is the platform's. */
@@ -166,22 +531,21 @@ export const editJourney = (
     if (denied) return refuse(denied);
     const result = run(journey, command, context);
     if (!result.ok) return result;
-    return JOURNEY_PHASES.every((phase) => hasValidOrder(result.value.phases[phase]))
-        ? result
-        : refuse('againstTheRules');
+    const next = withoutStaleConditions(withCheckInOrder(result.value));
+    const broken = newProblem(journeyProblems(journey), journeyProblems(next));
+    return broken ? refuse('againstTheRules', broken.code) : accept(next);
 };
 
-/** Applies one change to the journeys of an installation, or says why not. */
-export const editJourneys = (
+const runOnJourneys = (
     journeys: Journey[],
     command: JourneysCommand,
-    context: EditingContext = PLATFORM_EDITING,
+    context: EditingContext,
 ): EditResult<Journey[]> => {
     if (command.type === 'edit') {
         const journey = journeys.find((candidate) => candidate.id === command.journeyId);
         if (!journey) return refuse('unknownJourney');
         const result = editJourney(journey, command.command, context);
-        if (result.ok === false) return refuse(result.reason);
+        if (result.ok === false) return refuse(result.reason, result.problem);
         return accept(journeys.map((candidate) => (candidate.id === journey.id ? result.value : candidate)));
     }
     if (context.level !== 'platform') return refuse('platformOnly');
@@ -205,6 +569,18 @@ export const editJourneys = (
         default:
             return refuse('againstTheRules');
     }
+};
+
+/** Applies one change to the journeys of an installation, or says why not. */
+export const editJourneys = (
+    journeys: Journey[],
+    command: JourneysCommand,
+    context: EditingContext = PLATFORM_EDITING,
+): EditResult<Journey[]> => {
+    const result = runOnJourneys(journeys, command, context);
+    if (!result.ok) return result;
+    const broken = newProblem(installationProblems(journeys), installationProblems(result.value));
+    return broken ? refuse('againstTheRules', broken.code) : result;
 };
 
 /** Whether a change would be accepted: for showing or hiding the control that sends it. */

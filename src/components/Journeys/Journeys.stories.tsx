@@ -147,7 +147,7 @@ export const Tiles: Story = {
         const canvas = within(canvasElement);
         const entry = await canvas.findByTestId('journeys-entry-AGENCY_COUNSELLING');
         await expect(entry).toHaveTextContent('3 Reisen');
-        await expect(entry).toHaveTextContent('6 Ziele');
+        await expect(entry).toHaveTextContent('6 Themen');
     },
 };
 
@@ -177,9 +177,9 @@ export const Departure: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        // "Choose a topic" is fixed at the top; no plus line before it.
+        // "Choose a topic" opens the check-in (ADR-040 T1): a lock, and no plus line before it.
         const topic = await body.findByTestId('journey-step-topic');
-        await expect(within(topic).getByRole('img', { name: /Pflichtschritt/ })).toBeInTheDocument();
+        await expect(within(topic).getByRole('img', { name: /Anfang des Check-ins/ })).toBeInTheDocument();
         await expect(body.queryByRole('button', { name: 'Schritt am Anfang einfügen' })).not.toBeInTheDocument();
         const consent = await body.findByTestId('journey-step-consent');
         // A must step has a lock instead of the drag handle.
@@ -190,7 +190,10 @@ export const Departure: Story = {
     },
 };
 
-/** A step moved with the keyboard: the e-mail goes up, the must steps stay where they are. */
+/**
+ * A step moved with the keyboard: the e-mail goes up within the account page, the must steps stay
+ * where they are, and the e-mail never leaves the page (ADR-040 A1).
+ */
 export const StepMovedWithKeyboard: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
@@ -200,23 +203,60 @@ export const StepMovedWithKeyboard: Story = {
             .getByRole('button', { name: /verschieben/ })
             .focus();
         await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
-        // The third step up hops over postcode and Beratungsstelle: nothing goes between the two.
         await expect(stepOrder(body)).toEqual([
             'journey-step-topic',
-            'journey-step-email',
             'journey-step-postcode',
             'journey-step-agency',
+            'journey-step-email',
             'journey-step-username',
             'journey-step-consent',
         ]);
+        await expect(await body.findByTestId('journey-move-refused')).toHaveTextContent(
+            'stehen immer zusammen am Ende des Check-ins',
+        );
     },
 };
 
-/**
- * Postcode and Beratungsstelle move as one pair (Frank, 2026-11-24): the postcode finds the centres
- * nearby, so it stays right before the Beratungsstelle. Moving either one takes the other along.
- */
-export const PostcodeAndCentreMoveTogether: Story = {
+/** User name, consent and e-mail form the account page, the last screen; nothing goes below it. */
+export const AccountPageLast: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await body.findByRole('list', { name: /Schritte der Phase/ });
+        // The debt journey was stored with its question after the e-mail: it opens above the page.
+        await expect(stepOrder(body)).toEqual([
+            'journey-step-topic',
+            'journey-step-postcode',
+            'journey-step-agency',
+            'journey-step-debt-situation',
+            'journey-step-username',
+            'journey-step-consent',
+            'journey-step-email',
+        ]);
+        await expect(body.getByTestId('journey-step-username')).toHaveTextContent(/Schritt 5\W+Registrierung/);
+        await expect(body.getByTestId('journey-step-email')).toHaveTextContent(/Schritt 5\W+gleicher Bildschirm/);
+        await expect(body.getByTestId('journey-account-page-hint')).toBeInTheDocument();
+        await expect(
+            within(body.getByTestId('journey-step-consent')).queryByRole('button', { name: /einfügen/ }),
+        ).not.toBeInTheDocument();
+
+        await dragStep(body.getByTestId('journey-step-postcode'), body.getByTestId('journey-step-email'), 'after');
+        await waitFor(() =>
+            expect(stepOrder(body)).toEqual([
+                'journey-step-topic',
+                'journey-step-agency',
+                'journey-step-debt-situation',
+                'journey-step-postcode',
+                'journey-step-username',
+                'journey-step-consent',
+                'journey-step-email',
+            ]),
+        );
+    },
+};
+
+/** The postcode is one step among others (ADR-040 decision 9): it moves alone, also below the centre. */
+export const PostcodeMovesAlone: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
@@ -229,72 +269,171 @@ export const PostcodeAndCentreMoveTogether: Story = {
         await userEvent.keyboard('{ArrowDown}');
         await expect(stepOrder(body)).toEqual([
             'journey-step-topic',
-            'journey-step-username',
-            'journey-step-postcode',
             'journey-step-agency',
+            'journey-step-postcode',
+            'journey-step-username',
             'journey-step-consent',
             'journey-step-email',
         ]);
-        await expect(
-            await body.findByText('Postleitzahl und Beratungsstelle sind jetzt Schritt 3 und 4 von 6.'),
-        ).toBeInTheDocument();
-        // Dragging the Beratungsstelle back above the user name brings the postcode along.
-        await dragStep(body.getByTestId('journey-step-agency'), body.getByTestId('journey-step-username'), 'before');
-        await waitFor(() =>
-            expect(stepOrder(body)).toEqual([
-                'journey-step-topic',
-                'journey-step-postcode',
-                'journey-step-agency',
-                'journey-step-username',
-                'journey-step-consent',
-                'journey-step-email',
-            ]),
-        );
-        // Review finding: a drop right BEFORE Benutzername keeps the pair before it (it is already
-        // there); only a drop AFTER Benutzername moves the pair below it.
-        const atDefault = stepOrder(body);
-        await dragStep(body.getByTestId('journey-step-postcode'), body.getByTestId('journey-step-username'), 'before');
-        await expect(stepOrder(body)).toEqual(atDefault);
-        await dragStep(body.getByTestId('journey-step-postcode'), body.getByTestId('journey-step-username'), 'after');
-        await waitFor(() =>
-            expect(stepOrder(body)).toEqual([
-                'journey-step-topic',
-                'journey-step-username',
-                'journey-step-postcode',
-                'journey-step-agency',
-                'journey-step-consent',
-                'journey-step-email',
-            ]),
-        );
+        await expect(await body.findByText('Postleitzahl ist jetzt Schritt 3 von 6.')).toBeInTheDocument();
     },
 };
 
-/** A move the registration cannot run is refused with a short, visible reason, not silently. */
+/** A move that breaks a rule of the journey is refused with a short, visible reason, not silently. */
 export const RefusedMoveIsExplained: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        // The dialog's list first: a cold start renders the step cards a moment later.
         await body.findByRole('list', { name: /Schritte der Phase/ });
-        const postcode = await body.findByTestId('journey-step-postcode');
         const before = stepOrder(body);
-        within(postcode)
+        // The postcode right below the topic cannot go above it: the topic opens the check-in.
+        within(await body.findByTestId('journey-step-postcode'))
             .getByRole('button', { name: /verschieben/ })
             .focus();
         await userEvent.keyboard('{ArrowUp}');
-        const topicFirst = await body.findByTestId('journey-move-refused');
-        await expect(topicFirst).toHaveTextContent('Schritt nicht verschoben');
-        await expect(topicFirst).toHaveTextContent('„Thema wählen“ bleibt Schritt 1');
-        await expect(stepOrder(body)).toEqual(before);
-
-        // The e-mail dropped right between postcode and Beratungsstelle.
-        await dragStep(body.getByTestId('journey-step-email'), body.getByTestId('journey-step-agency'), 'before');
-        await waitFor(() =>
-            expect(body.getAllByTestId('journey-move-refused').at(-1)).toHaveTextContent(
-                'Postleitzahl und Beratungsstelle bleiben zusammen',
-            ),
+        await expect(await body.findByTestId('journey-move-refused')).toHaveTextContent(
+            '„Thema wählen“ ist immer der erste Schritt des Check-ins',
         );
         await expect(stepOrder(body)).toEqual(before);
+
+        // The centre dropped below the account page: nothing goes below it.
+        await dragStep(body.getByTestId('journey-step-agency'), body.getByTestId('journey-step-consent'), 'after');
+        await waitFor(() =>
+            expect(
+                body
+                    .getAllByTestId('journey-move-refused')
+                    .some((refused) => refused.textContent?.includes('„Beratungsstelle wählen“ kann dort nicht hin')),
+            ).toBe(true),
+        );
+        await expect(stepOrder(body)).toEqual(before);
+    },
+};
+
+/** A check-in step shown only for some answers (ADR-040 decision 2): the section and the card badge. */
+export const StepWithCondition: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure', stepId: 'debt-situation' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const dialog = await body.findByTestId('journey-step-dialog');
+        const section = within(dialog).getByTestId('journey-step-condition');
+        await userEvent.click(within(section).getByRole('button', { name: 'Bedingung hinzufügen' }));
+        await expect(within(section).getByTestId('journey-condition-rule')).toBeInTheDocument();
+        // A rule without values cannot be applied yet.
+        await expect(within(dialog).getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+        // Each question says what its answer is used for.
+        await expect(within(dialog).getByTestId('question-creditors-use')).toHaveTextContent('An die Beratung');
+    },
+};
+
+/** A question asked only for some answers (ADR-040 Q1): its condition reads the question above it. */
+export const QuestionWithCondition: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure', stepId: 'debt-situation' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const dialog = await body.findByTestId('journey-step-dialog');
+        const urgent = within(dialog).getByTestId('question-urgent');
+        await expect(within(urgent).getByRole('button', { name: 'Frage 2 nach oben' })).toBeEnabled();
+        await userEvent.click(
+            within(within(urgent).getByTestId('question-urgent-condition')).getByRole('button', {
+                name: 'Bedingung hinzufügen',
+            }),
+        );
+        await expect(within(urgent).getByTestId('question-urgent-condition-badge')).toBeInTheDocument();
+        // The rule reads the question above; above it, the question could no longer read it.
+        await expect(within(urgent).getByTestId('question-urgent-condition-rules')).toHaveTextContent(
+            'Bei wie vielen Stellen haben Sie Schulden?',
+        );
+        await expect(within(urgent).getByRole('button', { name: 'Frage 2 nach oben' })).toBeDisabled();
+        await expect(within(dialog).getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+
+        await userEvent.click(within(urgent).getByRole('button', { name: 'Bedingung entfernen' }));
+        await expect(within(urgent).queryByTestId('question-urgent-condition-badge')).not.toBeInTheDocument();
+        await expect(within(dialog).getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+    },
+};
+
+/** "Nach der Registrierung" (ADR-040 C): the boarding tile between check-in and on board, and its dialog. */
+export const AfterRegistration: Story = {
+    args: { initiallyOpen: mail() },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const tile = await body.findByTestId('journey-standard-boarding');
+        await expect(tile).toHaveTextContent('Boarding');
+        await expect(tile).toHaveTextContent('Standard der Plattform');
+        await expect(tile).toHaveTextContent('3 Karten');
+
+        await userEvent.click(tile);
+        const dialog = within(await body.findByTestId('journey-handover-dialog'));
+        // The platform's words show in the empty field once it is focused.
+        await userEvent.click(dialog.getByLabelText('Text der Schaltfläche'));
+        await expect(dialog.getByLabelText('Text der Schaltfläche')).toHaveAttribute(
+            'placeholder',
+            'Anfrage schreiben',
+        );
+        await userEvent.click(dialog.getByLabelText('Überschrift'));
+        await expect(dialog.getByLabelText('Überschrift')).toHaveAttribute('placeholder', 'Geschafft.');
+        await userEvent.click(dialog.getByRole('button', { name: 'Karten anpassen' }));
+        await expect(dialog.getByTestId('journey-handover-card-1')).toBeInTheDocument();
+        await expect(dialog.getByDisplayValue('Sie schreiben, was los ist')).toBeInTheDocument();
+        await userEvent.click(dialog.getByRole('button', { name: 'Karte 3 entfernen' }));
+        await userEvent.type(dialog.getByLabelText('Überschrift'), 'Danke.');
+        await userEvent.click(dialog.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(tile).toHaveTextContent('Angepasst'));
+        await expect(tile).toHaveTextContent('2 Karten');
+        await expect(tile).toHaveTextContent('Danke.');
+
+        await userEvent.click(tile);
+        const again = within(await body.findByTestId('journey-handover-dialog'));
+        await userEvent.click(again.getByRole('button', { name: 'Standard wiederherstellen' }));
+        await userEvent.click(again.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(tile).toHaveTextContent('Standard der Plattform'));
+        await expect(tile).toHaveTextContent('3 Karten');
+    },
+};
+
+/** The check-in adds its steps above the registration: nothing can follow the account page. */
+export const AddStepAboveRegistration: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const account = await body.findByTestId('journey-step-username');
+        await expect(within(account).getByRole('button', { name: 'Schritt hinzufügen' })).toBeInTheDocument();
+        await expect(body.queryByText('Danach')).not.toBeInTheDocument();
+    },
+};
+
+/** The standard check-in with the age asked right after the postcode, so the two can share a screen. */
+const withAgeAfterPostcode = addStep(
+    standard,
+    'departure',
+    { kind: 'addon', addon: 'age' },
+    'standard-age',
+    standard.phases.departure.find((step) => step.core === 'postcode')?.id,
+);
+
+/** Two check-in steps put on one screen with the link toggle between them (ADR-040). */
+export const StepsOnOneScreen: Story = {
+    args: {
+        journeys: [withAgeAfterPostcode, debt, u25, liveChat, otherTypes[1], otherTypes[2]],
+        initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }),
+    },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const age = await body.findByTestId('journey-step-age');
+        // Topic and centre never share a screen: only the age gets a toggle here.
+        await expect(body.getAllByTestId('journey-step-same-screen')).toHaveLength(1);
+        const toggle = within(age).getByRole('button', { name: 'Auf demselben Bildschirm wie der Schritt darüber' });
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        await expect(age).toHaveTextContent(/Schritt 3\W+Bildschirm/);
+
+        await userEvent.click(toggle);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        await expect(age).toHaveTextContent(/Schritt 2\W+gleicher Bildschirm/);
+        await expect(body.getByTestId('journey-step-agency')).toHaveTextContent(/Schritt 3\W+Bildschirm/);
+
+        await userEvent.click(toggle);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        await expect(age).toHaveTextContent(/Schritt 3\W+Bildschirm/);
     },
 };
 
@@ -376,7 +515,7 @@ export const RemovingThePostcode: Story = {
         const postcode = await body.findByTestId('journey-step-postcode');
         await userEvent.click(within(postcode).getByRole('button', { name: /Weitere Aktionen für Postleitzahl/ }));
         await userEvent.click(await body.findByRole('menuitem', { name: 'Löschen' }));
-        await expect(await body.findByText(/Liste aller Beratungsstellen des Themas/)).toBeInTheDocument();
+        await expect(await body.findByText(/alle Beratungsstellen des Themas/)).toBeInTheDocument();
     },
 };
 

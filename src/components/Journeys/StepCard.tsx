@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent } from 'react';
+import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import DragIndicator from '@mui/icons-material/DragIndicator';
@@ -11,8 +11,10 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
+import AltRoute from '@mui/icons-material/AltRoute';
 import { RowMenu } from '../UserTable/RowMenu';
-import { canMoveStep, canRemoveStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
+import { M3Tooltip } from '../M3Tooltip';
+import { canMoveStep, canRemoveStep, isFirstStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
 import { stepSummary, stepTitle } from './stepText';
 import { TranslationPill } from './TranslationPill';
 import { SearchPill } from './SearchPill';
@@ -28,12 +30,25 @@ export interface StepCardProps {
     /** 1-based position in the phase. */
     position: number;
     total: number;
+    /** Check-in: the number of the screen the step is on, when it differs from its position. */
+    screenNumber?: number;
+    /** Check-in: on the screen of the step above. */
+    sameScreen?: boolean;
+    /** Check-in: the step below is on this step's screen. */
+    joinedBelow?: boolean;
+    /** Check-in: the first step of the account page ("Registrierung"), the last screen. */
+    accountPage?: boolean;
+    /** Shown inside the item, above the card (the add-step button above the account page). */
+    above?: ReactNode;
+    /** Check-in: the toggle that puts the step on the screen of the step above. */
+    onToggleSameScreen?: () => void;
     language: string;
     dragging: boolean;
     /** Where the dragged step would land relative to this one. */
     dropLine?: 'before' | 'after';
     onOpen: () => void;
-    onAddBelow: () => void;
+    /** Missing where nothing may follow the step (the account page). */
+    onAddBelow?: () => void;
     onMove: (direction: -1 | 1) => void;
     onRemove: () => void;
     /** Opens the block's profile card or its search terms. */
@@ -74,6 +89,12 @@ export const StepCard = ({
     skipped = false,
     position,
     total,
+    screenNumber,
+    sameScreen = false,
+    joinedBelow = false,
+    accountPage = false,
+    above,
+    onToggleSameScreen,
     language,
     dragging,
     dropLine,
@@ -102,6 +123,11 @@ export const StepCard = ({
     const must = isMustStep(step);
     const movable = !readOnly && canMoveStep(step);
     const removable = !readOnly && canRemoveStep(step);
+    const lockLabel = t(isFirstStep(step) ? 'journeys.step.lockedFirst' : 'journeys.step.locked');
+    const linkLabel = t('journeys.step.linkScreen');
+    let unit = 'journeys.step.message';
+    if (phase === 'departure') unit = sameScreen ? 'journeys.step.sameScreen' : 'journeys.step.screen';
+    if (accountPage) unit = 'journeys.accountPage.title';
     let removeLabel = 'journeys.step.removeLocked';
     if (removable) removeLabel = 'journeys.step.remove';
     else if (readOnly) removeLabel = 'journeys.step.removeOfHigherLevel';
@@ -125,7 +151,7 @@ export const StepCard = ({
 
     return (
         <li
-            className={styles.stepItem}
+            className={classNames(styles.stepItem, { [styles.stepItemJoined]: sameScreen })}
             draggable={movable}
             onDragStart={onDragStart}
             onDragOver={onDragOver}
@@ -133,16 +159,31 @@ export const StepCard = ({
             onDrop={onDrop}
             data-testid={`journey-step-${step.core ?? step.addon ?? step.id}`}
         >
+            {above}
             {dropLine && (
                 <span
                     className={classNames(styles.dropLine, { [styles.dropLineAfter]: dropLine === 'after' })}
                     aria-hidden
                 />
             )}
-            <span className={styles.stepLabel}>
-                {t('journeys.step.number', { number: position })}
+            {onToggleSameScreen && (
+                <M3Tooltip text={linkLabel} nameOnly portal className={styles.screenLinkCell}>
+                    <button
+                        type="button"
+                        className={styles.screenLink}
+                        aria-label={linkLabel}
+                        aria-pressed={sameScreen}
+                        onClick={onToggleSameScreen}
+                        data-testid="journey-step-same-screen"
+                    >
+                        <LinkOutlined aria-hidden />
+                    </button>
+                </M3Tooltip>
+            )}
+            <span className={classNames(styles.stepLabel, { [styles.stepLabelJoined]: sameScreen })}>
+                {t('journeys.step.number', { number: screenNumber ?? position })}
                 {' · '}
-                {t(phase === 'departure' ? 'journeys.step.screen' : 'journeys.step.message')}
+                {t(unit)}
             </span>
             {movable ? (
                 <button
@@ -156,16 +197,18 @@ export const StepCard = ({
                     <DragIndicator aria-hidden />
                 </button>
             ) : (
-                <span
-                    className={styles.lock}
-                    role="img"
-                    aria-label={t('journeys.step.locked')}
-                    title={t('journeys.step.locked')}
-                >
+                <span className={styles.lock} role="img" aria-label={lockLabel} title={lockLabel}>
                     <LockOutlined aria-hidden />
                 </span>
             )}
-            <div className={classNames(styles.step, { [styles.stepMust]: must, [styles.stepDragging]: dragging })}>
+            <div
+                className={classNames(styles.step, {
+                    [styles.stepMust]: must,
+                    [styles.stepDragging]: dragging,
+                    [styles.stepJoinedAbove]: sameScreen,
+                    [styles.stepJoinedBelow]: joinedBelow,
+                })}
+            >
                 <div className={styles.stepTop}>
                     <span className={styles.chips}>
                         <TranslationPill
@@ -181,6 +224,16 @@ export const StepCard = ({
                             <span className={styles.chip}>
                                 <LinkOutlined aria-hidden />
                                 {t('journeys.topic.preselected')}
+                            </span>
+                        )}
+                        {step.when && (
+                            <span
+                                className={styles.chip}
+                                title={t('journeys.condition.badgeHint')}
+                                data-testid="journey-step-condition-badge"
+                            >
+                                <AltRoute aria-hidden />
+                                {t('journeys.condition.badge')}
                             </span>
                         )}
                         {skipped && (
@@ -232,7 +285,7 @@ export const StepCard = ({
                                       },
                                   ]
                                 : []),
-                            ...(readOnly
+                            ...(readOnly || !onAddBelow
                                 ? []
                                 : [
                                       {
@@ -271,7 +324,10 @@ export const StepCard = ({
             {onInsertBelow && (
                 <button
                     type="button"
-                    className={classNames(styles.insertLine, { [styles.insertLineActive]: insertActive })}
+                    className={classNames(styles.insertLine, {
+                        [styles.insertLineActive]: insertActive,
+                        [styles.insertLineJoined]: joinedBelow,
+                    })}
                     aria-expanded={insertActive}
                     aria-label={t('journeys.insert.after', { name: title })}
                     title={t('journeys.insert.after', { name: title })}

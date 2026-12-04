@@ -31,6 +31,7 @@ import { RegistrationSettings } from './components/RegistrationSettings';
 import { NoTopicConfirmModal } from './components/NoTopicConfirm';
 import { ManagedEntityStatus } from '../../../components/EntityStatusCard';
 import { AgencyMasterDataTile } from './components/MasterDataTile';
+import { AgencyMatchingCriteria } from './components/MatchingCriteria';
 import { AgencyTileGrid, type AgencyTile, type AgencyTileLayout } from './AgencyTileGrid';
 import {
     contractDocumentsTileStatus,
@@ -567,6 +568,10 @@ const AgencyPageEditForm = ({
                         <AgencyContactPersonTile agencyId={Number(id)} tenantId={Number(agencyTenantId) || undefined} />
                     ),
                 },
+                // ADR-040 decision 11: the platform admin and the Träger admin set the centre's criteria.
+                ...(id && (isSuperAdmin || isTenantScopedAdmin)
+                    ? [{ id: 'matching', node: <AgencyMatchingCriteria agencyId={id} /> }]
+                    : []),
             ];
 
             return (
