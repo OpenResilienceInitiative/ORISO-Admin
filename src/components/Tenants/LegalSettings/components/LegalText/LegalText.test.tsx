@@ -685,9 +685,28 @@ describe('LegalText — tenant server draft', () => {
 
         renderImprint();
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>Impressum DE</p>');
         expect(screen.queryByText('legal.draftSnackbar.saved')).not.toBeInTheDocument();
+    });
+
+    it('asks before discarding and names the document; cancel keeps the draft', async () => {
+        const user = userEvent.setup();
+        const first = renderImprint();
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await user.click(screen.getByRole('button', { name: 'legal.m3Editor.saveDraft' }));
+        first.unmount();
+
+        renderImprint();
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+
+        expect(screen.getByText('legal.draftSnackbar.confirmDescription')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmCancel' }));
+
+        await waitFor(() => expect(screen.queryByText('legal.draftSnackbar.confirmDescription')).toBeNull());
+        expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>edited</p>');
+        expect(await screen.findByRole('button', { name: 'legal.draftSnackbar.discard' })).toBeInTheDocument();
     });
 
     it('keeps the imprint and privacy drafts apart', async () => {
@@ -751,6 +770,7 @@ describe('LegalText — tenant server draft', () => {
             throw new Error('denied');
         });
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>edited</p>');
         vi.restoreAllMocks();
@@ -1094,6 +1114,7 @@ describe('LegalText — tenant server draft', () => {
         };
         const view = renderImprint();
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         mocks.userId = 'user-2';
         view.rerender(
