@@ -103,7 +103,7 @@
 .avatar {
     display: grid;
     width: 40px;
-    height: 40px;
+    height: 2.5rem;
     flex-shrink: 0;
     background: var(--m3-secondary-container);
     border-radius: 50%;
@@ -136,7 +136,7 @@
 .step {
     display: flex;
     width: 100%;
-    min-height: 44px;
+    min-height: 2.75rem;
     flex-direction: column;
     align-items: center;
     gap: 6px;
@@ -164,7 +164,7 @@
 .bead {
     display: grid;
     width: 24px;
-    height: 24px;
+    height: 1.5rem;
     border: 2px solid var(--m3-outline);
     border-radius: 50%;
     font-size: 0.875rem;
@@ -247,7 +247,7 @@
 
     select {
         max-width: 100%;
-        min-height: 44px;
+        min-height: 2.75rem;
         padding: 8px 12px;
         border: 1px solid var(--m3-outline);
         background: var(--m3-surface-container-lowest);

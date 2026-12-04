@@ -9,7 +9,7 @@
 
 .languageChip {
     display: inline-flex;
-    min-height: 32px;
+    min-height: 2rem;
     align-items: center;
     justify-content: center;
     padding: 6px 12px;
@@ -76,7 +76,7 @@
 
     > span:last-child {
         display: inline-flex;
-        min-height: 32px;
+        min-height: 2rem;
         align-items: center;
         justify-content: center;
         padding: 6px 12px;

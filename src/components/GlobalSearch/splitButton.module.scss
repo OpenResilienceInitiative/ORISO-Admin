@@ -10,7 +10,7 @@
 
 .splitButton {
     /* Medium (default): 56px pill, Figma 57994:15860 */
-    --sb-height: 56px;
+    --sb-height: 3.5rem;
     --sb-radius: 28px; /* outer pill radius = height / 2 */
     --sb-radius-inner: 4px; /* the small corners where the segments meet */
     --sb-radius-pressed: 10px; /* pressed shape morph of the inner corners */
@@ -33,7 +33,7 @@
 
 /* ---- Size scale (Figma 57994-15744) ------------------------------------- */
 .xsmall {
-    --sb-height: 32px;
+    --sb-height: 2rem;
     --sb-radius: 16px;
     --sb-radius-inner: 4px;
     --sb-radius-pressed: 8px;
@@ -51,7 +51,7 @@
 }
 
 .small {
-    --sb-height: 40px;
+    --sb-height: 2.5rem;
     --sb-radius: 20px;
     --sb-radius-inner: 4px;
     --sb-radius-pressed: 8px;
@@ -72,11 +72,11 @@
    always explicit in the DOM (and testable). */
 
 .medium {
-    --sb-height: 56px;
+    --sb-height: 3.5rem;
 }
 
 .large {
-    --sb-height: 96px;
+    --sb-height: 6rem;
     --sb-radius: 48px;
     --sb-radius-inner: 8px;
     --sb-radius-pressed: 16px;
@@ -93,7 +93,7 @@
 }
 
 .xlarge {
-    --sb-height: 136px;
+    --sb-height: 8.5rem;
     --sb-radius: 68px;
     --sb-radius-inner: 12px;
     --sb-radius-pressed: 24px;
@@ -387,7 +387,7 @@
 .menuIndex {
     display: inline-flex;
     width: 20px;
-    height: 20px;
+    height: 1.25rem;
     flex: none;
     align-items: center;
     justify-content: center;

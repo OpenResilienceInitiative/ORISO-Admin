@@ -381,7 +381,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .helpIcon {
     // width/height beat the MUI font-size class (emotion injects later).
     width: 16px;
-    height: 16px;
+    height: 1rem;
     flex-shrink: 0;
     font-size: 1rem;
     // The ORISO token, not a copy of its value (#594.11).
@@ -412,7 +412,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 // "Nicht mehr anzeigen": a text link inside the tile's own hint, not a pop-up action.
 .helpHintDismiss {
     display: inline;
-    min-height: 24px;
+    min-height: 1.5rem;
     margin: 0;
     padding: 0 4px;
     border: 0;
@@ -730,7 +730,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 // icon, arrow flips upwards while the chapter menu is open.
 .crossRefBtn {
     display: inline-flex;
-    height: 36px;
+    height: 2.25rem;
     align-items: center;
     padding: 0 10px 0 12px;
     border: 0;
@@ -1273,7 +1273,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     display: inline-flex;
     gap: 4px;
     align-items: center;
-    height: 36px;
+    height: 2.25rem;
     padding: 0 12px;
     border: 1px solid $divider;
     border-radius: 12px;
@@ -1310,7 +1310,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     top: 12px;
     display: grid;
     width: 36px;
-    height: 44px;
+    height: 2.75rem;
     place-items: center;
     padding: 0;
     border: 0;
@@ -1800,7 +1800,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     flex-shrink: 1;
     gap: 8px;
     align-items: center;
-    height: 40px;
+    height: 2.5rem;
     padding: 0 16px;
     border: 0;
     border-radius: 100px;

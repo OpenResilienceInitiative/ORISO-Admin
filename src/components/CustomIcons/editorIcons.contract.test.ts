@@ -35,6 +35,6 @@ describe('version-history icon — never squeezed, 24px box (owner report 2026-0
         expect(leading).toMatch(/svg\s*{[^}]*flex-shrink:\s*0;/);
         // antd's <Icon> wrapper sizes itself via font-size (1em) — it must
         // agree with the svg box or the wrapper mis-centres the glyph.
-        expect(leading).toMatch(/\.anticon\)?\s*{[^}]*font-size:\s*24px;/);
+        expect(leading).toMatch(/\.anticon\)?\s*{[^}]*font-size:\s*1.5rem;/);
     });
 });

@@ -241,12 +241,12 @@
     --admin-page-gutter: 0px;
     --admin-content-inset: 24px;
     --admin-header-pad: 24px;
-    --admin-tab-height: 76px;
+    --admin-tab-height: 4.75rem;
     --admin-card-gap: 48px;
     --admin-dialog-card-width: 360px;
     --admin-panel-card-width: 800px;
-    --admin-card-footer-height: 68px;
-    --admin-dialog-card-footer-height: 64px;
+    --admin-card-footer-height: 4.25rem;
+    --admin-dialog-card-footer-height: 4rem;
 
     /* Card elevation. Softer + wider than M3 elevation-1 (which is a tight
        0 1px 3px) — a gentle, diffuse drop like the M3 dialog, tunable here. */
@@ -354,9 +354,9 @@
     --from-xx-large: 1600px;
 }
 
-/* Personal text size (ORISO-Admin#1742): the one place the setting applies. Every font size and line
-   height below is in rem, so the whole Admin follows it, like the app (ORISO-Frontend `_layout.scss`). */
 html {
+    /* Personal text size (ORISO-Admin#1742): the one place the setting applies. Every font size and line
+       height is in rem, so the whole Admin follows it, like the app (ORISO-Frontend `_layout.scss`). */
     font-size: calc(100% * var(--admin-personal-text-scale, 1));
 }
 
@@ -421,7 +421,7 @@ body {
    navy #273270 (1.57:1 on the dark card, ORISO-Admin#1685). */
 
 .ant-btn.admin-m3-text-button {
-    height: 40px;
+    height: 2.5rem;
     padding: 0 12px;
     border: none;
     background: transparent;

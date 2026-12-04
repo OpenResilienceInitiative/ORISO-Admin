@@ -17,7 +17,7 @@
 .chip,
 .add {
     display: inline-flex;
-    height: 32px;
+    height: 2rem;
     box-sizing: border-box;
     align-items: center;
     gap: 8px;
@@ -97,7 +97,7 @@
 }
 
 .menu :global(.ant-dropdown-menu-item) {
-    height: 48px;
+    height: 3rem;
     padding: 0 12px;
     border-radius: 0;
     color: var(--m3-on-surface, #1b1b1c);

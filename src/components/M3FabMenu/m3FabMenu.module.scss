@@ -66,7 +66,7 @@
     bottom: 8px;
     display: grid;
     width: 24px;
-    height: 24px;
+    height: 1.5rem;
     place-items: center;
     border-radius: 50%;
     background: var(--m3-primary-container, #ffe2de);
@@ -79,7 +79,7 @@
 
 .item {
     display: flex;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: flex-end;

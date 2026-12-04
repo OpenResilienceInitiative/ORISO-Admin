@@ -17,7 +17,7 @@ describe('dialog copy follows the personal text size', () => {
         expect(body).toContain('line-height: 1.25rem');
         expect(action).toContain(`font-size: ${scaled}`);
         expect(action).toContain('line-height: 1.25rem');
-        expect(action).toContain('min-height: 40px');
+        expect(action).toContain('min-height: 2.5rem');
         expect(action).not.toMatch(/\n\s*height:\s*40px;/);
     });
 });

@@ -66,7 +66,7 @@
 /* Phones fold the chip row behind this; wider screens show the chips and no toggle (#1127). */
 .filterToggle {
     display: none;
-    height: 40px;
+    height: 2.5rem;
     box-sizing: border-box;
     align-items: center;
     padding: 0 12px 0 14px;
@@ -106,7 +106,7 @@
 
 .chip {
     display: inline-flex;
-    height: 32px;
+    height: 2rem;
     box-sizing: border-box;
     align-items: center;
     padding: 0 12px;
@@ -438,7 +438,7 @@
 .topicOptionCheck {
     display: inline-flex;
     width: 20px;
-    height: 20px;
+    height: 1.25rem;
     flex: none;
     align-items: center;
     justify-content: center;

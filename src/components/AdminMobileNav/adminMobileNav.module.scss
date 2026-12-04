@@ -301,7 +301,7 @@
 
 .subRow {
     display: flex;
-    min-height: 48px;
+    min-height: 3rem;
     box-sizing: border-box;
     align-items: center;
     padding: 0 16px;
@@ -417,7 +417,7 @@
 // reads as "create a thing" rather than as an anonymous round control.
 .add {
     display: inline-flex;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     flex: 0 0 auto;
     align-items: center;

@@ -109,7 +109,7 @@
 .stopDot {
     display: flex;
     width: 32px;
-    height: 32px;
+    height: 2rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
@@ -184,7 +184,7 @@
 
 .fieldInput {
     width: 100%;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     padding: 0 52px;
     border: 1px solid var(--m3-outline, #747878);
@@ -344,7 +344,7 @@
 }
 
 .changePill {
-    height: 32px;
+    height: 2rem;
     padding: 0 16px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 999px;
@@ -388,7 +388,7 @@
 
 .outlinedInput {
     width: 100%;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     padding: 0 16px;
     border: 1px solid var(--m3-outline, #747878);
