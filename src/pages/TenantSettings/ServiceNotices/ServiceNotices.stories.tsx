@@ -9,6 +9,7 @@ import { findPopup } from '../../../test/storyPopups';
 import { walkThroughTileHelp } from '../../../components/TileHelp/tileHelpStory.matrix';
 import { UserRole } from '../../../enums/UserRole';
 import i18n from '../../../i18n';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { setStoryAuth, withAdminProviders } from '../../../utils/storybook/adminStoryDecorators';
 import { ServiceNoticesPage } from './index';
 import { App } from '../../../App';
@@ -93,7 +94,9 @@ const meta = {
     decorators: [
         (Story) => {
             setStoryAuth([UserRole.AgencyAdmin, UserRole.TenantAdmin], 0);
-            return withAdminProviders(Story);
+            // The app wraps this page in the ORISO MUI theme (AdminApp); without it the select label falls back
+            // to MUI's default blue, which fails contrast only here.
+            return <OrisoMuiThemeProvider>{withAdminProviders(Story)}</OrisoMuiThemeProvider>;
         },
     ],
 } satisfies Meta<typeof ServiceNoticesPage>;
