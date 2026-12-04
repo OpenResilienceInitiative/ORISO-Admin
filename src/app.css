@@ -534,3 +534,15 @@ body {
 :is(.MuiRadio-root, .MuiCheckbox-root).Mui-focusVisible .MuiTouchRipple-root {
     display: none;
 }
+
+html[data-admin-personal-contrast='high'] {
+    /* Contrast layer (ORISO-Admin#1742, same contract as ORISO-Frontend#1134). The palette draws the
+       edges (`--admin-card-outline`, `--admin-table-border`) in Medium and High; High also drops the
+       soft card elevation, so edges separate the flat surfaces, and underlines links (WCAG 1.4.1). */
+    --admin-card-elevation: none;
+}
+
+html[data-admin-personal-contrast='high'] :where(a[href]:not([role='button'], [role='tab'], [role='menuitem'])) {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}

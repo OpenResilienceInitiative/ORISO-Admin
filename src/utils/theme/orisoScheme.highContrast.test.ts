@@ -17,7 +17,7 @@ describe('personal contrast "high" (ORISO-Frontend#2544 parity)', () => {
         expect(high['--admin-scheme-on-surface-variant']).toBe(high['--m3-on-surface-variant']);
     });
 
-    it.each(['light', 'dark'] as const)('moves every ink role in %s and keeps the surfaces', (scheme) => {
+    it.each(['light', 'dark'] as const)('moves every ink role in %s and flattens the surfaces', (scheme) => {
         const standard = computeOrisoPalette(SEEDS, scheme, 'standard').tokens;
         const high = computeOrisoPalette(SEEDS, scheme, 'high').tokens;
         const tones = HIGH_CONTRAST_INK_TONES[scheme];
@@ -27,19 +27,11 @@ describe('personal contrast "high" (ORISO-Frontend#2544 parity)', () => {
         );
         expect(high['--m3-outline']).toBe(toneOf(standard['--m3-outline'], tones.outline));
         expect(high['--m3-outline-variant']).toBe(toneOf(standard['--m3-outline-variant'], tones.outlineVariant));
-        // Light keeps its surfaces; dark + high takes the deep ladder of the app (ORISO-Admin#1742).
-        const ladder = DARK_SURFACE_LADDERS.deep;
-        const expectedSurfaces: Record<string, string> =
-            scheme === 'light'
-                ? standard
-                : {
-                      '--m3-surface': ladder.surface,
-                      '--m3-surface-container': ladder.container,
-                      '--m3-surface-container-high': ladder.high,
-                      '--admin-form-card-surface': ladder.high,
-                  };
+        // High is the flat contrast layer (ORISO-Admin#1742): one surface, white in light and the deep
+        // surface in dark; edges separate the areas.
+        const flat = scheme === 'light' ? '#ffffff' : DARK_SURFACE_LADDERS.deep.surface;
         ['--m3-surface', '--m3-surface-container', '--m3-surface-container-high', '--admin-form-card-surface'].forEach(
-            (surface) => expect(high[surface]).toBe(expectedSurfaces[surface]),
+            (surface) => expect(high[surface], surface).toBe(flat),
         );
         // Every changed ink reads better than before, each on its own card surface.
         const cardOf = (tokens: Record<string, string>) =>

@@ -30,9 +30,9 @@ describe('calm dark (ORISO-Admin#1742)', () => {
         expect(tokens['--admin-form-card-surface']).toBe(CALM['--m3-surface-container-high']);
     });
 
-    it('keeps the deep ladder for dark + high, so high contrast looks different', () => {
+    it('takes the deep surface for dark + high, flat (contrast layer), so high contrast looks different', () => {
         const { tokens } = computeOrisoPalette(platform, 'dark', 'high');
-        expect(tokens).toMatchObject(DEEP);
+        Object.keys(DEEP).forEach((role) => expect(tokens[role], role).toBe(DEEP['--m3-surface']));
         expect(tokens['--admin-workspace-background']).toBe(DEEP['--m3-surface']);
         expect(tokens['--m3-on-surface']).toBe('#ffffff');
     });

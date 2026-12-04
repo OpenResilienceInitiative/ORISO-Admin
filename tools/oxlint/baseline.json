@@ -1020,12 +1020,11 @@
 	},
 	"src/components/Tenants/LegalSettings/components/AgencyLegalTextContainer/index.tsx": {
 		"anti-slop(no-conditional-empty-object-spread)": 5,
-		"anti-slop(no-unknown-returns)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 10,
 		"react(preserve-manual-memoization)": 1,
 		"react(refs)": 5,
 		"react(set-state-in-effect)": 1,
-		"unicorn(no-useless-fallback-in-spread)": 4
+		"unicorn(no-useless-fallback-in-spread)": 3
 	},
 	"src/components/Tenants/LegalSettings/components/DataProcessingAgreementCard/index.tsx": {
 		"react(set-state-in-effect)": 1
@@ -1532,7 +1531,7 @@
 		"anti-slop(no-runtime-typeof)": 5,
 		"anti-slop(no-unknown-parameters)": 1,
 		"anti-slop(no-unsafe-dictionary-type)": 2,
-		"anti-slop(require-safety-comment-for-type-assertion)": 3,
+		"anti-slop(require-safety-comment-for-type-assertion)": 2,
 		"react-hooks(exhaustive-deps)": 1
 	},
 	"src/pages/Agency/List/AgencyDataTable.tsx": {

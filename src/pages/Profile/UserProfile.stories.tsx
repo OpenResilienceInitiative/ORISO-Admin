@@ -125,6 +125,35 @@ export const DisplayDarkHighContrast: Story = {
     },
 };
 
+/** Contrast layer (ORISO-Admin#1742): High is one flat white surface with strong card edges and no elevation. */
+export const DisplayLightHighContrast: Story = {
+    name: 'Display: light + high contrast (layer)',
+    parameters: { msw: { handlers: displayHandlers } },
+    render: () => <ProfileDisplayOriso />,
+    play: async ({ canvas, userEvent }) => {
+        await choose(canvas, userEvent, /Kontrast|Contrast/, /^(Hoch|High)$/);
+        await waitFor(() => expect(rootToken('--admin-workspace-background')).toBe('#ffffff'));
+        await expect(rootToken('--admin-form-card-surface')).toBe('#ffffff');
+        await expect(rootToken('--admin-card-outline')).toBe(rootToken('--admin-layer-edge'));
+        await expect(getComputedStyle(document.documentElement).getPropertyValue('--admin-card-elevation').trim()).toBe(
+            'none',
+        );
+    },
+};
+
+/** Contrast layer, Medium: the calm surfaces stay, every card gets a visible edge. */
+export const DisplayLightMediumContrast: Story = {
+    name: 'Display: light + medium contrast (edges)',
+    parameters: { msw: { handlers: displayHandlers } },
+    render: () => <ProfileDisplayOriso />,
+    play: async ({ canvas, userEvent }) => {
+        await choose(canvas, userEvent, /Kontrast|Contrast/, /^(Mittel|Medium)$/);
+        await waitFor(() => expect(rootToken('--admin-card-outline')).not.toBe(''));
+        await expect(rootToken('--admin-card-outline')).toBe(rootToken('--admin-layer-edge'));
+        await expect(rootToken('--admin-workspace-background')).toBe('#fcf9f9');
+    },
+};
+
 export const DisplayTextSize200: Story = {
     name: 'Display: text size 200 %',
     parameters: { msw: { handlers: displayHandlers } },

@@ -470,7 +470,7 @@ const darkDivider = '#444748';
  * `var(--admin-scheme-on-surface[-variant], <that literal>)` (borders: `--admin-scheme-outline`).
  * Only the dark scheme writes these, so light renders exactly as before and dark gets the on-surface roles.
  */
-const personalDarkSurfaceTokens = (ladder: DarkSurfaceLadder): Record<string, string> => ({
+const personalDarkSurfaceTokens = (ladder: DarkSurfaceLadder) => ({
     '--admin-scheme-on-surface': darkInk,
     '--admin-scheme-on-surface-variant': darkMuted,
     '--admin-scheme-outline': darkOutline,
@@ -826,6 +826,70 @@ const withDarkFabMenu = (
     };
 };
 
+/**
+ * The contrast layer (ORISO-Admin#1742, same contract as ORISO-Frontend#1134): High replaces the
+ * soft grey steps with one flat surface, white in light and near black in dark, and the edges do
+ * the separating. Every fill token that carried one of the neutral surface colours moves to it.
+ */
+export const HIGH_CONTRAST_FLAT_SURFACE = { light: '#ffffff', dark: '#131314' } as const;
+const LAYER_SURFACES = [
+    '--m3-surface',
+    '--m3-surface-container-lowest',
+    '--m3-surface-container-low',
+    '--m3-surface-container',
+    '--m3-surface-container-high',
+    '--m3-surface-container-highest',
+    '--admin-workspace-background',
+    '--admin-form-card-surface',
+    '--admin-table-surface',
+    '--admin-table-header-surface',
+    '--admin-search-surface',
+    '--admin-field-surface',
+];
+const flattenSurfaces = (tokens: Record<string, string>, scheme: 'light' | 'dark') => {
+    const flat = HIGH_CONTRAST_FLAT_SURFACE[scheme];
+    const neutral = new Set(LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name].toLowerCase()] : [])));
+    const next: Record<string, string> = {};
+    Object.entries(tokens).forEach(([name, value]) => {
+        // Hover, selected and pressed fills keep their step: they show state on the flat surface.
+        const state = /hover|selected|pressed|active|focus|footer/.test(name);
+        next[name] = !state && isFillToken(name) && neutral.has(value.toLowerCase()) ? flat : value;
+    });
+    // Light leaves the M3 surface ladder to `app.css`; High writes it, so it is flat too.
+    LAYER_SURFACES.forEach((name) => {
+        next[name] = flat;
+    });
+    return next;
+};
+
+/** Edge minimum per level: WCAG 1.4.11 asks 3:1; High asks the text bar. */
+const LAYER_EDGE_MINIMUM = { medium: 3, high: 7 } as const;
+
+/**
+ * The layer edge: the quiet outline walked toward the ink until it clears the minimum on every
+ * surface. Cards, tiles and dialogs (`--admin-card-outline`) and tables (`--admin-table-border`)
+ * draw it; `app.css` drops the card elevation and underlines links in High.
+ */
+const withLayerEdge = (
+    tokens: Record<string, string>,
+    scheme: 'light' | 'dark',
+    contrast: Exclude<AdminContrast, 'standard'>,
+) => {
+    // Light Medium keeps the M3 ladder of `app.css`, so its static surfaces count too.
+    const surfaces = [
+        ...LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name]] : [])),
+        ...(scheme === 'light' && contrast === 'medium' ? LIGHT_TEXT_SURFACES : []),
+    ];
+    const passes = (candidate: string) =>
+        surfaces.every((surface) => contrastRatio(candidate, surface) >= LAYER_EDGE_MINIMUM[contrast]);
+    const base = tokens['--m3-outline-variant'];
+    let tone = Math.round(lightnessOf(base));
+    const step = scheme === 'light' ? -1 : 1;
+    while (!passes(toneOf(base, tone)) && tone > 0 && tone < 100) tone += step;
+    const edge = toneOf(base, tone);
+    return { ...tokens, '--admin-layer-edge': edge, '--admin-card-outline': edge, '--admin-table-border': edge };
+};
+
 export const computeOrisoPalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName = 'light',
@@ -842,19 +906,24 @@ export const computeOrisoPalette = (
             ),
         };
     }
-    const inked = contrast === 'high' ? applyHighContrastInk(palette.tokens, scheme) : palette.tokens;
+    const inked =
+        contrast === 'high' ? applyHighContrastInk(flattenSurfaces(palette.tokens, scheme), scheme) : palette.tokens;
 
     return {
         ...palette,
-        tokens: withDarkFabMenu(
-            withLightSurfaceInks(
-                withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+        tokens: withLayerEdge(
+            withDarkFabMenu(
+                withLightSurfaceInks(
+                    withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+                    seeds,
+                    CONTRAST_THRESHOLD[contrast],
+                ),
                 seeds,
+                scheme,
                 CONTRAST_THRESHOLD[contrast],
             ),
-            seeds,
             scheme,
-            CONTRAST_THRESHOLD[contrast],
+            contrast,
         ),
     };
 };

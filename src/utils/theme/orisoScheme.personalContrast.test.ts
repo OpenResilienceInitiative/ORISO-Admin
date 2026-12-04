@@ -22,12 +22,16 @@ describe('Admin personal contrast', () => {
                         '--admin-field-surface',
                         '--admin-workspace-background',
                     ];
-                    // Dark + high takes the deep surface ladder (ORISO-Admin#1742); everything else keeps its surfaces.
-                    if (scheme === 'dark' && level === 'high') {
-                        expect(tokens['--m3-surface']).toBe(DARK_SURFACE_LADDERS.deep.surface);
-                        expect(tokens['--admin-workspace-background']).toBe(DARK_SURFACE_LADDERS.deep.surface);
-                        expect(tokens['--admin-form-card-surface']).toBe(DARK_SURFACE_LADDERS.deep.high);
-                        expect(tokens['--admin-field-surface']).toBe(DARK_SURFACE_LADDERS.deep.lowest);
+                    // High is the flat contrast layer (ORISO-Admin#1742): one surface, white in light and
+                    // the deep surface in dark. Medium keeps the scheme's surfaces.
+                    if (level === 'high') {
+                        const flat = scheme === 'dark' ? DARK_SURFACE_LADDERS.deep.surface : '#ffffff';
+                        [
+                            '--m3-surface',
+                            '--admin-workspace-background',
+                            '--admin-form-card-surface',
+                            '--admin-field-surface',
+                        ].forEach((role) => expect(tokens[role], role).toBe(flat));
                     } else {
                         unchangedRoles.forEach((role) => expect(tokens[role], role).toBe(standard[role]));
                     }
