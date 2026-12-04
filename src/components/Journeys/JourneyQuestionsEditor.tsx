@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import Add from '@mui/icons-material/Add';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
+import AltRoute from '@mui/icons-material/AltRoute';
 import ArrowDropDownCircle from '@mui/icons-material/ArrowDropDownCircleOutlined';
 import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank';
 import CheckBoxOutlined from '@mui/icons-material/CheckBoxOutlined';
@@ -22,8 +23,10 @@ import {
     type Question,
     type QuestionType,
 } from '../ConversationModules/conversationModule';
-import { allowsStatistics, answerUseOf, moveItem } from './journey';
+import { allowsStatistics, answerUseOf, moveItem, type JourneyTopic } from './journey';
 import { AnswerUseSwitches } from './AnswerUseSwitches';
+import { ConditionSection, conditionText } from './ConditionRulesEditor';
+import { questionConditionSources, readsLaterQuestion, type ConditionSource } from './stepConditions';
 import { nextId } from './ids';
 import { TranslatableField, type TextChange } from './TranslatableField';
 import { TEXT_LIMITS } from './journeyTextLimits';
@@ -88,7 +91,27 @@ interface JourneyQuestionsEditorProps {
     onChange: (questions: Question[], how: TextChange) => void;
     /** Check-in: each question says what its answer is used for. */
     askUse?: boolean;
+    /**
+     * Check-in: each question may carry a condition on what the steps before ask (`before`) and on
+     * the choice questions above it in this step.
+     */
+    conditions?: { stepId: string; before: ConditionSource[]; topics: JourneyTopic[] };
 }
+
+/** Without the question, and without the rules of the others that named it. */
+const withoutQuestion = (questions: Question[], index: number, stepId: string | undefined): Question[] => {
+    const gone = questions[index];
+    return questions
+        .filter((_, i) => i !== index)
+        .map((question) => {
+            if (!question.when || stepId === undefined) return question;
+            const rules = question.when.rules.filter(
+                (rule) => !(rule.kind === 'answer' && rule.stepId === stepId && rule.questionId === gone.id),
+            );
+            if (rules.length === question.when.rules.length) return question;
+            return { ...question, when: rules.length > 0 ? { ...question.when, rules } : undefined };
+        });
+};
 
 /**
  * The questions of one step. The type is picked by its look, and every answer shows the mark the
@@ -101,6 +124,7 @@ export const JourneyQuestionsEditor = ({
     translateAt = () => undefined,
     onChange,
     askUse = false,
+    conditions,
 }: JourneyQuestionsEditorProps) => {
     const { t } = useTranslation();
     const isMachine = machine.includes(language);
@@ -110,6 +134,14 @@ export const JourneyQuestionsEditor = ({
             questions.map((current, i) => (i === index ? question : current)),
             how,
         );
+
+    const asStep = { id: conditions?.stepId ?? '', kind: 'question' as const, title: {}, description: {}, questions };
+    const sourcesAt = (index: number) => (conditions ? questionConditionSources(conditions.before, asStep, index) : []);
+    /** A move that would let a condition read a question below its own is not offered. */
+    const mayMove = (index: number, direction: -1 | 1) => {
+        const moved = moveItem(questions, index, direction);
+        return moved !== questions && !(conditions && readsLaterQuestion(moved, conditions.stepId));
+    };
 
     return (
         <div className={styles.questions}>
@@ -131,19 +163,35 @@ export const JourneyQuestionsEditor = ({
                                     number: index + 1,
                                 })}
                             </h3>
+                            {question.when && (
+                                <span
+                                    className={styles.chip}
+                                    title={conditionText(
+                                        question.when,
+                                        sourcesAt(index),
+                                        conditions?.topics ?? [],
+                                        language,
+                                        t,
+                                    )}
+                                    data-testid={`question-${question.id}-condition-badge`}
+                                >
+                                    <AltRoute aria-hidden />
+                                    {t('journeys.condition.badge')}
+                                </span>
+                            )}
                             <span className={styles.rowActions}>
                                 <IconButton
                                     icon={<ArrowUpward />}
                                     size={32}
                                     ariaLabel={t('journeys.question.moveUp', { number: index + 1 })}
-                                    disabled={index === 0}
+                                    disabled={!mayMove(index, -1)}
                                     onClick={() => onChange(moveItem(questions, index, -1), 'typed')}
                                 />
                                 <IconButton
                                     icon={<ArrowDownward />}
                                     size={32}
                                     ariaLabel={t('journeys.question.moveDown', { number: index + 1 })}
-                                    disabled={index === questions.length - 1}
+                                    disabled={!mayMove(index, 1)}
                                     onClick={() => onChange(moveItem(questions, index, 1), 'typed')}
                                 />
                                 <IconButton
@@ -151,10 +199,7 @@ export const JourneyQuestionsEditor = ({
                                     size={32}
                                     ariaLabel={t('journeys.question.remove', { number: index + 1 })}
                                     onClick={() =>
-                                        onChange(
-                                            questions.filter((_, i) => i !== index),
-                                            'typed',
-                                        )
+                                        onChange(withoutQuestion(questions, index, conditions?.stepId), 'typed')
                                     }
                                 />
                             </span>
@@ -321,6 +366,18 @@ export const JourneyQuestionsEditor = ({
                                 statisticsAllowed={allowsStatistics(question)}
                                 onChange={(use) => replace(index, { ...question, use })}
                                 testId={`question-${question.id}-use`}
+                            />
+                        )}
+                        {conditions && (
+                            <ConditionSection
+                                of="question"
+                                condition={question.when}
+                                sources={sourcesAt(index)}
+                                topics={conditions.topics}
+                                language={language}
+                                onChange={(when) => replace(index, { ...question, when })}
+                                id={`${question.id}-condition`}
+                                testId={`question-${question.id}-condition`}
                             />
                         )}
                     </section>

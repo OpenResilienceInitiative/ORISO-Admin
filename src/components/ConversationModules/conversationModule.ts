@@ -9,6 +9,8 @@
  * Pure functions only: the configurator, its stories and later the save path share them.
  */
 
+import type { StepCondition } from '../Journeys/journey';
+
 export const CONVERSATION_TYPES = ['AGENCY_COUNSELLING', 'LIVE_CHAT', 'SELF_HELP', 'INTERNAL_GROUP'] as const;
 export type ConversationType = (typeof CONVERSATION_TYPES)[number];
 
@@ -57,6 +59,8 @@ export interface Question {
     version: number;
     /** Check-in only: what the answer is used for (ADR-040 decision 5). Missing reads as counsellor only. */
     use?: AnswerUse;
+    /** Check-in only: the question is asked only while this holds (ADR-040 Q1). */
+    when?: StepCondition;
 }
 
 /** Where an answer goes: to the counsellor, into the anonymous statistics, both, or only into the check-in. */

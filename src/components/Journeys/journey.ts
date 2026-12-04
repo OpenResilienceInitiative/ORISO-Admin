@@ -1033,6 +1033,25 @@ export const addStep = (
     return withValidScreenLinks(withPhase(journey, phase, putIn(steps, at, blankStep(draft, phase, id))));
 };
 
+const reCondition = (when: StepCondition | undefined, reRule: (rule: ConditionRule) => ConditionRule) =>
+    when && { ...when, rules: when.rules.map(reRule) };
+
+/** The step with every rule of its condition and of its questions' conditions passed through `reRule`. */
+const withRules = (step: JourneyStep, reRule: (rule: ConditionRule) => ConditionRule): JourneyStep => {
+    if (!step.when && !step.questions?.some((question) => question.when)) return step;
+    return {
+        ...step,
+        ...(step.when ? { when: reCondition(step.when, reRule) } : {}),
+        ...(step.questions
+            ? {
+                  questions: step.questions.map((question) =>
+                      question.when ? { ...question, when: reCondition(question.when, reRule) } : question,
+                  ),
+              }
+            : {}),
+    };
+};
+
 /**
  * All questions of a step come together: on one screen in the check-in, as one message on board
  * and at arrival. To ask question by question, the step is split: one step per question, in
@@ -1056,7 +1075,17 @@ export const splitQuestionStep = (
         questions: [structuredClone(question)],
     }));
     const ownScreens = parts.map((part, position) => (position === 0 ? part : withoutLink(part)));
-    return withPhase(journey, phase, [...steps.slice(0, index), ...ownScreens, ...steps.slice(index + 1)]);
+    // A rule on a question of the split step now names the step that holds that question.
+    const stepOfQuestion = new Map(parts.map((part) => [part.questions?.[0]?.id, part.id]));
+    const reRule = (rule: ConditionRule): ConditionRule =>
+        rule.kind === 'answer' && rule.stepId === stepId
+            ? { ...rule, stepId: stepOfQuestion.get(rule.questionId) ?? rule.stepId }
+            : rule;
+    return withPhase(
+        journey,
+        phase,
+        [...steps.slice(0, index), ...ownScreens, ...steps.slice(index + 1)].map((other) => withRules(other, reRule)),
+    );
 };
 
 /** Without a postcode step the person picks the Beratungsstelle from the topic's list. */
@@ -1490,9 +1519,7 @@ export const duplicateJourney = (journeys: Journey[], sourceId: string, id: stri
                   questionId: questionIds.get(`${rule.stepId}/${rule.questionId}`) ?? rule.questionId,
               }
             : rule;
-    const departure = copied.departure.map((step) =>
-        step.when ? { ...step, when: { ...step.when, rules: step.when.rules.map(reRule) } } : step,
-    );
+    const departure = copied.departure.map((step) => withRules(step, reRule));
     return {
         ...structuredClone(source),
         id,

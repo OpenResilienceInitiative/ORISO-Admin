@@ -323,6 +323,33 @@ export const StepWithCondition: Story = {
     },
 };
 
+/** A question asked only for some answers (ADR-040 Q1): its condition reads the question above it. */
+export const QuestionWithCondition: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure', stepId: 'debt-situation' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const dialog = await body.findByTestId('journey-step-dialog');
+        const urgent = within(dialog).getByTestId('question-urgent');
+        await expect(within(urgent).getByRole('button', { name: 'Frage 2 nach oben' })).toBeEnabled();
+        await userEvent.click(
+            within(within(urgent).getByTestId('question-urgent-condition')).getByRole('button', {
+                name: 'Bedingung hinzufügen',
+            }),
+        );
+        await expect(within(urgent).getByTestId('question-urgent-condition-badge')).toBeInTheDocument();
+        // The rule reads the question above; above it, the question could no longer read it.
+        await expect(within(urgent).getByTestId('question-urgent-condition-rules')).toHaveTextContent(
+            'Bei wie vielen Stellen haben Sie Schulden?',
+        );
+        await expect(within(urgent).getByRole('button', { name: 'Frage 2 nach oben' })).toBeDisabled();
+        await expect(within(dialog).getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+
+        await userEvent.click(within(urgent).getByRole('button', { name: 'Bedingung entfernen' }));
+        await expect(within(urgent).queryByTestId('question-urgent-condition-badge')).not.toBeInTheDocument();
+        await expect(within(dialog).getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+    },
+};
+
 /** The standard check-in with the age asked right after the postcode, so the two can share a screen. */
 const withAgeAfterPostcode = addStep(
     standard,

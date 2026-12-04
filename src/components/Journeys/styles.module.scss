@@ -1944,3 +1944,9 @@ button.keyword {
     flex-direction: column;
     gap: 4px;
 }
+
+/* The condition of one question sits inside the question's block, a level below the step's. */
+.conditionOfQuestion {
+    padding: mui.$mui-unit * 1.5;
+    gap: mui.$mui-unit;
+}

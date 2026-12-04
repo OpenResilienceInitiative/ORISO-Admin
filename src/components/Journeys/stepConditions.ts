@@ -56,6 +56,31 @@ export const conditionSources = (journey: Journey, stepId: string): ConditionSou
     return steps.slice(0, Math.max(at, 0)).flatMap(sourcesOfStep);
 };
 
+/**
+ * What the condition of the question at `index` of a check-in step may read (Q1): what the steps
+ * before ask (`before`), and the choice questions above it in its own step.
+ */
+export const questionConditionSources = (
+    before: ConditionSource[],
+    step: JourneyStep,
+    index: number,
+): ConditionSource[] => [...before, ...sourcesOfStep({ ...step, questions: (step.questions ?? []).slice(0, index) })];
+
+/**
+ * Whether a condition of a question in step `stepId` names a question of that step that is not
+ * above it, so a reorder of the questions would break it.
+ */
+export const readsLaterQuestion = (questions: Question[], stepId: string) =>
+    questions.some((question, index) =>
+        question.when?.rules.some(
+            (rule) =>
+                rule.kind === 'answer' &&
+                rule.stepId === stepId &&
+                questions.some((other) => other.id === rule.questionId) &&
+                !questions.slice(0, index).some((other) => other.id === rule.questionId),
+        ),
+    );
+
 /** A step condition as stored: the version an answer rule may carry belongs to matching only. */
 export const toStepCondition = (condition: EditableCondition): StepCondition => ({
     match: condition.match,
@@ -94,32 +119,49 @@ export const isRuleOutdated = (rule: EditableRule, sources: ConditionSource[]) =
     return rule.optionIds.some((id) => !offersOption(source, id));
 };
 
+/** The condition without the rules whose question or option is gone; `undefined` once no rule is left. */
+const freshCondition = (when: StepCondition, sources: ConditionSource[]): StepCondition | undefined => {
+    const rules = when.rules
+        .map((rule): ConditionRule | undefined => {
+            if (rule.kind !== 'answer') return rule;
+            const source = sources.find((candidate) => sameSource(candidate, rule));
+            if (!source || source.kind !== 'answer') return undefined;
+            const optionIds = rule.optionIds.filter((id) => offersOption(source, id));
+            if (optionIds.length === rule.optionIds.length) return rule;
+            return optionIds.length > 0 ? { ...rule, optionIds } : undefined;
+        })
+        .filter((rule): rule is ConditionRule => rule !== undefined);
+    if (rules.length === when.rules.length && rules.every((rule, i) => rule === when.rules[i])) return when;
+    return rules.length > 0 ? { ...when, rules } : undefined;
+};
+
+const withFreshQuestions = (step: JourneyStep, sources: ConditionSource[]): JourneyStep => {
+    if (!step.questions?.some((question) => question.when)) return step;
+    let changed = false;
+    const questions = step.questions.map((question) => {
+        if (!question.when) return question;
+        const when = freshCondition(question.when, sources);
+        if (when === question.when) return question;
+        changed = true;
+        return { ...question, when };
+    });
+    return changed ? { ...step, questions } : step;
+};
+
 /**
- * Rules whose question or option went away with an edit are dropped; a condition without rules
- * goes, and the step then always shows. A rule that reads a step now placed after it stays, so the
- * rules function can refuse the move that caused it.
+ * Rules whose question or option went away with an edit are dropped, on steps and on questions; a
+ * condition without rules goes, and the step or question then always shows. A rule that reads a
+ * step or question now placed after it stays, so the rules function can refuse the change that
+ * caused it.
  */
 export const withoutStaleConditions = (journey: Journey): Journey => {
     const all = journey.phases.departure.flatMap(sourcesOfStep);
     let changed = false;
     const departure = journey.phases.departure.map((step) => {
-        if (!step.when) return step;
-        const rules = step.when.rules
-            .map((rule): ConditionRule | undefined => {
-                if (rule.kind !== 'answer') return rule;
-                const source = all.find((candidate) => sameSource(candidate, rule));
-                if (!source || source.kind !== 'answer') return undefined;
-                const optionIds = rule.optionIds.filter((id) => offersOption(source, id));
-                if (optionIds.length === rule.optionIds.length) return rule;
-                return optionIds.length > 0 ? { ...rule, optionIds } : undefined;
-            })
-            .filter((rule): rule is ConditionRule => rule !== undefined);
-        if (rules.length === step.when.rules.length && rules.every((rule, i) => rule === step.when?.rules[i])) {
-            return step;
-        }
-        changed = true;
-        const when: StepCondition | undefined = rules.length > 0 ? { ...step.when, rules } : undefined;
-        return { ...step, when };
+        const when = step.when && freshCondition(step.when, all);
+        const next = withFreshQuestions(when === step.when ? step : { ...step, when }, all);
+        if (next !== step) changed = true;
+        return next;
     });
     return changed ? { ...journey, phases: { ...journey.phases, departure } } : journey;
 };

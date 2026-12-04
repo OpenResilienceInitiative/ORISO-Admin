@@ -1,4 +1,4 @@
-import type { ConversationType } from '../ConversationModules/conversationModule';
+import type { ConversationType, Question } from '../ConversationModules/conversationModule';
 import {
     ADDONS,
     JOURNEY_PHASES,
@@ -30,6 +30,7 @@ import {
     type JourneyStep,
     type MoveTarget,
     type NewStep,
+    type StepCondition,
 } from './journey';
 import { isDraftId } from './ids';
 import { OTHER_OPTION_ID, isChoiceQuestion, offersOption, withoutStaleConditions } from './stepConditions';
@@ -177,7 +178,7 @@ export const JOURNEY_PROBLEMS = [
     'conditionNotAllowed',
     /** Decision 2: a condition has rules, and every rule has values. */
     'conditionEmpty',
-    /** Decision 2: a rule reads only what a step before it asks. */
+    /** Decision 2 and Q1: a rule reads only what a step before asks, or a question above in the same step. */
     'conditionReadsLater',
     /** A rule on an answer reads a choice question. */
     'conditionNotChoice',
@@ -224,51 +225,76 @@ export const asksTopicLater = (journey: Journey) => {
     return at > 0 && !isTopicPreselected(journey);
 };
 
+/** A question of the condition's own step it may read: the ones above the question (Q1). */
+interface OwnStep {
+    id: string;
+    earlier: Question[];
+}
+
+/** The first rule a condition breaks, reading `before` (the check-in steps before its step). */
+const conditionBreak = (
+    when: StepCondition,
+    before: readonly JourneyStep[],
+    own?: OwnStep,
+): JourneyProblemCode | undefined => {
+    const { rules } = when;
+    if (
+        rules.length === 0 ||
+        rules.some((rule) => (rule.kind === 'answer' ? rule.optionIds : rule.topicIds).length === 0)
+    ) {
+        return 'conditionEmpty';
+    }
+    if (
+        rules.some(
+            (rule) =>
+                rule.kind !== 'answer' &&
+                rule.topicIds.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id <= 0),
+        )
+    ) {
+        return 'conditionInvalidTopic';
+    }
+    const questionBefore = (stepId: string, questionId: string) =>
+        own && stepId === own.id
+            ? own.earlier.find((question) => question.id === questionId)
+            : before
+                  .find((candidate) => candidate.id === stepId)
+                  ?.questions?.find((question) => question.id === questionId);
+    const readsEarlier = rules.every((rule) => {
+        if (rule.kind === 'topic') return before.some((candidate) => candidate.core === 'topic');
+        if (rule.kind === 'topics') return before.some((candidate) => candidate.addon === 'topics');
+        return questionBefore(rule.stepId, rule.questionId) !== undefined;
+    });
+    if (!readsEarlier) return 'conditionReadsLater';
+    const answerRules = rules.flatMap((rule) => {
+        if (rule.kind !== 'answer') return [];
+        const question = questionBefore(rule.stepId, rule.questionId);
+        return question ? [{ rule, question }] : [];
+    });
+    if (answerRules.some(({ question }) => !isChoiceQuestion(question))) return 'conditionNotChoice';
+    if (answerRules.some(({ rule, question }) => rule.optionIds.some((id) => !offersOption(question, id)))) {
+        return 'conditionUnknownOption';
+    }
+    return undefined;
+};
+
 const conditionProblems = (journey: Journey): JourneyProblem[] =>
     JOURNEY_PHASES.flatMap((phase) =>
         journey.phases[phase].flatMap((step, index): JourneyProblem[] => {
-            if (!step.when) return [];
-            const at = { journeyId: journey.id, stepId: step.id };
-            if (!canHaveCondition(step, phase)) return [{ code: 'conditionNotAllowed', ...at }];
-            const { rules } = step.when;
-            if (
-                rules.length === 0 ||
-                rules.some((rule) => (rule.kind === 'answer' ? rule.optionIds : rule.topicIds).length === 0)
-            ) {
-                return [{ code: 'conditionEmpty', ...at }];
-            }
-            if (
-                rules.some(
-                    (rule) =>
-                        rule.kind !== 'answer' &&
-                        rule.topicIds.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id <= 0),
-                )
-            ) {
-                return [{ code: 'conditionInvalidTopic', ...at }];
-            }
             const before = journey.phases.departure.slice(0, index);
-            const questionBefore = (stepId: string, questionId: string) =>
-                before
-                    .find((candidate) => candidate.id === stepId)
-                    ?.questions?.find((question) => question.id === questionId);
-            const readsEarlier = rules.every((rule) => {
-                if (rule.kind === 'topic') return before.some((candidate) => candidate.core === 'topic');
-                if (rule.kind === 'topics') return before.some((candidate) => candidate.addon === 'topics');
-                return questionBefore(rule.stepId, rule.questionId) !== undefined;
-            });
-            if (!readsEarlier) return [{ code: 'conditionReadsLater', ...at }];
-            const answerRules = rules.flatMap((rule) => {
-                if (rule.kind !== 'answer') return [];
-                const question = questionBefore(rule.stepId, rule.questionId);
-                return question ? [{ rule, question }] : [];
-            });
-            if (answerRules.some(({ question }) => !isChoiceQuestion(question))) {
-                return [{ code: 'conditionNotChoice', ...at }];
+            const problems: JourneyProblem[] = [];
+            if (step.when) {
+                const code = canHaveCondition(step, phase) ? conditionBreak(step.when, before) : 'conditionNotAllowed';
+                if (code) problems.push({ code, journeyId: journey.id, stepId: step.id });
             }
-            if (answerRules.some(({ rule, question }) => rule.optionIds.some((id) => !offersOption(question, id)))) {
-                return [{ code: 'conditionUnknownOption', ...at }];
-            }
-            return [];
+            (step.questions ?? []).forEach((question, position, questions) => {
+                if (!question.when) return;
+                const code =
+                    phase === 'departure'
+                        ? conditionBreak(question.when, before, { id: step.id, earlier: questions.slice(0, position) })
+                        : 'conditionNotAllowed';
+                if (code) problems.push({ code, journeyId: journey.id, stepId: step.id, questionId: question.id });
+            });
+            return problems;
         }),
     );
 
