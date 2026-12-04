@@ -121,6 +121,7 @@ describe('DepartmentDataProtectionCard — pending draft on a published Fachbere
         );
 
         await userEvent.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         expect(onDiscardDraft).toHaveBeenCalledTimes(1);
     });
