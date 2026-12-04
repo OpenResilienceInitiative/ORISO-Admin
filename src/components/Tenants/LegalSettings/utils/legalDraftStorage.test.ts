@@ -85,7 +85,7 @@ describe('writeLegalDraft', () => {
     });
 
     it('does nothing without a key, so an unknown user never writes a shared draft', () => {
-        expect(writeLegalDraft(undefined, { de: '<p>Entwurf</p>' })).toBe(false);
+        expect(writeLegalDraft(undefined, { de: '<p>Entwurf</p>' })).toBeUndefined();
         expect(window.localStorage.length).toBe(0);
     });
 
@@ -93,11 +93,13 @@ describe('writeLegalDraft', () => {
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
             throw new Error('quota');
         });
-        expect(writeLegalDraft(key, { de: '<p>Entwurf</p>' })).toBe(false);
+        expect(writeLegalDraft(key, { de: '<p>Entwurf</p>' })).toBeUndefined();
     });
 
-    it('reports success once the draft is stored', () => {
-        expect(writeLegalDraft(key, { de: '<p>Entwurf</p>' })).toBe(true);
+    it('returns the exact revision written by this save', () => {
+        const saved = writeLegalDraft(key, { de: '<p>Entwurf</p>' });
+        expect(saved?.revision).toBeTruthy();
+        expect(saved).toEqual(readLegalDraft(key));
     });
 });
 

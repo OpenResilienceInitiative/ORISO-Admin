@@ -191,12 +191,17 @@ export const DataProcessingAgreementContainer = ({
     // Publishing the DPA stamps a new version every tenant must sign again, so the
     // admin needs a way to stop mid-text. Until the backend has draft state this is
     // device-local — the card says so via LegalDraftNotice.
-    const { draft, savedAt, isStale, saveDraft, discardDraft } = useLegalDraft(
+    const { draft, savedAt, isStale, saveDraft, discardDraft, discardPublishedDraft } = useLegalDraft(
         'dpa',
         effectiveReadOnly ? undefined : dismissalScope,
         latestVersionId,
         setPublishError,
     );
+    // The draft belongs to tenant + account, not to a publication: the publish refresh can
+    // deliver the new version before the success callback, and that must not keep the
+    // published draft around as "not yet published" (#1724). The draft hook
+    // compares the revision captured at confirmation with the current stored revision.
+    const { isCurrent: isDraftOwnerCurrent } = useDpaOperationScope(id, userData?.id);
     const editorContentByLanguage = draft?.content ?? latestContentByLanguage;
     const languages = useMemo(
         () => getEditableLanguages(tenantData?.settings?.activeLanguages, editorContentByLanguage),
@@ -310,7 +315,7 @@ export const DataProcessingAgreementContainer = ({
                 // Remount when the stored content changes (e.g. after a publish) so the editor
                 // resets to it, and when a stored draft appears or is discarded. Saving a draft
                 // deliberately does NOT change this key — it would reset the editor mid-edit.
-                key={`${id}|${latestVersionId ?? ''}|${draft?.savedAt ?? ''}`}
+                key={`${id}|${latestVersionId ?? ''}|${draft?.revision ?? draft?.savedAt ?? ''}`}
                 initialContentByLanguage={editorContentByLanguage}
                 languages={languages}
                 collapsible={collapsible}
@@ -337,7 +342,9 @@ export const DataProcessingAgreementContainer = ({
                 onSaveDraft={effectiveReadOnly || !dismissalScope ? undefined : saveDraft}
                 draftSavedAt={savedAt}
                 draftStale={isStale}
-                onDiscardDraft={effectiveReadOnly || !dismissalScope ? undefined : discardDraft}
+                onDiscardDraft={
+                    effectiveReadOnly || !dismissalScope || pendingPublication || isPending ? undefined : discardDraft
+                }
                 readOnlyFooter={
                     effectiveReadOnly && (currentSignature || retainedSignature) && signedAtLabel && signedVersion ? (
                         <>
@@ -363,13 +370,13 @@ export const DataProcessingAgreementContainer = ({
                 <DpaPublishDeadlineDialog
                     publishing={isPending}
                     onCancel={() => setPendingPublication(undefined)}
-                    onConfirm={(signingDeadlineAt) =>
+                    onConfirm={(signingDeadlineAt) => {
                         publish(
                             { contentByLanguage: pendingPublication, signingDeadlineAt },
                             {
                                 onSuccess: () => {
+                                    if (isDraftOwnerCurrent()) discardPublishedDraft();
                                     if (!isPublicationCurrent()) return;
-                                    discardDraft();
                                     setPendingPublication(undefined);
                                 },
                                 onError: () => {
@@ -378,8 +385,8 @@ export const DataProcessingAgreementContainer = ({
                                     setPublishError(t('tenants.legal.version.publishError'));
                                 },
                             },
-                        )
-                    }
+                        );
+                    }}
                 />
             )}
             {isDpaRecipient && dpaGateError && (

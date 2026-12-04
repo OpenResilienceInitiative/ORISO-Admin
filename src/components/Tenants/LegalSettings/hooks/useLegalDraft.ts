@@ -15,13 +15,12 @@ interface LegalDraftState {
     /** The scope key this snapshot was read for — guards against cross-user leakage. */
     key: string | undefined;
     draft?: LegalDraft;
-    savedAt?: string;
-    savedBaseVersionId?: string;
+    savedDraft?: LegalDraft;
 }
 
 const readState = (key: string | undefined): LegalDraftState => {
     const stored = readLegalDraft(key);
-    return { key, draft: stored, savedAt: stored?.savedAt, savedBaseVersionId: stored?.baseVersionId };
+    return { key, draft: stored, savedDraft: stored };
 };
 
 export interface UseLegalDraftResult {
@@ -43,6 +42,8 @@ export interface UseLegalDraftResult {
     saveDraft: (contentByLanguage: Record<string, string>, consentByLanguage?: Record<string, string>) => boolean;
     /** Returns whether the draft is really gone — callers must not drop further state otherwise. */
     discardDraft: () => boolean;
+    /** Discard after publish only if the stored revision is still the one rendered at confirmation. */
+    discardPublishedDraft: () => void;
 }
 
 /**
@@ -65,7 +66,7 @@ export const useLegalDraft = (
     // Key, draft and save markers live in ONE state object so they can never
     // disagree: an effect would let the render right after a scope change still
     // return the previous scope's draft — i.e. one frame of another user's text.
-    // `savedBaseVersionId` is tracked apart from the (deliberately frozen) draft
+    // `savedDraft` is tracked apart from the (deliberately frozen) draft
     // record: re-saving a stale draft against the current version has to clear the
     // stale warning, which reading it off the frozen record would not do.
     const [state, setState] = useState<LegalDraftState>(() => readState(key));
@@ -75,14 +76,15 @@ export const useLegalDraft = (
     if (current !== state) {
         setState(current);
     }
-    const { draft, savedAt, savedBaseVersionId } = current;
+    const { draft, savedDraft } = current;
 
     const saveDraft = useCallback(
         (contentByLanguage: Record<string, string>, consentByLanguage?: Record<string, string>) => {
             if (!key) {
                 return false;
             }
-            if (!writeLegalDraft(key, contentByLanguage, baseVersionId, consentByLanguage)) {
+            const written = writeLegalDraft(key, contentByLanguage, baseVersionId, consentByLanguage);
+            if (!written) {
                 // Quota exceeded or storage disabled: nothing was stored, so say so
                 // instead of confirming a save the admin would rely on.
                 const message = t('legal.draft.saveError');
@@ -90,11 +92,7 @@ export const useLegalDraft = (
                 else notification.error({ message });
                 return false;
             }
-            setState((previous) => ({
-                ...previous,
-                savedAt: readLegalDraft(key)?.savedAt,
-                savedBaseVersionId: baseVersionId,
-            }));
+            setState((previous) => ({ ...previous, savedDraft: written }));
             notification.success({ message: t('legal.draft.saved'), duration: 4 });
             return true;
         },
@@ -114,11 +112,34 @@ export const useLegalDraft = (
             else notification.error({ message });
             return false;
         }
-        setState({ key, draft: undefined, savedAt: undefined, savedBaseVersionId: undefined });
+        setState({ key });
         return true;
     }, [key, onError, t]);
 
+    const discardPublishedDraft = useCallback(() => {
+        if (!key || !savedDraft) return;
+        // Other tabs can change localStorage without a render in this tab. The
+        // timestamp is a display value; drafts predating revision ids compare by record.
+        const stored = readLegalDraft(key);
+        if (!stored) return;
+        const matchesRevision = savedDraft.revision
+            ? stored.revision === savedDraft.revision
+            : JSON.stringify(stored) === JSON.stringify(savedDraft);
+        if (matchesRevision) {
+            discardDraft();
+            return;
+        }
+        // If this editor did not save its own newer draft, show the newer
+        // persisted draft instead of reopening the reminder for the old one.
+        setState((previous) =>
+            previous.key === key && previous.savedDraft === savedDraft
+                ? { key, draft: stored, savedDraft: stored }
+                : previous,
+        );
+    }, [key, savedDraft, discardDraft]);
+
+    const savedBaseVersionId = savedDraft?.baseVersionId;
     const isStale = !!savedBaseVersionId && !!baseVersionId && savedBaseVersionId !== baseVersionId;
 
-    return { draft, savedAt, isStale, saveDraft, discardDraft };
+    return { draft, savedAt: savedDraft?.savedAt, isStale, saveDraft, discardDraft, discardPublishedDraft };
 };

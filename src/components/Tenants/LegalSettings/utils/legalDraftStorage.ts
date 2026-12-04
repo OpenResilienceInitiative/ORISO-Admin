@@ -24,6 +24,8 @@ export interface LegalDraft {
     consent?: Record<string, string>;
     /** ISO timestamp of the save, shown to the admin. */
     savedAt: string;
+    /** Identifies an individual save, even when two tabs save in the same millisecond. */
+    revision?: string;
     /**
      * The published version the draft was written against (the DPA's activation date).
      * When a newer version has been published since, the UI warns instead of letting a
@@ -73,6 +75,7 @@ export const readLegalDraft = (key: string | undefined): LegalDraft | undefined 
             content: onlyStrings(parsed.content),
             consent: isContentMap(parsed.consent) ? onlyStrings(parsed.consent) : undefined,
             savedAt: parsed.savedAt,
+            revision: typeof parsed.revision === 'string' ? parsed.revision : undefined,
             baseVersionId: typeof parsed.baseVersionId === 'string' ? parsed.baseVersionId : undefined,
         };
     } catch {
@@ -82,26 +85,31 @@ export const readLegalDraft = (key: string | undefined): LegalDraft | undefined 
 
 /**
  * Stores the draft. A missing key (unknown user) writes nothing rather than a shared
- * draft. Returns whether the draft actually reached storage — the caller must not
- * confirm a save that quota or a disabled storage silently swallowed.
+ * draft. Returns the record written by this save, or undefined if storage refused it.
  */
 export const writeLegalDraft = (
     key: string | undefined,
     content: Record<string, string>,
     baseVersionId?: string,
     consent?: Record<string, string>,
-): boolean => {
+): LegalDraft | undefined => {
     if (!key) {
-        return false;
+        return undefined;
     }
-    const draft: LegalDraft = { content, consent, savedAt: new Date().toISOString(), baseVersionId };
     try {
+        const draft: LegalDraft = {
+            content,
+            consent,
+            savedAt: new Date().toISOString(),
+            revision: crypto.getRandomValues(new Uint32Array(4)).join('-'),
+            baseVersionId,
+        };
         window.localStorage.setItem(key, JSON.stringify(draft));
-        return true;
+        return draft;
     } catch {
         // Quota exceeded / storage disabled: the draft is NOT kept, and the caller
         // has to say so rather than showing a success message.
-        return false;
+        return undefined;
     }
 };
 
