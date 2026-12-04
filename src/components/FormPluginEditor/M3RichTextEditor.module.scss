@@ -272,6 +272,11 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 
     .editor .anchorNav {
         position: static;
+
+        /* Static below the box, it masks nothing any more: it takes the
+           page's own tone instead of the narrow-container white, which read
+           as a stray white strip on the grey public page (owner, 4 Dec 2026). */
+        background: transparent;
     }
 }
 
