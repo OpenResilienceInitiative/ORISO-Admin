@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Question } from '../ConversationModules/conversationModule';
 import {
+    DEFAULT_HANDOVER,
     addStep,
     duplicateJourney,
+    setHandover,
     exampleSurveySteps,
     moveStep,
     prepareJourneyForPublish,
@@ -11,6 +13,7 @@ import {
     standardJourney,
     updateStep,
     type Journey,
+    type JourneyHandover,
     type JourneyPhase,
     type JourneyStep,
     type StepCondition,
@@ -776,5 +779,84 @@ describe('Q1: conditions on questions', () => {
             stepId: 'who-2',
             questionId: 'reason2',
         });
+    });
+});
+
+describe('H1 to H4: the screen after the registration', () => {
+    const card = (id: string, patch: Record<string, unknown> = {}) => ({ id, title: { de: 'Titel' }, ...patch });
+    const withHandover = (handover: unknown, patch: Partial<Journey> = {}): Journey =>
+        ({ ...checkIn(patch), handover } as Journey);
+    const handoverCodes = (journey: Journey) =>
+        journeyProblems(journey)
+            .map((problem) => problem.code)
+            .filter((code) => code.startsWith('handover'));
+
+    it('takes no screen, null, or texts of its own with the platform cards', () => {
+        expect(handoverCodes(checkIn())).toEqual([]);
+        expect(handoverCodes(withHandover(null))).toEqual([]);
+        expect(handoverCodes(withHandover({ headline: { de: 'Danke.' } }))).toEqual([]);
+        expect(handoverCodes(withHandover({ cards: structuredClone(DEFAULT_HANDOVER.cards) }))).toEqual([]);
+        expect(handoverCodes(withHandover({ cards: [card('a')] }))).toEqual([]);
+    });
+
+    it('H1: one to six cards with a valid, unique id and a title', () => {
+        expect(handoverCodes(withHandover({ cards: [] }))).toEqual(['handoverCards']);
+        const seven = Array.from({ length: 7 }, (_, index) => card(`c${index}`));
+        expect(handoverCodes(withHandover({ cards: seven }))).toEqual(['handoverCards']);
+        expect(handoverCodes(withHandover({ cards: [card('a'), card('a')] }))).toEqual(['handoverCards']);
+        expect(handoverCodes(withHandover({ cards: [card('new:card-1')] }))).toEqual(['handoverCards']);
+        expect(handoverCodes(withHandover({ cards: [card('a', { title: { de: ' ' } })] }))).toEqual(['handoverCards']);
+        expect(handoverCodes(withHandover({ cards: [card('a', { title: { en: 'Title' } })] }))).toEqual([]);
+    });
+
+    it('H2: a picture from the catalogue, or none', () => {
+        expect(handoverCodes(withHandover({ cards: [card('a', { artwork: 'whyLocal.inPerson' })] }))).toEqual([]);
+        expect(handoverCodes(withHandover({ cards: [card('a', { artwork: 'process.dance' })] }))).toEqual([
+            'handoverArtwork',
+        ]);
+    });
+
+    it('H3: every text at most 500 characters', () => {
+        expect(handoverCodes(withHandover({ subline: { en: 'x'.repeat(500) } }))).toEqual([]);
+        expect(handoverCodes(withHandover({ subline: { en: 'x'.repeat(501) } }))).toEqual(['handoverTooLong']);
+        expect(handoverCodes(withHandover({ cards: [card('a', { text: { de: 'x'.repeat(501) } })] }))).toEqual([
+            'handoverTooLong',
+        ]);
+    });
+
+    it('H4: Mailberatung only, and no field the contract does not know', () => {
+        const live = { ...standardJourney('LIVE_CHAT', 'l1', 1), handover: { headline: { de: 'Hallo' } } };
+        expect(handoverCodes(live)).toEqual(['handoverNotAllowed']);
+        expect(handoverCodes(withHandover({ headline: { de: 'Hi' }, machine: ['en'] }))).toEqual([
+            'handoverNotAllowed',
+        ]);
+        expect(handoverCodes(withHandover({ cards: [card('a', { machine: ['en'] })] }))).toEqual([
+            'handoverNotAllowed',
+        ]);
+    });
+
+    it('stores only what the editor wrote, and nothing once all of it is empty', () => {
+        const journey = checkIn();
+        const own: JourneyHandover = {
+            headline: { de: 'Danke.', en: '' },
+            subline: { de: '  ' },
+            cards: [{ id: 'a', title: { de: 'A' }, text: { de: '' }, artwork: undefined }],
+        };
+        expect(setHandover(journey, own).handover).toEqual({
+            headline: { de: 'Danke.' },
+            cards: [{ id: 'a', title: { de: 'A' } }],
+        });
+        expect('handover' in setHandover(journey, { headline: { de: '' } })).toBe(false);
+        const result = editJourney(setHandover(journey, own), { type: 'setHandover', handover: undefined });
+        expect(result.ok && 'handover' in result.value).toBe(false);
+    });
+
+    it("is the platform's: a Träger cannot change it", () => {
+        const result = editJourney(
+            checkIn(),
+            { type: 'setHandover', handover: { headline: { de: 'Hallo' } } },
+            { level: 'tenant', blocked: [] },
+        );
+        expect(result.ok === false && result.reason).toBe('phaseOfHigherLevel');
     });
 });

@@ -350,6 +350,44 @@ export const QuestionWithCondition: Story = {
     },
 };
 
+/** "Nach der Registrierung" (ADR-040 C): a fixed tile after the account page and its dialog. */
+export const AfterRegistration: Story = {
+    args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const tile = await body.findByTestId('journey-handover-tile');
+        await expect(tile).toHaveTextContent('Standard der Plattform');
+        await expect(tile).toHaveTextContent('3 Karten');
+        await expect(within(tile).queryByRole('button', { name: /verschieben/ })).not.toBeInTheDocument();
+
+        await userEvent.click(within(tile).getByRole('button', { name: /Nach der Registrierung/ }));
+        const dialog = within(await body.findByTestId('journey-handover-dialog'));
+        // The platform's words show in the empty field once it is focused.
+        await userEvent.click(dialog.getByLabelText('Text der Schaltfläche'));
+        await expect(dialog.getByLabelText('Text der Schaltfläche')).toHaveAttribute(
+            'placeholder',
+            'Anfrage schreiben',
+        );
+        await userEvent.click(dialog.getByLabelText('Überschrift'));
+        await expect(dialog.getByLabelText('Überschrift')).toHaveAttribute('placeholder', 'Geschafft.');
+        await userEvent.click(dialog.getByRole('button', { name: 'Karten anpassen' }));
+        await expect(dialog.getByTestId('journey-handover-card-1')).toBeInTheDocument();
+        await expect(dialog.getByDisplayValue('Sie schreiben, was los ist')).toBeInTheDocument();
+        await userEvent.click(dialog.getByRole('button', { name: 'Karte 3 entfernen' }));
+        await userEvent.type(dialog.getByLabelText('Überschrift'), 'Danke.');
+        await userEvent.click(dialog.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(tile).toHaveTextContent('Angepasst'));
+        await expect(tile).toHaveTextContent('2 Karten');
+
+        await userEvent.click(within(tile).getByRole('button', { name: /Nach der Registrierung/ }));
+        const again = within(await body.findByTestId('journey-handover-dialog'));
+        await userEvent.click(again.getByRole('button', { name: 'Standard wiederherstellen' }));
+        await userEvent.click(again.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(tile).toHaveTextContent('Standard der Plattform'));
+        await expect(tile).toHaveTextContent('3 Karten');
+    },
+};
+
 /** The standard check-in with the age asked right after the postcode, so the two can share a screen. */
 const withAgeAfterPostcode = addStep(
     standard,

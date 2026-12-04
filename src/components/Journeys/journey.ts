@@ -322,7 +322,46 @@ export interface Journey {
     /** Whether the answers of the arrival are stored without the conversation. */
     survey: { anonymous: boolean };
     routes: JourneyRoutes;
+    /** Mailberatung: the screen after the account is created; absent (or null) shows the platform's. */
+    handover?: JourneyHandover | null;
 }
+
+/** The pictures a card after the registration may show, as the Frontend's artwork catalogue names them (H2). */
+export const HANDOVER_ARTWORKS = [
+    'process.write',
+    'process.counsellor',
+    'process.reply',
+    'liveChat.wait',
+    'liveChat.consent',
+    'liveChat.anonymous',
+    'selfHelp.format',
+    'selfHelp.alias',
+    'selfHelp.dates',
+    'whyLocal.localHelp',
+    'whyLocal.stateLaw',
+    'whyLocal.anonymous',
+    'whyLocal.inPerson',
+] as const;
+export type HandoverArtwork = (typeof HANDOVER_ARTWORKS)[number];
+
+/** One card of the carousel after the registration; without `artwork` it has no picture. */
+export interface HandoverCard {
+    id: string;
+    title: LangMap;
+    text?: LangMap;
+    artwork?: HandoverArtwork;
+}
+
+/** "Nach der Registrierung" (ADR-040 C). A field left out shows the platform's text or cards. */
+export interface JourneyHandover {
+    headline?: LangMap;
+    subline?: LangMap;
+    cta?: LangMap;
+    cards?: HandoverCard[];
+}
+
+/** H1 and H3: how many cards, and how long any of its texts may be. */
+export const HANDOVER_LIMITS = { cards: 6, text: 500 } as const;
 
 export interface JourneyTopic {
     id: number;
@@ -601,6 +640,84 @@ export const shippedJourneys = (topics: JourneyTopic[]): Journey[] =>
         name: 'Standard',
         routes: { registration: hasRegistrationRoute(type) ? topics.map((topic) => topic.id) : [], links: [] },
     }));
+
+// ---- after the registration (ADR-040 C) -------------------------------------------------------
+
+/** What the Frontend shows after the registration while a journey sets nothing of its own. */
+export const DEFAULT_HANDOVER: Required<JourneyHandover> = {
+    headline: l('Geschafft.', 'All done.'),
+    subline: l('So geht es weiter:', 'Here is what happens next:'),
+    cta: l('Anfrage schreiben', 'Write your enquiry'),
+    cards: [
+        {
+            id: 'write',
+            title: l('Sie schreiben, was los ist', 'You write what is going on'),
+            text: l(
+                'Was ist passiert, wo, seit wann? Ein paar Sätze genügen.',
+                'What happened, where, since when? A few sentences are enough.',
+            ),
+            artwork: 'process.write',
+        },
+        {
+            id: 'counsellor',
+            title: l('Wir finden Ihre Beratung', 'We find your counsellor'),
+            text: l('Fachlich passend und mit Zeit für Sie.', 'The right expertise, and time for you.'),
+            artwork: 'process.counsellor',
+        },
+        {
+            id: 'reply',
+            title: l('Antwort innerhalb von 2 Werktagen', 'An answer within 2 working days'),
+            text: l(
+                'Auf Ihre Anfrage wird persönlich und professionell geantwortet.',
+                'Your enquiry is answered personally and professionally.',
+            ),
+            artwork: 'process.reply',
+        },
+    ],
+};
+
+/** Only Mailberatung shows a screen after the registration (H4). */
+export const canHaveHandover = (journey: Journey) => journey.conversationType === 'AGENCY_COUNSELLING';
+
+const withoutBlanks = (text: LangMap | undefined): LangMap | undefined => {
+    if (!text) return undefined;
+    const kept = Object.fromEntries(Object.entries(text).filter(([, value]) => !!value && value.trim() !== ''));
+    return Object.keys(kept).length > 0 ? kept : undefined;
+};
+
+/**
+ * Sets the screen after the registration. Empty texts are left out, so they show the platform's;
+ * with nothing of its own left (or `undefined`) the journey shows the platform's screen again.
+ */
+export const setHandover = (journey: Journey, handover: JourneyHandover | undefined): Journey => {
+    const { handover: replaced, ...rest } = journey;
+    if (!handover) return rest;
+    const next: JourneyHandover = {};
+    (['headline', 'subline', 'cta'] as const).forEach((key) => {
+        const text = withoutBlanks(handover[key]);
+        if (text) next[key] = text;
+    });
+    if (handover.cards) {
+        next.cards = handover.cards.map(({ id, title, text, artwork }) => {
+            const own = withoutBlanks(text);
+            return {
+                id,
+                title: withoutBlanks(title) ?? {},
+                ...(own ? { text: own } : {}),
+                ...(artwork ? { artwork } : {}),
+            };
+        });
+    }
+    return Object.keys(next).length > 0 ? { ...rest, handover: next } : rest;
+};
+
+let cardCounter = 0;
+
+/** A new card's id: letters, digits and "-" only, as H1 asks; the server keeps it as it is. */
+export const nextCardId = () => {
+    cardCounter += 1;
+    return `card-${Date.now().toString(36)}-${cardCounter}`;
+};
 
 // ---- steps ------------------------------------------------------------------------------------
 

@@ -1950,3 +1950,37 @@ button.keyword {
     padding: mui.$mui-unit * 1.5;
     gap: mui.$mui-unit;
 }
+
+/* "Nach der Registrierung": the fixed tile at the end of the check-in and its dialog. */
+.footerGap {
+    flex: 1;
+}
+
+.handoverCard {
+    padding: mui.$mui-unit * 1.5;
+    gap: mui.$mui-unit;
+}
+
+.handoverDefaultCards {
+    padding-left: mui.$mui-unit * 2.5;
+    margin: 0;
+    color: $text;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.handoverTile {
+    display: grid;
+    align-items: center;
+    margin-top: mui.$mui-unit * 2;
+    gap: 2px mui.$mui-unit * 0.5;
+    grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.handoverTileBox {
+    border-style: dashed;
+}
+
+.handoverTileIcon {
+    color: $muted;
+}
