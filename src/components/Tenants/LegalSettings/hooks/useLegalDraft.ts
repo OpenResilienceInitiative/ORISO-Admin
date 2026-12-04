@@ -142,7 +142,7 @@ export const useLegalDraft = (
                 ? { key, draft: stored, savedDraft: stored }
                 : previous,
         );
-    }, [key, savedDraft, t]);
+    }, [key, savedDraft, t, notification]);
 
     const savedBaseVersionId = savedDraft?.baseVersionId;
     const isStale = !!savedBaseVersionId && !!baseVersionId && savedBaseVersionId !== baseVersionId;

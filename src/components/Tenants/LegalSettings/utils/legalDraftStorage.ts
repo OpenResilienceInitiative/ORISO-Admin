@@ -45,6 +45,9 @@ export const legalDraftKey = (document: LegalDraftDocument, scope: string | unde
 const isContentMap = (value: unknown): value is Record<string, unknown> =>
     !!value && typeof value === 'object' && !Array.isArray(value);
 
+/** A stored optional marker counts only when it is text; anything else reads as absent. */
+const isText = (value: unknown): value is string => typeof value === 'string';
+
 /** Reads the stored draft; anything unreadable or malformed is treated as "no draft". */
 export const readLegalDraft = (key: string | undefined): LegalDraft | undefined => {
     if (!key) {
@@ -75,8 +78,8 @@ export const readLegalDraft = (key: string | undefined): LegalDraft | undefined 
             content: onlyStrings(parsed.content),
             consent: isContentMap(parsed.consent) ? onlyStrings(parsed.consent) : undefined,
             savedAt: parsed.savedAt,
-            revision: typeof parsed.revision === 'string' ? parsed.revision : undefined,
-            baseVersionId: typeof parsed.baseVersionId === 'string' ? parsed.baseVersionId : undefined,
+            revision: isText(parsed.revision) ? parsed.revision : undefined,
+            baseVersionId: isText(parsed.baseVersionId) ? parsed.baseVersionId : undefined,
         };
     } catch {
         return undefined;
