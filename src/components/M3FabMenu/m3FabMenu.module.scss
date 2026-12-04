@@ -306,6 +306,23 @@
         background: color-mix(in srgb, var(--m3-fab-menu-on-secondary-container) 8%, var(--m3-fab-menu-secondary));
     }
 
+    // A calm list entry: the raised surface of the scheme, its own ink, and the brand only on the icon,
+    // so a long list (the tours) does not paint the corner dark red (#1724). Both schemes write these
+    // tokens (orisoScheme.ts), so the pill follows light and dark.
+    .itemSurface {
+        background: var(--m3-surface-container-high, #eae7e8);
+        color: var(--m3-on-surface, #1a1c1e);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
+
+        > svg {
+            color: var(--admin-control-active, var(--m3-primary, #a5000a));
+        }
+    }
+
+    .itemSurface:focus-visible {
+        background: color-mix(in srgb, var(--m3-on-surface, #1a1c1e) 8%, var(--m3-surface-container-high, #eae7e8));
+    }
+
     .fab {
         // The active-control colour: brand fill in light, the brand's light accent in dark (the pale primary
         // read as inactive), >= 3:1 on the page. Its own ink: the rose container tone sank to 1.9:1 on yellow.
