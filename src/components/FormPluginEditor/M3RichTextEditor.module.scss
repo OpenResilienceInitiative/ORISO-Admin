@@ -267,17 +267,25 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     }
 
     /* The bar stops following the host scrollport: it stands below the box.
-       Background, hairline and 16px control inset stay — text scrolling up to
-       the box edge still reads as "behind the bar". */
+       Hairline and 16px control inset stay. */
 
     .editor .anchorNav {
         position: static;
 
         /* Static below the box, it masks nothing any more: it takes the
            page's own tone instead of the narrow-container white, which read
-           as a stray white strip on the grey public page (owner, 4 Dec 2026). */
+           as a stray white strip on the grey public page (owner, 4 Dec 2026).
+           Must out-rank the `@container (max-width: 599px)` rule on
+           `.module.fluid:not(.inDialog) .editor .anchorNav` further down —
+           it wins by the extra `.readMode` class, not by source order. */
         background: transparent;
     }
+}
+
+// The same reader maximised: the dialog bar is static too, so on a phone it
+// takes the dialog's tone instead of the narrow `.readMode .anchorNav` white.
+.module.fluid.readMode.inDialog .editor .anchorNav {
+    background: transparent;
 }
 
 // The fullscreen dialog fills the viewport on mobile (antd sets the width
