@@ -36,6 +36,8 @@ export interface StepCardProps {
     sameScreen?: boolean;
     /** Check-in: the step below is on this step's screen. */
     joinedBelow?: boolean;
+    /** Check-in: the first step of the account page ("Registrierung"), the last screen. */
+    accountPage?: boolean;
     /** Check-in: the toggle that puts the step on the screen of the step above. */
     onToggleSameScreen?: () => void;
     language: string;
@@ -43,7 +45,8 @@ export interface StepCardProps {
     /** Where the dragged step would land relative to this one. */
     dropLine?: 'before' | 'after';
     onOpen: () => void;
-    onAddBelow: () => void;
+    /** Missing where nothing may follow the step (the account page). */
+    onAddBelow?: () => void;
     onMove: (direction: -1 | 1) => void;
     onRemove: () => void;
     /** Opens the block's profile card or its search terms. */
@@ -87,6 +90,7 @@ export const StepCard = ({
     screenNumber,
     sameScreen = false,
     joinedBelow = false,
+    accountPage = false,
     onToggleSameScreen,
     language,
     dragging,
@@ -119,6 +123,7 @@ export const StepCard = ({
     const linkLabel = t('journeys.step.linkScreen');
     let unit = 'journeys.step.message';
     if (phase === 'departure') unit = sameScreen ? 'journeys.step.sameScreen' : 'journeys.step.screen';
+    if (accountPage) unit = 'journeys.accountPage.title';
     let removeLabel = 'journeys.step.removeLocked';
     if (removable) removeLabel = 'journeys.step.remove';
     else if (readOnly) removeLabel = 'journeys.step.removeOfHigherLevel';
@@ -280,7 +285,7 @@ export const StepCard = ({
                                       },
                                   ]
                                 : []),
-                            ...(readOnly
+                            ...(readOnly || !onAddBelow
                                 ? []
                                 : [
                                       {

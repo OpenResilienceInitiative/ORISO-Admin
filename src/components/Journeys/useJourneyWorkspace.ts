@@ -2,7 +2,14 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import type { ConversationType } from '../ConversationModules/conversationModule';
-import { shippedJourneys, pruneUnknownTopics, type Journey, type JourneyLevel, type JourneyTopic } from './journey';
+import {
+    shippedJourneys,
+    pruneUnknownTopics,
+    withAccountLast,
+    type Journey,
+    type JourneyLevel,
+    type JourneyTopic,
+} from './journey';
 import { effectiveJourneys, inheritedJourneys, layersFrom, type JourneyLayer } from './journeyEditing';
 import {
     JourneyConflictError,
@@ -120,7 +127,11 @@ export const useJourneyWorkspace = (
     const stored = platform.data;
     const platformMissing = level !== 'platform' && stored !== undefined && stored.length === 0;
     const loaded = useMemo(() => {
-        const base = stored && stored.length > 0 ? stored.map((entry) => entry.journey) : shippedJourneys(topics ?? []);
+        // A journey stored before the account page had to come last opens with it at the end.
+        const base =
+            stored && stored.length > 0
+                ? stored.map((entry) => withAccountLast(entry.journey))
+                : shippedJourneys(topics ?? []);
         // An empty topic list says nothing about which topics exist: then nothing is dropped.
         if (!topics || topics.length === 0) return { journeys: base, removed: [] };
         if (topicsComplete) return pruneUnknownTopics(base, topics);

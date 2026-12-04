@@ -19,8 +19,10 @@ import {
     setSameScreen,
     setTopicPreselected,
     splitQuestionStep,
+    stepAfterAccount,
     unassignRegistrationTopic,
     updateStep,
+    withAccountLast,
     type Journey,
     type JourneyLevel,
     type JourneyPhase,
@@ -201,6 +203,8 @@ export const JOURNEY_PROBLEMS = [
     'agencyBeforeConsent',
     /** A check-in step shares the screen of the step before it only where both may share one. */
     'sameScreenNotAllowed',
+    /** A1: in the check-in no step comes after user name, consent or e-mail (the account page). */
+    'accountNotLast',
 ] as const;
 export type JourneyProblemCode = (typeof JOURNEY_PROBLEMS)[number];
 
@@ -371,6 +375,11 @@ const sameScreenProblems = (journey: Journey): JourneyProblem[] =>
         }),
     );
 
+const accountProblems = (journey: Journey): JourneyProblem[] => {
+    const after = stepAfterAccount(journey.phases.departure);
+    return after ? [{ code: 'accountNotLast', journeyId: journey.id, stepId: after.id }] : [];
+};
+
 const isRegistrationJourney = (journey: Journey) =>
     journey.conversationType === 'AGENCY_COUNSELLING' && journey.routes.registration.length > 0;
 
@@ -400,6 +409,7 @@ export const journeyProblems = (
         ...addonProblems(journey),
         ...mustStepProblems(journey),
         ...sameScreenProblems(journey),
+        ...accountProblems(journey),
     );
     const { departure } = journey.phases;
     const needsAgency =
@@ -452,7 +462,7 @@ export const editJourney = (
     if (denied) return refuse(denied);
     const result = run(journey, command, context);
     if (!result.ok) return result;
-    const next = withoutStaleConditions(result.value);
+    const next = withoutStaleConditions(withAccountLast(result.value));
     const among = (candidate: Journey) =>
         context.journeys?.some((other) => other.id === journey.id)
             ? context.journeys.map((other) => (other.id === journey.id ? candidate : other))

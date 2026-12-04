@@ -10,6 +10,7 @@ import {
     canMoveBy,
     canMoveStep,
     editablePhases,
+    isAccountCore,
     isSkipped,
     markChecked,
     mayShareScreen,
@@ -20,6 +21,7 @@ import {
     START_OF_PHASE,
     canHaveCondition,
     screenNumbers,
+    sharesScreenWithPrevious,
     canPreselectTopic,
     isTopicPreselected,
     updateStep,
@@ -157,7 +159,10 @@ export const PhaseDialog = ({
     const profileStep = profileOf && steps.find((step) => step.id === profileOf.id);
     const checkIn = phase === 'departure';
     const screens = checkIn ? screenNumbers(steps) : undefined;
-    const sameScreen = (index: number) => checkIn && index > 0 && steps[index]?.withPrevious === true;
+    const linkedAbove = (index: number) => checkIn && index > 0 && steps[index]?.withPrevious === true;
+    const sameScreen = (index: number) => checkIn && sharesScreenWithPrevious(steps, index);
+    const onAccountPage = (step: JourneyStep) => checkIn && isAccountCore(step);
+    const firstOnAccountPage = steps.findIndex(onAccountPage);
     const missingSafety = phase === 'flight' ? missingSafetyAspects(draft) : [];
     const firstReplyPhase = phase === 'flight' && draft.conversationType === 'AGENCY_COUNSELLING';
 
@@ -343,14 +348,15 @@ export const PhaseDialog = ({
                                         screenNumber={screens?.[index]}
                                         sameScreen={sameScreen(index)}
                                         joinedBelow={sameScreen(index + 1)}
+                                        accountPage={index === firstOnAccountPage}
                                         onToggleSameScreen={
-                                            checkIn && !readOnly && (sameScreen(index) || mayShareScreen(steps, index))
+                                            checkIn && !readOnly && (linkedAbove(index) || mayShareScreen(steps, index))
                                                 ? () =>
                                                       edit({
                                                           type: 'setSameScreen',
                                                           phase,
                                                           stepId: step.id,
-                                                          linked: !sameScreen(index),
+                                                          linked: !linkedAbove(index),
                                                       })
                                                 : undefined
                                         }
@@ -358,7 +364,7 @@ export const PhaseDialog = ({
                                         dragging={draggedId === step.id}
                                         dropLine={drop?.stepId === step.id ? drop.side : undefined}
                                         onOpen={() => setEditingId(step.id)}
-                                        onAddBelow={() => setAddingAfter(step.id)}
+                                        onAddBelow={onAccountPage(step) ? undefined : () => setAddingAfter(step.id)}
                                         onMove={(direction) => moveTo(step, index + direction)}
                                         onRemove={() =>
                                             step.core === 'postcode'
@@ -366,7 +372,9 @@ export const PhaseDialog = ({
                                                 : edit({ type: 'removeStep', phase, stepId: step.id })
                                         }
                                         onOpenProfile={(view) => setProfileOf({ id: step.id, view })}
-                                        onInsertBelow={readOnly ? undefined : () => setAddingAfter(step.id)}
+                                        onInsertBelow={
+                                            readOnly || onAccountPage(step) ? undefined : () => setAddingAfter(step.id)
+                                        }
                                         insertActive={addingAfter === step.id}
                                         readOnly={readOnly}
                                         canMoveUp={canMoveBy(draft, phase, step.id, -1)}
@@ -434,6 +442,11 @@ export const PhaseDialog = ({
                                     />
                                 ))}
                             </ol>
+                            {firstOnAccountPage >= 0 && (
+                                <p className={styles.help} data-testid="journey-account-page-hint">
+                                    {t('journeys.accountPage.hint')}
+                                </p>
+                            )}
                         </>
                     )}
 
