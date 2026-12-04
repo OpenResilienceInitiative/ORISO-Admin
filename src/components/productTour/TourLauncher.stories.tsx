@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves for TypeScript and Vite
-import { expect, fireEvent, screen, waitFor } from 'storybook/test';
-import { http, HttpResponse } from 'msw';
+import { expect, fireEvent, screen, waitFor, within } from 'storybook/test';
+import { delay, http, HttpResponse } from 'msw';
 import { setSessionTokens } from '../../api/auth/tokenSessionStore';
 import i18n from '../../i18n';
 import { TourLauncher } from './TourLauncher';
@@ -224,5 +224,45 @@ export const Phone390: Story = {
         await context.userEvent.click(screen.getByRole('button', { name: 'Konten' }));
         await waitFor(() => expect(screen.getByRole('heading', { name: 'Konten' })).toBeVisible());
         await context.userEvent.click(screen.getByRole('button', { name: 'Alle Themen' }));
+    },
+};
+
+export const ProgressLoading: Story = {
+    parameters: {
+        msw: {
+            handlers: [
+                http.get('*/service/users/tutorials/progress', async () => {
+                    await delay('infinite');
+                    return HttpResponse.json([]);
+                }),
+            ],
+        },
+    },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Orientierung' }));
+        const dialog = within(screen.getByRole('dialog', { name: 'Rundgänge' }));
+        await expect(await dialog.findByRole('status')).toHaveTextContent('Fortschritt wird geladen');
+        await expect(screen.queryByRole('button', { name: /^Einführung in die Verwaltung/ })).toBeNull();
+    },
+};
+
+export const ProgressUnavailable: Story = {
+    parameters: {
+        msw: {
+            handlers: [http.get('*/service/users/tutorials/progress', () => new HttpResponse(null, { status: 503 }))],
+        },
+    },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Orientierung' }));
+        await waitFor(() =>
+            expect(screen.getByText('Der gespeicherte Fortschritt konnte nicht geladen werden.')).toBeVisible(),
+        );
+        await expect(screen.getByRole('button', { name: 'Fortschritt erneut laden' })).toBeVisible();
+        await expect(
+            screen.getByRole('button', { name: /Einführung in die Verwaltung Vom Anfang starten/ }),
+        ).toBeVisible();
+        await expect(tourLaunchStore.getSnapshot().request).toBeNull();
     },
 };

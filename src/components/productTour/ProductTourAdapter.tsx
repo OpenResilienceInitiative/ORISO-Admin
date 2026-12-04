@@ -48,6 +48,10 @@ export interface ProductTourAdapterProps {
 
 const DEFAULT_TARGET_TIMEOUT_MS = 4000;
 
+// Folded document tiles can keep their editor mounted under an inert body.
+const resumeTargetSelector = (target: string) =>
+    `${tourTargetSelector(target)}:not([inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *)`;
+
 /** Set on `<body>` while a tour step shows. */
 export const TOUR_RUNNING_BODY_CLASS = 'productTour--running';
 
@@ -90,6 +94,7 @@ export const ProductTourAdapter = ({
     const followUpSelectedRef = useRef(false);
     const prepareTokenRef = useRef(0);
     const startedPreparingRef = useRef(false);
+    const resumeReplayRef = useRef<{ openerIndex: number; savedIndex: number } | undefined>(undefined);
     const locationRef = useRef(location);
     locationRef.current = location;
 
@@ -192,7 +197,19 @@ export const ProductTourAdapter = ({
             for (let i = index; i >= 0 && i < steps.length; i += direction) {
                 const step = steps[i];
                 let navigated = false;
-                const stepRoute = step.route ?? (i === index ? initialRoute : undefined);
+                let stepRoute = step.route ?? (i === index ? initialRoute : undefined);
+                if (!step.route && stepRoute && step.target) {
+                    // The preceding route is a fallback. A visible saved target
+                    // can already be on the current page (e.g. an account detail).
+                    const targetIsHere = await waitForTarget(resumeTargetSelector(step.target), {
+                        timeoutMs: 0,
+                        visible: true,
+                    });
+                    if (prepareTokenRef.current !== token) {
+                        return false;
+                    }
+                    if (targetIsHere) stepRoute = undefined;
+                }
                 if (stepRoute) {
                     const route = resolveRoute ? await resolveRoute(stepRoute) : stepRoute;
                     if (prepareTokenRef.current !== token) {
@@ -211,7 +228,11 @@ export const ProductTourAdapter = ({
                 }
                 if (step.target) {
                     const replayOpener = i === index ? resumeViaIndex : undefined;
-                    const found = await waitForTarget(tourTargetSelector(step.target), {
+                    const selector =
+                        replayOpener === undefined
+                            ? tourTargetSelector(step.target)
+                            : resumeTargetSelector(step.target);
+                    const found = await waitForTarget(selector, {
                         timeoutMs: targetWaitMs(step, navigated && replayOpener === undefined, targetTimeoutMs),
                         visible: replayOpener !== undefined,
                     });
@@ -220,6 +241,7 @@ export const ProductTourAdapter = ({
                     }
                     if (!found) {
                         if (replayOpener !== undefined) {
+                            resumeReplayRef.current = { openerIndex: replayOpener, savedIndex: i };
                             return prepare(replayOpener);
                         }
                         emit('target_missing', step);
@@ -320,7 +342,13 @@ export const ProductTourAdapter = ({
                 // Advance asynchronously once route + target are ready; keep
                 // showing the previous step until prepared.
                 applyRunState({ ...state, stepIndex: prev.stepIndex });
-                prepareStep(state.stepIndex, state.stepIndex < prev.stepIndex ? -1 : 1);
+                const replay = resumeReplayRef.current;
+                resumeReplayRef.current = undefined;
+                const nextIndex =
+                    replay?.openerIndex === prev.stepIndex && events.includes('step_completed')
+                        ? replay.savedIndex
+                        : state.stepIndex;
+                prepareStep(nextIndex, nextIndex < prev.stepIndex ? -1 : 1);
                 return;
             }
             if (prev.run && !state.run) {

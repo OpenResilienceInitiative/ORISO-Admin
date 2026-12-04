@@ -252,6 +252,7 @@ export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
     { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
     {
         id: 'compare',
+        resumeVia: 'open-imprint',
         target: 'legal-imprint legal-tools',
         preview: 'legal-template-compare',
         inertPage: true,
@@ -307,6 +308,7 @@ export const agencyLegalTour = tour('agency-legal-texts', 'agencyLegal', [
     },
     {
         id: 'compare',
+        resumeVia: 'open-imprint',
         target: 'agency-legal-imprint legal-tools',
         preview: 'legal-template-compare',
         inertPage: true,

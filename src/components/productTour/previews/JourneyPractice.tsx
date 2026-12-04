@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MODULE_SOURCE_LANGUAGE } from '../../ConversationModules/conversationModule';
-import { lengthState, TEXT_LIMITS } from '../../Journeys/journeyTextLimits';
+import { TEXT_LIMITS } from '../../Journeys/journeyTextLimits';
+import { plain } from '../../Journeys/stepText';
 import { TranslatableField } from '../../Journeys/TranslatableField';
 import { M3Button } from '../../M3Button';
 import styles from './tourPreview.module.scss';
@@ -22,7 +23,8 @@ export const JourneyPractice = ({ onSkip }: { onSkip?: () => void }) => {
     const previousStage = useRef(stage);
     const question = drafts[step] ?? t(`${copy}.${step}.question`);
     const heading = { choose: 'phase', edit: `${step}.step`, preview: 'askerView' }[stage];
-    const canPreview = question.trim() && lengthState(question, TEXT_LIMITS.question).kind !== 'over';
+    const previewQuestion = plain(question);
+    const canPreview = previewQuestion.length > 0 && previewQuestion.length <= TEXT_LIMITS.question;
 
     useEffect(() => {
         if (previousStage.current === stage) return;
@@ -69,7 +71,7 @@ export const JourneyPractice = ({ onSkip }: { onSkip?: () => void }) => {
                 )}
                 {stage === 'preview' && (
                     <fieldset className={journeyStyles.question}>
-                        <legend className="m3-body-large">{question}</legend>
+                        <legend className="m3-body-large">{previewQuestion}</legend>
                         <ul className={styles.checklist}>
                             {(['first', 'second'] as const).map((answer) => (
                                 <li key={answer}>

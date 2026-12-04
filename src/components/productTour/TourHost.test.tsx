@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { snackbar } from '../Snackbar';
 import { UserRole } from '../../enums/UserRole';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { TourConnectionsContext } from './TourConnectionsContext';
@@ -13,6 +14,7 @@ import type { TourDefinition, TourProgress } from './types';
 const adapterMounts = vi.hoisted(() => ({ count: 0 }));
 const adapterProps = vi.hoisted(() => ({ current: null as any }));
 vi.mock('../../hooks/useUserRoles.hook', () => ({ useUserRoles: vi.fn() }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 vi.mock('./ProductTourAdapter', async () => {
     const { useContext, useEffect } = await import('react');
@@ -23,15 +25,19 @@ vi.mock('./ProductTourAdapter', async () => {
                 adapterMounts.count += 1;
             }, []);
             const connections = useContext(TourConnectionsContext);
+            const stepIndex = Math.max(
+                0,
+                props.tour.steps.findIndex((step: TourDefinition['steps'][number]) => step.id === props.resumeStepId),
+            );
             return (
                 <div data-testid="tour-adapter">
                     {props.tour.id}
                     {connections?.related.map(({ tour }) => (
-                        <button type="button" key={tour.id} onClick={() => connections.leaveStep(0, tour.id)}>
+                        <button type="button" key={tour.id} onClick={() => connections.leaveStep(stepIndex, tour.id)}>
                             {tour.id}
                         </button>
                     ))}
-                    <button type="button" onClick={() => connections?.leaveStep(0)}>
+                    <button type="button" onClick={() => connections?.leaveStep(stepIndex)}>
                         Overview
                     </button>
                 </div>
@@ -55,6 +61,7 @@ const tour: TourDefinition = {
 };
 
 const progress: TourProgress = { tourId: 'host-tour', tourVersion: 2, status: 'completed', currentStepId: 'welcome' };
+const progressSaveError = { title: 'productTour.overview.title', description: 'addons.error.save' };
 
 const followUpTour = { ...tour, id: 'follow-up-tour', audiences: ['tenant_admin'] } satisfies TourDefinition;
 const tourWithFollowUp: TourDefinition = {
@@ -90,11 +97,13 @@ beforeEach(() => {
     adapterProps.current = null;
     vi.mocked(useUserRoles).mockReturnValue(tenantAdmin);
     vi.mocked(versionedTourProgressRepository.saveProgress).mockReset();
+    vi.spyOn(snackbar, 'error').mockReturnValue('tour-progress-error');
 });
 
 afterEach(() => {
     cleanup();
     tourLaunchStore.reset();
+    vi.restoreAllMocks();
 });
 
 describe('TourHost', () => {
@@ -132,11 +141,11 @@ describe('TourHost', () => {
         renderWithPages();
         act(() => tourLaunchStore.requestLaunch('host-tour'));
 
-        await act(async () => {
-            await adapterProps.current.onTerminalStatus(progress).catch(() => undefined);
-        });
+        await act(() => adapterProps.current.onTerminalStatus(progress));
 
         expect(screen.queryByTestId('tour-adapter')).toBeNull();
+        expect(snackbar.error).toHaveBeenCalledExactlyOnceWith(progressSaveError);
+        expect(tourLaunchStore.getSnapshot().progressRevision).toBe(0);
     });
 
     it('opens the permitted follow-up only after an explicit selection on completion', async () => {
@@ -178,7 +187,10 @@ describe('TourHost', () => {
         );
         renderWithPages([tourWithFollowUp, followUpTour]);
         act(() => tourLaunchStore.requestLaunch(tour.id));
-        const complete = adapterProps.current.onTerminalStatus(progress, true);
+        let complete = Promise.resolve();
+        act(() => {
+            complete = adapterProps.current.onTerminalStatus(progress, true);
+        });
         act(() => tourLaunchStore.requestLaunch(tour.id));
         const nextRun = tourLaunchStore.getSnapshot().request;
 
@@ -213,7 +225,7 @@ describe('exploring a related tour', () => {
     const source: TourDefinition = {
         ...tourWithFollowUp,
         id: 'tenant-admins-add',
-        steps: [...tour.steps, { ...tour.steps[0], id: 'done' }],
+        steps: [...tour.steps, { ...tour.steps[0], id: 'checkpoint' }, { ...tour.steps[0], id: 'done' }],
     };
     const destination: TourDefinition = { ...followUpTour, id: 'counsellor-accounts' };
 
@@ -242,22 +254,51 @@ describe('exploring a related tour', () => {
         });
     });
 
-    it('does not navigate away from a newer run when a previous save finishes', async () => {
-        let resolve: () => void = () => {};
-        vi.mocked(versionedTourProgressRepository.saveProgress).mockImplementation(
+    it.each([
+        { outcome: 'succeeds', fails: false },
+        { outcome: 'fails', fails: true },
+    ])('writes the newer checkpoint after the pending write $outcome', async ({ fails }) => {
+        let settle = () => {};
+        const save = vi.mocked(versionedTourProgressRepository.saveProgress);
+        save.mockImplementationOnce(
             () =>
-                new Promise<void>((done) => {
-                    resolve = done;
+                new Promise<void>((resolve, reject) => {
+                    settle = () => {
+                        if (fails) reject(new Error('offline'));
+                        else resolve();
+                    };
                 }),
-        );
+        ).mockResolvedValueOnce();
+
         renderWithPages([source, destination]);
         act(() => tourLaunchStore.requestLaunch(source.id));
         await userEvent.click(screen.getByRole('button', { name: destination.id }));
         expect(tourLaunchStore.getSnapshot().request?.tourId).toBe(destination.id);
-        act(() => tourLaunchStore.requestLaunch(source.id, 'welcome'));
-        await act(async () => {
-            resolve();
+        act(() => tourLaunchStore.requestLaunch(source.id, 'checkpoint'));
+        await userEvent.click(screen.getByRole('button', { name: destination.id }));
+        const nextRun = tourLaunchStore.getSnapshot().request;
+        expect(nextRun?.tourId).toBe(destination.id);
+        expect(save).toHaveBeenCalledExactlyOnceWith({
+            tourId: source.id,
+            tourVersion: source.version,
+            status: 'in_progress',
+            currentStepId: 'welcome',
         });
-        expect(tourLaunchStore.getSnapshot().request).toMatchObject({ tourId: source.id, resumeStepId: 'welcome' });
+        expect(tourLaunchStore.getSnapshot().progressRevision).toBe(0);
+
+        await act(async () => {
+            settle();
+        });
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(save).toHaveBeenNthCalledWith(2, {
+            tourId: source.id,
+            tourVersion: source.version,
+            status: 'in_progress',
+            currentStepId: 'checkpoint',
+        });
+        expect(tourLaunchStore.getSnapshot().request).toBe(nextRun);
+        expect(tourLaunchStore.getSnapshot().progressRevision).toBe(fails ? 1 : 2);
+        if (fails) expect(snackbar.error).toHaveBeenCalledExactlyOnceWith(progressSaveError);
+        else expect(snackbar.error).not.toHaveBeenCalled();
     });
 });

@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { TutorialProgressItem } from '../../api/tutorial/getTutorialProgress';
 import routePathNames from '../../appConfig';
 import { UserRole } from '../../enums/UserRole';
 import { TourLauncher } from './TourLauncher';
@@ -90,7 +91,7 @@ describe('TourLauncher', () => {
         await userEvent.click(theme);
         const intro = await within(menu).findByRole('button', { name: /^intro-tour\.title/ });
         expect(intro).toHaveAccessibleName(/productTour\.overview\.status\.completed/);
-        expect(within(menu).queryByRole('button', { name: 'platform-tour.title' })).toBeNull();
+        expect(within(menu).queryByRole('button', { name: /^platform-tour\.title/ })).toBeNull();
         expect(within(menu).getByRole('link', { name: 'productTour.launcher.manage' })).toHaveAttribute(
             'href',
             routePathNames.userProfile,
@@ -130,6 +131,93 @@ describe('TourLauncher', () => {
         await userEvent.click(fab()!);
 
         expect(versionedTourProgressRepository.getProgress).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for the current checkpoint before letting a returning user launch the tour', async () => {
+        let resolveProgress: (items: TutorialProgressItem[]) => void = () => {};
+        vi.mocked(versionedTourProgressRepository.getProgress)
+            .mockResolvedValueOnce([{ surface: 'admin', tourId: 'intro-tour', tourVersion: 1, status: 'completed' }])
+            .mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveProgress = resolve;
+                }),
+            );
+        renderLauncher();
+        await userEvent.click(fab()!);
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
+        await screen.findByRole('button', { name: /launcher.restart/ });
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.close' }));
+        await userEvent.click(fab()!);
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
+
+        expect(screen.getByRole('status')).toHaveTextContent('productTour.launcher.progress.loading');
+        expect(screen.queryByRole('button', { name: /^intro-tour\.title/ })).not.toBeInTheDocument();
+        expect(tourLaunchStore.getSnapshot().request).toBeNull();
+        await act(async () =>
+            resolveProgress([
+                {
+                    surface: 'admin',
+                    tourId: 'intro-tour',
+                    tourVersion: 1,
+                    status: 'in_progress',
+                    currentStepId: 'resume-step',
+                },
+            ]),
+        );
+        await userEvent.click(await screen.findByRole('button', { name: /overview.action.continue/ }));
+        expect(tourLaunchStore.getSnapshot().request?.resumeStepId).toBe('resume-step');
+    });
+
+    it('explains a failed progress load and retries without silently starting over', async () => {
+        vi.mocked(versionedTourProgressRepository.getProgress)
+            .mockRejectedValueOnce(new Error('Progress unavailable'))
+            .mockResolvedValueOnce([
+                {
+                    surface: 'admin',
+                    tourId: 'intro-tour',
+                    tourVersion: 1,
+                    status: 'in_progress',
+                    currentStepId: 'resume-step',
+                },
+            ]);
+        renderLauncher();
+        await userEvent.click(fab()!);
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
+        expect(screen.getByRole('status')).toHaveTextContent('productTour.launcher.progress.failed');
+        expect(screen.getByRole('button', { name: /^intro-tour\.title/ })).toHaveAccessibleName(
+            /productTour\.launcher\.progress\.startFromBeginning/,
+        );
+        expect(tourLaunchStore.getSnapshot().request).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.progress.retry' }));
+        expect(screen.getByRole('heading', { name: 'productTour.launcher.theme.orientation' })).toHaveFocus();
+        await userEvent.click(await screen.findByRole('button', { name: /overview.action.continue/ }));
+        expect(tourLaunchStore.getSnapshot().request?.resumeStepId).toBe('resume-step');
+    });
+
+    it('only starts from the beginning on a stale-checkpoint failure when the user explicitly chooses it', async () => {
+        vi.mocked(versionedTourProgressRepository.getProgress)
+            .mockResolvedValueOnce([
+                {
+                    surface: 'admin',
+                    tourId: 'intro-tour',
+                    tourVersion: 1,
+                    status: 'in_progress',
+                    currentStepId: 'resume-step',
+                },
+            ])
+            .mockRejectedValueOnce(new Error('Progress unavailable'));
+        renderLauncher();
+        await userEvent.click(fab()!);
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
+        await screen.findByRole('button', { name: /overview.action.continue/ });
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.close' }));
+        await userEvent.click(fab()!);
+        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
+
+        expect(screen.queryByRole('button', { name: /overview.action.continue/ })).not.toBeInTheDocument();
+        expect(tourLaunchStore.getSnapshot().request).toBeNull();
+        await userEvent.click(await screen.findByRole('button', { name: /progress.startFromBeginning/ }));
+        expect(tourLaunchStore.getSnapshot().request).toMatchObject({ tourId: 'intro-tour', resumeStepId: undefined });
     });
 
     it('requests the selected tour from the global host', async () => {

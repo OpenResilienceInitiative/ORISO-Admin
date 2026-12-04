@@ -24,6 +24,7 @@ it('applies the platform requirement before tenant and agency choices and restor
     const user = userEvent.setup();
     render(<TourPreviewBody id="feature-access-mail-practice" />);
     expect(screen.getByRole('status')).toHaveTextContent(key('videoOn'));
+    expect(screen.getByText(key('mailHistory'))).toBeVisible();
     await user.click(valueButton('agency'));
     expect(screen.getByRole('status')).toHaveTextContent(key('videoOff'));
     expect(valueButton('tenant')).toHaveAttribute('aria-pressed', 'true');
@@ -59,6 +60,7 @@ it('enables a sample link, starts and ends a one-off chat without making request
         expect(screen.getByRole('status')).toHaveTextContent(key('chatRunning'));
         await user.click(action('endChat'));
         expect(screen.getByRole('status')).toHaveTextContent(key('chatEnded'));
+        expect(screen.queryByText(key('mailHistory'))).not.toBeInTheDocument();
         await user.click(action('skip'));
         expect(close).toHaveBeenCalledOnce();
         expect(fetch).not.toHaveBeenCalled();

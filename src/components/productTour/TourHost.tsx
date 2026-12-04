@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import routePathNames from '../../appConfig';
 import { getRelatedAdminTours } from './tourConnections';
 import { TourConnectionsContext } from './TourConnectionsContext';
 import { resolveVisibleLinksTabs } from '../../constants/linksAccess';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
+import { useSnackbar } from '../Snackbar';
 import { ProductTourAdapter } from './ProductTourAdapter';
 import { ProductTourTooltip } from './ProductTourTooltip';
 import { adminTours, isAdminTourAvailable } from './tourDefinitions';
@@ -25,24 +27,40 @@ export interface TourHostProps {
  * the tour, and it persists the terminal status through the versioned API.
  */
 export const TourHost = ({ tours = adminTours }: TourHostProps) => {
+    const { t } = useTranslation();
+    const { error: notifyError } = useSnackbar();
     const { request } = useTourLaunchState();
     const { hasRole, isSuperAdmin, isStatisticsReader, isTenantScopedAdmin } = useUserRoles();
     const navigate = useNavigate();
     const pendingWrites = useRef(new Map<string, Promise<void>>());
     // A quick return to the same tour must never let an older checkpoint replace a newer one.
-    const saveProgress = useCallback((progress: TourProgress) => {
-        const key = JSON.stringify([progress.tourId, progress.tourVersion]);
-        const pending = pendingWrites.current;
-        const previous = pending.get(key);
-        const write = () => Promise.resolve(versionedTourProgressRepository.saveProgress(progress));
-        const result = previous ? previous.then(write, write) : write();
-        pending.set(key, result);
-        const release = () => {
-            if (pending.get(key) === result) pending.delete(key);
-        };
-        result.then(release, release);
-        return result;
-    }, []);
+    const saveProgress = useCallback(
+        (progress: TourProgress) => {
+            const key = JSON.stringify([progress.tourId, progress.tourVersion]);
+            const pending = pendingWrites.current;
+            const previous = pending.get(key);
+            const write = async () => {
+                try {
+                    await versionedTourProgressRepository.saveProgress(progress);
+                } catch {
+                    notifyError({
+                        title: t('productTour.overview.title'),
+                        description: t('addons.error.save'),
+                    });
+                    return;
+                }
+                tourLaunchStore.refreshProgress();
+            };
+            const result = previous ? previous.then(write, write) : write();
+            pending.set(key, result);
+            const release = () => {
+                if (pending.get(key) === result) pending.delete(key);
+            };
+            result.then(release, release);
+            return result;
+        },
+        [notifyError, t],
+    );
     const available = useMemo(() => {
         if (isStatisticsReader) return [];
         const tabs = resolveVisibleLinksTabs({ isSuperAdmin, hasRole });
@@ -86,7 +104,6 @@ export const TourHost = ({ tours = adminTours }: TourHostProps) => {
                 tourLaunchStore.cancel();
             }
             await saving;
-            tourLaunchStore.refreshProgress();
         },
         [allowedFollowUp, request?.requestedAt, saveProgress],
     );
@@ -106,7 +123,7 @@ export const TourHost = ({ tours = adminTours }: TourHostProps) => {
                     return;
                 const status = index === tour.steps.length - 1 ? 'completed' : 'in_progress';
                 // Keep the source resumable when exploring another topic halfway through.
-                const saving = saveProgress({
+                saveProgress({
                     tourId: tour.id,
                     tourVersion: tour.version,
                     status,
@@ -118,7 +135,6 @@ export const TourHost = ({ tours = adminTours }: TourHostProps) => {
                     tourLaunchStore.cancel();
                     navigate(`${routePathNames.userProfile}#rundgaenge`);
                 }
-                saving.then(tourLaunchStore.refreshProgress, () => undefined);
             },
         }),
         [related, request, tour, navigate, saveProgress],

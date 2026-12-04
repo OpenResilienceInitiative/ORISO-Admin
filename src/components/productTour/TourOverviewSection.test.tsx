@@ -1,32 +1,46 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { MemoryRouter } from 'react-router-dom';
+import { runtimeConfig } from '../../config/runtimeConfig';
+import { UserRole } from '../../enums/UserRole';
 import { TourOverviewSection } from './TourOverviewSection';
 import { tourLaunchStore } from './tourLaunchStore';
 import { readTourLauncherVisible, resetTourLauncherPreference } from './tourLauncherPreference';
 import { versionedTourProgressRepository } from './versionedTourProgressRepository';
+
+const scope = vi.hoisted((): { role?: UserRole; isTenantScopedAdmin: boolean } => ({ isTenantScopedAdmin: false }));
+const initialJourneysConfig = runtimeConfig.journeysEnabled;
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'de', resolvedLanguage: 'de' } }),
 }));
 vi.mock('../Card', () => ({ Card: ({ children }: any) => <section>{children}</section> }));
 vi.mock('../../hooks/useUserRoles.hook', () => ({
-    useUserRoles: () => ({ hasRole: () => false, isSuperAdmin: false }),
+    useUserRoles: () => ({
+        hasRole: (required: UserRole | UserRole[]) => [required].flat().some((role) => role === scope.role),
+        isSuperAdmin: false,
+        isTenantScopedAdmin: scope.isTenantScopedAdmin,
+    }),
 }));
-vi.mock('./tourDefinitions', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('./tourDefinitions')>()),
-    adminTours: [
-        {
-            id: 'section-tour',
-            version: 1,
-            surface: 'admin',
-            audiences: ['agency_admin'],
-            titleKey: 'section.title',
-            summaryKey: 'section.summary',
-            steps: [],
-        },
-    ],
-}));
+vi.mock('./tourDefinitions', async (importOriginal) => {
+    const definitions = await importOriginal<typeof import('./tourDefinitions')>();
+    const relevantTours = new Set(['counsellor-accounts', 'registration-journeys']);
+    return {
+        ...definitions,
+        adminTours: [
+            {
+                id: 'section-tour',
+                version: 1,
+                surface: 'admin',
+                audiences: ['agency_admin', 'tenant_admin'],
+                titleKey: 'section.title',
+                summaryKey: 'section.summary',
+                steps: [],
+            },
+            ...definitions.adminTours.filter(({ id }) => relevantTours.has(id)),
+        ],
+    };
+});
 vi.mock('./versionedTourProgressRepository', () => ({
     versionedTourProgressRepository: { saveProgress: vi.fn(), getProgress: vi.fn(() => Promise.resolve([])) },
 }));
@@ -39,6 +53,9 @@ const renderSection = () => render(<TourOverviewSection />, { wrapper: MemoryRou
 
 afterEach(() => {
     cleanup();
+    scope.role = undefined;
+    scope.isTenantScopedAdmin = false;
+    runtimeConfig.journeysEnabled = initialJourneysConfig;
     tourLaunchStore.reset();
     window.localStorage.clear();
     resetTourLauncherPreference();
@@ -74,6 +91,34 @@ describe('TourOverviewSection', () => {
 
         expect(toggle).toHaveAttribute('aria-checked', 'false');
         expect(readTourLauncherVisible(undefined)).toBe(false);
+    });
+
+    it.each([
+        { role: UserRole.TenantAdmin, isTenantScopedAdmin: true, journeysEnabled: true, journeys: true, invites: true },
+        {
+            role: UserRole.TenantAdmin,
+            isTenantScopedAdmin: true,
+            journeysEnabled: false,
+            journeys: false,
+            invites: true,
+        },
+        {
+            role: UserRole.SingleTenantAdmin,
+            isTenantScopedAdmin: false,
+            journeysEnabled: true,
+            journeys: false,
+            invites: false,
+        },
+    ])('lists only tours available to $role with journeysEnabled=$journeysEnabled', async (scenario) => {
+        scope.role = scenario.role;
+        scope.isTenantScopedAdmin = scenario.isTenantScopedAdmin;
+        runtimeConfig.journeysEnabled = scenario.journeysEnabled;
+        renderSection();
+        await screen.findByRole('heading', { name: 'section.title' });
+        expect(Boolean(screen.queryByRole('heading', { name: 'productTour.journey.title' }))).toBe(scenario.journeys);
+        expect(Boolean(screen.queryByRole('heading', { name: 'productTour.counsellorAccounts.title' }))).toBe(
+            scenario.invites,
+        );
     });
 
     it('passes the current step of the matching tour version when continuing', async () => {

@@ -120,7 +120,6 @@ const LiveChat = () => {
                     )}
                 </div>
             </div>
-            <p className={styles.note}>{t(`${copy}.mailHistory`)}</p>
         </>
     );
 };

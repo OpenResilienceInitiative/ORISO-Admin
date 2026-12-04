@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
+import { TEXT_LIMITS } from '../../Journeys/journeyTextLimits';
 import { JourneyPractice } from './JourneyPractice';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -32,6 +33,27 @@ it('previews the selected question with the edited text and retains it on return
     await user.click(button('back'));
     await user.click(button('timing.step'));
     expect(screen.getByRole('textbox')).toHaveValue(`${copy}.timing.question`);
+});
+
+it('validates the plain question that the preview will show', async () => {
+    const user = userEvent.setup();
+    render(<JourneyPractice />);
+    await user.click(button('goals.step'));
+    const field = screen.getByRole('textbox');
+
+    fireEvent.change(field, { target: { value: '<b>'.repeat(30) } });
+    expect(button('showPreview')).toBeDisabled();
+
+    const maxLengthQuestion = `${'a'.repeat(TEXT_LIMITS.question - 1)}?`;
+    fireEvent.change(field, { target: { value: `<b>${maxLengthQuestion}x</b>` } });
+    expect(button('showPreview')).toBeDisabled();
+
+    fireEvent.change(field, { target: { value: `<b>${maxLengthQuestion}</b>` } });
+    await user.click(button('showPreview'));
+    expect(screen.getByRole('group', { name: maxLengthQuestion })).toBeVisible();
+
+    await user.click(button('back'));
+    expect(screen.getByRole('textbox')).toHaveValue(`<b>${maxLengthQuestion}</b>`);
 });
 
 it('skips and drops the example draft on unmount without writing any data', async () => {

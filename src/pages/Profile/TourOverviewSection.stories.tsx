@@ -68,16 +68,21 @@ export const ProfilePhone: Story = {
     play: async ({ canvas, userEvent }) => {
         const card = canvas.getByTestId('profile-tours-card');
         const list = await within(card).findByRole('list', { name: 'Meine Rundgänge' });
-        const first = within(list).getAllByRole('listitem')[0];
+        const [first, second] = within(list).getAllByRole('listitem');
         await waitFor(() => {
             const viewport = list.getBoundingClientRect();
             const bounds = first.getBoundingClientRect();
             expect(bounds.width).toBeLessThanOrEqual(viewport.width);
             expect(bounds.right).toBeLessThanOrEqual(viewport.right);
         });
+        const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
         await userEvent.click(await within(card).findByRole('button', { name: 'Weiter' }));
-        await waitFor(() => expect(list.scrollLeft).toBeGreaterThan(0));
-        await userEvent.click(within(card).getByRole('button', { name: 'Zurück' }));
+        const previous = within(card).getByRole('button', { name: 'Zurück' });
+        await waitFor(() => {
+            expect(Math.abs(list.scrollLeft - stride)).toBeLessThan(2);
+            expect(previous).toBeEnabled();
+        });
+        await userEvent.click(previous);
         await waitFor(() => expect(list.scrollLeft).toBeLessThan(2));
         await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     },

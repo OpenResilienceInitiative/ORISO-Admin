@@ -45,6 +45,11 @@ const tourActionKey: Record<TourStatus, string> = {
     skipped: 'productTour.launcher.restart',
 };
 
+const tourActionLabel = (status: TourStatus, hasProgress: boolean, resumeStepId?: string) => {
+    if (!hasProgress) return 'productTour.launcher.progress.startFromBeginning';
+    return resumeStepId ? 'productTour.overview.action.continue' : tourActionKey[status];
+};
+
 export interface TourLauncherProps {
     tours?: TourDefinition[];
 }
@@ -58,7 +63,9 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
     const audience = useTourAudience();
     const { request, progressRevision } = useTourLaunchState();
     const [userSwitchOn] = useTourLauncherVisible();
-    const [open, setOpen] = useState(false);
+    const nextOpening = useRef(0);
+    const [opening, setOpening] = useState<number | null>(null);
+    const open = opening !== null;
     const [activeThemeId, setActiveThemeId] = useState<TourThemeId | null>(null);
     const [hoveredThemeId, setHoveredThemeId] = useState<TourThemeId | null>(null);
     const [focusedThemeId, setFocusedThemeId] = useState<TourThemeId | null>(null);
@@ -82,14 +89,19 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
         tourRunning: request !== null,
         availableTourCount: available.length,
     });
-    const progress = useAdminTourProgress(progressRevision, visible && open);
+    const {
+        progress,
+        status: progressStatus,
+        retry,
+    } = useAdminTourProgress(progressRevision, visible ? opening : null);
+    const hasProgress = progressStatus === 'loaded';
     const groups = useMemo(() => groupAdminTours(available, progress), [available, progress]);
     const navInset = useMobileNavInset(visible);
     const activeTheme = groups.find(({ id }) => id === activeThemeId);
     const previewTheme = groups.find(({ id }) => id === (hoveredThemeId ?? focusedThemeId));
 
     useEffect(() => {
-        if (!visible) setOpen(false);
+        if (!visible) setOpening(null);
     }, [visible]);
 
     useEffect(() => {
@@ -111,9 +123,28 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
         setHoveredThemeId(null);
         setFocusedThemeId(null);
         restoreTheme.current = null;
-        setOpen(true);
+        nextOpening.current += 1;
+        setOpening(nextOpening.current);
     };
-    const closeMenu = () => setOpen(false);
+    const closeMenu = () => setOpening(null);
+    const retryProgress = () => {
+        const firstTheme = groups[0];
+        const focusTarget = detailTitle.current ?? (firstTheme && themeButtons.current.get(firstTheme.id));
+        focusTarget?.focus();
+        retry();
+    };
+    const progressFeedback = !hasProgress && (
+        <div>
+            <p>
+                <output>{t(`productTour.launcher.progress.${progressStatus}`)}</output>
+            </p>
+            {progressStatus === 'failed' && (
+                <M3Button variant="tonal" onClick={retryProgress}>
+                    {t('productTour.launcher.progress.retry')}
+                </M3Button>
+            )}
+        </div>
+    );
 
     return (
         <div className={styles.launcher} style={style} data-admin-tour-launcher>
@@ -157,95 +188,103 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                                 <h2 id={`${dialogBodyId}-theme`} ref={detailTitle} tabIndex={-1}>
                                     {t(activeTheme.titleKey)}
                                 </h2>
-                                <p>{completion(activeTheme.completed, activeTheme.tours.length)}</p>
+                                {hasProgress && <p>{completion(activeTheme.completed, activeTheme.tours.length)}</p>}
                             </div>
-                            <ul className={styles.tours}>
-                                {activeTheme.tours.map(({ tour, status, resumeStepId }) => (
-                                    <li key={tour.id}>
-                                        <button
-                                            type="button"
-                                            className={styles.tour}
-                                            onClick={() => {
-                                                closeMenu();
-                                                tourLaunchStore.requestLaunch(tour.id, resumeStepId);
-                                            }}
-                                        >
-                                            <span className={styles.tourIcon} aria-hidden="true">
-                                                {status === 'completed' ? (
-                                                    <CheckCircleOutlineIcon />
-                                                ) : (
-                                                    <PlayArrowOutlinedIcon />
-                                                )}
-                                            </span>
-                                            <span className={styles.tourText}>
-                                                <span className={styles.tourTitle}>{t(tour.titleKey)}</span>
-                                                <span className={styles.tourStatus}>
-                                                    {t(`productTour.overview.status.${status}`)}
-                                                </span>
-                                            </span>
-                                            <span className={styles.tourAction}>
-                                                {t(
-                                                    resumeStepId
-                                                        ? 'productTour.overview.action.continue'
-                                                        : tourActionKey[status],
-                                                )}
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    ) : (
-                        <div className={styles.orbit} data-single-theme={groups.length === 1}>
-                            {groups.length > 1 && (
-                                <div className={styles.hub} aria-hidden="true">
-                                    <ExploreOutlinedIcon />
-                                    {previewTheme && (
-                                        <span>{completion(previewTheme.completed, previewTheme.tours.length)}</span>
-                                    )}
-                                </div>
-                            )}
-                            <ul className={styles.themes} aria-label={t('productTour.launcher.allThemes')}>
-                                {groups.map((group, index) => {
-                                    const Icon = themeIcons[group.id];
-                                    const angle = (index / groups.length) * 2 * Math.PI - Math.PI / 2;
-                                    const position: CSSProperties &
-                                        Record<'--theme-x' | '--theme-y' | '--theme-index', number> = {
-                                        '--theme-x': groups.length === 1 ? 0 : Math.cos(angle),
-                                        '--theme-y': groups.length === 1 ? 0 : Math.sin(angle),
-                                        '--theme-index': index,
-                                    };
-                                    const progressId = `${dialogBodyId}-${group.id}-progress`;
-                                    return (
-                                        <li className={styles.theme} style={position} key={group.id}>
+                            {progressFeedback}
+                            {progressStatus !== 'loading' && (
+                                <ul className={styles.tours}>
+                                    {activeTheme.tours.map(({ tour, status, resumeStepId }) => (
+                                        <li key={tour.id}>
                                             <button
                                                 type="button"
-                                                className={styles.themeButton}
-                                                aria-describedby={progressId}
-                                                ref={(element) => {
-                                                    if (element) themeButtons.current.set(group.id, element);
-                                                    else themeButtons.current.delete(group.id);
+                                                className={styles.tour}
+                                                onClick={() => {
+                                                    closeMenu();
+                                                    tourLaunchStore.requestLaunch(tour.id, resumeStepId);
                                                 }}
-                                                onClick={() => setActiveThemeId(group.id)}
-                                                onPointerEnter={() => setHoveredThemeId(group.id)}
-                                                onPointerLeave={() => setHoveredThemeId(null)}
-                                                onFocus={() => setFocusedThemeId(group.id)}
-                                                onBlur={() => setFocusedThemeId(null)}
                                             >
-                                                <Icon aria-hidden="true" />
-                                                <span lang={i18n.resolvedLanguage}>{t(group.titleKey)}</span>
-                                                <span className={styles.themeCount} aria-hidden="true">
-                                                    {group.completed} / {group.tours.length}
+                                                <span className={styles.tourIcon} aria-hidden="true">
+                                                    {status === 'completed' ? (
+                                                        <CheckCircleOutlineIcon />
+                                                    ) : (
+                                                        <PlayArrowOutlinedIcon />
+                                                    )}
+                                                </span>
+                                                <span className={styles.tourText}>
+                                                    <span className={styles.tourTitle}>{t(tour.titleKey)}</span>
+                                                    {hasProgress && (
+                                                        <span className={styles.tourStatus}>
+                                                            {t(`productTour.overview.status.${status}`)}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className={styles.tourAction}>
+                                                    {t(tourActionLabel(status, hasProgress, resumeStepId))}
                                                 </span>
                                             </button>
-                                            <span id={progressId} className={styles.screenReader}>
-                                                {completion(group.completed, group.tours.length)}
-                                            </span>
                                         </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
+                    ) : (
+                        <>
+                            {progressFeedback}
+                            <div className={styles.orbit} data-single-theme={groups.length === 1}>
+                                {groups.length > 1 && (
+                                    <div className={styles.hub} aria-hidden="true">
+                                        <ExploreOutlinedIcon />
+                                        {hasProgress && previewTheme && (
+                                            <span>{completion(previewTheme.completed, previewTheme.tours.length)}</span>
+                                        )}
+                                    </div>
+                                )}
+                                <ul className={styles.themes} aria-label={t('productTour.launcher.allThemes')}>
+                                    {groups.map((group, index) => {
+                                        const Icon = themeIcons[group.id];
+                                        const angle = (index / groups.length) * 2 * Math.PI - Math.PI / 2;
+                                        const position: CSSProperties &
+                                            Record<'--theme-x' | '--theme-y' | '--theme-index', number> = {
+                                            '--theme-x': groups.length === 1 ? 0 : Math.cos(angle),
+                                            '--theme-y': groups.length === 1 ? 0 : Math.sin(angle),
+                                            '--theme-index': index,
+                                        };
+                                        const progressId = `${dialogBodyId}-${group.id}-progress`;
+                                        return (
+                                            <li className={styles.theme} style={position} key={group.id}>
+                                                <button
+                                                    type="button"
+                                                    className={styles.themeButton}
+                                                    aria-describedby={hasProgress ? progressId : undefined}
+                                                    ref={(element) => {
+                                                        if (element) themeButtons.current.set(group.id, element);
+                                                        else themeButtons.current.delete(group.id);
+                                                    }}
+                                                    onClick={() => setActiveThemeId(group.id)}
+                                                    onPointerEnter={() => setHoveredThemeId(group.id)}
+                                                    onPointerLeave={() => setHoveredThemeId(null)}
+                                                    onFocus={() => setFocusedThemeId(group.id)}
+                                                    onBlur={() => setFocusedThemeId(null)}
+                                                >
+                                                    <Icon aria-hidden="true" />
+                                                    <span lang={i18n.resolvedLanguage}>{t(group.titleKey)}</span>
+                                                    {hasProgress && (
+                                                        <span className={styles.themeCount} aria-hidden="true">
+                                                            {group.completed} / {group.tours.length}
+                                                        </span>
+                                                    )}
+                                                </button>
+                                                {hasProgress && (
+                                                    <span id={progressId} className={styles.screenReader}>
+                                                        {completion(group.completed, group.tours.length)}
+                                                    </span>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        </>
                     )}
                     <Link to={routePathNames.userProfile} onClick={closeMenu} className={styles.manage}>
                         <TuneOutlinedIcon aria-hidden="true" />
