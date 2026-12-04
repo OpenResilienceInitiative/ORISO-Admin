@@ -9,6 +9,7 @@ import {
 import { CounselorData } from '../types/counselor';
 import { HalResponse, ResponseList } from '../types/ResponseList';
 import { fetchUserSearchWithSortFallback } from '../utils/fetchUserSearchWithSortFallback';
+import { extractApiErrorMessage, extractApiReasonMessage } from '../utils/extractApiErrorMessage';
 import { parseHalResponse } from '../utils/parseHalResponse';
 
 /**
@@ -113,9 +114,7 @@ export const useAddOrUpdateStatisticsReader = ({ id, ...options }: AddOrUpdateSt
                     FETCH_SUCCESS.CONTENT,
                     FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
                     FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
-                    // Silent: the form shows the one error toast and needs the Response for it. With
-                    // CATCH_ALL the form only got Error('CATCH_ALL') and its generic text replaced the
-                    // transport toast's specific one (e.g. 404 ROLE_NOT_FOUND).
+                    // The form shows the one error toast; see statisticsReaderSaveErrorMessage.
                     FETCH_ERRORS.CATCH_ALL_SILENT,
                 ],
                 bodyData: JSON.stringify(body),
@@ -138,6 +137,14 @@ export const useAddOrUpdateStatisticsReader = ({ id, ...options }: AddOrUpdateSt
         },
     });
 };
+
+/**
+ * The text of the one toast a failed save shows. A 400 may carry a readable validation message; any
+ * other status shows only a known reason (409 username/e-mail taken, 404 ROLE_NOT_FOUND) or the
+ * generic text, never a raw server body.
+ */
+export const statisticsReaderSaveErrorMessage = (error: unknown): Promise<string> =>
+    error instanceof Response && error.status === 400 ? extractApiErrorMessage(error) : extractApiReasonMessage(error);
 
 export const useDeleteStatisticsReader = (options: UseMutationOptions<void, Error, string>) => {
     const queryClient = useQueryClient();

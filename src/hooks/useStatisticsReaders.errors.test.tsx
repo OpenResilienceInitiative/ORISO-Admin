@@ -4,17 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { snackbar } from '../components/Snackbar';
-import { extractApiErrorMessage } from '../utils/extractApiErrorMessage';
 import de from '../locales/de/translation.json';
 import en from '../locales/en/translation.json';
-import { useAddOrUpdateStatisticsReader } from './useStatisticsReaders';
+import { statisticsReaderSaveErrorMessage, useAddOrUpdateStatisticsReader } from './useStatisticsReaders';
 
 vi.mock('../api/auth/auth', () => ({ getAccessTokenForRequests: () => null, tryRefreshAccessToken: vi.fn() }));
 
 /**
  * Creating a Statistik-Leser·in through the real request client: a failed save shows exactly one
  * error toast, and it carries the server's reason. Before, the hook used CATCH_ALL, so the form only
- * got Error('CATCH_ALL') and its generic text replaced the specific transport toast.
+ * got Error('CATCH_ALL') and its generic text replaced the specific transport toast. The toast text
+ * comes from the same `statisticsReaderSaveErrorMessage` the form uses.
  */
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
@@ -39,7 +39,7 @@ const saveAndCollectToasts = async () => {
         () =>
             useAddOrUpdateStatisticsReader({
                 onError: async (error) => {
-                    snackbar.error({ message: await extractApiErrorMessage(error) });
+                    snackbar.error({ message: await statisticsReaderSaveErrorMessage(error) });
                 },
             }),
         { wrapper },
@@ -52,6 +52,10 @@ const saveAndCollectToasts = async () => {
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
     await waitFor(() => expect(toast).toHaveBeenCalled());
+    // A late second toast (e.g. a transport one) must fail the count too.
+    await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+    });
     return toast;
 };
 
@@ -92,6 +96,28 @@ describe.each([
             expect(toast.mock.calls[0][0]).toMatchObject({ message: text(`message.error.${reason}`) });
         },
     );
+
+    it.each([
+        [404, { timestamp: '2026-12-04T13:55:25Z', status: 404, error: 'Not Found', path: '/x' }],
+        [500, { status: 500, error: 'Internal Server Error', message: 'NullPointerException at Foo' }],
+        [502, { message: 'upstream connect error' }],
+    ])('shows the generic text, never the server body, on %i without a reason', async (status, body) => {
+        vi.stubGlobal('fetch', respond(status, { body }));
+
+        const toast = await saveAndCollectToasts();
+
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast.mock.calls[0][0]).toMatchObject({ message: text('message.error.default') });
+    });
+
+    it('keeps a readable 400 validation message', async () => {
+        vi.stubGlobal('fetch', respond(400, { body: { message: 'username must not be blank' } }));
+
+        const toast = await saveAndCollectToasts();
+
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast.mock.calls[0][0]).toMatchObject({ message: 'username must not be blank' });
+    });
 
     it('falls back to the generic text on a 500 without a reason, in one toast', async () => {
         vi.stubGlobal('fetch', respond(500));
