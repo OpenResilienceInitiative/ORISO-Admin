@@ -26,6 +26,11 @@ export type { AnswerUse } from '../ConversationModules/conversationModule';
  */
 
 export const JOURNEY_PHASES = ['departure', 'flight', 'arrival'] as const;
+
+/** Phases the Frontend does not run yet: what is set up there is kept, but advice seekers see none of it. */
+export const COMING_SOON_PHASES: readonly JourneyPhase[] = ['flight', 'arrival'];
+
+export const isComingSoon = (phase: JourneyPhase) => COMING_SOON_PHASES.includes(phase);
 export type JourneyPhase = (typeof JOURNEY_PHASES)[number];
 
 /** Groups have no departure: nobody registers into a group through a journey. */
