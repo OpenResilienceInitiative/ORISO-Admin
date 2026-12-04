@@ -30,6 +30,7 @@ import {
     type Journey,
     type JourneyLevel,
     type JourneyPhase,
+    isComingSoon,
     type JourneyStep,
     type JourneyTopic,
     type NewStep,
@@ -278,6 +279,13 @@ export const PhaseDialog = ({
                     </p>
 
                     <p className={styles.help}>{t(`journeys.phaseUnit.${phase}`)}</p>
+
+                    {isComingSoon(phase) && (
+                        <div className={styles.notice} data-testid="journey-phase-coming-soon">
+                            <p className={styles.noticeTitle}>{t('journeys.comingSoon.label')}</p>
+                            <p>{t(`journeys.comingSoon.${phase}`)}</p>
+                        </div>
+                    )}
 
                     {readOnly && (
                         <div className={styles.notice} data-testid="journey-phase-read-only">

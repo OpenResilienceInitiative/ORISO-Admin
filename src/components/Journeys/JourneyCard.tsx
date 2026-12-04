@@ -11,6 +11,7 @@ import { RowMenu } from '../UserTable/RowMenu';
 import { MODULE_SOURCE_LANGUAGE } from '../ConversationModules/conversationModule';
 import {
     JOURNEY_PHASES,
+    isComingSoon,
     editablePhases,
     isMustStep,
     missingSafetyAspects,
@@ -24,6 +25,7 @@ import {
 import { PhaseIcon } from './PhaseIcon';
 import { journeyLabel, stepTitle } from './stepText';
 import styles from './styles.module.scss';
+import { ComingSoon } from './ComingSoon';
 
 /** Steps and topics listed on a tile before the rest is folded into "+ n". */
 const SHOWN = 5;
@@ -151,6 +153,7 @@ export const JourneyCard = ({
                                         <PhaseIcon phase={phase} />
                                     </span>
                                     <span className={styles.phaseName}>{t(`journeys.phase.${phase}`)}</span>
+                                    {isComingSoon(phase) && <ComingSoon />}
                                     <LockOutlined className={styles.tileLock} aria-hidden />
                                 </span>
                                 <span className={styles.tileEmpty}>{t('journeys.level.departureLocked')}</span>
@@ -176,6 +179,7 @@ export const JourneyCard = ({
                                     <PhaseIcon phase={phase} />
                                 </span>
                                 <span className={styles.phaseName}>{t(`journeys.phase.${phase}`)}</span>
+                                {isComingSoon(phase) && <ComingSoon />}
                                 <span className={styles.phaseValue}>
                                     {t('journeys.phase.stepCount', { count: steps.length })}
                                 </span>

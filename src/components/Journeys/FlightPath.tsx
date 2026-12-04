@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
-import { JOURNEY_PHASES, type JourneyPhase } from './journey';
+import { JOURNEY_PHASES, isComingSoon, type JourneyPhase } from './journey';
+import { ComingSoon } from './ComingSoon';
 import { PhaseIcon } from './PhaseIcon';
 import styles from './styles.module.scss';
 
@@ -31,6 +32,7 @@ export const FlightPath = ({ available, captions = false }: FlightPathProps) => 
                             <PhaseIcon phase={phase} />
                         </span>
                         <span className={styles.flightName}>{t(`journeys.phase.${phase}`)}</span>
+                        {!off && isComingSoon(phase) && <ComingSoon />}
                         {captions && (
                             <span className={styles.flightCaption}>
                                 {off ? t('journeys.phase.notForGroups') : t(`journeys.path.${phase}`)}
