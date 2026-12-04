@@ -164,4 +164,33 @@ describe('useHasUnreadLegalProposals', () => {
         await waitFor(() => expect(api.getTenantLegalProposals).toHaveBeenCalledWith(7));
         expect(tenant.result.current).toBe(false);
     });
+
+    it('sends the Fachbereiche whose own text the template replaces (#1724)', async () => {
+        api.getAgencyLegalProposals.mockResolvedValue([
+            {
+                id: 5001,
+                recipientAgencyId: 101,
+                kind: 'DPP',
+                content: { de: '<p>Träger</p>' },
+                status: 'PENDING',
+                revision: '5001:0',
+                createdAt: '2026-09-25T14:31:07',
+            },
+        ]);
+        api.getAgencyLegalDraftArchives.mockResolvedValue([]);
+        const draft = { kind: 'DPP', content: {}, consentText: {}, revision: 'x:1', savedAt: '' };
+        api.adoptAgencyLegalProposal.mockResolvedValue({ draft });
+        const { wrapper } = setup();
+        const { result } = renderHook(() => useAgencyLegalProposalInbox(101, 'DPP', true), { wrapper });
+        await waitFor(() => expect(result.current.current).toBeDefined());
+        await act(async () => {
+            await result.current.adopt(result.current.current!, 'ARCHIVE_AND_REPLACE', 'x:0', [3, 4]);
+        });
+        expect(api.adoptAgencyLegalProposal).toHaveBeenCalledWith(101, 5001, {
+            mode: 'ARCHIVE_AND_REPLACE',
+            expectedProposalRevision: '5001:0',
+            expectedDraftRevision: 'x:0',
+            replaceTopicIds: [3, 4],
+        });
+    });
 });

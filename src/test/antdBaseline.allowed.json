@@ -137,7 +137,6 @@
     "src/components/Tenants/GeneralSettings/components/Languages/index.tsx",
     "src/components/Tenants/GeneralSettings/components/ThemeBuilder/index.tsx",
     "src/components/Tenants/LegalSettings/components/AgencyLegalTextContainer/index.tsx",
-    "src/components/Tenants/LegalSettings/components/DataProcessingAgreementCard/index.tsx",
     "src/components/Tenants/LegalSettings/components/DataProcessingAgreementContainer/index.tsx",
     "src/components/Tenants/LegalSettings/components/DepartmentDataProtectionCard/index.tsx",
     "src/components/Tenants/LegalSettings/components/DpaPublishDeadlineDialog/index.tsx",

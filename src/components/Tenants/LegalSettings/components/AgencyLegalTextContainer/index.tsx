@@ -6,6 +6,7 @@ import { useDepartmentDpp } from '../../../../../hooks/useDepartmentDpp.hook';
 import { useDepartmentImprint } from '../../../../../hooks/useDepartmentImprint.hook';
 import { usePublishDepartmentDpp } from '../../../../../hooks/usePublishDepartmentDpp.hook';
 import { usePublishDepartmentImprint } from '../../../../../hooks/usePublishDepartmentImprint.hook';
+import { discardDepartmentLegalDraft } from '../../../../../api/agency/discardDepartmentLegalDraft';
 import { useSingleTenantData } from '../../../../../hooks/useSingleTenantData';
 import { useTenantAdminData } from '../../../../../hooks/useTenantAdminData.hook';
 import { useLegalTextVersions } from '../../../../../hooks/useLegalTextVersions.hook';
@@ -41,8 +42,6 @@ type LegalField = 'privacy' | 'imprint';
 export interface AgencyLegalTextContainerProps {
     agencyData?: AgencyData;
     field: LegalField;
-    /** Persists the agency-wide text (the "Alle Fachbereiche" entry). */
-    onSaveAgencyWide: <T>(formData: T) => Promise<unknown>;
     saving?: boolean;
     /** Use the same collapsible document tile as platform and Träger. */
     collapsible?: boolean;
@@ -55,6 +54,8 @@ const AGENCY_CONTENT_KEY: Record<LegalField, string> = { privacy: 'privacy', imp
 
 /** The wire enum of the `kind` query parameter (ORISO-AgencyService#256). */
 const VERSION_KIND: Record<LegalField, LegalTextKind> = { privacy: 'DPP', imprint: 'IMPRINT' };
+
+const isMetaKey = (key: string) => key.includes('__');
 
 /**
  * One legal-text editor per kind for the whole Beratungsstelle, with the Fachbereich chosen in the
@@ -73,13 +74,13 @@ const VERSION_KIND: Record<LegalField, LegalTextKind> = { privacy: 'DPP', imprin
 export const AgencyLegalTextContainer = ({
     agencyData,
     field,
-    onSaveAgencyWide,
     saving,
     collapsible = false,
     templateInbox,
 }: AgencyLegalTextContainerProps) => {
     const { notification } = useAdminFeedback();
     const { t } = useTranslation();
+    const documentLabel = t(`legal.proposal.document.${field}`);
     const { can } = useUserPermissions();
     // #609: this editor used to have no permission check at all. It is the same
     // right the Träger-level cards ask for, one rung down the ladder.
@@ -130,12 +131,34 @@ export const AgencyLegalTextContainer = ({
                 })),
         [agencyData?.topics, ownTextByTopic],
     );
-    // One Fachbereich (the Caritas case): it IS the choice, so it starts selected (#1066, H4).
-    // Derived rather than stored, because the topics arrive with the agency after the first render.
+
+    const { data: userData, isLoading: isUserLoading } = useUserData();
+    const agencyDraftScope =
+        userData?.id != null && agencyData?.id != null
+            ? `${agencyData.tenantId}:${userData.id}:agency:${agencyData.id}`
+            : undefined;
+    const {
+        draft: agencyDraft,
+        savedAt: localDraftSavedAt,
+        discardDraft: discardAgencyDraft,
+    } = useLegalDraft(field, agencyDraftScope, undefined, setEditorError);
+    // Read whichever Fachbereich is shown: an open template needs the draft's revision to adopt, and
+    // an adopted-but-unpublished draft has to stay reachable after a reload (#1724).
+    const agencyDraftEnabled = canEditLegalText && agencyData !== undefined && Number.isFinite(agencyId);
+    const serverDraft = useAgencyLegalDraft(agencyId, VERSION_KIND[field], agencyDraftEnabled);
+    // A pending agency-wide draft must not hide behind a preselected Fachbereich (#1724).
+    const agencyWideDraftPending = !!serverDraft.draft || !!agencyDraft;
+    // One Fachbereich (the Caritas case): it IS the choice, so it starts selected (#1066, H4) —
+    // unless an agency-wide draft is waiting to be published. Derived rather than stored, because
+    // the topics and the draft arrive after the first render.
     const selected =
-        chosen === ALL_DEPARTMENTS && departments.length === 1 && !pinAgencyWide ? departments[0].id : chosen;
+        chosen === ALL_DEPARTMENTS && departments.length === 1 && !pinAgencyWide && !agencyWideDraftPending
+            ? departments[0].id
+            : chosen;
     const isDepartment = selected !== ALL_DEPARTMENTS;
     const topicId = isDepartment ? (selected as number) : undefined;
+    // "Alle Fachbereiche" stays reachable whenever it is the current view or holds a draft.
+    const offerAllDepartments = agencyWideDraftPending || selected === ALL_DEPARTMENTS;
 
     // Tenant text is the root of the inheritance chain: Träger → Agentur → Fachbereich.
     const { data: tenantData } = useSingleTenantData({
@@ -165,44 +188,55 @@ export const AgencyLegalTextContainer = ({
     const publishDpp = usePublishDepartmentDpp(agencyId, topicId as number);
     const publishImprint = usePublishDepartmentImprint(agencyId, topicId as number);
     const departmentPublish = field === 'privacy' ? publishDpp : publishImprint;
+    // #1724: a Fachbereich draft sits beside its published text and is discarded on its own; the
+    // re-read reopens the editor on the published text.
+    const [discardingDepartmentDraft, setDiscardingDepartmentDraft] = useState(false);
+    // Bumped after a discard so the card drops its staged edits even when the re-read text is the
+    // same as before (the card is keyed on the text it shows).
+    const [departmentEditorGeneration, setDepartmentEditorGeneration] = useState(0);
+    const discardDepartmentDraft = async () => {
+        setDiscardingDepartmentDraft(true);
+        setEditorError(undefined);
+        try {
+            // SAFETY: the discard action is only offered on a Fachbereich's card, where topicId is its id.
+            await discardDepartmentLegalDraft(agencyId, topicId as number, field);
+            await departmentQuery.refetch();
+            setDepartmentEditorGeneration((current) => current + 1);
+        } catch {
+            setEditorError(t('legal.serverDraft.discardError'));
+        } finally {
+            setDiscardingDepartmentDraft(false);
+        }
+    };
 
     const agencyContentKey = AGENCY_CONTENT_KEY[field];
     const traegerContent = tenantData?.content?.[agencyContentKey] as Record<string, string> | undefined;
     const agencyOwnContent = agencyData?.content?.[agencyContentKey] as Record<string, string> | undefined;
     // A language the Beratungsstelle has no visible wording for (never written, emptied to `{"de": ""}`
-    // or left as an empty paragraph) keeps following the Träger. Spreading the raw own map would let
-    // that empty entry hide the Träger text and open the editor blank (#132).
-    const agencyWideContent = useMemo<Record<string, string>>(() => {
-        const ownWording = Object.fromEntries(
-            Object.entries(agencyOwnContent || {}).filter(
-                ([key, value]) => key.includes('__meta') || !isEmptyLegalContent(value),
+    // or left as an empty paragraph) is no wording of its own (#132).
+    const ownWording = useMemo<Record<string, string>>(
+        () =>
+            Object.fromEntries(
+                Object.entries(agencyOwnContent || {}).filter(
+                    ([key, value]) => key.includes('__meta') || !isEmptyLegalContent(value),
+                ),
             ),
-        );
-        return { ...(traegerContent || {}), ...ownWording };
-    }, [traegerContent, agencyOwnContent]);
+        [agencyOwnContent],
+    );
+    const hasOwnWording = Object.keys(ownWording).some((key) => !isMetaKey(key));
+    // What the public is served from this level, and therefore what the editor shows (#1724): the
+    // server resolves a document all-or-nothing per level, so an agency text of its own is served
+    // whole and no Träger language fills its gaps. Without an own text the Träger's applies.
+    const agencyWideContent = useMemo<Record<string, string>>(
+        () => (hasOwnWording ? ownWording : traegerContent || {}),
+        [hasOwnWording, ownWording, traegerContent],
+    );
     // Which level the agency-wide text really comes from: "Veröffentlicht" belongs to a text this
     // Beratungsstelle published itself, never to the Träger text it merely inherits (#1066, H3).
     let agencyWideStatus: DepartmentPublicationStatus | undefined;
     if (!isEmptyLegalContent(agencyOwnContent)) agencyWideStatus = 'PUBLISHED';
     else if (!isEmptyLegalContent(traegerContent)) agencyWideStatus = 'INHERITED_FROM_TRAEGER';
 
-    const { data: userData, isLoading: isUserLoading } = useUserData();
-    const agencyDraftScope =
-        userData?.id != null && agencyData?.id != null
-            ? `${agencyData.tenantId}:${userData.id}:agency:${agencyData.id}`
-            : undefined;
-    const {
-        draft: agencyDraft,
-        savedAt: localDraftSavedAt,
-        discardDraft: discardAgencyDraft,
-    } = useLegalDraft(field, agencyDraftScope, undefined, setEditorError);
-    // An open template needs the agency-wide draft even while a Fachbereich is shown: adopting writes it.
-    const agencyDraftEnabled =
-        canEditLegalText &&
-        (!isDepartment || !!templateInbox?.current) &&
-        agencyData !== undefined &&
-        Number.isFinite(agencyId);
-    const serverDraft = useAgencyLegalDraft(agencyId, VERSION_KIND[field], agencyDraftEnabled);
     const draftContextIdentity = `${agencyId}:${field}:${userData?.id ?? ''}`;
     // One object per agency × document × user session: an A→B→A switch restores the same string but
     // is a new session, while switching Fachbereich stays in the same one (same agency draft).
@@ -301,6 +335,9 @@ export const AgencyLegalTextContainer = ({
     if (isDepartment) {
         contentByLanguage = hasOwnText ? departmentContent : agencyWideContent;
     }
+    // What an agency-wide save stores (#1724): the editor's text as it stands. The server serves a
+    // stored Beratungsstelle text whole (LegalTextInheritanceResolver.fromAgency), so leaving out
+    // an untouched Träger language would take that language away from visitors.
 
     /**
      * The consent sentence (ADR-021 decision 4) is a FIELD of the data-protection policy, never of
@@ -476,36 +513,38 @@ export const AgencyLegalTextContainer = ({
             if (editorIdentityRef.current === operationIdentity) setActionPending(false);
             return;
         }
+        // Publishing clears the draft, and with one Fachbereich that alone can move the selection
+        // to it. The admin did not navigate, so the publish still finishes: it is tied to the
+        // agency × document × user session, not to the selection (#1724).
+        const publishSession = draftSessionRef.current;
         try {
-            await onSaveAgencyWide({
-                // #862: "Alle Fachbereiche" stays consent-free, so the Träger sentence keeps
-                // inheriting; stamping one here would override it for good.
-                content: { [agencyContentKey]: { ...saved.content } },
-            });
-        } catch {
-            if (editorIdentityRef.current === operationIdentity) {
-                setEditorError(t('legal.serverDraft.publishError'));
-                setActionPending(false);
-            }
-            return;
-        }
-        try {
-            await serverDraft.discard(saved.revision);
-            if (editorIdentityRef.current === operationIdentity) {
+            // #1724: one server transaction — the agency text (with a template's consent sentence),
+            // the Fachbereich texts the adoption chose to replace, the version record and the
+            // draft's deletion. Nothing is left half-published for a client to clean up.
+            const publication = await serverDraft.publish(saved.revision);
+            if (draftSessionRef.current === publishSession) {
                 setServerBaseState({ identity: draftContextIdentity, draft: null, revision: undefined });
                 setDraftSource(undefined);
                 setAgencyEditorGeneration((current) => current + 1);
+                const released = publication?.releasedTopicIds?.length ?? 0;
+                notification.success({
+                    message: released
+                        ? t('legal.agency.publishedReplacing', { count: released, document: documentLabel })
+                        : t('legal.agency.published', { document: documentLabel }),
+                    duration: 5,
+                });
             }
         } catch {
-            // Publication is already live. A missing or concurrently replaced draft is retained
-            // in the UI and the hook exposes a 409 for explicit conflict resolution.
-            if (editorIdentityRef.current === operationIdentity) setEditorError(t('legal.serverDraft.cleanupError'));
+            // Nothing went live. The saved draft stays, and a 409 surfaces as the draft conflict.
+            if (draftSessionRef.current === publishSession) setEditorError(t('legal.serverDraft.publishError'));
         } finally {
-            if (editorIdentityRef.current === operationIdentity) setActionPending(false);
+            if (draftSessionRef.current === publishSession) setActionPending(false);
         }
     };
 
     const selectedDepartment = departments.find(({ id }) => id === topicId);
+    // The Fachbereiche whose own text the pending agency-wide draft replaces on publish (#1724).
+    const replacedOnPublish = (serverBase.draft ?? serverDraft.draft)?.replaceTopicIds;
 
     // The editor cannot open before the department's own text is known — seeding it with the
     // inherited text would let a publish overwrite the real one. Blanking the whole card would
@@ -516,7 +555,13 @@ export const AgencyLegalTextContainer = ({
             <div className={styles.fallbackCard}>
                 <Skeleton active title={false} paragraph={{ rows: 4 }} />
                 <div className={styles.fallbackSwitcher} data-tour-target="legal-department">
-                    <DepartmentSelect departments={departments} value={selected} onChange={setSelected} />
+                    <DepartmentSelect
+                        departments={departments}
+                        value={selected}
+                        onChange={setSelected}
+                        offerAll={offerAllDepartments}
+                        replacedOnPublish={replacedOnPublish}
+                    />
                 </div>
             </div>
         );
@@ -545,7 +590,13 @@ export const AgencyLegalTextContainer = ({
                     })}
                 </Notify>
                 <div className={styles.fallbackSwitcher} data-tour-target="legal-department">
-                    <DepartmentSelect departments={departments} value={selected} onChange={setSelected} />
+                    <DepartmentSelect
+                        departments={departments}
+                        value={selected}
+                        onChange={setSelected}
+                        offerAll={offerAllDepartments}
+                        replacedOnPublish={replacedOnPublish}
+                    />
                 </div>
             </div>
         );
@@ -598,9 +649,23 @@ export const AgencyLegalTextContainer = ({
             conflict: serverDraft.hasConflict,
         });
 
+    // Fachbereiche with a published text of their own, which an agency-wide text does not reach
+    // (#583) — unless the adopted template is meant to replace theirs too (#1724).
+    // (Plain computation: this runs after the early returns above, where no hook may follow.)
+    const knownTopicIds = new Set(departments.map(({ id }) => id));
+    const ownTextTopicSet = new Set(departments.filter((department) => department.hasOwnText).map(({ id }) => id));
+    (templateInbox?.current?.departmentImpact?.notAffectedTopicIds ?? []).forEach((id) => {
+        if (knownTopicIds.has(id) && ownTextByTopic.get(id) !== false) ownTextTopicSet.add(id);
+    });
+    const ownTextTopicIds = [...ownTextTopicSet].sort((a, b) => a - b);
+    // With one Fachbereich there is nothing to choose: keeping its own text would leave the
+    // adopted template without any effect on what the public sees (#1724, B2).
+    const ownTexts =
+        ownTextTopicIds.length > 0 ? { count: ownTextTopicIds.length, ask: departments.length > 1 } : undefined;
+
     // Replacing never loses the device-local draft: it is saved to the server first, so the archive
     // the adoption writes holds it.
-    const onAdoptTemplate = async (mode: LegalProposalAdoptionMode) => {
+    const onAdoptTemplate = async (mode: LegalProposalAdoptionMode, replaceOwnTexts = false) => {
         const proposal = templateInbox?.current;
         if (!templateInbox || !proposal || draftActionPendingRef.current) return;
         const operationIdentity = editorIdentity;
@@ -620,6 +685,7 @@ export const AgencyLegalTextContainer = ({
                 proposal,
                 mode,
                 mode === 'ARCHIVE_AND_REPLACE' ? draftRevision : undefined,
+                replaceOwnTexts ? ownTextTopicIds : [],
             );
             discardAgencyDraft();
             setServerBaseState({ identity: draftContextIdentity, draft: adopted, revision: adopted.revision });
@@ -675,6 +741,7 @@ export const AgencyLegalTextContainer = ({
                         : undefined
                 }
                 archives={canEditLegalText ? templateInbox.archives : undefined}
+                ownTexts={ownTexts}
                 onAdopt={onAdoptTemplate}
                 onDismiss={onDismissTemplate}
             >
@@ -706,7 +773,11 @@ export const AgencyLegalTextContainer = ({
             // level above's, which its own record does not carry.
             key={`${agencyId}-${field}-${String(selected)}-${
                 isDepartment
-                    ? JSON.stringify([departmentQuery.data?.content ?? '', consentByLanguage ?? {}])
+                    ? JSON.stringify([
+                          departmentQuery.data?.content ?? '',
+                          consentByLanguage ?? {},
+                          departmentEditorGeneration,
+                      ])
                     : agencyEditorGeneration
             }`}
             documentType={field}
@@ -719,12 +790,15 @@ export const AgencyLegalTextContainer = ({
             ownConsentByLanguage={ownConsentByLanguage}
             languages={languages}
             publicationStatus={isDepartment ? departmentStatus : agencyWideStatus}
+            draftSavedAt={(departmentDocument?.hasDraft && departmentDocument.draftSavedAt) || undefined}
+            onDiscardDraft={isDepartment ? discardDepartmentDraft : undefined}
+            discardingDraft={discardingDepartmentDraft}
             versions={versions}
             versionsUnavailable={versionsUnavailable}
             readOnly={agencyDraftBlocked}
             readOnlyReason={canEditLegalText ? undefined : t(readOnlyReason.key)}
             onSave={onSave}
-            saving={saving || departmentPublish.isPending || draftActionPending}
+            saving={saving || departmentPublish.isPending || draftActionPending || discardingDepartmentDraft}
             onTranslate={translate}
             departmentSlot={
                 <span data-tour-target="legal-department">
@@ -732,9 +806,11 @@ export const AgencyLegalTextContainer = ({
                         departments={departments}
                         value={selected}
                         onChange={setSelected}
+                        offerAll={offerAllDepartments}
+                        replacedOnPublish={replacedOnPublish}
                         // Switching mid-save left a publish unfinished without a word, or locked the
                         // next editor in a draft collision; the switch waits for the action instead.
-                        disabled={draftActionPending || departmentPublish.isPending}
+                        disabled={draftActionPending || departmentPublish.isPending || discardingDepartmentDraft}
                     />
                 </span>
             }
@@ -746,6 +822,7 @@ export const AgencyLegalTextContainer = ({
                                 key: draftSnackbarKey,
                                 node: (
                                     <DraftStatusSnackbar
+                                        documentName={documentLabel}
                                         savedAt={serverBase.draft?.savedAt}
                                         localSavedAt={draftSource === 'server' ? undefined : localDraftSavedAt}
                                         onDiscard={discardAgencyWideDraft}

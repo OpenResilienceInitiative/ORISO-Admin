@@ -39,6 +39,7 @@ import { ChatMessageSettingsCardContainer } from '../../components/GlobalSetting
 import { TemporaryAccountSettingsCardsContainer } from '../../components/GlobalSettings/TemporaryAccountSettingsCards';
 import { StatisticsSettingsCardContainer } from '../../components/GlobalSettings/StatisticsSettingsCard';
 import { Notify } from '../../components/Notify';
+import { LegalManagementCard } from '../../components/Tenants/LegalSettings/components/LegalManagementCard';
 
 const smtpSyncMessageKeys: Record<SmtpSyncStatus, string> = {
     UNKNOWN: 'globalSettings.smtp.sync.unknown',
@@ -50,6 +51,8 @@ const smtpSyncMessageKeys: Record<SmtpSyncStatus, string> = {
 export const GlobalLoginSettingsPage = () => {
     const { isSuperAdmin } = useUserRoles();
     const recoverySettings = useChatRecoverySettings(isSuperAdmin);
+    const { settings: globalSettings } = useAppConfigContext();
+    const { mutate: saveGlobalSettings } = useSettingsAdminMutation();
 
     return (
         <OrisoMuiThemeProvider>
@@ -63,17 +66,28 @@ export const GlobalLoginSettingsPage = () => {
                 <CardGrid.Item>
                     <FurtherCounsellingPostcodeSettingsCardContainer />
                 </CardGrid.Item>
-                <CardGrid.Item>
-                    <TopicDuplicateSettingsCardContainer />
-                </CardGrid.Item>
-                {/* ORISO-Admin#1497: live-chat queue rule. Platform admin only (visible, disabled
-                    for everyone else); the UserService reads it on every accept. */}
-                <CardGrid.Item>
-                    <LiveChatFreeChoiceSettingsCardContainer />
-                </CardGrid.Item>
-                <CardGrid.Item>
+                <CardGrid.Item span={2} className={styles.chatMessages}>
                     <ChatMessageSettingsCardContainer />
                 </CardGrid.Item>
+                <CardGrid.Item className={styles.chatSideCards}>
+                    <CardGrid raster fluid fillers={false}>
+                        <CardGrid.Item>
+                            <TopicDuplicateSettingsCardContainer />
+                        </CardGrid.Item>
+                        <CardGrid.Item>
+                            <LiveChatFreeChoiceSettingsCardContainer />
+                        </CardGrid.Item>
+                    </CardGrid>
+                </CardGrid.Item>
+                {isSuperAdmin && globalSettings.multitenancyWithSingleDomainEnabled && (
+                    <CardGrid.Item>
+                        <LegalManagementCard
+                            allowEdit
+                            allowed={globalSettings.legalContentChangesBySingleTenantAdminsAllowed}
+                            onSave={saveGlobalSettings}
+                        />
+                    </CardGrid.Item>
+                )}
                 <CardGrid.Item>
                     <CounsellorTutorialSettingsCardContainer />
                 </CardGrid.Item>
