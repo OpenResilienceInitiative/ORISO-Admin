@@ -103,8 +103,20 @@ export const dismissAgencyLegalProposal = (agencyId: number, proposalId: number,
         responseHandling: decisionHandling,
     }) as Promise<AgencyLegalProposal>;
 
+export interface AgencyLegalProposalAdoptRequest extends LegalProposalAdoptRequest {
+    /**
+     * Fachbereiche (topic ids) with an own text that the template replaces once the agency-wide
+     * draft is published (#1724). Absent or empty: their own texts stay.
+     */
+    replaceTopicIds?: number[];
+}
+
 /** "Vorlage übernehmen": copies the offer into the agency-wide draft. Publishes nothing. */
-export const adoptAgencyLegalProposal = (agencyId: number, proposalId: number, request: LegalProposalAdoptRequest) =>
+export const adoptAgencyLegalProposal = (
+    agencyId: number,
+    proposalId: number,
+    request: AgencyLegalProposalAdoptRequest,
+) =>
     fetchData({
         url: `${proposalsUrl(agencyId)}/${proposalId}/adopt`,
         method: FETCH_METHODS.POST,

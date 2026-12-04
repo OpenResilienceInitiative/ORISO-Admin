@@ -6,9 +6,13 @@ import {
     deleteAgencyLegalDraft,
     getAgencyLegalDraft,
     isAgencyLegalDraftConflict,
+    publishAgencyLegalDraft,
     putAgencyLegalDraft,
     SaveAgencyLegalDraft,
 } from '../../../../api/agency/legalDrafts';
+import { DEPARTMENT_DPP_KEY } from '../../../../hooks/useDepartmentDpp.hook';
+import { DEPARTMENT_IMPRINT_KEY } from '../../../../hooks/useDepartmentImprint.hook';
+import { LEGAL_TEXT_VERSIONS_KEY } from '../../../../hooks/useLegalTextVersions.hook';
 
 export const agencyLegalDraftKey = (agencyId: number, kind: AgencyLegalDraftKind) =>
     ['agency-legal-draft', agencyId, kind] as const;
@@ -104,6 +108,38 @@ export const useAgencyLegalDraft = (agencyId: number, kind: AgencyLegalDraftKind
         [agencyId, contextIdentity, kind, queryClient, readRemoteAfterConflict],
     );
 
+    /**
+     * One server transaction from the saved draft to the text in force (#1724). Afterwards the
+     * agency read (own text, which Fachbereiche still have their own), the Fachbereich texts the
+     * publish may have replaced and every legal history are stale, so they are refetched.
+     */
+    const publish = useCallback(
+        async (revision: string) => {
+            try {
+                const publication = await publishAgencyLegalDraft(agencyId, kind, revision);
+                if (contextIdentityRef.current === contextIdentity) {
+                    await queryClient.cancelQueries({ queryKey: agencyLegalDraftKey(agencyId, kind) });
+                    if (contextIdentityRef.current === contextIdentity) {
+                        queryClient.setQueryData(agencyLegalDraftKey(agencyId, kind), null);
+                        setConflictState((previous) => (previous?.context === contextIdentity ? undefined : previous));
+                    }
+                }
+                await Promise.all([
+                    queryClient.invalidateQueries({ queryKey: ['AGENCY', String(agencyId)] }),
+                    queryClient.invalidateQueries({
+                        queryKey: [kind === 'DPP' ? DEPARTMENT_DPP_KEY : DEPARTMENT_IMPRINT_KEY, agencyId],
+                    }),
+                    queryClient.invalidateQueries({ queryKey: [LEGAL_TEXT_VERSIONS_KEY] }),
+                ]);
+                return publication;
+            } catch (error) {
+                if (isAgencyLegalDraftConflict(error)) await readRemoteAfterConflict();
+                throw error;
+            }
+        },
+        [agencyId, contextIdentity, kind, queryClient, readRemoteAfterConflict],
+    );
+
     return {
         draft: query.data,
         isLoading: enabled && query.isLoading,
@@ -111,6 +147,7 @@ export const useAgencyLegalDraft = (agencyId: number, kind: AgencyLegalDraftKind
         retry: query.refetch,
         save,
         discard,
+        publish,
         hasConflict,
         conflict,
         conflictRefreshFailed: hasConflict && !!conflictState?.refreshFailed,
