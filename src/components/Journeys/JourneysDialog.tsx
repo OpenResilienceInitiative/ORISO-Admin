@@ -13,6 +13,7 @@ import {
     hasRegistrationRoute,
     isReachable,
     journeysOf,
+    hasHandover,
     phasesOf,
     prepareJourneyForPublish,
     topicsWithoutRoute,
@@ -25,6 +26,7 @@ import { DestinationsDialog } from './DestinationsDialog';
 import { nextId } from './ids';
 import { JourneyCard } from './JourneyCard';
 import { PhaseDialog } from './PhaseDialog';
+import { HandoverDialog } from './HandoverDialog';
 import { journeyLabel, stepTitle } from './stepText';
 import type { KeywordSuggester, Translator } from './journeyTranslation';
 import {
@@ -100,6 +102,7 @@ export const JourneysDialog = ({
     const [phaseOf, setPhaseOf] = useState(
         initially?.phase ? { id: initially.journeyId, phase: initially.phase } : undefined,
     );
+    const [boardingOf, setBoardingOf] = useState<string>();
     const [destinationsOf, setDestinationsOf] = useState(initially?.destinations ? initially.journeyId : undefined);
     const [renaming, setRenaming] = useState<{ id: string; name: string }>();
     const [removingId, setRemovingId] = useState<string>();
@@ -121,6 +124,7 @@ export const JourneysDialog = ({
         setDraft((current) => current.map((candidate) => (candidate.id === journey.id ? journey : candidate)));
 
     const phaseJourney = find(phaseOf?.id);
+    const boardingJourney = find(boardingOf);
     /** Rules a stored journey or a routing breaks; the server refuses them, so saving waits. */
     const problems = isPlatform
         ? installationProblems(draft, stored).filter((problem) =>
@@ -183,7 +187,7 @@ export const JourneysDialog = ({
                 <div className={styles.dialogBody}>
                     {guard.confirm}
                     {notice}
-                    <FlightPath available={phasesOf(type)} captions />
+                    <FlightPath available={phasesOf(type)} boarding={hasHandover(type)} captions />
                     {problems.length > 0 && (
                         <div className={styles.warning} role="alert" data-testid="journeys-problems">
                             <p className={styles.noticeTitle}>{t('journeys.problem.listTitle')}</p>
@@ -222,6 +226,7 @@ export const JourneysDialog = ({
                                     level={level}
                                     reachable={isReachable(draft, journey)}
                                     onOpenPhase={(phase) => setPhaseOf({ id: journey.id, phase })}
+                                    onOpenBoarding={() => setBoardingOf(journey.id)}
                                     onOpenDestinations={isPlatform ? () => setDestinationsOf(journey.id) : undefined}
                                     onRename={
                                         isPlatform
@@ -280,6 +285,21 @@ export const JourneysDialog = ({
                         setPhaseOf(undefined);
                     }}
                     onClose={() => setPhaseOf(undefined)}
+                />
+            )}
+
+            {boardingJourney && (
+                <HandoverDialog
+                    journey={boardingJourney}
+                    onApply={(handover) => {
+                        edit({
+                            type: 'edit',
+                            journeyId: boardingJourney.id,
+                            command: { type: 'setHandover', handover },
+                        });
+                        setBoardingOf(undefined);
+                    }}
+                    onClose={() => setBoardingOf(undefined)}
                 />
             )}
 
