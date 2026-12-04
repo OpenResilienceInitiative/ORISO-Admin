@@ -107,8 +107,12 @@ const StoryScheme = ({
     );
 };
 
-const readTextScale = (value: unknown): number =>
-    typeof value === 'number' && [1, 1.25, 1.5, 2].includes(value) ? value : 1;
+const TEXT_SCALES = [1, 1.25, 1.5, 2];
+/** Toolbar values are strings; URL globals may arrive either way. */
+const readTextScale = (value: unknown): number => {
+    const scale = Number(value);
+    return TEXT_SCALES.includes(scale) ? scale : 1;
+};
 
 /** The `textScale` global: the root font size the app sets from the personal text size (ORISO-Admin#1742). */
 const StoryTextScale = ({ textScale, children }: { textScale: number; children: React.ReactNode }) => {
@@ -116,7 +120,9 @@ const StoryTextScale = ({ textScale, children }: { textScale: number; children: 
         if (textScale === 1) return undefined;
         const root = document.documentElement;
         root.style.setProperty('--admin-personal-text-scale', String(textScale));
-        return () => root.style.removeProperty('--admin-personal-text-scale');
+        return () => {
+            root.style.removeProperty('--admin-personal-text-scale');
+        };
     }, [textScale]);
     return <>{children}</>;
 };
@@ -126,7 +132,7 @@ const readSeed = (value: unknown): string | undefined =>
     typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
 
 const preview: Preview = {
-    initialGlobals: { scheme: 'light', contrast: 'standard', textScale: 1 },
+    initialGlobals: { scheme: 'light', contrast: 'standard', textScale: '1' },
     globalTypes: {
         scheme: {
             description: 'Admin colour scheme (personal display setting)',
@@ -159,10 +165,10 @@ const preview: Preview = {
                 title: 'Text size',
                 icon: 'zoom',
                 items: [
-                    { value: 1, title: '100 %' },
-                    { value: 1.25, title: '125 %' },
-                    { value: 1.5, title: '150 %' },
-                    { value: 2, title: '200 %' },
+                    { value: '1', title: '100 %' },
+                    { value: '1.25', title: '125 %' },
+                    { value: '1.5', title: '150 %' },
+                    { value: '2', title: '200 %' },
                 ],
                 dynamicTitle: true,
             },
