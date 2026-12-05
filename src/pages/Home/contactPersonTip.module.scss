@@ -33,9 +33,9 @@
     min-width: 0;
     flex: 1 1 auto;
     margin: 0;
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 500;
-    line-height: 28px;
+    line-height: 1.75rem;
 }
 
 .count {
@@ -44,9 +44,9 @@
     border-radius: 14px;
     background: var(--admin-alert-badge-surface, #de0077);
     color: var(--admin-alert-badge-on-surface, #fff7f9);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.25rem;
     text-align: center;
 }
 
@@ -54,13 +54,13 @@
 .note {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .note {
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 .list {
@@ -98,22 +98,22 @@
 .rowLabel {
     min-width: 0;
     flex: 1 1 auto;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 }
 
 .rowAction {
     color: var(--oriso-primary-text, #0b57d0);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     white-space: nowrap;
 }
 
 .rowCount {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     white-space: nowrap;
 }
 
@@ -127,7 +127,7 @@
     align-items: center;
     align-self: flex-start;
     color: var(--oriso-primary-text, #0b57d0);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     gap: 4px;
 }

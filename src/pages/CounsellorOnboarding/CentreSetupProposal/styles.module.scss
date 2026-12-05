@@ -32,13 +32,13 @@
     border-radius: 100px;
     background: var(--m3-secondary-container);
     color: var(--m3-on-secondary-container);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
 }
 
 .notice {
     color: var(--m3-on-surface-variant);
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.5;
     margin-block: 8px 20px;
 }
@@ -50,7 +50,7 @@
     margin-block: 32px;
 
     h1 {
-        font-size: clamp(24px, 4vw, 36px);
+        font-size: clamp(1.5rem, 4vw, 2.25rem);
         font-weight: 600;
         line-height: 1.2;
         margin-block: 0 12px;
@@ -87,7 +87,7 @@
 
     p {
         color: var(--m3-on-surface-variant);
-        font-size: 13px;
+        font-size: 0.8125rem;
         margin-block: 12px;
     }
 }
@@ -123,13 +123,13 @@
         display: block;
         margin-top: 4px;
         color: var(--m3-on-surface-variant);
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
 }
 
 .secure {
     color: var(--m3-on-surface-variant);
-    font-size: 14px;
+    font-size: 0.875rem;
     margin-block: 24px;
 }
 
@@ -145,7 +145,7 @@
         display: flex;
         align-items: center;
         color: var(--m3-on-surface-variant);
-        font-size: 14px;
+        font-size: 0.875rem;
         gap: 8px;
     }
 
@@ -170,7 +170,7 @@
 }
 
 .centreHeading {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     margin-block: 16px;
 }
@@ -227,7 +227,7 @@
 
     h2 {
         margin: 0 0 8px;
-        font-size: 18px;
+        font-size: 1.125rem;
     }
 
     p {

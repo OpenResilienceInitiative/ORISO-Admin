@@ -341,16 +341,16 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     padding: 24px;
 
     .headerIcon {
-        font-size: 40px;
+        font-size: 2.5rem;
         color: var(--m3-on-surface-variant, #444748);
     }
 
     .title {
         max-width: 100%;
         margin: 0;
-        font-size: 24px;
+        font-size: 1.5rem;
         font-weight: 400;
-        line-height: 32px;
+        line-height: 2rem;
         overflow-wrap: anywhere;
         text-align: center;
         color: var(--m3-on-surface, #1b1b1c);
@@ -383,7 +383,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     width: 16px;
     height: 16px;
     flex-shrink: 0;
-    font-size: 16px;
+    font-size: 1rem;
     // The ORISO token, not a copy of its value (#594.11).
     color: var(--m3-secondary, #4c555f);
 }
@@ -399,9 +399,9 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .helpText,
 .helpHint {
     margin: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
     color: var(--m3-on-surface-variant, #444748);
 }
 
@@ -412,7 +412,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 // "Nicht mehr anzeigen": a text link inside the tile's own hint, not a pop-up action.
 .helpHintDismiss {
     display: inline;
-    min-height: 24px;
+    min-height: 1.5rem;
     margin: 0;
     padding: 0 4px;
     border: 0;
@@ -466,7 +466,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     .leading {
         gap: 8px;
         padding: 0 20px;
-        font-size: 16px;
+        font-size: 1rem;
         font-weight: 500;
         letter-spacing: 0.15px;
         border-radius: 24px 4px 4px 24px;
@@ -648,7 +648,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
         width: auto;
         gap: 4px;
         padding: 0 10px;
-        font-size: 14px;
+        font-size: 0.875rem;
         font-weight: 500;
     }
 
@@ -730,7 +730,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 // icon, arrow flips upwards while the chapter menu is open.
 .crossRefBtn {
     display: inline-flex;
-    height: 36px;
+    height: 2.25rem;
     align-items: center;
     padding: 0 10px 0 12px;
     border: 0;
@@ -739,7 +739,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     border-radius: 10px;
     color: var(--m3-secondary, #4c555f);
     cursor: pointer;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
 
@@ -771,7 +771,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .versionMenuHeader {
     padding: 4px 4px 8px;
     color: $ink;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
 }
 
@@ -779,7 +779,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     display: block;
     padding: 0 4px;
     color: $muted-ink;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 // "+ Neue Vorlage erstellen": the section's own way forward, in the action colour.
@@ -813,16 +813,16 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .versionMenuName {
     display: block;
     color: $ink;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .versionMenuRange {
     display: block;
     color: $muted-ink;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
     white-space: normal;
 }
 
@@ -907,7 +907,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .comparisonDetail {
     padding: 4px 0 8px;
     color: var(--oriso-primary-text, #a5000a);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .comparisonDocument {
@@ -965,7 +965,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 
 .templateMaximize {
     color: $brand-action;
-    font-size: 20px;
+    font-size: 1.25rem;
 }
 
 .templateDialogClose {
@@ -1014,8 +1014,8 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     h2 {
         margin: 8px 0;
         color: $muted-ink;
-        font-size: 18px;
-        line-height: 24px;
+        font-size: 1.125rem;
+        line-height: 1.5rem;
         overflow-wrap: anywhere;
     }
 }
@@ -1150,7 +1150,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
         padding: 0;
         background: transparent;
         color: inherit;
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
 
     // Blockquote: left bar + inset in the secondary tone — without this the
@@ -1204,35 +1204,35 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     // the scale the mobile breakpoint used all along. Contract-tested in
     // headingScale.styles.test.ts — do not re-grow one surface only.
     :global(.ProseMirror h1) {
-        font-size: 32px;
+        font-size: 2rem;
         font-weight: 400;
         letter-spacing: 0;
-        line-height: 40px;
+        line-height: 2.5rem;
     }
 
     :global(.ProseMirror h2) {
-        font-size: 28px;
+        font-size: 1.75rem;
         font-weight: 400;
-        line-height: 36px;
+        line-height: 2.25rem;
     }
 
     :global(.ProseMirror h3) {
-        font-size: 24px;
+        font-size: 1.5rem;
         font-weight: 400;
-        line-height: 32px;
+        line-height: 2rem;
     }
 
     :global(.ProseMirror p) {
-        font-size: 16px;
+        font-size: 1rem;
         letter-spacing: 0.5px;
-        line-height: 24px;
+        line-height: 1.5rem;
     }
 
     @media (max-width: 599px) {
         :global(.ProseMirror p) {
-            font-size: 14px;
+            font-size: 0.875rem;
             letter-spacing: 0.25px;
-            line-height: 20px;
+            line-height: 1.25rem;
         }
     }
 
@@ -1273,13 +1273,13 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     display: inline-flex;
     gap: 4px;
     align-items: center;
-    height: 36px;
+    height: 2.25rem;
     padding: 0 12px;
     border: 1px solid $divider;
     border-radius: 12px;
     background: transparent;
     color: $muted-ink;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     cursor: pointer;
@@ -1310,12 +1310,12 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     top: 12px;
     display: grid;
     width: 36px;
-    height: 44px;
+    height: 2.75rem;
     place-items: center;
     padding: 0;
     border: 0;
     color: $muted-ink;
-    font-size: 28px;
+    font-size: 1.75rem;
     cursor: pointer;
 
     &:focus-visible {
@@ -1491,7 +1491,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     gap: 4px;
     padding: 0 10px 0 12px;
     border-radius: 18px 4px 4px 18px;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
 
@@ -1500,16 +1500,18 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     // the standard 24px icon size and shrink-proof, and the clock SVG source
     // keeps its aspect ratio again (it no longer ships the "none" value for
     // preserveAspectRatio), so the box can never squeeze the glyph.
+    // 1.5rem = 24px at the default text size; box and wrapper grow together
+    // with the personal text size (ORISO-Admin#1742), so they stay square.
     svg {
-        width: 24px;
-        height: 24px;
+        width: 1.5rem;
+        height: 1.5rem;
         flex-shrink: 0;
     }
 
     // antd Icon wrappers size via font-size (1em) — must agree with the svg
     // box above or the wrapper mis-centres the glyph.
     :global(.anticon) {
-        font-size: 24px;
+        font-size: 1.5rem;
     }
 
     > span {
@@ -1606,7 +1608,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     flex-shrink: 0;
     justify-content: center;
     color: $muted-ink;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
 
     svg {
@@ -1622,8 +1624,8 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
         display: block;
         max-width: 210px;
         color: $muted-ink;
-        font-size: 11px;
-        line-height: 14px;
+        font-size: 0.6875rem;
+        line-height: 0.875rem;
         white-space: normal;
     }
 }
@@ -1631,7 +1633,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .menuItemHint {
     margin-left: 12px;
     color: $muted-ink;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 // Colour swatch in the highlight menu.
@@ -1684,7 +1686,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     background: transparent;
     color: inherit;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 0.875rem;
     text-align: left;
 }
 
@@ -1723,7 +1725,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     border: 0;
     background: transparent;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-align: left;
 
     &:hover {
@@ -1782,7 +1784,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     justify-content: flex-end;
     padding: 0 24px;
     color: $muted-ink;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
 
@@ -1800,12 +1802,12 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     flex-shrink: 1;
     gap: 8px;
     align-items: center;
-    height: 40px;
+    height: 2.5rem;
     padding: 0 16px;
     border: 0;
     border-radius: 100px;
     background: transparent;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     cursor: pointer;
@@ -1931,7 +1933,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
         }
 
         :global(.ProseMirror) h1 {
-            font-size: clamp(20px, 5.6vw, 28px);
+            font-size: clamp(1.25rem, 5.6vw, 1.75rem);
             line-height: 1.25;
         }
     }

@@ -65,7 +65,7 @@
     display: flex;
     overflow: hidden;
     width: 104px;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     flex: 0 0 auto;
     align-items: center;
@@ -149,7 +149,7 @@
     }
 
     :global(.anticon) {
-        font-size: 20px;
+        font-size: 1.25rem;
         line-height: 1;
     }
 }
@@ -181,9 +181,9 @@
         padding: 0 8px;
         background: transparent;
         color: var(--admin-search-text, var(--m3-on-surface-variant, #444748));
-        font-size: 16px;
+        font-size: 1rem;
         letter-spacing: 0.5px;
-        line-height: 24px;
+        line-height: 1.5rem;
 
         &::placeholder {
             color: var(--admin-search-placeholder, var(--m3-on-surface-variant, #444748));

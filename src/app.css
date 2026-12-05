@@ -12,14 +12,14 @@
     --mobileNavHeight: 60px;
 
     /* font size */
-    --fontSize-xs: 10px;
-    --fontSize-s: 12px;
-    --fontSize-sm: 14px;
-    --fontSize-m: 16px;
-    --fontSize-ml: 24px;
-    --fontSize-l: 32px;
-    --fontSize-xl: 40px;
-    --fontSize-2xl: 80px;
+    --fontSize-xs: 0.625rem;
+    --fontSize-s: 0.75rem;
+    --fontSize-sm: 0.875rem;
+    --fontSize-m: 1rem;
+    --fontSize-ml: 1.5rem;
+    --fontSize-l: 2rem;
+    --fontSize-xl: 2.5rem;
+    --fontSize-2xl: 5rem;
     --lineHeight-xs: calc(var(--fontSize-xs) * 1.8);
     --lineHeightxs: calc(var(--fontSize-s) * 1.8);
     --lineHeight-sm: calc(var(--fontSize-sm) * 1.8);
@@ -241,12 +241,12 @@
     --admin-page-gutter: 0px;
     --admin-content-inset: 24px;
     --admin-header-pad: 24px;
-    --admin-tab-height: 76px;
+    --admin-tab-height: 4.75rem;
     --admin-card-gap: 48px;
     --admin-dialog-card-width: 360px;
     --admin-panel-card-width: 800px;
-    --admin-card-footer-height: 68px;
-    --admin-dialog-card-footer-height: 64px;
+    --admin-card-footer-height: 4.25rem;
+    --admin-dialog-card-footer-height: 4rem;
 
     /* Card elevation. Softer + wider than M3 elevation-1 (which is a tight
        0 1px 3px) — a gentle, diffuse drop like the M3 dialog, tunable here. */
@@ -354,6 +354,14 @@
     --from-xx-large: 1600px;
 }
 
+html {
+    /* Personal text size (ORISO-Admin#1742): the one place the setting applies. Every font size and line
+       height is in rem, so the whole Admin follows it, like the app (ORISO-Frontend `_layout.scss`).
+       Anchored at 16px, not 100%: the antd theme scales its px tokens by the same setting
+       (`antdM3Theme.ts`), so a browser default other than 16px must not move only the rem half. */
+    font-size: calc(16px * var(--admin-personal-text-scale, 1));
+}
+
 body {
     background: var(--admin-workspace-background, #fcf9f9);
 }
@@ -366,42 +374,42 @@ body {
    block at the top of this file. */
 
 .m3-headline-small {
-    font: 400 24px/32px var(--m3-body-font-family);
+    font: 400 1.5rem/2rem var(--m3-body-font-family);
     letter-spacing: 0;
 }
 
 .m3-title-medium {
-    font: 500 16px/24px var(--m3-body-font-family);
+    font: 500 1rem/1.5rem var(--m3-body-font-family);
     letter-spacing: 0.15px;
 }
 
 .m3-title-small {
-    font: 500 14px/20px var(--m3-title-small-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-title-small-font-family);
     letter-spacing: 0.1px;
 }
 
 .m3-body-large {
-    font: 400 16px/24px var(--m3-body-font-family);
+    font: 400 1rem/1.5rem var(--m3-body-font-family);
     letter-spacing: 0.5px;
 }
 
 .m3-body-medium {
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.25px;
 }
 
 .m3-body-medium-emphasized {
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.25px;
 }
 
 .m3-body-small {
-    font: 400 12px/16px var(--m3-body-font-family);
+    font: 400 0.75rem/1rem var(--m3-body-font-family);
     letter-spacing: 0.4px;
 }
 
 .m3-label-large {
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.1px;
 }
 
@@ -415,14 +423,14 @@ body {
    navy #273270 (1.57:1 on the dark card, ORISO-Admin#1685). */
 
 .ant-btn.admin-m3-text-button {
-    height: 40px;
+    height: 2.5rem;
     padding: 0 12px;
     border: none;
     background: transparent;
     box-shadow: none;
     border-radius: 100px;
     color: var(--oriso-primary-text);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     text-transform: none;
@@ -525,4 +533,16 @@ body {
 
 :is(.MuiRadio-root, .MuiCheckbox-root).Mui-focusVisible .MuiTouchRipple-root {
     display: none;
+}
+
+html[data-admin-personal-contrast='high'] {
+    /* Contrast layer (ORISO-Admin#1742, same contract as ORISO-Frontend#1134). The palette draws the
+       edges (`--admin-card-outline`, `--admin-table-border`) in Medium and High; High also drops the
+       soft card elevation, so edges separate the flat surfaces, and underlines links (WCAG 1.4.1). */
+    --admin-card-elevation: none;
+}
+
+html[data-admin-personal-contrast='high'] :where(a[href]:not([role='button'], [role='tab'], [role='menuitem'])) {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
 }

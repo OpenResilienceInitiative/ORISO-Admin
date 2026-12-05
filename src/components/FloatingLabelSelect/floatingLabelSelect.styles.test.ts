@@ -25,7 +25,7 @@ describe('FloatingLabelSelect focus input size (#1127)', () => {
     it('sets 16px on the single-select search input with a selector antd cannot out-rank', () => {
         const rule = searchInputRules.find(
             ({ selector, body }) =>
-                /font-size:\s*16px/.test(body) &&
+                /font-size:\s*1rem/.test(body) &&
                 !selector.includes(',') &&
                 selector.includes('ant-select-selector') &&
                 selector.includes('ant-select-single'),

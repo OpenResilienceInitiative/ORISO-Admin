@@ -8,7 +8,7 @@
     justify-content: flex-end;
     padding: mui.$mui-unit mui.$mui-unit * 1.5 mui.$mui-unit mui.$mui-unit * 2;
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
     gap: mui.$mui-unit * 2;
     letter-spacing: 0.25px;
 }
@@ -35,7 +35,7 @@
     border-radius: 8px;
     color: var(--m3-on-surface, #1b1b1c);
     cursor: pointer;
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
 }
 
 .pageSizeSelect:focus-visible {
