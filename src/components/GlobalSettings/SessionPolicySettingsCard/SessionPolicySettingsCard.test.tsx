@@ -177,7 +177,14 @@ it('shows from the audit log which value applied from when to when', async () =>
     expect(within(previous).getByText('System')).toBeVisible();
     // The earlier value ended when the later one began.
     expect(within(previous).getAllByText(/2026/)).toHaveLength(2);
-    expect(within(previous).queryByText('gilt weiterhin')).toBeNull();
+    expect(within(previous).queryByText('gilt weiterhin')).toBeNull(); // Stacked on a phone the headings are hidden, so each value carries its column name.
+    const columnHeadings = within(table)
+        .getAllByRole('columnheader')
+        .map((heading) => heading.textContent);
+    const stackedLabels = [...current.querySelectorAll('td > span[aria-hidden="true"]')].map(
+        (label) => label.textContent,
+    );
+    expect(stackedLabels).toEqual(columnHeadings.slice(1));
 });
 
 it('says so when the audit log cannot be loaded, and keeps the settings usable', async () => {

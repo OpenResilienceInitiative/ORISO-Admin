@@ -26,3 +26,17 @@
     font-size: 14px;
     line-height: 20px;
 }
+
+/* The history table stacks below 768px (DataTable `stackedOnMobile`) and hides its headings there. */
+.stackedLabel {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .stackedLabel {
+        display: block;
+        color: var(--m3-on-surface-variant, #444748);
+        font-size: 12px;
+        line-height: 16px;
+    }
+}

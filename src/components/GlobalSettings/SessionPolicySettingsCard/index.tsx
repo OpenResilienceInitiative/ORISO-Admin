@@ -168,6 +168,16 @@ const HistoryTable = ({
         label: t(`globalSettings.sessionPolicy.history.column.${key}`),
     }));
 
+    /**
+     * Below 768px the rows stack and the column headings are hidden from view, so each value names
+     * its column itself. Screen readers still get the headings, hence `aria-hidden`.
+     */
+    const stackedLabel = (key: 'value' | 'from' | 'until' | 'changedBy') => (
+        <span className={styles.stackedLabel} aria-hidden="true">
+            {t(`globalSettings.sessionPolicy.history.column.${key}`)}
+        </span>
+    );
+
     if (error) {
         return (
             <Notify title={t('notify.title.globalSettings')} severity="error">
@@ -193,14 +203,22 @@ const HistoryTable = ({
                         <DataTableCell>
                             {t(`globalSettings.sessionPolicy.history.setting.${period.userType}.${period.setting}`)}
                         </DataTableCell>
-                        <DataTableCell>{valueLabel(period, period.newValue, t)}</DataTableCell>
-                        <DataTableCell>{formatDateTime(period.effectiveFrom, i18n.language)}</DataTableCell>
                         <DataTableCell>
+                            {stackedLabel('value')}
+                            {valueLabel(period, period.newValue, t)}
+                        </DataTableCell>
+                        <DataTableCell>
+                            {stackedLabel('from')}
+                            {formatDateTime(period.effectiveFrom, i18n.language)}
+                        </DataTableCell>
+                        <DataTableCell>
+                            {stackedLabel('until')}
                             {period.effectiveUntil
                                 ? formatDateTime(period.effectiveUntil, i18n.language)
                                 : t('globalSettings.sessionPolicy.history.current')}
                         </DataTableCell>
                         <DataTableCell>
+                            {stackedLabel('changedBy')}
                             {period.changedByName ?? t('globalSettings.sessionPolicy.history.system')}
                         </DataTableCell>
                     </DataTableRow>
