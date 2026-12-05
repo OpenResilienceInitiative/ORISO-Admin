@@ -43,6 +43,8 @@ type FormValues = Record<`${SessionUserType}InactivityMinutes` | `${SessionUserT
     Record<`${SessionUserType}StaySignedIn`, boolean>;
 
 const toFormValues = (data: SessionPolicySettings) =>
+    // SAFETY: the entries are built from SESSION_USER_TYPES, so every FormValues key is set, each
+    // with the value type of its field.
     Object.fromEntries(
         SESSION_USER_TYPES.flatMap((userType) => [
             [`${userType}InactivityMinutes`, data[userType].inactivityMinutes],
@@ -246,6 +248,7 @@ export const SessionPolicySettingsCard = ({
                 const chosen = { ...confirmed, ...values };
                 onSave(
                     {
+                        // SAFETY: one entry per SESSION_USER_TYPES member, each a complete policy object.
                         ...(Object.fromEntries(
                             SESSION_USER_TYPES.map((userType) => [
                                 userType,

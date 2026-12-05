@@ -11,7 +11,8 @@ import { FETCH_ERRORS } from '../api/fetchData';
 export const SESSION_POLICY_SETTINGS_QUERY_KEY = ['session-policy-settings'] as const;
 export const SESSION_POLICY_HISTORY_QUERY_KEY = ['session-policy-settings', 'history'] as const;
 
-const errorKey = (error: unknown) => {
+/** fetchData rejects with an Error whose message is a FETCH_ERRORS code, or with the raw Response. */
+const errorKey = (error: Error | Response) => {
     if (!(error instanceof Error)) return 'globalSettings.sessionPolicy.error.generic';
     if (error.message === FETCH_ERRORS.CONFLICT) return 'globalSettings.sessionPolicy.error.conflict';
     if (error.message === FETCH_ERRORS.BAD_REQUEST) return 'globalSettings.sessionPolicy.error.invalid';

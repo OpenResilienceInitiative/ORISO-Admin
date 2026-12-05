@@ -12,6 +12,8 @@ const responseHandling = [
 
 /** Platform admins only; the TenantService enforces it (ORISO-TenantService#400). */
 export const getSessionPolicySettings = () =>
+    // SAFETY: fetchData resolves to the parsed body, which this endpoint defines as
+    // SessionPolicySettings (ORISO-TenantService#400); handled errors reject.
     fetchData({
         url,
         method: FETCH_METHODS.GET,
@@ -20,6 +22,8 @@ export const getSessionPolicySettings = () =>
     }) as Promise<SessionPolicySettings>;
 
 export const updateSessionPolicySettings = (settings: SessionPolicySettings) =>
+    // SAFETY: with FETCH_SUCCESS.CONTENT fetchData resolves to the parsed body, which the
+    // PUT endpoint defines as the confirmed SessionPolicySettings (ORISO-TenantService#400); handled errors reject.
     fetchData({
         url,
         method: FETCH_METHODS.PUT,
@@ -29,6 +33,8 @@ export const updateSessionPolicySettings = (settings: SessionPolicySettings) =>
     }) as Promise<SessionPolicySettings>;
 
 export const getSessionPolicyHistory = () =>
+    // SAFETY: fetchData resolves to the parsed body, which the history endpoint defines as a list
+    // of SessionPolicyChange (ORISO-TenantService#400); handled errors reject.
     fetchData({
         url: `${url}/history`,
         method: FETCH_METHODS.GET,
