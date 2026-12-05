@@ -37,6 +37,9 @@ vi.mock('../../components/GlobalSettings/TemporaryAccountSettingsCards', () => (
 vi.mock('../../components/GlobalSettings/ChatRecoverySettingsCard', () => ({
     ChatRecoverySettingsCard: () => <div />,
 }));
+vi.mock('../../components/GlobalSettings/SessionPolicySettingsCard', () => ({
+    SessionPolicySettingsCardContainer: () => <div data-testid="session-policy-card" />,
+}));
 vi.mock('../../components/GlobalSettings/StatisticsSettingsCard', () => ({
     StatisticsSettingsCardContainer: () => <div data-testid="statistics-settings-card" />,
 }));

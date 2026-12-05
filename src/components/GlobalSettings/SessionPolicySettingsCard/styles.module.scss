@@ -1,0 +1,28 @@
+@use '../../../styles/muiSpacing' as mui;
+
+.card {
+    width: 100%;
+}
+
+.fields {
+    display: grid;
+    gap: mui.$mui-unit * 2;
+}
+
+.history {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: mui.$mui-unit;
+
+    > :first-child {
+        width: 100%;
+    }
+}
+
+.historyNote {
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 14px;
+    line-height: 20px;
+}
