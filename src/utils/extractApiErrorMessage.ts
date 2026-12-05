@@ -163,6 +163,14 @@ export const extractSmtpSendFailure = async (
     return { detail: typeof detail === 'string' && detail.trim() ? (detail.trim() as SmtpSendFailureDetail) : null };
 };
 
+/**
+ * Only a translated, known reason (`X-Reason` header or `reason` in the body), else the fallback.
+ * Never returns server text: for responses whose body is not written for people, e.g. a Spring
+ * 404/5xx body (`{"error":"Internal Server Error"}`).
+ */
+export const extractApiReasonMessage = async (error: unknown, fallbackKey = 'message.error.default'): Promise<string> =>
+    translateXReason(await extractApiErrorReason(error)) ?? i18next.t(fallbackKey);
+
 export const extractApiErrorMessage = async (error: unknown, fallbackKey = 'message.error.default'): Promise<string> =>
     (await extractApiErrorMessageOrNull(error)) ?? i18next.t(fallbackKey);
 
