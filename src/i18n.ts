@@ -16,6 +16,11 @@ import directInviteFr from './locales/fr/directInvite.json';
 import directInviteRu from './locales/ru/directInvite.json';
 import directInviteTr from './locales/tr/directInvite.json';
 import directInviteTi from './locales/ti/directInvite.json';
+import { sessionPolicyLocaleKeys } from './locales/sessionPolicyKeys';
+import sessionPolicyFr from './locales/fr/sessionPolicy.json';
+import sessionPolicyRu from './locales/ru/sessionPolicy.json';
+import sessionPolicyTr from './locales/tr/sessionPolicy.json';
+import sessionPolicyTi from './locales/ti/sessionPolicy.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -42,14 +47,16 @@ i18n.use(initReactI18next).init({
         'de@informal': {
             translations: {
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
+                // The sign-out card addresses nobody, so the formal German texts serve both forms.
+                ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
                 ...directInviteInformal,
             },
         },
-        fr: { translations: { ...assistant3, ...directInviteFr } },
-        ru: { translations: { ...assistant4, ...directInviteRu } },
-        tr: { translations: { ...assistant5, ...directInviteTr } },
-        ti: { translations: { ...assistant6, ...directInviteTi } },
+        fr: { translations: { ...assistant3, ...directInviteFr, ...sessionPolicyFr } },
+        ru: { translations: { ...assistant4, ...directInviteRu, ...sessionPolicyRu } },
+        tr: { translations: { ...assistant5, ...directInviteTr, ...sessionPolicyTr } },
+        ti: { translations: { ...assistant6, ...directInviteTi, ...sessionPolicyTi } },
 
         en: {
             translations: { ...translationEn, ...assistant0 },
