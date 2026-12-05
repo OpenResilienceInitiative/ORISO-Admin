@@ -1,6 +1,6 @@
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -58,22 +58,29 @@ interface CardForm {
     setFieldsValue: (values: FormValues) => void;
 }
 
-/** Keeps the form on the confirmed server values while the card is not being edited. */
+/**
+ * Keeps the form on the confirmed server values while the card is not being edited, and reports
+ * through `onSynced` which server state the form shows. A draft is saved against that state, not against a
+ * newer one that a refetch brought in while the draft was open.
+ */
 const SyncConfirmedSettings = ({
     data,
     editing,
     form,
+    onSynced,
 }: {
     data?: SessionPolicySettings;
     editing: boolean;
     form: CardForm;
+    onSynced: (shown: SessionPolicySettings) => void;
 }) => {
     const syncedRevision = useRef<number | undefined>(undefined);
     useEffect(() => {
         if (!data || editing || syncedRevision.current === data.revision) return;
         form.setFieldsValue(toFormValues(data));
         syncedRevision.current = data.revision;
-    }, [data, editing, form]);
+        onSynced(data);
+    }, [data, editing, form, onSynced]);
     return null;
 };
 
@@ -226,6 +233,11 @@ export const SessionPolicySettingsCard = ({
     historyError,
 }: Props) => {
     const { t } = useTranslation();
+    /** The server state the form was last filled from: the base of the draft being edited. */
+    const synced = useRef<SessionPolicySettings | undefined>(undefined);
+    const rememberSynced = useCallback((shown: SessionPolicySettings) => {
+        synced.current = shown;
+    }, []);
 
     return (
         <CardEditable
@@ -243,8 +255,11 @@ export const SessionPolicySettingsCard = ({
             allowEdit={Boolean(data) && !isLoading && !isSaving && !error}
             editButtonPlacement="footer"
             onSave={(values: Partial<FormValues>, options) => {
-                if (!data) return;
-                const confirmed = toFormValues(data);
+                // The draft was opened on `synced`. Sending a newer revision with the draft's older
+                // values would pass the server's revision check and overwrite someone else's change.
+                const base = synced.current ?? data;
+                if (!base) return;
+                const confirmed = toFormValues(base);
                 const chosen = { ...confirmed, ...values };
                 onSave(
                     {
@@ -259,7 +274,7 @@ export const SessionPolicySettingsCard = ({
                                 },
                             ]),
                         ) as Pick<SessionPolicySettings, SessionUserType>),
-                        revision: data.revision,
+                        revision: base.revision,
                     },
                     options,
                 );
@@ -267,7 +282,7 @@ export const SessionPolicySettingsCard = ({
         >
             {({ editing, form }) => (
                 <>
-                    <SyncConfirmedSettings data={data} editing={editing} form={form} />
+                    <SyncConfirmedSettings data={data} editing={editing} form={form} onSynced={rememberSynced} />
                     {Boolean(error) && (
                         <Notify
                             retry

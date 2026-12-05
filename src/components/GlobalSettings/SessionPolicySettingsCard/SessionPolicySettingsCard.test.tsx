@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vite-plus/test';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite-plus/test';
 import { SnackbarHost } from '../../Snackbar';
 import i18n from '../../../i18n';
 import { setSessionTokens, clearSessionTokens } from '../../../api/auth/tokenSessionStore';
 import type { SessionPolicyChange, SessionPolicySettings } from '../../../types/SessionPolicySettings';
-import { SessionPolicySettingsCardContainer } from '.';
+import { SessionPolicySettingsCard, SessionPolicySettingsCardContainer } from '.';
 
 const initial: SessionPolicySettings = {
     asker: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
@@ -207,4 +207,31 @@ it('reports a concurrent change and reloads the confirmed values', async () => {
         await screen.findByText('Die Einstellungen wurden inzwischen geändert. Seite neu laden und erneut versuchen.'),
     ).toBeVisible();
     await waitFor(() => expect(reads).toBe(2));
+});
+
+it('saves a draft with the revision it was opened on, so a newer server value is not overwritten', async () => {
+    const onSave = vi.fn();
+    const card = (data: SessionPolicySettings) => (
+        <SessionPolicySettingsCard data={data} isLoading={false} isSaving={false} error={null} onSave={onSave} />
+    );
+    const view = render(card(initial));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+    const minutes = screen.getByLabelText('Ratsuchende abmelden nach (Minuten)');
+    await userEvent.clear(minutes);
+    await userEvent.type(minutes, '60');
+    // Another administrator saved meanwhile and a refetch brought it in while the draft is open.
+    view.rerender(
+        card({
+            asker: { ...initial.asker },
+            consultant: { ...initial.consultant, inactivityMinutes: 90 },
+            revision: 1,
+        }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toEqual({
+        asker: { inactivityMinutes: 60, staySignedInEnabled: false, staySignedInMaxDays: 30 },
+        consultant: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
+        revision: 0,
+    });
 });
