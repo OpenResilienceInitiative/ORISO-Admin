@@ -267,7 +267,8 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     }
 
     /* The bar stops following the host scrollport: it stands below the box.
-       Hairline and 16px control inset stay. */
+       The 16px control inset stays; the hairline stays from 600px up (the
+       narrow container rule below drops it, as before). */
 
     .editor .anchorNav {
         position: static;
@@ -282,8 +283,9 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     }
 }
 
-// The same reader maximised: the dialog bar is static too, so on a phone it
-// takes the dialog's tone instead of the narrow `.readMode .anchorNav` white.
+// The same reader maximised: the dialog bar is static too, so it shows the
+// dialog's tone. This matters below 600px, where the narrow
+// `.readMode .anchorNav` rule would paint it white; wider, it changes nothing.
 .module.fluid.readMode.inDialog .editor .anchorNav {
     background: transparent;
 }
