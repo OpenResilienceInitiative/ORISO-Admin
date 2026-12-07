@@ -67,6 +67,19 @@ describe('contrast layer (ORISO-Admin#1742)', () => {
         });
     });
 
+    it('keeps the role containers distinct on the flat high surface, even with grey accents', () => {
+        schemes.forEach((scheme) => {
+            const { tokens } = computeOrisoPalette(
+                { primary: '#5f6368', secondary: '#5f6368', tertiary: '#5f6368' },
+                scheme,
+                'high',
+            );
+            ['--m3-primary-container', '--m3-secondary-container'].forEach((fill) =>
+                expect(tokens[fill], `${scheme} ${fill}`).not.toBe(tokens['--admin-workspace-background']),
+            );
+        });
+    });
+
     it('is white in light high and near black in dark high', () => {
         expect(layer('#a5000a', 'light', 'high')['--admin-workspace-background']).toBe('#ffffff');
         expect(layer('#a5000a', 'dark', 'high')['--admin-workspace-background']).toBe('#131314');

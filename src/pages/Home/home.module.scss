@@ -469,8 +469,9 @@
 // The invite tile is framed, not focused: an inset ring keeps the outline free
 // for the shared keyboard focus ring (src/styles/focusRing.test.ts).
 .tileItem[data-tile='invite'] .tile {
-    box-shadow: inset 0 0 0 2px var(--m3-primary-fixed-dim, #ffb4aa),
-        var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
+    // In Medium and High the layer edge (≥ 3:1 / ≥ 7:1) paints over the pale accent frame.
+    box-shadow: inset 0 0 0 2px var(--admin-card-outline, transparent),
+        inset 0 0 0 2px var(--m3-primary-fixed-dim, #ffb4aa), var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
 }
 
 .tileLink {

@@ -136,6 +136,7 @@ export const DisplayLightHighContrast: Story = {
     parameters: { msw: { handlers: displayHandlers } },
     render: () => <ProfileDisplayOriso />,
     play: async ({ canvas, userEvent }) => {
+        await choose(canvas, userEvent, /Farbschema|Colour scheme/, /^(Hell|Light)$/);
         await choose(canvas, userEvent, /Kontrast|Contrast/, /^(Hoch|High)$/);
         await waitFor(() => expect(rootToken('--admin-workspace-background')).toBe('#ffffff'));
         await expect(rootToken('--admin-form-card-surface')).toBe('#ffffff');
@@ -152,6 +153,7 @@ export const DisplayLightMediumContrast: Story = {
     parameters: { msw: { handlers: displayHandlers } },
     render: () => <ProfileDisplayOriso />,
     play: async ({ canvas, userEvent }) => {
+        await choose(canvas, userEvent, /Farbschema|Colour scheme/, /^(Hell|Light)$/);
         await choose(canvas, userEvent, /Kontrast|Contrast/, /^(Mittel|Medium)$/);
         await waitFor(() => expect(rootToken('--admin-card-outline')).not.toBe(''));
         await expect(rootToken('--admin-card-outline')).toBe(rootToken('--admin-layer-edge'));

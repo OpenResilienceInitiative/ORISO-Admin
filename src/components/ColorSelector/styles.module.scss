@@ -13,6 +13,8 @@
     display: flex;
     box-sizing: border-box;
     width: 12.5rem;
+    max-width: 100%;
+    flex-wrap: wrap;
     align-items: center;
     padding: 8px;
     border-radius: 8px;
@@ -58,6 +60,7 @@
 .hexError {
     box-sizing: border-box;
     width: 12.5rem;
+    max-width: 100%;
     padding: 4px 8px 8px;
     border-radius: 8px;
     margin: 2px 0 0;

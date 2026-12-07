@@ -108,7 +108,9 @@
     /* The floated label masks the outline; it must paint above the later sibling. */
     position: absolute;
     z-index: 1;
-    top: 28px;
+
+    /* Half the outline (3.5rem): centred at every text size. */
+    top: 1.75rem;
     left: 12px;
     padding: 0 4px;
     color: var(--m3-on-surface-variant, #444748);

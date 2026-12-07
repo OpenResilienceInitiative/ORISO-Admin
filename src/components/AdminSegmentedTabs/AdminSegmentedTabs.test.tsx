@@ -166,6 +166,19 @@ describe('AdminSegmentedTabs „Mehr“ overflow', () => {
         expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Supervision']);
     });
 
+    it('brings hidden tabs back when the text size shrinks, measuring them afresh', async () => {
+        barWidth = 400;
+        tabWidth = 240;
+        renderLinks('/logs');
+        expect(screen.getByRole('button', { name: 'Mehr (2)' })).toBeInTheDocument();
+
+        tabWidth = 120;
+        act(() => document.documentElement.style.setProperty('--admin-personal-text-scale', '0.9'));
+
+        await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(3));
+        expect(screen.queryByRole('button', { name: /Mehr/ })).not.toBeInTheDocument();
+    });
+
     it('lists the tabs that do not fit behind a „Mehr (n)“ menu button next to the tablist', () => {
         renderLinks('/logs');
 
