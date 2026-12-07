@@ -29,6 +29,7 @@ import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRe
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { AccountInactivitySettingsCardContainer } from '../../components/GlobalSettings/AccountInactivitySettingsCard';
+import { SessionPolicySettingsCardContainer } from '../../components/GlobalSettings/SessionPolicySettingsCard';
 import { OneTopicPerAgencySettingsCardContainer } from '../../components/GlobalSettings/OneTopicPerAgencySettingsCard';
 import { SupportEmailSettingsCardContainer } from '../../components/GlobalSettings/SupportEmailSettingsCard';
 import { CounsellorTutorialSettingsCardContainer } from '../../components/GlobalSettings/CounsellorTutorialSettingsCard';
@@ -113,6 +114,13 @@ export const GlobalLoginSettingsPage = () => {
                                 recoverySettings.save(settings, { onError: options?.onError })
                             }
                         />
+                    </CardGrid.Item>
+                )}
+                {/* ORISO-Admin#1623: inactivity sign-out and "stay signed in" per user type, with
+                    the change log. Platform admin only; the TenantService enforces the same. */}
+                {isSuperAdmin && (
+                    <CardGrid.Item span={2}>
+                        <SessionPolicySettingsCardContainer />
                     </CardGrid.Item>
                 )}
                 {/* OBP #93: global statistics settings with their change protocol. Platform

@@ -1,22 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { CloseOutlined } from '@ant-design/icons';
 import DOMPurify from 'dompurify';
 import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
+import StopOutlinedIcon from '@mui/icons-material/StopOutlined';
 import { useTranslation } from 'react-i18next';
 import type { TooltipRenderProps } from 'react-joyride';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import { M3Button } from '../M3Button';
+import { IconButton } from '../IconButton';
+import { TourConnectionsContext } from './TourConnectionsContext';
 import { TourPreviewDialog } from './previews/TourPreviewDialog';
 import { tourPreviewKeys } from './previews/tourPreviews';
 import { isTargetDisabled } from './targetReadiness';
 import { tourTargetSelector } from './tourEngine';
 import type { TourPreviewId, TourStep } from './types';
+import { useTourStepSpeech } from './useTourStepSpeech';
 
 interface TooltipStepData {
     advanceOn?: TourStep['advanceOn'];
     hideBack?: boolean;
     preview?: TourPreviewId;
+    followUp?: { labelKey: string; select: () => void };
     /** Position among the steps actually shown (skipped steps left out). */
     progress?: { position: number; total: number };
 }
@@ -53,14 +59,17 @@ const useTargetDisabled = (selector: string | undefined): boolean => {
  * contain static markup like <br /> from the translation bundles.
  */
 export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, tooltipProps }: TooltipRenderProps) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const speech = useTourStepSpeech(i18n, index, String(step.title), String(step.content));
+    const speechLabel = t(speech.reading ? 'productTour.speech.stop' : 'productTour.speech.read');
 
+    const connections = useContext(TourConnectionsContext);
     const [previewOpen, setPreviewOpen] = useState(false);
     const data = (step.data ?? {}) as TooltipStepData;
     const nextLabel = isLastStep ? t('productTour.done') : t('productTour.next');
-    // A click step finishes through the highlighted control, not "Weiter";
-    // after a click that navigated there is no way back. A control that is
-    // disabled right now (licence limit, missing rights) falls back to "Weiter".
+    // The highlighted control does the action. Skipping uses the normal
+    // forward navigation without touching that control. A disabled control
+    // falls back to "Weiter".
     const stepTarget = typeof step.target === 'string' ? step.target : undefined;
     const clickTarget = data.advanceOn?.target ? tourTargetSelector(data.advanceOn.target) : stepTarget;
     const clickBlocked = useTargetDisabled(data.advanceOn ? clickTarget : undefined);
@@ -68,19 +77,37 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
     const showBack = index > 0 && !data.hideBack;
     const position = data.progress?.position ?? index;
     const total = data.progress?.total ?? size;
+    const advance = () => {
+        speech.stop();
+        controls.next();
+    };
 
     return (
         <div className="productTourTooltip" role="alertdialog" aria-label={t(String(step.title))} {...tooltipProps}>
             <div className="productTourTooltip__header">
                 <h2 className="productTourTooltip__title">{t(String(step.title))}</h2>
-                <button
-                    type="button"
-                    className="productTourTooltip__close"
-                    onClick={() => controls.skip('button_close')}
-                    aria-label={t('productTour.close')}
-                >
-                    <CloseOutlined aria-hidden="true" />
-                </button>
+                <div className="productTourTooltip__headerActions">
+                    {speech.available && (
+                        <IconButton
+                            icon={speech.reading ? <StopOutlinedIcon /> : <VolumeUpOutlinedIcon />}
+                            ariaLabel={speechLabel}
+                            title={speechLabel}
+                            onClick={speech.toggle}
+                            size={32}
+                        />
+                    )}
+                    <button
+                        type="button"
+                        className="productTourTooltip__close"
+                        onClick={() => {
+                            speech.stop();
+                            controls.skip('button_close');
+                        }}
+                        aria-label={t('productTour.close')}
+                    >
+                        <CloseOutlined aria-hidden="true" />
+                    </button>
+                </div>
             </div>
             <div
                 className="productTourTooltip__content"
@@ -105,6 +132,19 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
                     <TourPreviewDialog id={data.preview} open={previewOpen} onClose={() => setPreviewOpen(false)} />
                 </>
             )}
+            {isLastStep && data.followUp && !connections?.related.length && (
+                <M3Button
+                    variant="tonal"
+                    className="productTourTooltip__preview"
+                    onClick={() => {
+                        data.followUp?.select();
+                        speech.stop();
+                        controls.next();
+                    }}
+                >
+                    {t(data.followUp.labelKey)}
+                </M3Button>
+            )}
             {data.advanceOn &&
                 (clickBlocked ? (
                     <p className="productTourTooltip__actionHint">
@@ -122,21 +162,44 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
                             label: t('productTour.back'),
                             type: BUTTON_TYPES.SECONDARY,
                         }}
-                        buttonHandle={() => controls.prev()}
+                        buttonHandle={() => {
+                            speech.stop();
+                            controls.prev();
+                        }}
                         className="productTourTooltip__back"
                     />
                 )}
-                {showNext && (
+                {showNext ? (
                     <Button
                         item={{
                             label: nextLabel,
                             type: BUTTON_TYPES.PRIMARY,
                         }}
-                        buttonHandle={() => controls.next()}
+                        buttonHandle={advance}
                         className="productTourTooltip__next"
                     />
+                ) : (
+                    <M3Button variant="text" onClick={advance} className="productTourTooltip__next">
+                        {t('productTour.skipStep')}
+                    </M3Button>
                 )}
             </div>
+            {connections && (
+                <details key={index} open={isLastStep || undefined} className="productTourTooltip__connections">
+                    <summary>{t('productTour.connection.related')}</summary>
+                    {connections.related.map(({ tour, benefitKey }) => (
+                        <div key={tour.id}>
+                            <M3Button variant="text" onClick={() => connections.leaveStep(index, tour.id)}>
+                                {t(tour.titleKey)}
+                            </M3Button>
+                            <p>{t(benefitKey)}</p>
+                        </div>
+                    ))}
+                    <M3Button variant="text" onClick={() => connections.leaveStep(index)}>
+                        {t('productTour.connection.overview')}
+                    </M3Button>
+                </details>
+            )}
             <div className="productTourTooltip__footer">
                 <span className="productTourTooltip__progress" aria-live="polite">
                     {`${t('productTour.step')} ${position + 1} ${t('productTour.of')} ${total}`}

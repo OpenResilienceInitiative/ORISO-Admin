@@ -200,6 +200,12 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/components/GlobalSettings/AccountInactivitySettingsCard/index.tsx',
     ),
     tile(
+        'global:session-policy',
+        'globalSettings.sessionPolicy.title',
+        ['settings:global-config'],
+        'src/components/GlobalSettings/SessionPolicySettingsCard/index.tsx',
+    ),
+    tile(
         'global:guest-accounts',
         'globalSettings.temporaryAccounts.title',
         ['settings:global-config'],
