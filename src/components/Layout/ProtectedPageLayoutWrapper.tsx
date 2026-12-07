@@ -101,7 +101,7 @@ const ProtectedPageLayoutWrapper = ({ children, restricted = false }: any) => {
                 tree={mobileNavTree}
                 disabled={restricted}
             >
-                <Layout className="protectedLayout">
+                <Layout className="protectedLayout" data-tour-page>
                     {/* One resolved item list, two presentations. Rendering only the
                     one that applies keeps a single navigation landmark in the
                     accessibility tree instead of two copies of the same links. */}

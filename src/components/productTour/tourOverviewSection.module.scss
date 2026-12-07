@@ -1,13 +1,30 @@
+.cardHeading {
+    align-items: flex-start;
+
+    > :first-child {
+        flex-direction: row;
+        text-align: start;
+    }
+}
+
 // "Rundgang-Knopf anzeigen": label and switch on one row, the hint below.
 .launcherSwitch {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-top: var(--spacing-m, 20px);
+    padding-top: var(--spacing-m, 20px);
+    border-top: 1px solid var(--m3-outline-variant);
     gap: var(--spacing-s, 10px);
 }
 
 .launcherSwitchHint {
     margin: var(--spacing-xxs, 4px) 0 0;
     color: var(--m3-on-surface-variant, #444748);
+}
+
+@media (max-width: 420px) {
+    .launcherSwitch {
+        align-items: flex-start;
+    }
 }

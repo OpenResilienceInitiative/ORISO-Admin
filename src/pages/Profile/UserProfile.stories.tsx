@@ -22,30 +22,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const BeratungsstellenAdmin: Story = {
-    play: async ({ canvas }) => {
-        await waitFor(() => expect(canvas.getByTestId('profile-roles-card')).toBeInTheDocument());
-        await expect(canvas.getByTestId('profile-absence-card')).toBeInTheDocument();
-        await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-    },
-};
-
-/** A Träger-Admin has no personal data tile on this page. */
-export const TraegerAdmin: Story = {
-    decorators: [withRoles(['tenant-admin'])],
-    play: async ({ canvas }) => {
-        await waitFor(() => expect(canvas.getByTestId('profile-roles-card')).toBeInTheDocument());
-    },
-};
-
-const ProfileDisplayExperiment = () => (
-    <LanguageAwareConfigProvider>
-        <AdminDisplayBoundary theming={{ primaryColor: '#b4ddee', accent: '#f2d16b' }}>
-            <UserProfile />
-        </AdminDisplayBoundary>
-    </LanguageAwareConfigProvider>
-);
-
+/** A Beratungsstellen-Admin's tiles also list the centres it looks after. */
 const displayHandlers = [
     ...profileUserDataHandlers,
     http.get('*/service/agencyadmin/agencies', () =>
@@ -65,6 +42,32 @@ const displayHandlers = [
         }),
     ),
 ];
+
+export const BeratungsstellenAdmin: Story = {
+    parameters: { msw: { handlers: displayHandlers } },
+    play: async ({ canvas }) => {
+        await waitFor(() => expect(canvas.getByTestId('profile-roles-card')).toBeInTheDocument());
+        await expect(canvas.getByTestId('profile-absence-card')).toBeInTheDocument();
+        await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    },
+};
+
+/** A Träger-Admin has no personal data tile on this page. */
+export const TraegerAdmin: Story = {
+    parameters: { msw: { handlers: displayHandlers } },
+    decorators: [withRoles(['tenant-admin'])],
+    play: async ({ canvas }) => {
+        await waitFor(() => expect(canvas.getByTestId('profile-roles-card')).toBeInTheDocument());
+    },
+};
+
+const ProfileDisplayExperiment = () => (
+    <LanguageAwareConfigProvider>
+        <AdminDisplayBoundary theming={{ primaryColor: '#b4ddee', accent: '#f2d16b' }}>
+            <UserProfile />
+        </AdminDisplayBoundary>
+    </LanguageAwareConfigProvider>
+);
 
 export const PersonalDisplayAgency: Story = {
     parameters: { msw: { handlers: displayHandlers } },

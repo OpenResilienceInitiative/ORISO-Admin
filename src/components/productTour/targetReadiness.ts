@@ -51,14 +51,26 @@ export const revealTarget = (selector: string) => {
 export interface WaitForTargetOptions {
     timeoutMs: number;
     pollMs?: number;
+    visible?: boolean;
 }
+
+const isDisplayed = (target: Element): boolean => {
+    for (let ancestor: Element | null = target; ancestor; ancestor = ancestor.parentElement) {
+        const { display, visibility } = window.getComputedStyle(ancestor);
+        if (display === 'none' || visibility === 'hidden') return false;
+    }
+    return true;
+};
 
 /**
  * Waits until a selector matches an element or the bounded timeout elapses.
  * Resolves `true` when found, `false` on timeout — it never rejects, so a
  * missing tour target can be skipped without trapping the user in an overlay.
  */
-export const waitForTarget = (selector: string, { timeoutMs, pollMs = 50 }: WaitForTargetOptions): Promise<boolean> =>
+export const waitForTarget = (
+    selector: string,
+    { timeoutMs, pollMs = 50, visible = false }: WaitForTargetOptions,
+): Promise<boolean> =>
     new Promise((resolve) => {
         const deadline = Date.now() + timeoutMs;
         const check = () => {
@@ -71,7 +83,7 @@ export const waitForTarget = (selector: string, { timeoutMs, pollMs = 50 }: Wait
                 resolve(false);
                 return;
             }
-            if (target) {
+            if (target && (!visible || isDisplayed(target))) {
                 resolve(true);
             } else if (Date.now() >= deadline) {
                 resolve(false);

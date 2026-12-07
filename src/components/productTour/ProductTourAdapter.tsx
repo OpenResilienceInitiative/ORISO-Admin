@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ACTIONS, EVENTS, Joyride, STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
 import { useTranslation } from 'react-i18next';
@@ -23,13 +23,15 @@ export interface ProductTourAdapterProps {
     tour: TourDefinition;
     /** All app-level gates passed; the adapter renders nothing when false. */
     active: boolean;
+    resumeStepId?: string;
     /** A higher-priority blocking surface (e.g. the 2FA dialog) is visible. */
     paused?: boolean;
     /** Bounded wait for a step target before it is skipped as missing. */
     targetTimeoutMs?: number;
     onEvent?: (event: TourEvent, step?: TourStep) => void;
     /** Called exactly once when the tour reaches completed or skipped. */
-    onTerminalStatus?: (progress: TourProgress) => void | Promise<void>;
+    onTerminalStatus?: (progress: TourProgress, followUpSelected?: boolean) => void | Promise<void>;
+    followUpLabelKey?: string;
     tooltipComponent?: React.ComponentType<any>;
     /**
      * Called when the tour closes WITHOUT a terminal status because no
@@ -46,16 +48,22 @@ export interface ProductTourAdapterProps {
 
 const DEFAULT_TARGET_TIMEOUT_MS = 4000;
 
+// Folded document tiles can keep their editor mounted under an inert body.
+const resumeTargetSelector = (target: string) =>
+    `${tourTargetSelector(target)}:not([inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *)`;
+
 /** Set on `<body>` while a tour step shows. */
 export const TOUR_RUNNING_BODY_CLASS = 'productTour--running';
 
 export const ProductTourAdapter = ({
     tour,
     active,
+    resumeStepId,
     paused = false,
     targetTimeoutMs = DEFAULT_TARGET_TIMEOUT_MS,
     onEvent,
     onTerminalStatus,
+    followUpLabelKey,
     tooltipComponent,
     onAbort,
     resolveRoute,
@@ -83,8 +91,10 @@ export const ProductTourAdapter = ({
     const runStateRef = useRef<TourRunState>(runState);
     const startedAtRef = useRef<string | undefined>(undefined);
     const terminalReportedRef = useRef(false);
+    const followUpSelectedRef = useRef(false);
     const prepareTokenRef = useRef(0);
     const startedPreparingRef = useRef(false);
+    const resumeReplayRef = useRef<{ openerIndex: number; savedIndex: number } | undefined>(undefined);
     const locationRef = useRef(location);
     locationRef.current = location;
 
@@ -102,10 +112,22 @@ export const ProductTourAdapter = ({
             return {
                 ...step,
                 ...(placementOverrides[index] && { placement: placementOverrides[index] }),
-                data: { ...step.data, progress: { position: index - skippedBefore, total } },
+                data: {
+                    ...step.data,
+                    progress: { position: index - skippedBefore, total },
+                    ...(followUpLabelKey &&
+                        index === mapped.length - 1 && {
+                            followUp: {
+                                labelKey: followUpLabelKey,
+                                select: () => {
+                                    followUpSelectedRef.current = true;
+                                },
+                            },
+                        }),
+                },
             };
         });
-    }, [placementOverrides, skippedSteps, steps]);
+    }, [followUpLabelKey, placementOverrides, skippedSteps, steps]);
 
     const emit = useCallback(
         (event: TourEvent, step?: TourStep) => {
@@ -128,7 +150,11 @@ export const ProductTourAdapter = ({
                 startedAt: startedAtRef.current,
                 completedAt: new Date().toISOString(),
             };
-            Promise.resolve(onTerminalStatus?.(progress)).catch(() => {
+            const result =
+                status === 'completed' && followUpSelectedRef.current
+                    ? onTerminalStatus?.(progress, true)
+                    : onTerminalStatus?.(progress);
+            Promise.resolve(result).catch(() => {
                 // A failed write must not crash the tour surface; the caller
                 // owns retry/reporting semantics.
                 terminalReportedRef.current = false;
@@ -159,15 +185,33 @@ export const ProductTourAdapter = ({
      * without completion. Resolves true when a step became presentable.
      */
     const prepareStep = useCallback(
-        async (index: number, direction: 1 | -1 = 1): Promise<boolean> => {
+        async function prepare(
+            index: number,
+            direction: 1 | -1 = 1,
+            initialRoute?: string,
+            resumeViaIndex?: number,
+        ): Promise<boolean> {
             prepareTokenRef.current += 1;
             const token = prepareTokenRef.current;
             /* eslint-disable no-await-in-loop, no-continue -- steps are prepared strictly sequentially; a skipped target falls through to the neighboring step */
             for (let i = index; i >= 0 && i < steps.length; i += direction) {
                 const step = steps[i];
                 let navigated = false;
-                if (step.route) {
-                    const route = resolveRoute ? await resolveRoute(step.route) : step.route;
+                let stepRoute = step.route ?? (i === index ? initialRoute : undefined);
+                if (!step.route && stepRoute && step.target) {
+                    // The preceding route is a fallback. A visible saved target
+                    // can already be on the current page (e.g. an account detail).
+                    const targetIsHere = await waitForTarget(resumeTargetSelector(step.target), {
+                        timeoutMs: 0,
+                        visible: true,
+                    });
+                    if (prepareTokenRef.current !== token) {
+                        return false;
+                    }
+                    if (targetIsHere) stepRoute = undefined;
+                }
+                if (stepRoute) {
+                    const route = resolveRoute ? await resolveRoute(stepRoute) : stepRoute;
                     if (prepareTokenRef.current !== token) {
                         return false;
                     }
@@ -183,13 +227,23 @@ export const ProductTourAdapter = ({
                     }
                 }
                 if (step.target) {
-                    const found = await waitForTarget(tourTargetSelector(step.target), {
-                        timeoutMs: targetWaitMs(step, navigated, targetTimeoutMs),
+                    const replayOpener = i === index ? resumeViaIndex : undefined;
+                    const selector =
+                        replayOpener === undefined
+                            ? tourTargetSelector(step.target)
+                            : resumeTargetSelector(step.target);
+                    const found = await waitForTarget(selector, {
+                        timeoutMs: targetWaitMs(step, navigated && replayOpener === undefined, targetTimeoutMs),
+                        visible: replayOpener !== undefined,
                     });
                     if (prepareTokenRef.current !== token) {
                         return false;
                     }
                     if (!found) {
+                        if (replayOpener !== undefined) {
+                            resumeReplayRef.current = { openerIndex: replayOpener, savedIndex: i };
+                            return prepare(replayOpener);
+                        }
                         emit('target_missing', step);
                         markSkipped(i, true);
                         continue;
@@ -233,12 +287,26 @@ export const ProductTourAdapter = ({
             return;
         }
         startedPreparingRef.current = true;
-        prepareStep(0).then((prepared) => {
+        const initialIndex = Math.max(
+            0,
+            steps.findIndex((step) => step.id === resumeStepId),
+        );
+        const initialRoute =
+            initialIndex > 0
+                ? steps
+                      .slice(0, initialIndex)
+                      .reverse()
+                      .find((step) => step.route)?.route
+                : undefined;
+        const resumeVia = steps[initialIndex]?.resumeVia;
+        const openerIndex = steps.findIndex((step) => step.id === resumeVia && Boolean(step.advanceOn));
+        const resumeViaIndex = openerIndex >= 0 && openerIndex < initialIndex ? openerIndex : undefined;
+        prepareStep(initialIndex, 1, initialRoute, resumeViaIndex).then((prepared) => {
             if (prepared) {
                 applyRunState({ ...runStateRef.current, run: true });
             }
         });
-    }, [active, applyRunState, prepareStep]);
+    }, [active, applyRunState, prepareStep, resumeStepId, steps]);
 
     const handleCallback = useCallback(
         (data: EventData) => {
@@ -274,7 +342,13 @@ export const ProductTourAdapter = ({
                 // Advance asynchronously once route + target are ready; keep
                 // showing the previous step until prepared.
                 applyRunState({ ...state, stepIndex: prev.stepIndex });
-                prepareStep(state.stepIndex, state.stepIndex < prev.stepIndex ? -1 : 1);
+                const replay = resumeReplayRef.current;
+                resumeReplayRef.current = undefined;
+                const nextIndex =
+                    replay?.openerIndex === prev.stepIndex && events.includes('step_completed')
+                        ? replay.savedIndex
+                        : state.stepIndex;
+                prepareStep(nextIndex, nextIndex < prev.stepIndex ? -1 : 1);
                 return;
             }
             if (prev.run && !state.run) {
@@ -326,6 +400,20 @@ export const ProductTourAdapter = ({
     const currentAdvanceOn = currentStep?.advanceOn;
     const currentTarget = currentStep?.target;
     const listening = active && runState.run && !paused;
+
+    useLayoutEffect(() => {
+        if (!listening || !currentStep?.inertPage) {
+            return undefined;
+        }
+        // The layout is a sibling of the tour. Inert also blocks keyboard
+        // input when Joyride releases its focus trap for the practice dialog.
+        const page = document.querySelector<HTMLElement>('[data-tour-page]');
+        if (!page || page.hasAttribute('inert')) {
+            return undefined;
+        }
+        page.setAttribute('inert', '');
+        return () => page.removeAttribute('inert');
+    }, [currentStep?.inertPage, listening]);
 
     // App snackbars would otherwise cover the tour card; while a step shows
     // they sit below the tour (see productTour.less).

@@ -1,0 +1,112 @@
+.carousel {
+    min-width: 0;
+    container: tour-overview / inline-size;
+}
+
+.toolbar,
+.navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.toolbar {
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.navigation {
+    justify-content: flex-end;
+    margin-inline-start: auto;
+}
+
+.list {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+    padding: 4px 4px 10px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 4px;
+    scroll-snap-type: x mandatory;
+}
+
+.tour {
+    display: flex;
+    min-width: 0;
+    flex: 0 0 100%;
+    flex-direction: column;
+    gap: 7px;
+    padding: 13px 15px;
+    border: 1px solid var(--m3-outline-variant);
+    border-radius: 17px;
+    color: var(--m3-on-surface);
+    background: var(--m3-surface-container-lowest);
+    scroll-snap-align: start;
+
+    h3 {
+        margin: 0;
+        font-size: calc(1rem * var(--admin-personal-text-scale, 1));
+        font-weight: 650;
+        line-height: 1.26;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        flex: 1;
+        margin: 0;
+        color: var(--m3-on-surface-variant);
+        font-size: calc(0.86rem * var(--admin-personal-text-scale, 1));
+        line-height: 1.43;
+        overflow-wrap: anywhere;
+    }
+}
+
+.status {
+    align-self: flex-start;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: var(--m3-surface-container);
+    font-size: calc(0.75rem * var(--admin-personal-text-scale, 1));
+    line-height: 1.35;
+
+    &[data-status='in_progress'] {
+        color: var(--m3-on-secondary-container);
+        background: var(--m3-secondary-container);
+    }
+
+    &[data-status='completed'] {
+        color: var(--m3-on-primary-container);
+        background: var(--m3-primary-container);
+    }
+}
+
+.action {
+    align-self: flex-start;
+    max-width: 100%;
+    margin-top: 5px;
+}
+
+.empty {
+    margin: 0;
+    color: var(--m3-on-surface-variant);
+}
+
+@container tour-overview (min-width: 560px) {
+    .tour:not(:only-child) {
+        flex-basis: calc((100% - 12px) / 2);
+    }
+}
+
+@container tour-overview (min-width: 880px) {
+    .tour:not(:only-child) {
+        flex-basis: calc((100% - 24px) / 3);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .list {
+        scroll-behavior: smooth;
+    }
+}
