@@ -22,6 +22,11 @@ import productTourRu from './locales/ru/productTour.json';
 import productTourTr from './locales/tr/productTour.json';
 import productTourTi from './locales/ti/productTour.json';
 import { registrationJourneyTranslations } from './locales/registrationJourneyTranslations';
+import { sessionPolicyLocaleKeys } from './locales/sessionPolicyKeys';
+import sessionPolicyFr from './locales/fr/sessionPolicy.json';
+import sessionPolicyRu from './locales/ru/sessionPolicy.json';
+import sessionPolicyTr from './locales/tr/sessionPolicy.json';
+import sessionPolicyTi from './locales/ti/sessionPolicy.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -48,6 +53,8 @@ i18n.use(initReactI18next).init({
         'de@informal': {
             translations: {
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
+                // The sign-out card addresses nobody, so the formal German texts serve both forms.
+                ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
                 ...directInviteInformal,
                 ...productTourInformal,
@@ -58,6 +65,7 @@ i18n.use(initReactI18next).init({
             translations: {
                 ...assistant3,
                 ...directInviteFr,
+                ...sessionPolicyFr,
                 ...productTourFr,
                 ...registrationJourneyTranslations('fr'),
             },
@@ -66,6 +74,7 @@ i18n.use(initReactI18next).init({
             translations: {
                 ...assistant4,
                 ...directInviteRu,
+                ...sessionPolicyRu,
                 ...productTourRu,
                 ...registrationJourneyTranslations('ru'),
             },
@@ -74,6 +83,7 @@ i18n.use(initReactI18next).init({
             translations: {
                 ...assistant5,
                 ...directInviteTr,
+                ...sessionPolicyTr,
                 ...productTourTr,
                 ...registrationJourneyTranslations('tr'),
             },
@@ -82,6 +92,7 @@ i18n.use(initReactI18next).init({
             translations: {
                 ...assistant6,
                 ...directInviteTi,
+                ...sessionPolicyTi,
                 ...productTourTi,
                 ...registrationJourneyTranslations('ti'),
             },
