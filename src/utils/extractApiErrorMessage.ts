@@ -168,10 +168,26 @@ export const extractSmtpSendFailure = async (
  * Never returns server text: for responses whose body is not written for people, e.g. a Spring
  * 404/5xx body (`{"error":"Internal Server Error"}`).
  */
+/** How long a failed save may wait for an error body before it shows the fallback text. */
+export const REASON_BODY_READ_TIMEOUT_MS = 3000;
+
+/** The reason, or `null` when the body has not arrived within {@link REASON_BODY_READ_TIMEOUT_MS}. */
+const extractApiErrorReasonBounded = async (error: Error | Response): Promise<string | null> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), REASON_BODY_READ_TIMEOUT_MS);
+    });
+    try {
+        return await Promise.race([extractApiErrorReason(error), expired]);
+    } finally {
+        clearTimeout(timer);
+    }
+};
+
 export const extractApiReasonMessage = async (
     error: Error | Response,
     fallbackKey = 'message.error.default',
-): Promise<string> => translateXReason(await extractApiErrorReason(error)) ?? i18next.t(fallbackKey);
+): Promise<string> => translateXReason(await extractApiErrorReasonBounded(error)) ?? i18next.t(fallbackKey);
 
 export const extractApiErrorMessage = async (error: unknown, fallbackKey = 'message.error.default'): Promise<string> =>
     (await extractApiErrorMessageOrNull(error)) ?? i18next.t(fallbackKey);

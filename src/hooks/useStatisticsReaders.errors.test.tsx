@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { snackbar } from '../components/Snackbar';
+import { REASON_BODY_READ_TIMEOUT_MS } from '../utils/extractApiErrorMessage';
 import de from '../locales/de/translation.json';
 import en from '../locales/en/translation.json';
 import { statisticsReaderSaveErrorMessage, useAddOrUpdateStatisticsReader } from './useStatisticsReaders';
@@ -117,6 +118,32 @@ describe.each([
 
         expect(toast).toHaveBeenCalledTimes(1);
         expect(toast.mock.calls[0][0]).toMatchObject({ message: 'username must not be blank' });
+    });
+
+    it('shows the generic text when a 500 body never arrives', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const stalled = new ReadableStream({ start: () => undefined });
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(stalled, { status: 500 })));
+        const toast = vi.spyOn(snackbar, 'error');
+        const { result } = renderHook(
+            () =>
+                useAddOrUpdateStatisticsReader({
+                    onError: async (error) => {
+                        snackbar.error({ message: await statisticsReaderSaveErrorMessage(error) });
+                    },
+                }),
+            { wrapper },
+        );
+        result.current.mutate({ firstname: 'Immanuel', lastname: 'Kant', email: 'kant@example.test' });
+        await waitFor(() => expect(fetch).toHaveBeenCalled());
+        await vi.advanceTimersByTimeAsync(REASON_BODY_READ_TIMEOUT_MS - 100);
+        expect(toast).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(100);
+
+        await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+        expect(toast.mock.calls[0][0]).toMatchObject({ message: text('message.error.default') });
+        vi.useRealTimers();
     });
 
     it('falls back to the generic text on a 500 without a reason, in one toast', async () => {
