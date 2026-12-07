@@ -163,11 +163,6 @@ export const extractSmtpSendFailure = async (
     return { detail: typeof detail === 'string' && detail.trim() ? (detail.trim() as SmtpSendFailureDetail) : null };
 };
 
-/**
- * Only a translated, known reason (`X-Reason` header or `reason` in the body), else the fallback.
- * Never returns server text: for responses whose body is not written for people, e.g. a Spring
- * 404/5xx body (`{"error":"Internal Server Error"}`).
- */
 /** How long a failed save may wait for an error body before it shows the fallback text. */
 export const REASON_BODY_READ_TIMEOUT_MS = 3000;
 
@@ -184,6 +179,13 @@ const extractApiErrorReasonBounded = async (error: Error | Response): Promise<st
     }
 };
 
+/**
+ * Only a translated, known reason (`X-Reason` header or `reason` in the body), else the fallback.
+ * Never returns server text, e.g. a Spring 400/404/5xx body (`{"error":"Internal Server Error"}`),
+ * and never waits longer than {@link REASON_BODY_READ_TIMEOUT_MS} for the body. When the timer
+ * wins, the abandoned body read stays pending until the connection closes; it cannot be cancelled
+ * through a cloned Response and holds no toast back.
+ */
 export const extractApiReasonMessage = async (
     error: Error | Response,
     fallbackKey = 'message.error.default',

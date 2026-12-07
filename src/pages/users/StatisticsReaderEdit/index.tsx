@@ -13,7 +13,6 @@ import { snackbar } from '../../../components/Snackbar';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
 import {
-    statisticsReaderSaveErrorMessage,
     StatisticsReaderFormValues,
     useAddOrUpdateStatisticsReader,
     useStatisticsReaderData,
@@ -22,6 +21,7 @@ import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
 import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
+import { extractApiReasonMessage } from '../../../utils/extractApiErrorMessage';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 
 const listPath = routePathNames.statisticsReaders;
@@ -73,7 +73,7 @@ const StatisticsReaderEditor = () => {
             snackbar.success({ message: t(`statisticsReaders.message.${isEditing ? 'update' : 'add'}`) });
         },
         onError: async (error) => {
-            snackbar.error({ message: await statisticsReaderSaveErrorMessage(error) });
+            snackbar.error({ message: await extractApiReasonMessage(error) });
         },
     });
 
