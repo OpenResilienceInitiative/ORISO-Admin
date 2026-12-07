@@ -5,6 +5,7 @@
 .button {
     display: inline-flex;
     min-height: 2.5rem;
+    box-sizing: border-box;
     align-items: center;
     justify-content: center;
     gap: 8px;
