@@ -143,7 +143,7 @@ export const useAddOrUpdateStatisticsReader = ({ id, ...options }: AddOrUpdateSt
  * other status shows only a known reason (409 username/e-mail taken, 404 ROLE_NOT_FOUND) or the
  * generic text, never a raw server body.
  */
-export const statisticsReaderSaveErrorMessage = (error: unknown): Promise<string> =>
+export const statisticsReaderSaveErrorMessage = (error: Error | Response): Promise<string> =>
     error instanceof Response && error.status === 400 ? extractApiErrorMessage(error) : extractApiReasonMessage(error);
 
 export const useDeleteStatisticsReader = (options: UseMutationOptions<void, Error, string>) => {

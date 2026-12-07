@@ -168,8 +168,10 @@ export const extractSmtpSendFailure = async (
  * Never returns server text: for responses whose body is not written for people, e.g. a Spring
  * 404/5xx body (`{"error":"Internal Server Error"}`).
  */
-export const extractApiReasonMessage = async (error: unknown, fallbackKey = 'message.error.default'): Promise<string> =>
-    translateXReason(await extractApiErrorReason(error)) ?? i18next.t(fallbackKey);
+export const extractApiReasonMessage = async (
+    error: Error | Response,
+    fallbackKey = 'message.error.default',
+): Promise<string> => translateXReason(await extractApiErrorReason(error)) ?? i18next.t(fallbackKey);
 
 export const extractApiErrorMessage = async (error: unknown, fallbackKey = 'message.error.default'): Promise<string> =>
     (await extractApiErrorMessageOrNull(error)) ?? i18next.t(fallbackKey);
