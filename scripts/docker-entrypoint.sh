@@ -93,6 +93,46 @@ mkdir -p "$(dirname "$TARGET")"
     printf '%s\n' '};'
 } > "$TARGET"
 
+# ORISO-Admin#1607: a Content-Security-Policy in report-only mode, built from the same origins as
+# env.js because each installation sets its own. The browser only reports what it would block.
+CSP_FILE="${CSP_REPORT_ONLY_FILE:-/etc/nginx/admin-csp-report-only.conf}"
+INDEX_HTML="${ADMIN_INDEX_HTML:-/usr/share/nginx/html/admin/index.html}"
+
+# Prints scheme://host[:port] of a URL, or nothing when it is not a plain http(s) URL. This also
+# keeps quotes and semicolons out of the nginx header below.
+url_origin() {
+    printf '%s' "$1" | sed -n -E 's#^(https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?)([/?#].*)?$#\1#p'
+}
+
+connect_src="'self'"
+for url in "$API_URL" "$MATRIX_URL" "$USER_SERVICE_ORIGIN" "$AGENCY_SERVICE_ORIGIN" "$TENANT_SERVICE_ORIGIN" \
+    "$CONSULTING_TYPE_SERVICE_ORIGIN" "$ADDON_SERVICE_ORIGIN" "$KEYCLOAK_ORIGIN" "$KEYCLOAK_URL" "$OTEL_METRICS_URL"; do
+    origin=$(url_origin "$url")
+    case " $connect_src " in *" $origin "*) ;; *) [ -n "$origin" ] && connect_src="$connect_src $origin" ;; esac
+done
+frame_src="'self'"
+# The Theme Builder frames APP_URL, or the API URL when APP_URL is unset (src/config/runtimeConfig.ts).
+app_origin=$(url_origin "${APP_URL:-$API_URL}")
+[ -n "$app_origin" ] && frame_src="$frame_src $app_origin"
+
+# Hashes of the inline <script> blocks in the built index.html (the env.js loader is external).
+script_hashes=""
+if [ -f "$INDEX_HTML" ] && command -v node >/dev/null 2>&1; then
+    script_hashes=$(node -e "
+const html = require('fs').readFileSync(process.argv[1], 'utf8');
+const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+const out = [];
+for (const m of html.matchAll(re)) out.push(\"'sha256-\" + require('crypto').createHash('sha256').update(m[1]).digest('base64') + \"'\");
+process.stdout.write(out.join(' '));
+" "$INDEX_HTML")
+fi
+
+csp="default-src 'self'; script-src 'self'${script_hashes:+ $script_hashes}; style-src 'self' 'unsafe-inline'"
+csp="$csp; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src $connect_src"
+csp="$csp; frame-src $frame_src; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+mkdir -p "$(dirname "$CSP_FILE")"
+printf 'add_header Content-Security-Policy-Report-Only "%s" always;\n' "$csp" > "$CSP_FILE"
+
 AUTH_BFF_PORT="${AUTH_BFF_PORT:-3001}"
 
 if ! command -v node >/dev/null 2>&1; then

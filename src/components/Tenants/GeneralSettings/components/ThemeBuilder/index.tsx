@@ -232,9 +232,9 @@ const PhoneThemePreview = ({
                 <div className={styles.phoneScreen}>
                     {url ? (
                         <div className={styles.frameWrap}>
-                            {/* No CSP frame-ancestors on the app today; recommended
-                                in ORISO-Frontend#144 if embedding constraints are
-                                added later. Do not invent a CSP in this repo. */}
+                            {/* The app only lets origins in FRONTEND_THEME_PREVIEW_ORIGINS
+                                frame /theme-demo (ORISO-Frontend#2615); the Admin's CSP
+                                allows APP_URL in frame-src (ORISO-Admin#1607). */}
                             <iframe
                                 key={url}
                                 className={styles.frame}
