@@ -65,7 +65,9 @@
 
 .dialogFooterActions {
     min-height: 64px;
+    flex-wrap: wrap;
     align-items: center;
+    row-gap: 8px;
     margin-top: auto;
     padding: 8px 24px;
     border-top: 1px solid var(--m3-outline-variant, rgb(0 0 0 / 12%));

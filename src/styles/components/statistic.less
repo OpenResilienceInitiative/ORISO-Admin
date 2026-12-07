@@ -63,7 +63,7 @@
     border: 1px solid var(--m3-outline-variant);
     background: var(--m3-surface-container-lowest);
     border-radius: 12px;
-    box-shadow: var(--admin-card-elevation);
+    box-shadow: inset 0 0 0 1px var(--admin-card-outline, transparent), var(--admin-card-elevation);
     gap: 4px;
     overflow-y: auto;
 }
@@ -477,7 +477,7 @@
     padding: 8px;
     background: var(--m3-surface-container-lowest);
     border-radius: 12px;
-    box-shadow: var(--admin-card-elevation);
+    box-shadow: inset 0 0 0 1px var(--admin-card-outline, transparent), var(--admin-card-elevation);
     gap: 4px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -863,7 +863,7 @@
     padding: 8px;
     background: var(--m3-surface-container-lowest);
     border-radius: 12px;
-    box-shadow: var(--admin-card-elevation);
+    box-shadow: inset 0 0 0 1px var(--admin-card-outline, transparent), var(--admin-card-elevation);
     gap: 4px;
 }
 
@@ -1066,9 +1066,12 @@
         display: grid;
         align-content: center;
         justify-items: center;
+        // The centre is part of the chart graphic: a fixed 92px disc inside the 190px ring. Its
+        // text is sized against the disc (container units), so it always fits (#1742).
         width: 92px;
         height: 92px;
         padding: 14px 10px;
+        container-type: size;
         background: var(--m3-surface-container-lowest);
         border-radius: 50%;
         text-align: center;
@@ -1076,9 +1079,9 @@
 
     strong {
         color: var(--m3-on-surface);
-        font-size: 1.6875rem;
+        font-size: 29.35cqi;
         font-weight: 800;
-        line-height: 1.9375rem;
+        line-height: 33.7cqi;
     }
 
     small {
@@ -1087,9 +1090,9 @@
         max-width: 76px;
         min-width: 0;
         color: var(--m3-on-surface-variant);
-        font-size: 0.625rem;
+        font-size: 10.87cqi;
         font-weight: 700;
-        line-height: 0.75rem;
+        line-height: 13.04cqi;
 
         span {
             min-width: 0;

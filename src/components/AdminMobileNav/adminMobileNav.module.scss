@@ -55,7 +55,7 @@
 .tabBar {
     display: flex;
     min-width: 0;
-    height: 72px;
+    min-height: 72px;
     box-sizing: border-box;
     flex: 1 1 auto;
     align-items: stretch;
@@ -452,6 +452,7 @@
 // pushing the field off-screen.
 .addCompact {
     width: 56px;
+    height: 56px;
     padding: 16px;
 }
 

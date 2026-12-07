@@ -74,4 +74,5 @@ button.chip:hover {
 .cardAddress {
     color: var(--m3-on-surface-variant, #444748);
     font: 400 0.8125rem/1.1875rem var(--m3-body-font-family);
+    overflow-wrap: anywhere;
 }

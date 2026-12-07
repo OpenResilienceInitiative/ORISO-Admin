@@ -23,6 +23,7 @@ const fills = [
     '--admin-form-card-surface',
     '--admin-table-surface',
     '--admin-field-surface',
+    '--admin-table-footer-surface',
 ];
 const layer = (primary: string, scheme: (typeof schemes)[number], level: AdminContrast) =>
     computeOrisoPalette({ primary }, scheme, level).tokens;
@@ -102,7 +103,7 @@ describe('contrast layer (ORISO-Admin#1742)', () => {
 
         it('drops the card elevation and underlines links in high', () => {
             const high = css.match(/html\[data-admin-personal-contrast='high'\]\s*\{([^}]*)\}/)?.[1] ?? '';
-            expect(high).toMatch(/--admin-card-elevation:\s*none/);
+            expect(high).toMatch(/--admin-card-elevation:\s*0 0 0 transparent/);
             expect(css).toMatch(
                 /html\[data-admin-personal-contrast='high'\][^{]*a\[href\][^{]*\{[^}]*text-decoration:\s*underline/,
             );

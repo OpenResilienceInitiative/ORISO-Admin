@@ -111,7 +111,7 @@ describe('fitTabs', () => {
 });
 
 describe('AdminSegmentedTabs „Mehr“ overflow', () => {
-    const TAB_WIDTH = 120;
+    let tabWidth = 120;
     const MORE_WIDTH = 90;
     let barWidth = 350;
     let onResize: (() => void) | undefined;
@@ -122,6 +122,7 @@ describe('AdminSegmentedTabs „Mehr“ overflow', () => {
 
     beforeEach(() => {
         barWidth = 350;
+        tabWidth = 120;
         onResize = undefined;
         // jsdom has no layout: give the bar, the tabs and „Mehr“ fixed widths.
         vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
@@ -131,7 +132,7 @@ describe('AdminSegmentedTabs „Mehr“ overflow', () => {
             } else if (this.hasAttribute('data-admin-subnav-more')) {
                 width = MORE_WIDTH;
             } else if (this.getAttribute('role') === 'tab') {
-                width = TAB_WIDTH;
+                width = tabWidth;
             }
             return { width, height: 48, top: 0, left: 0, right: width, bottom: 48, x: 0, y: 0 } as DOMRect;
         });
@@ -148,6 +149,21 @@ describe('AdminSegmentedTabs „Mehr“ overflow', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
+        document.documentElement.style.removeProperty('--admin-personal-text-scale');
+    });
+
+    it('measures every tab again when the personal text size changes (ORISO-Admin#1742)', async () => {
+        barWidth = 400;
+        renderLinks('/logs');
+        expect(screen.getAllByRole('tab')).toHaveLength(3);
+        expect(screen.queryByRole('button', { name: /Mehr/ })).not.toBeInTheDocument();
+
+        // 150 %: the labels grow, the bar does not; nothing re-renders on its own.
+        tabWidth = 180;
+        act(() => document.documentElement.style.setProperty('--admin-personal-text-scale', '1.5'));
+
+        expect(await screen.findByRole('button', { name: 'Mehr (2)' })).toBeInTheDocument();
+        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Supervision']);
     });
 
     it('lists the tabs that do not fit behind a „Mehr (n)“ menu button next to the tablist', () => {

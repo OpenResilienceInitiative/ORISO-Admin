@@ -1470,7 +1470,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
 .versionLeading,
 .versionTrailing {
     display: inline-flex;
-    height: 36px;
+    height: 2.25rem;
     align-items: center;
     border: 1px solid var(--editor-chip-border, #{$outline});
     color: var(--editor-chip-text, #{$muted-ink});
@@ -1481,7 +1481,7 @@ $hover: color-mix(in srgb, $ink 8%, transparent);
     }
 
     @container (max-width: 599px) {
-        min-height: 44px;
+        min-height: 2.75rem;
         touch-action: manipulation;
     }
 }

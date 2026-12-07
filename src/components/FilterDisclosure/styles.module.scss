@@ -44,7 +44,7 @@
     padding: 0 12px 0 14px;
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     background: transparent;
-    border-radius: 20px;
+    border-radius: 999px;
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
     font: 500 0.875rem/1.25rem var(--m3-body-font-family);
@@ -68,13 +68,13 @@
 
 .count {
     display: inline-flex;
-    min-width: 20px;
+    min-width: 1.25rem;
     height: 1.25rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
     padding: 0 6px;
-    border-radius: 10px;
+    border-radius: 999px;
     background: var(--m3-primary, #a5000a);
     color: var(--m3-on-primary, #ffffff);
     font-size: 0.75rem;

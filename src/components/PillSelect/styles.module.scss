@@ -7,7 +7,7 @@
 .segment {
     position: relative;
     display: inline-flex;
-    height: 56px;
+    min-height: 3.5rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
@@ -34,7 +34,7 @@
 
 .main {
     gap: 8px;
-    padding: 16px 24px;
+    padding: 1rem 24px;
     border-radius: 28px 4px 4px 28px;
     font-size: 1rem;
     font-weight: 500;

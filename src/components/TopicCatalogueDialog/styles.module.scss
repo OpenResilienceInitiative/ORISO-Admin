@@ -148,7 +148,8 @@ $amberSoft: var(--m3-warning-container);
 }
 
 .search input {
-    padding-left: 34px;
+    /* Icon inset + icon (1.25rem, grows with the text size) + 6px gap. */
+    padding-left: calc(8px + 1.25rem + 6px);
 }
 
 .tiles {

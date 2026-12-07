@@ -16,7 +16,9 @@
 .outline {
     position: relative;
     display: flex;
-    height: 56px;
+
+    /* 56px at 100 %; grows with the text size like the other fields (#1742). */
+    height: 3.5rem;
     box-sizing: border-box;
     align-items: center;
     border: 1px solid var(--m3-outline, #747878);
@@ -121,7 +123,8 @@
 
 /* Multiline: the resting label sits on the first text line, not the middle. */
 .fieldMultiline .label {
-    top: 28px;
+    /* Top padding plus half the line: on the first line at every text size. */
+    top: calc(16px + 0.75rem);
 }
 
 .labelFloating .label,

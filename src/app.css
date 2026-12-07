@@ -538,8 +538,10 @@ body {
 html[data-admin-personal-contrast='high'] {
     /* Contrast layer (ORISO-Admin#1742, same contract as ORISO-Frontend#1134). The palette draws the
        edges (`--admin-card-outline`, `--admin-table-border`) in Medium and High; High also drops the
-       soft card elevation, so edges separate the flat surfaces, and underlines links (WCAG 1.4.1). */
-    --admin-card-elevation: none;
+       soft card elevation, so edges separate the flat surfaces, and underlines links (WCAG 1.4.1).
+       An empty shadow rather than `none`: surfaces list the elevation after their edge ring, and
+       `none` inside a shadow list would void the whole declaration. */
+    --admin-card-elevation: 0 0 0 transparent;
 }
 
 html[data-admin-personal-contrast='high'] :where(a[href]:not([role='button'], [role='tab'], [role='menuitem'])) {

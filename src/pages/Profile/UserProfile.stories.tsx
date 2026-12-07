@@ -103,6 +103,8 @@ const choose = async (
 ) => {
     await userEvent.click(await canvas.findByRole('combobox', { name: field }));
     await userEvent.click(await screen.findByRole('option', { name: option }));
+    // The popup closes with an animation; the checks run on the settled page.
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 };
 
 export const DisplayCalmDark: Story = {
@@ -139,7 +141,7 @@ export const DisplayLightHighContrast: Story = {
         await expect(rootToken('--admin-form-card-surface')).toBe('#ffffff');
         await expect(rootToken('--admin-card-outline')).toBe(rootToken('--admin-layer-edge'));
         await expect(getComputedStyle(document.documentElement).getPropertyValue('--admin-card-elevation').trim()).toBe(
-            'none',
+            '0 0 0 transparent',
         );
     },
 };
@@ -154,6 +156,30 @@ export const DisplayLightMediumContrast: Story = {
         await waitFor(() => expect(rootToken('--admin-card-outline')).not.toBe(''));
         await expect(rootToken('--admin-card-outline')).toBe(rootToken('--admin-layer-edge'));
         await expect(rootToken('--admin-workspace-background')).toBe('#fcf9f9');
+    },
+};
+
+/** Dark + Medium keeps the calm grey but adds the layer edge, so it differs from dark Standard (#1742). */
+export const DisplayDarkMediumContrast: Story = {
+    name: 'Display: dark + medium contrast (calm grey with edges)',
+    parameters: { msw: { handlers: displayHandlers } },
+    render: () => <ProfileDisplayOriso />,
+    play: async ({ canvas, userEvent }) => {
+        await choose(canvas, userEvent, /Farbschema|Colour scheme/, /^(Dunkel|Dark)$/);
+        await choose(canvas, userEvent, /Kontrast|Contrast/, /^(Mittel|Medium)$/);
+        await waitFor(() => expect(rootToken('--admin-card-outline')).not.toBe(''));
+        await expect(rootToken('--admin-card-outline')).toBe(rootToken('--admin-layer-edge'));
+        await expect(rootToken('--admin-workspace-background')).toBe('#1f1f20');
+    },
+};
+
+export const DisplayTextSize150: Story = {
+    name: 'Display: text size 150 %',
+    parameters: { msw: { handlers: displayHandlers } },
+    render: () => <ProfileDisplayOriso />,
+    play: async ({ canvas, userEvent }) => {
+        await choose(canvas, userEvent, /Textgröße|Text size/, /^150\s?%$/);
+        await waitFor(() => expect(getComputedStyle(document.documentElement).fontSize).toBe('24px'));
     },
 };
 

@@ -851,9 +851,10 @@ const flattenSurfaces = (tokens: Record<string, string>, scheme: 'light' | 'dark
     const neutral = new Set(LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name].toLowerCase()] : [])));
     const next: Record<string, string> = {};
     Object.entries(tokens).forEach(([name, value]) => {
-        // Hover, selected and pressed fills keep their step: they show state on the flat surface.
-        const state = /hover|selected|pressed|active|focus|footer/.test(name);
-        next[name] = !state && isFillToken(name) && neutral.has(value.toLowerCase()) ? flat : value;
+        // Interaction-state fills (hover, selected, pressed, active, focus) keep their step: on the
+        // flat surface they are what shows the state. Every other neutral fill becomes the surface.
+        const interactionState = /hover|selected|pressed|active|focus/.test(name);
+        next[name] = !interactionState && isFillToken(name) && neutral.has(value.toLowerCase()) ? flat : value;
     });
     // Light leaves the M3 surface ladder to `app.css`; High writes it, so it is flat too.
     LAYER_SURFACES.forEach((name) => {

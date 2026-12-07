@@ -3,8 +3,10 @@
 
 .entry {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    overflow-wrap: anywhere;
+    gap: 4px 12px;
     justify-content: space-between;
     width: 100%;
 }

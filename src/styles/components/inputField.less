@@ -6,9 +6,10 @@
 
     &__input {
         min-width: 0;
-        height: @input-field-height;
+        // rem: the whole field (height, value line, floating label) grows with the text size (#1742).
+        height: 3.125rem;
         flex: 1;
-        padding: 12px @grid-base-three 0;
+        padding: 0.75rem @grid-base-three 0;
         border: 1px solid @form-primary;
         appearance: textfield;
         appearance: none;
@@ -35,7 +36,7 @@
 
         &:focus + label,
         &:not(:placeholder-shown) + label {
-            top: 3px;
+            top: 0.1875rem;
             font-size: 0.75rem;
             transition: font-size 0.5s, top 0.5s;
         }
@@ -102,7 +103,7 @@
 
     &__label {
         position: absolute;
-        top: 15px;
+        top: 0.9375rem;
         left: @grid-base-three;
         color: @tertiary;
         transition: font-size 0.5s, top 0.5s;
