@@ -170,3 +170,37 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+.practiceHeading {
+    margin: 0;
+    color: var(--m3-on-surface);
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+.practiceDetails {
+    display: grid;
+    padding: 12px 16px;
+    margin: 0;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    border: 1px solid var(--m3-outline-variant);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+
+    dt {
+        color: var(--m3-on-surface-variant);
+    }
+
+    dd {
+        margin: 0;
+        color: var(--m3-on-surface);
+        font-weight: 600;
+    }
+}
+
+.dpaPracticeConsent {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
