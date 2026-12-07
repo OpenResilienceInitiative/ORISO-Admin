@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
 import i18n from 'i18next';
+import { expect, fn } from 'storybook/test';
+import { TourConnectionsContext } from './TourConnectionsContext';
+import { getRelatedAdminTours } from './tourConnections';
+import { tenantAdminTours } from './tours/tenantAdminTours';
 import { ProductTourTooltip } from './ProductTourTooltip';
 
 /**
@@ -149,5 +153,98 @@ export const TenantThemeTokenProof: Story = {
                 story: 'Overriding the --m3-* custom properties restyles the tooltip completely — proof that the component consumes theme tokens instead of hardcoded colors.',
             },
         },
+    },
+};
+
+const englishVoice: SpeechSynthesisVoice = {
+    default: true,
+    lang: 'en-US',
+    localService: true,
+    name: 'Local English voice',
+    voiceURI: 'story-local-english',
+};
+
+const fakeSpeech = (voices: SpeechSynthesisVoice[]) => () => {
+    // Synthetic browser API for deterministic stories without speech or device services.
+    const priorSynthesis = Object.getOwnPropertyDescriptor(window, 'speechSynthesis');
+    const priorUtterance = Object.getOwnPropertyDescriptor(window, 'SpeechSynthesisUtterance');
+    const synth = Object.assign(new EventTarget(), { getVoices: () => voices, speak: fn(), cancel: fn() });
+    class LocalUtterance {
+        constructor(public text: string) {}
+    }
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: LocalUtterance });
+    return () => {
+        if (priorSynthesis) Object.defineProperty(window, 'speechSynthesis', priorSynthesis);
+        else Reflect.deleteProperty(window, 'speechSynthesis');
+        if (priorUtterance) Object.defineProperty(window, 'SpeechSynthesisUtterance', priorUtterance);
+        else Reflect.deleteProperty(window, 'SpeechSynthesisUtterance');
+    };
+};
+
+export const ReadStepAloud: Story = {
+    ...English,
+    beforeEach: fakeSpeech([englishVoice]),
+    globals: { viewport: { value: 'phone', isRotated: false } },
+    play: async ({ canvas, userEvent }) => {
+        await expect(canvas.getByRole('button', { name: 'Read step aloud' })).toBeVisible();
+        await userEvent.click(canvas.getByRole('button', { name: 'Read step aloud' }));
+        await expect(window.speechSynthesis.speak).toHaveBeenCalledWith(
+            expect.objectContaining({ text: 'Navigation. The sidebar takes you to every admin area.' }),
+        );
+        await userEvent.click(canvas.getByRole('button', { name: 'Stop reading' }));
+        await expect(window.speechSynthesis.cancel).toHaveBeenCalledOnce();
+        await expect(canvas.getByRole('button', { name: 'Read step aloud' })).toBeVisible();
+    },
+};
+
+export const ReadingStepAloud: Story = {
+    ...English,
+    beforeEach: fakeSpeech([englishVoice]),
+    globals: { viewport: { value: 'tablet', isRotated: false } },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'Read step aloud' }));
+        await expect(canvas.getByRole('button', { name: 'Stop reading' })).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'Close tour' })).toBeVisible();
+    },
+};
+
+export const NoMatchingVoice: Story = {
+    ...English,
+    beforeEach: fakeSpeech([{ ...englishVoice, lang: 'de-DE' }]),
+    play: async ({ canvas }) => {
+        await expect(canvas.queryByRole('button', { name: 'Read step aloud' })).not.toBeInTheDocument();
+        await expect(canvas.getByRole('button', { name: 'Next' })).toBeEnabled();
+        await expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
+    },
+};
+
+export const OptionalConnections: Story = {
+    args: tooltipProps({
+        index: 4,
+        size: 12,
+        step: {
+            title: 'productTour.tenantAdmins.step.form.title',
+            content: 'productTour.tenantAdmins.step.form.content',
+        },
+    }),
+    decorators: [
+        (StoryComponent) => (
+            <TourConnectionsContext.Provider
+                value={{
+                    related: getRelatedAdminTours('tenant-admins-add', tenantAdminTours),
+                    leaveStep: fn(),
+                }}
+            >
+                <StoryComponent />
+            </TourConnectionsContext.Provider>
+        ),
+    ],
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByText(String(i18n.t('productTour.connection.related'))));
+        await expect(canvas.getByText(String(i18n.t('productTour.connection.counsellor-accounts')))).toBeVisible();
+        await expect(
+            canvas.getByRole('button', { name: String(i18n.t('productTour.connection.overview')) }),
+        ).toBeVisible();
     },
 };

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
+import productTourInformal from '../../../locales/de@informal/productTour.json';
 import translationDe from '../../../locales/de/translation.json';
 import translationEn from '../../../locales/en/translation.json';
+import productTourFr from '../../../locales/fr/productTour.json';
+import productTourRu from '../../../locales/ru/productTour.json';
+import productTourTi from '../../../locales/ti/productTour.json';
+import productTourTr from '../../../locales/tr/productTour.json';
 import { tourPreviewKeys } from '../previews/tourPreviews';
 import { FIRST_AGENCY_PARAM } from '../tourRouteParams';
-import { tenantAdminTours } from './tenantAdminTours';
+import { counsellorAccountsTour, tenantAdminsTour, tenantAdminTours } from './tenantAdminTours';
 
 // The UserService accepts only these step ids in progress writes (TutorialProgressService).
 const STEP_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -12,6 +17,57 @@ const de = translationDe as Record<string, string>;
 const en = translationEn as Record<string, string>;
 
 describe('tenant admin walkthroughs', () => {
+    it('lets admins practise both ways of adding a tenant admin while the real forms stay inert', () => {
+        expect(tenantAdminsTour.steps.filter((step) => step.preview)).toEqual([
+            expect.objectContaining({
+                id: 'form',
+                target: 'user-form',
+                preview: 'tenant-admin-create-practice',
+                inertPage: true,
+            }),
+            expect.objectContaining({
+                id: 'invite-form',
+                target: 'invite-panel',
+                preview: 'tenant-admin-invite-practice',
+                inertPage: true,
+            }),
+        ]);
+        tenantAdminsTour.steps
+            .filter((step) => step.preview)
+            .forEach((step) => {
+                expect(step.advanceOn).toBeUndefined();
+            });
+    });
+
+    it('explains the actual progress track and offers a voluntary counsellor tour', () => {
+        expect(tenantAdminsTour.steps.find((step) => step.id === 'progress')).toEqual(
+            expect.objectContaining({ target: 'invite-row-progress', optional: true }),
+        );
+        expect(tenantAdminsTour.steps.find((step) => step.id === 'row-actions')).toEqual(
+            expect.objectContaining({ target: 'invite-row-actions', optional: true }),
+        );
+        expect(tenantAdminsTour.followUp?.tourId).toBe(counsellorAccountsTour.id);
+    });
+
+    it.each([
+        ['de', de],
+        ['en', en],
+        ['de@informal', productTourInformal],
+        ['fr', productTourFr],
+        ['ru', productTourRu],
+        ['tr', productTourTr],
+        ['ti', productTourTi],
+    ] as const)('has localized content for the full tenant admin tour in %s', (_locale, translations) => {
+        const dictionary: Record<string, string> = translations;
+        const keys = [
+            tenantAdminsTour.titleKey,
+            tenantAdminsTour.summaryKey,
+            tenantAdminsTour.followUp?.labelKey ?? '',
+            ...tenantAdminsTour.steps.flatMap(({ titleKey, contentKey }) => [titleKey, contentKey]),
+        ];
+        keys.forEach((key) => expect(dictionary[key], key).toBeTruthy());
+    });
+
     it('ships the eight Träger journeys with unique ids', () => {
         const ids = tenantAdminTours.map((tour) => tour.id);
         expect(ids).toEqual([

@@ -18,7 +18,7 @@ import { TwoFactorCard } from './TwoFactorCard';
 export const UserProfile = () => {
     const display = useAdminDisplay();
     const { settings } = useAppConfigContext();
-    const { hasRole } = useUserRoles();
+    const { hasRole, isStatisticsReader } = useUserRoles();
 
     return (
         <Page>
@@ -52,9 +52,11 @@ export const UserProfile = () => {
                 <CardGrid.Item>
                     <Absence />
                 </CardGrid.Item>
-                <CardGrid.Item>
-                    <TourOverviewSection />
-                </CardGrid.Item>
+                {settings.enableWalkthrough !== false && !isStatisticsReader && (
+                    <CardGrid.Item span={3}>
+                        <TourOverviewSection />
+                    </CardGrid.Item>
+                )}
                 {settings.documentationEnabled && (
                     <CardGrid.Item>
                         <Documentation />

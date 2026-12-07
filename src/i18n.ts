@@ -16,6 +16,12 @@ import directInviteFr from './locales/fr/directInvite.json';
 import directInviteRu from './locales/ru/directInvite.json';
 import directInviteTr from './locales/tr/directInvite.json';
 import directInviteTi from './locales/ti/directInvite.json';
+import productTourInformal from './locales/de@informal/productTour.json';
+import productTourFr from './locales/fr/productTour.json';
+import productTourRu from './locales/ru/productTour.json';
+import productTourTr from './locales/tr/productTour.json';
+import productTourTi from './locales/ti/productTour.json';
+import { registrationJourneyTranslations } from './locales/registrationJourneyTranslations';
 import { sessionPolicyLocaleKeys } from './locales/sessionPolicyKeys';
 import sessionPolicyFr from './locales/fr/sessionPolicy.json';
 import sessionPolicyRu from './locales/ru/sessionPolicy.json';
@@ -51,18 +57,52 @@ i18n.use(initReactI18next).init({
                 ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
                 ...directInviteInformal,
+                ...productTourInformal,
+                ...registrationJourneyTranslations('de@informal'),
             },
         },
-        fr: { translations: { ...assistant3, ...directInviteFr, ...sessionPolicyFr } },
-        ru: { translations: { ...assistant4, ...directInviteRu, ...sessionPolicyRu } },
-        tr: { translations: { ...assistant5, ...directInviteTr, ...sessionPolicyTr } },
-        ti: { translations: { ...assistant6, ...directInviteTi, ...sessionPolicyTi } },
+        fr: {
+            translations: {
+                ...assistant3,
+                ...directInviteFr,
+                ...sessionPolicyFr,
+                ...productTourFr,
+                ...registrationJourneyTranslations('fr'),
+            },
+        },
+        ru: {
+            translations: {
+                ...assistant4,
+                ...directInviteRu,
+                ...sessionPolicyRu,
+                ...productTourRu,
+                ...registrationJourneyTranslations('ru'),
+            },
+        },
+        tr: {
+            translations: {
+                ...assistant5,
+                ...directInviteTr,
+                ...sessionPolicyTr,
+                ...productTourTr,
+                ...registrationJourneyTranslations('tr'),
+            },
+        },
+        ti: {
+            translations: {
+                ...assistant6,
+                ...directInviteTi,
+                ...sessionPolicyTi,
+                ...productTourTi,
+                ...registrationJourneyTranslations('ti'),
+            },
+        },
 
         en: {
-            translations: { ...translationEn, ...assistant0 },
+            translations: { ...translationEn, ...assistant0, ...registrationJourneyTranslations('en') },
         },
         de: {
-            translations: { ...translationDe, ...assistant1 },
+            translations: { ...translationDe, ...assistant1, ...registrationJourneyTranslations('de') },
         },
     },
     // have a common namespace used around the full app
