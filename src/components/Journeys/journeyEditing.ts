@@ -1,4 +1,4 @@
-import type { ConversationType, Question } from '../ConversationModules/conversationModule';
+import type { ConversationType, LangMap, Question } from '../ConversationModules/conversationModule';
 import {
     ADDONS,
     HANDOVER_ARTWORKS,
@@ -256,13 +256,7 @@ const conditionBreak = (
     ) {
         return 'conditionEmpty';
     }
-    if (
-        rules.some(
-            (rule) =>
-                rule.kind !== 'answer' &&
-                rule.topicIds.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id <= 0),
-        )
-    ) {
+    if (rules.some((rule) => rule.kind !== 'answer' && rule.topicIds.some((id) => !Number.isInteger(id) || id <= 0))) {
         return 'conditionInvalidTopic';
     }
     const questionBefore = (stepId: string, questionId: string) =>
@@ -324,7 +318,7 @@ const optionProblems = (journey: Journey): JourneyProblem[] =>
             const at = { journeyId: journey.id, stepId: step.id, questionId: question.id };
             const ids = (question.options ?? []).map((option) => option.id);
             const problems: JourneyProblem[] = [];
-            if (ids.some((id) => typeof id !== 'string' || !isValidOptionId(id))) {
+            if (ids.some((id) => !isValidOptionId(id))) {
                 problems.push({ code: 'optionIdInvalid', ...at });
             }
             if (new Set(ids).size !== ids.length) problems.push({ code: 'optionIdDuplicate', ...at });
@@ -369,7 +363,7 @@ const versionProblems = (journey: Journey, stored: Journey | undefined): Journey
 
 const addonProblems = (journey: Journey): JourneyProblem[] =>
     stepsOf(journey)
-        .filter(({ step }) => step.kind === 'addon' && !(ADDONS as readonly unknown[]).includes(step.addon))
+        .filter(({ step }) => step.kind === 'addon' && !ADDONS.some((addon) => addon === step.addon))
         .map(({ step }): JourneyProblem => ({ code: 'unknownAddon', journeyId: journey.id, stepId: step.id }));
 
 const REQUIRED_CHECK_IN = ['topic', 'username', 'consent'] as const;
@@ -427,26 +421,22 @@ const HANDOVER_KEYS = ['headline', 'subline', 'cta', 'cards'];
 const CARD_KEYS = ['id', 'title', 'text', 'artwork'];
 const CARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-const onlyKeys = (value: object, keys: readonly string[]) => Object.keys(value).every((key) => keys.includes(key));
-const texts = (text: unknown): unknown[] => (text && typeof text === 'object' ? Object.values(text) : []);
-const hasTitle = (title: unknown) => texts(title).some((value) => typeof value === 'string' && value.trim() !== '');
+const onlyKeys = (keys: readonly string[], allowed: readonly string[]) => keys.every((key) => allowed.includes(key));
+const texts = (text: LangMap | undefined) => Object.values(text ?? {});
+const hasTitle = (title: LangMap) => texts(title).some((value) => value !== undefined && value.trim() !== '');
 
 /** The first of H1 to H4 the screen after the registration breaks; the server refuses the same. */
 export const handoverProblem = (journey: Journey): JourneyProblemCode | undefined => {
-    const { handover }: { handover?: unknown } = journey;
+    const { handover } = journey;
     if (handover === undefined || handover === null) return undefined;
-    if (!canHaveHandover(journey) || typeof handover !== 'object' || !onlyKeys(handover, HANDOVER_KEYS)) {
-        return 'handoverNotAllowed';
-    }
-    const { headline, subline, cta, cards } = handover as JourneyHandover;
+    if (!canHaveHandover(journey) || !onlyKeys(Object.keys(handover), HANDOVER_KEYS)) return 'handoverNotAllowed';
+    const { headline, subline, cta, cards } = handover;
     if (cards !== undefined) {
         if (!Array.isArray(cards) || cards.length === 0 || cards.length > HANDOVER_LIMITS.cards) return 'handoverCards';
-        if (cards.some((card) => !card || typeof card !== 'object' || !onlyKeys(card, CARD_KEYS))) {
-            return 'handoverNotAllowed';
-        }
+        if (cards.some((card) => !card || !onlyKeys(Object.keys(card), CARD_KEYS))) return 'handoverNotAllowed';
         const ids = cards.map((card) => card.id);
         if (
-            ids.some((id) => typeof id !== 'string' || !CARD_ID.test(id)) ||
+            ids.some((id) => !CARD_ID.test(id)) ||
             new Set(ids).size !== ids.length ||
             cards.some((card) => !hasTitle(card.title))
         ) {
@@ -457,7 +447,7 @@ export const handoverProblem = (journey: Journey): JourneyProblemCode | undefine
         }
     }
     const all = [headline, subline, cta, ...(cards ?? []).flatMap((card) => [card.title, card.text])].flatMap(texts);
-    if (all.some((value) => typeof value === 'string' && value.length > HANDOVER_LIMITS.text)) return 'handoverTooLong';
+    if (all.some((value) => (value?.length ?? 0) > HANDOVER_LIMITS.text)) return 'handoverTooLong';
     return undefined;
 };
 

@@ -326,7 +326,7 @@ export const StepDialog = ({
                             language={language}
                             translator={translator}
                             onChange={(update) => setEntryDraft((current) => current && update(current))}
-                            onTranslationError={(error) => setTranslationError(getTranslationErrorKey(error))}
+                            onTranslationError={setTranslationError}
                         />
                     )}
 

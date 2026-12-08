@@ -111,11 +111,12 @@ export const httpJourneyStore: JourneyStore = {
         return { layer: { ...layer, phases: entry.phases }, version: entry.version };
     },
     loadEntry: async () => {
-        const answer = (await call(ENTRY_PATH, FETCH_METHODS.GET)) as StoredEntry | undefined;
+        const answer: StoredEntry | undefined = await call(ENTRY_PATH, FETCH_METHODS.GET);
         return answer?.entry ? answer : { version: 0, entry: DEFAULT_REGISTRATION_ENTRY };
     },
     saveEntry: async (entry, version) => {
         const response = await call(ENTRY_PATH, FETCH_METHODS.PUT, { version, entry });
-        return (await response.json()) as StoredEntry;
+        const stored: StoredEntry = await response.json();
+        return stored;
     },
 };

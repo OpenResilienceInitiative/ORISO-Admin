@@ -698,7 +698,8 @@ const withoutBlanks = (text: LangMap | undefined): LangMap | undefined => {
  * with nothing of its own left (or `undefined`) the journey shows the platform's screen again.
  */
 export const setHandover = (journey: Journey, handover: JourneyHandover | undefined): Journey => {
-    const { handover: replaced, ...rest } = journey;
+    const rest = { ...journey };
+    delete rest.handover;
     if (!handover) return rest;
     const next: JourneyHandover = {};
     (['headline', 'subline', 'cta'] as const).forEach((key) => {
@@ -707,13 +708,11 @@ export const setHandover = (journey: Journey, handover: JourneyHandover | undefi
     });
     if (handover.cards) {
         next.cards = handover.cards.map(({ id, title, text, artwork }) => {
+            const card: HandoverCard = { id, title: withoutBlanks(title) ?? {} };
             const own = withoutBlanks(text);
-            return {
-                id,
-                title: withoutBlanks(title) ?? {},
-                ...(own ? { text: own } : {}),
-                ...(artwork ? { artwork } : {}),
-            };
+            if (own) card.text = own;
+            if (artwork) card.artwork = artwork;
+            return card;
         });
     }
     return Object.keys(next).length > 0 ? { ...rest, handover: next } : rest;
@@ -783,7 +782,8 @@ export const mayShareScreen = (steps: readonly JourneyStep[], index: number) =>
 const isLinked = (step: JourneyStep | undefined) => step?.withPrevious === true;
 
 const withoutLink = (step: JourneyStep): JourneyStep => {
-    const { withPrevious, ...rest } = step;
+    const rest = { ...step };
+    delete rest.withPrevious;
     return rest;
 };
 
@@ -792,8 +792,8 @@ const linkedOnly = (steps: JourneyStep[], phase: JourneyPhase): JourneyStep[] =>
     const next = steps.map((step, index) => {
         if (step.withPrevious === undefined) return step;
         const valid =
-            typeof step.withPrevious === 'boolean' &&
-            (!step.withPrevious || (phase === 'departure' && mayShareScreen(steps, index)));
+            step.withPrevious === false ||
+            (step.withPrevious === true && phase === 'departure' && mayShareScreen(steps, index));
         if (valid) return step;
         changes = true;
         return withoutLink(step);
@@ -1076,15 +1076,17 @@ const blankStep = (draft: NewStep, phase: JourneyPhase, id: string): JourneyStep
     switch (draft.kind) {
         case 'core':
             return { ...coreStep(id, draft.core), id };
-        case 'addon':
-            return {
+        case 'addon': {
+            const step: JourneyStep = {
                 id,
                 kind: 'addon',
                 addon: draft.addon,
                 ...structuredClone(ADDON_TEXTS[draft.addon]),
-                // The language only finds centres whose counsellors speak it; nothing of it is kept.
-                ...(draft.addon === 'language' ? { use: { counsellor: false, statistics: false } } : {}),
             };
+            // The language only finds centres whose counsellors speak it; nothing of it is kept.
+            if (draft.addon === 'language') step.use = { counsellor: false, statistics: false };
+            return step;
+        }
         case 'question':
             return {
                 id,
@@ -1184,17 +1186,14 @@ const reCondition = (when: StepCondition | undefined, reRule: (rule: ConditionRu
 /** The step with every rule of its condition and of its questions' conditions passed through `reRule`. */
 const withRules = (step: JourneyStep, reRule: (rule: ConditionRule) => ConditionRule): JourneyStep => {
     if (!step.when && !step.questions?.some((question) => question.when)) return step;
-    return {
-        ...step,
-        ...(step.when ? { when: reCondition(step.when, reRule) } : {}),
-        ...(step.questions
-            ? {
-                  questions: step.questions.map((question) =>
-                      question.when ? { ...question, when: reCondition(question.when, reRule) } : question,
-                  ),
-              }
-            : {}),
-    };
+    const next = { ...step };
+    if (step.when) next.when = reCondition(step.when, reRule);
+    if (step.questions) {
+        next.questions = step.questions.map((question) =>
+            question.when ? { ...question, when: reCondition(question.when, reRule) } : question,
+        );
+    }
+    return next;
 };
 
 /**
@@ -1775,13 +1774,7 @@ export type RegistrationEntry = { topicSelection: TopicSelection; topicIcons?: T
 
 export const DEFAULT_REGISTRATION_ENTRY: RegistrationEntry = { topicSelection: 'single' };
 
-export type EntryProblemCode =
-    | 'unknownKey'
-    | 'topicSelection'
-    | 'topicIcons'
-    | 'notText'
-    | 'unknownLanguage'
-    | 'tooLong';
+export type EntryProblemCode = 'unknownKey' | 'topicSelection' | 'topicIcons' | 'unknownLanguage' | 'tooLong';
 
 export interface EntryProblem {
     code: EntryProblemCode;
@@ -1796,41 +1789,32 @@ const ENTRY_TEXT_MAX: Record<EntryText, number> = {
     mainDescription: 2000,
 };
 
-const isEntryText = (key: string): key is EntryText => (ENTRY_TEXTS as readonly string[]).includes(key);
+const isEntryText = (key: string): key is EntryText => ENTRY_TEXTS.some((text) => text === key);
 
-const entryTextProblems = (field: EntryText, value: unknown): EntryProblem[] => {
-    if (value === undefined) return [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return [{ code: 'notText', field }];
-    return Object.entries(value).flatMap(([language, text]): EntryProblem[] => {
+const isModuleLanguage = (language: string) => MODULE_LANGUAGES.some((known) => known === language);
+
+const entryTextProblems = (field: EntryText, texts: LangMap): EntryProblem[] =>
+    Object.entries(texts).flatMap(([language, text]): EntryProblem[] => {
         const at = `${field}.${language}`;
-        if (!(MODULE_LANGUAGES as readonly string[]).includes(language))
-            return [{ code: 'unknownLanguage', field: at }];
-        if (typeof text !== 'string') return [{ code: 'notText', field: at }];
-        return text.length > ENTRY_TEXT_MAX[field] ? [{ code: 'tooLong', field: at }] : [];
+        if (!isModuleLanguage(language)) return [{ code: 'unknownLanguage', field: at }];
+        return (text?.length ?? 0) > ENTRY_TEXT_MAX[field] ? [{ code: 'tooLong', field: at }] : [];
     });
-};
 
 /** What UserService refuses in a registration entry (400, naming the field). */
-export const registrationEntryProblems = (entry: unknown): EntryProblem[] => {
-    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
-        return [{ code: 'unknownKey', field: 'entry' }];
-    }
-    const fields = entry as Record<string, unknown>;
-    return [
-        ...((TOPIC_SELECTIONS as readonly unknown[]).includes(fields.topicSelection)
-            ? []
-            : [{ code: 'topicSelection' as const, field: 'topicSelection' }]),
-        ...Object.keys(fields).flatMap((key): EntryProblem[] => {
-            if (key === 'topicSelection') return [];
-            if (key === 'topicIcons') {
-                return (TOPIC_ICONS as readonly unknown[]).includes(fields.topicIcons)
-                    ? []
-                    : [{ code: 'topicIcons', field: 'topicIcons' }];
-            }
-            return isEntryText(key) ? entryTextProblems(key, fields[key]) : [{ code: 'unknownKey', field: key }];
-        }),
-    ];
-};
+export const registrationEntryProblems = (entry: RegistrationEntry): EntryProblem[] => [
+    ...(TOPIC_SELECTIONS.some((selection) => selection === entry.topicSelection)
+        ? []
+        : [{ code: 'topicSelection' as const, field: 'topicSelection' }]),
+    ...Object.keys(entry).flatMap((key): EntryProblem[] => {
+        if (key === 'topicSelection') return [];
+        if (key === 'topicIcons') {
+            return TOPIC_ICONS.some((icons) => icons === entry.topicIcons)
+                ? []
+                : [{ code: 'topicIcons', field: 'topicIcons' }];
+        }
+        return isEntryText(key) ? entryTextProblems(key, entry[key] ?? {}) : [{ code: 'unknownKey', field: key }];
+    }),
+];
 
 export const asksSeveralTopics = (entry: RegistrationEntry | undefined) => entry?.topicSelection === 'multiple';
 

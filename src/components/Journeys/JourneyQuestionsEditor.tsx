@@ -101,16 +101,15 @@ interface JourneyQuestionsEditorProps {
 /** Without the question, and without the rules of the others that named it. */
 const withoutQuestion = (questions: Question[], index: number, stepId: string | undefined): Question[] => {
     const gone = questions[index];
-    return questions
-        .filter((_, i) => i !== index)
-        .map((question) => {
-            if (!question.when || stepId === undefined) return question;
-            const rules = question.when.rules.filter(
-                (rule) => !(rule.kind === 'answer' && rule.stepId === stepId && rule.questionId === gone.id),
-            );
-            if (rules.length === question.when.rules.length) return question;
-            return { ...question, when: rules.length > 0 ? { ...question.when, rules } : undefined };
-        });
+    return questions.flatMap((question, i) => {
+        if (i === index) return [];
+        if (!question.when || stepId === undefined) return [question];
+        const rules = question.when.rules.filter(
+            (rule) => !(rule.kind === 'answer' && rule.stepId === stepId && rule.questionId === gone.id),
+        );
+        if (rules.length === question.when.rules.length) return [question];
+        return [{ ...question, when: rules.length > 0 ? { ...question.when, rules } : undefined }];
+    });
 };
 
 /**

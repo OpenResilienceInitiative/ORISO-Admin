@@ -62,8 +62,10 @@ const CriteriaField = ({
                         : t('agency.edit.matching.none')}
                 </p>
                 {outdated > 0 && (
-                    <div className={styles.warning} role="status" data-testid="agency-matching-outdated">
-                        <p>{t('agency.edit.matching.outdated', { count: outdated })}</p>
+                    <div className={styles.warning} data-testid="agency-matching-outdated">
+                        <p>
+                            <output>{t('agency.edit.matching.outdated', { count: outdated })}</output>
+                        </p>
                     </div>
                 )}
             </div>
@@ -123,10 +125,7 @@ export const AgencyMatchingCriteria = ({ agencyId }: AgencyMatchingCriteriaProps
     const journeys = useQuery({ queryKey: ['JOURNEYS', 'platform'], queryFn: () => httpJourneyStore.loadPlatform() });
     const { data: tenantTopics } = useTenantTopics(true);
     const topics = useMemo<JourneyTopic[]>(
-        () =>
-            (tenantTopics ?? [])
-                .filter((topic) => topic.id !== null)
-                .map((topic) => ({ id: topic.id as number, name: topic.name })),
+        () => (tenantTopics ?? []).flatMap(({ id, name }) => (id === null ? [] : [{ id, name }])),
         [tenantTopics],
     );
     const sources = useMemo(() => {

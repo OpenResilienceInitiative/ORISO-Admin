@@ -4,12 +4,9 @@ import { EMPTY_CRITERIA, type MatchingCriteria } from '../../components/Journeys
 
 const urlOf = (agencyId: number | string) => `${agencyEndpointBase}/${encodeURIComponent(agencyId)}/matching`;
 
-const asCriteria = (answer: unknown): MatchingCriteria => {
-    const value = answer as Partial<MatchingCriteria> | undefined;
-    return {
-        match: value?.match === 'any' ? 'any' : 'all',
-        rules: Array.isArray(value?.rules) ? value.rules : [],
-    };
+const asCriteria = (stored: Partial<MatchingCriteria> | undefined): MatchingCriteria => {
+    const rules = stored?.rules;
+    return { match: stored?.match === 'any' ? 'any' : 'all', rules: Array.isArray(rules) ? rules : [] };
 };
 
 /** The matching criteria of a Beratungsstelle (ADR-040 decision 11); none stored reads as none. */

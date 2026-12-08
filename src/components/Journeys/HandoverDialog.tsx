@@ -19,7 +19,6 @@ import {
     moveItem,
     nextCardId,
     setHandover,
-    type HandoverArtwork,
     type HandoverCard,
     type Journey,
     type JourneyHandover,
@@ -247,7 +246,7 @@ export const HandoverDialog = ({ journey, onApply, onClose }: HandoverDialogProp
                                 ]}
                                 onChange={(value: string) =>
                                     setCard(index, {
-                                        artwork: value === NO_PICTURE ? undefined : (value as HandoverArtwork),
+                                        artwork: HANDOVER_ARTWORKS.find((artwork) => artwork === value),
                                     })
                                 }
                                 getPopupContainer={popupContainer}
@@ -271,8 +270,8 @@ export const HandoverDialog = ({ journey, onApply, onClose }: HandoverDialogProp
                 {field('cta')}
 
                 {problem && (
-                    <p className={styles.help} role="status" data-testid="journey-handover-problem">
-                        {t(`journeys.problem.${problem}`)}
+                    <p className={styles.help}>
+                        <output data-testid="journey-handover-problem">{t(`journeys.problem.${problem}`)}</output>
                     </p>
                 )}
             </div>

@@ -83,10 +83,10 @@ const choicesOf = (
 };
 
 const withValues = (rule: EditableRule, source: ConditionSource | undefined, values: (string | number)[]) => {
-    if (rule.kind !== 'answer') return { ...rule, topicIds: values as number[] };
+    if (rule.kind !== 'answer') return { ...rule, topicIds: values.map(Number) };
     // Chosen anew, the rule reads the question as it is now.
     const version = source?.kind === 'answer' ? { questionVersion: source.version } : {};
-    return { ...rule, ...version, optionIds: values as string[] };
+    return { ...rule, ...version, optionIds: values.map(String) };
 };
 
 export interface ConditionRulesEditorProps {
@@ -337,8 +337,8 @@ export const ConditionSection = ({
                         testId={`${testId}-rules`}
                     />
                     {!isConditionComplete(condition) && (
-                        <p className={styles.help} role="status">
-                            {t('journeys.condition.incomplete')}
+                        <p className={styles.help}>
+                            <output>{t('journeys.condition.incomplete')}</output>
                         </p>
                     )}
                 </>

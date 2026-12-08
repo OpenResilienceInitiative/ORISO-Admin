@@ -5,6 +5,7 @@ import { ENTRY_TEXTS, asksSeveralTopics, showsTopicIcons, type EntryText, type R
 import { TEXT_LIMITS } from './journeyTextLimits';
 import { TranslatableField } from './TranslatableField';
 import { translateText, type Translator } from './journeyTranslation';
+import { getTranslationErrorKey } from '../Tenants/LegalSettings/utils/translationErrors';
 import styles from './styles.module.scss';
 
 interface TopicSelectionSectionProps {
@@ -12,8 +13,14 @@ interface TopicSelectionSectionProps {
     language: string;
     translator?: Translator;
     onChange: (update: (current: RegistrationEntry) => RegistrationEntry) => void;
-    onTranslationError: (error: unknown) => void;
+    onTranslationError: (messageKey: string) => void;
 }
+
+const withTopicIcons = (entry: RegistrationEntry): RegistrationEntry => {
+    const shown = { ...entry };
+    delete shown.topicIcons;
+    return shown;
+};
 
 /** The two screens show these texts as a step shows its title and description. */
 const SHOWN_LIMITS: Record<EntryText, number> = {
@@ -47,7 +54,7 @@ export const TopicSelectionSection = ({
                 const text = await translateText(translator, source, language);
                 onChange((current) => ({ ...current, [key]: { ...current[key], [language]: text } }));
             } catch (error) {
-                onTranslationError(error);
+                onTranslationError(getTranslationErrorKey(error));
             }
         };
     };
@@ -72,7 +79,7 @@ export const TopicSelectionSection = ({
                 label={t('journeys.topicSelection.icons')}
                 checked={showsTopicIcons(entry)}
                 onCheckedChange={(on) =>
-                    onChange(({ topicIcons: _, ...current }) => (on ? current : { ...current, topicIcons: 'hide' }))
+                    onChange((current) => (on ? withTopicIcons(current) : { ...current, topicIcons: 'hide' }))
                 }
             />
             <p className={styles.help}>{t('journeys.topicSelection.everyJourney')}</p>

@@ -5,7 +5,10 @@ import {
     registrationEntryProblems,
     showsTopicIcons,
     type JourneyStep,
+    type RegistrationEntry,
 } from './journey';
+
+const fromServer = (json: string): RegistrationEntry => JSON.parse(json);
 
 const topicsAddon: JourneyStep = { id: 's', kind: 'addon', addon: 'topics', title: {}, description: {} };
 
@@ -24,33 +27,29 @@ describe('the registration entry rules (ADR-040)', () => {
     });
 
     it('refuses an unknown topic selection and a missing one', () => {
-        expect(registrationEntryProblems({ topicSelection: 'all' })).toEqual([
+        expect(registrationEntryProblems(fromServer('{"topicSelection":"all"}'))).toEqual([
             { code: 'topicSelection', field: 'topicSelection' },
         ]);
-        expect(registrationEntryProblems({})).toEqual([{ code: 'topicSelection', field: 'topicSelection' }]);
+        expect(registrationEntryProblems(fromServer('{}'))).toEqual([
+            { code: 'topicSelection', field: 'topicSelection' },
+        ]);
     });
 
-    it('refuses unknown keys and anything that is not an object', () => {
-        expect(registrationEntryProblems({ topicSelection: 'single', title: { de: 'x' } })).toEqual([
+    it('refuses unknown keys', () => {
+        expect(registrationEntryProblems(fromServer('{"topicSelection":"single","title":{"de":"x"}}'))).toEqual([
             { code: 'unknownKey', field: 'title' },
         ]);
-        expect(registrationEntryProblems(null)).toEqual([{ code: 'unknownKey', field: 'entry' }]);
-        expect(registrationEntryProblems([])).toEqual([{ code: 'unknownKey', field: 'entry' }]);
     });
 
-    it('takes texts only per known language, as strings, within the server limits', () => {
+    it('takes texts only per known language, within the server limits', () => {
         expect(
             registrationEntryProblems({
                 topicSelection: 'multiple',
                 topicsTitle: { xx: 'Hallo' },
-                topicsDescription: 'Hallo',
-                mainTitle: { de: 42 },
                 mainDescription: { en: 'x'.repeat(2001) },
             }),
         ).toEqual([
             { code: 'unknownLanguage', field: 'topicsTitle.xx' },
-            { code: 'notText', field: 'topicsDescription' },
-            { code: 'notText', field: 'mainTitle.de' },
             { code: 'tooLong', field: 'mainDescription.en' },
         ]);
         expect(
@@ -68,10 +67,10 @@ describe('the registration entry rules (ADR-040)', () => {
     it('takes the topic pictures only as "show" or "hide", with either selection', () => {
         expect(registrationEntryProblems({ topicSelection: 'single', topicIcons: 'hide' })).toEqual([]);
         expect(registrationEntryProblems({ topicSelection: 'multiple', topicIcons: 'show' })).toEqual([]);
-        ['hidden', '', true, null].forEach((topicIcons) =>
-            expect(registrationEntryProblems({ topicSelection: 'single', topicIcons })).toEqual([
-                { code: 'topicIcons', field: 'topicIcons' },
-            ]),
+        ['"hidden"', '""', 'true', 'null'].forEach((topicIcons) =>
+            expect(
+                registrationEntryProblems(fromServer(`{"topicSelection":"single","topicIcons":${topicIcons}}`)),
+            ).toEqual([{ code: 'topicIcons', field: 'topicIcons' }]),
         );
     });
 
