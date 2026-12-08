@@ -22,6 +22,7 @@ import {
     type Journey,
     type JourneyLevel,
     type JourneyTopic,
+    type RegistrationEntry,
 } from './journey';
 import { FlightPath } from './FlightPath';
 import { JourneysDialog, type JourneysDialogOpen } from './JourneysDialog';
@@ -118,6 +119,8 @@ export interface JourneysSettingsProps {
     journeys?: Journey[];
     /** The layers of the viewer's Träger and Beratungsstelle, for the memory store (decision 29). */
     layers?: JourneyLayer[];
+    /** The platform's registration entry, for the memory store (ADR-040). */
+    entry?: RegistrationEntry;
     /** Below the platform: the Träger or Beratungsstelle whose layer is edited. */
     ownerId?: string;
     /** Name and icon per conversation type, from the global configuration. */
@@ -157,6 +160,7 @@ export const JourneysSettings = ({
     store: given,
     journeys: initial,
     layers: initialLayers = NO_LAYERS,
+    entry: initialEntry,
     ownerId = '',
     appearance: initialAppearance = {},
     canEditAppearance = false,
@@ -170,7 +174,7 @@ export const JourneysSettings = ({
     onSaveAppearance,
 }: JourneysSettingsProps) => {
     const { t, i18n } = useTranslation();
-    const [store] = useState(() => given ?? memoryJourneyStore(initial ?? [], initialLayers));
+    const [store] = useState(() => given ?? memoryJourneyStore(initial ?? [], initialLayers, initialEntry));
     const [scope] = useState(() => scopeOf(level, ownerId, initialLayers));
     const workspace = useJourneyWorkspace(store, scope, topics);
     const { journeys } = workspace;
@@ -241,13 +245,14 @@ export const JourneysSettings = ({
                     blocked={blocked}
                     saving={workspace.saving}
                     saveBlocked={workspace.failure === 'conflict'}
+                    entry={openBase.entry?.entry}
                     initially={
                         initiallyOpen?.type === openType && initiallyOpen.journeyId
                             ? (initiallyOpen as JourneysDialogOpen)
                             : undefined
                     }
-                    onSave={async (next) => {
-                        const result = await workspace.save(next, openBase);
+                    onSave={async (next, entry) => {
+                        const result = await workspace.save(next, openBase, entry);
                         if (!result.ok) return;
                         if (result.journeys) onSave?.(result.journeys);
                         if (result.layers) onSaveLayers?.(result.layers);

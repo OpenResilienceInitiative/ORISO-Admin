@@ -9,6 +9,7 @@ import {
     type Journey,
     type JourneyLevel,
     type JourneyTopic,
+    type RegistrationEntry,
 } from './journey';
 import { effectiveJourneys, inheritedJourneys, layersFrom, type JourneyLayer } from './journeyEditing';
 import {
@@ -19,6 +20,7 @@ import {
     savePlatformChanges,
     type JourneyStore,
     type SaveProgress,
+    type StoredEntry,
     type StoredJourney,
     type StoredLayer,
 } from './journeyStore';
@@ -39,7 +41,9 @@ export interface JourneyScope {
 export type JourneySaveFailure = 'conflict' | 'rejected' | 'forbidden' | 'failed';
 
 /** What a save stored: the platform journeys, or this level's own layers. */
-export type JourneySaveResult = { ok: false } | { ok: true; journeys?: Journey[]; layers?: JourneyLayer[] };
+export type JourneySaveResult =
+    | { ok: false }
+    | { ok: true; journeys?: Journey[]; layers?: JourneyLayer[]; entry?: RegistrationEntry };
 
 /**
  * What an editor started from: the stored versions and what was shown. A save always names these
@@ -50,6 +54,8 @@ export interface JourneyBase {
     stored: StoredJourney[];
     tenantLayers: StoredLayer[];
     agencyLayers: StoredLayer[];
+    /** Platform only, and only once loaded: the registration entry (ADR-040). */
+    entry?: StoredEntry;
     /** The platform journeys as shown (topics deleted since dropped from their routes). */
     shown: Journey[];
     layers: JourneyLayer[];
@@ -68,8 +74,11 @@ export interface JourneyWorkspace {
     failure?: JourneySaveFailure;
     /** What an editor starts from; take it when the dialog opens. */
     base: JourneyBase;
-    /** Saves the edited journeys of this level against `base`; resolves what was stored. */
-    save: (next: Journey[], base: JourneyBase) => Promise<JourneySaveResult>;
+    /**
+     * Saves the edited journeys of this level against `base`, and on the platform the registration
+     * entry when it differs from the one in `base`; resolves what was stored.
+     */
+    save: (next: Journey[], base: JourneyBase, entry?: RegistrationEntry) => Promise<JourneySaveResult>;
     /** After a conflict: load again and forget the failure. */
     reload: () => void;
     dismissFailure: () => void;
@@ -113,6 +122,12 @@ export const useJourneyWorkspace = (
         queryKey: [KEY, 'tenant', tenantId],
         queryFn: () => store.loadLayers('tenant', tenantId),
         enabled: enabled && level !== 'platform' && tenantId !== '',
+    });
+    // Not counted as a failure of the journeys: without it the editor just does not offer the entry.
+    const entryQuery = useQuery({
+        queryKey: [KEY, 'entry'],
+        queryFn: () => store.loadEntry(),
+        enabled: enabled && level === 'platform',
     });
     const agencyLayers = useQuery({
         queryKey: [KEY, 'agency', agencyId],
@@ -172,6 +187,7 @@ export const useJourneyWorkspace = (
     ];
     let status: JourneyWorkspace['status'] = 'ready';
     if (!enabled || topics === undefined || queries.some((query) => query.isPending)) status = 'loading';
+    if (level === 'platform' && entryQuery.isPending) status = 'loading';
     if (queries.some((query) => query.isError)) {
         status = queries.some((query) => isForbidden(query.error)) ? 'forbidden' : 'error';
     }
@@ -186,14 +202,15 @@ export const useJourneyWorkspace = (
             stored: stored ?? NO_JOURNEYS,
             tenantLayers: tenantLayers.data ?? NONE,
             agencyLayers: agencyLayers.data ?? NONE,
+            entry: level === 'platform' ? entryQuery.data : undefined,
             shown: loaded.journeys,
             layers,
         }),
-        [stored, tenantLayers.data, agencyLayers.data, loaded, layers],
+        [stored, tenantLayers.data, agencyLayers.data, entryQuery.data, level, loaded, layers],
     );
 
     const save = useCallback(
-        async (next: Journey[], from: JourneyBase) => {
+        async (next: Journey[], from: JourneyBase, nextEntry?: RegistrationEntry) => {
             setSaving(true);
             setFailure(undefined);
             const progress = progressOf.current.get(from) ?? newSaveProgress();
@@ -209,7 +226,13 @@ export const useJourneyWorkspace = (
                     });
                     const saved = await savePlatformChanges(store, from.stored, kept, progress);
                     client.setQueryData([KEY, 'platform'], saved);
-                    return { ok: true, journeys: saved.map((entry) => entry.journey) };
+                    const journeysSaved = saved.map((entry) => entry.journey);
+                    if (!from.entry || !nextEntry || same(from.entry.entry, nextEntry)) {
+                        return { ok: true, journeys: journeysSaved };
+                    }
+                    const savedEntry = await store.saveEntry(nextEntry, from.entry.version);
+                    client.setQueryData([KEY, 'entry'], savedEntry);
+                    return { ok: true, journeys: journeysSaved, entry: savedEntry.entry };
                 }
                 {
                     const ownerId = level === 'tenant' ? tenantId : agencyId;

@@ -14,7 +14,16 @@ import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import AltRoute from '@mui/icons-material/AltRoute';
 import { RowMenu } from '../UserTable/RowMenu';
 import { M3Tooltip } from '../M3Tooltip';
-import { canMoveStep, canRemoveStep, isFirstStep, isMustStep, type JourneyPhase, type JourneyStep } from './journey';
+import {
+    canMoveStep,
+    canRemoveStep,
+    isFirstStep,
+    isMustStep,
+    isTopicsAddonSkipped,
+    type JourneyPhase,
+    type JourneyStep,
+} from './journey';
+import { useRegistrationEntry } from './RegistrationEntryContext';
 import { stepSummary, stepTitle } from './stepText';
 import { TranslationPill } from './TranslationPill';
 import { SearchPill } from './SearchPill';
@@ -118,6 +127,7 @@ export const StepCard = ({
     onDrop,
 }: StepCardProps) => {
     const { t } = useTranslation();
+    const entryEditing = useRegistrationEntry();
     const title = stepTitle(step, language, t);
     const summary = stepSummary(step, language, t);
     const must = isMustStep(step);
@@ -234,6 +244,14 @@ export const StepCard = ({
                             >
                                 <AltRoute aria-hidden />
                                 {t('journeys.condition.badge')}
+                            </span>
+                        )}
+                        {isTopicsAddonSkipped(step, entryEditing?.entry) && (
+                            <span
+                                className={classNames(styles.chip, styles.chipUsed)}
+                                data-testid="journey-step-topics-skipped"
+                            >
+                                {t('journeys.topicSelection.addonSkippedChip')}
                             </span>
                         )}
                         {skipped && (

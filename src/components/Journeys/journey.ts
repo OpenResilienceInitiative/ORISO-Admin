@@ -1754,3 +1754,70 @@ export const prepareJourneyForPublish = (edited: Journey, stored: Journey): Jour
         },
     };
 };
+
+/**
+ * How Mailberatung registration asks for topics, for the whole platform (ADR-040): one topic, or
+ * several topics first and then the most important of them. The texts are the questions of the
+ * two screens.
+ */
+export const TOPIC_SELECTIONS = ['single', 'multiple'] as const;
+export type TopicSelection = (typeof TOPIC_SELECTIONS)[number];
+
+export const ENTRY_TEXTS = ['topicsTitle', 'topicsDescription', 'mainTitle', 'mainDescription'] as const;
+export type EntryText = (typeof ENTRY_TEXTS)[number];
+
+export type RegistrationEntry = { topicSelection: TopicSelection } & Partial<Record<EntryText, LangMap>>;
+
+export const DEFAULT_REGISTRATION_ENTRY: RegistrationEntry = { topicSelection: 'single' };
+
+export type EntryProblemCode = 'unknownKey' | 'topicSelection' | 'notText' | 'unknownLanguage' | 'tooLong';
+
+export interface EntryProblem {
+    code: EntryProblemCode;
+    field: string;
+}
+
+/** What UserService accepts. The editor warns from the much shorter step limits on (`TEXT_LIMITS`). */
+const ENTRY_TEXT_MAX: Record<EntryText, number> = {
+    topicsTitle: 500,
+    topicsDescription: 2000,
+    mainTitle: 500,
+    mainDescription: 2000,
+};
+
+const isEntryText = (key: string): key is EntryText => (ENTRY_TEXTS as readonly string[]).includes(key);
+
+const entryTextProblems = (field: EntryText, value: unknown): EntryProblem[] => {
+    if (value === undefined) return [];
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return [{ code: 'notText', field }];
+    return Object.entries(value).flatMap(([language, text]): EntryProblem[] => {
+        const at = `${field}.${language}`;
+        if (!(MODULE_LANGUAGES as readonly string[]).includes(language))
+            return [{ code: 'unknownLanguage', field: at }];
+        if (typeof text !== 'string') return [{ code: 'notText', field: at }];
+        return text.length > ENTRY_TEXT_MAX[field] ? [{ code: 'tooLong', field: at }] : [];
+    });
+};
+
+/** What UserService refuses in a registration entry (400, naming the field). */
+export const registrationEntryProblems = (entry: unknown): EntryProblem[] => {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+        return [{ code: 'unknownKey', field: 'entry' }];
+    }
+    const fields = entry as Record<string, unknown>;
+    return [
+        ...((TOPIC_SELECTIONS as readonly unknown[]).includes(fields.topicSelection)
+            ? []
+            : [{ code: 'topicSelection' as const, field: 'topicSelection' }]),
+        ...Object.keys(fields).flatMap((key): EntryProblem[] => {
+            if (key === 'topicSelection') return [];
+            return isEntryText(key) ? entryTextProblems(key, fields[key]) : [{ code: 'unknownKey', field: key }];
+        }),
+    ];
+};
+
+export const asksSeveralTopics = (entry: RegistrationEntry | undefined) => entry?.topicSelection === 'multiple';
+
+/** With several topics asked up front, a "Weitere Themen" step in the check-in is not shown. */
+export const isTopicsAddonSkipped = (step: JourneyStep, entry: RegistrationEntry | undefined) =>
+    step.kind === 'addon' && step.addon === 'topics' && asksSeveralTopics(entry);

@@ -1,12 +1,13 @@
 import { journeysEndpoint } from '../../appConfig';
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
-import type { Journey } from '../../components/Journeys/journey';
+import { DEFAULT_REGISTRATION_ENTRY, type Journey } from '../../components/Journeys/journey';
 import type { JourneyLayer } from '../../components/Journeys/journeyEditing';
 import {
     JourneyConflictError,
     JourneyRejectedError,
     type JourneyStore,
     type StoredJourney,
+    type StoredEntry,
     type StoredLayer,
 } from '../../components/Journeys/journeyStore';
 
@@ -58,6 +59,8 @@ const call = async (url: string, method: string, body?: unknown) => {
     }
 };
 
+const ENTRY_PATH = `${journeysEndpoint}/registration-entry`;
+
 const toJourney = (entry: JourneyEntryDTO): StoredJourney => ({ journey: entry.journey, version: entry.version });
 
 /** The real store. Pass it to the Journeys section where the page mounts it (ORISO-Admin#1571). */
@@ -106,5 +109,13 @@ export const httpJourneyStore: JourneyStore = {
         if (response.status === 204) return undefined;
         const entry = (await response.json()) as LayerEntryDTO;
         return { layer: { ...layer, phases: entry.phases }, version: entry.version };
+    },
+    loadEntry: async () => {
+        const answer = (await call(ENTRY_PATH, FETCH_METHODS.GET)) as StoredEntry | undefined;
+        return answer?.entry ? answer : { version: 0, entry: DEFAULT_REGISTRATION_ENTRY };
+    },
+    saveEntry: async (entry, version) => {
+        const response = await call(ENTRY_PATH, FETCH_METHODS.PUT, { version, entry });
+        return (await response.json()) as StoredEntry;
     },
 };

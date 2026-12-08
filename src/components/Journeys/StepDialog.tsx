@@ -17,7 +17,9 @@ import {
     answerUseOf,
     asksForAnswerUse,
     isMustStep,
+    isTopicsAddonSkipped,
     markChecked,
+    registrationEntryProblems,
     NORMAL_LABEL,
     textEntries,
     scaleOf,
@@ -32,7 +34,10 @@ import {
     type RatingType,
     type ScaleId,
     type JourneyTopic,
+    type RegistrationEntry,
 } from './journey';
+import { useRegistrationEntry } from './RegistrationEntryContext';
+import { TopicSelectionSection } from './TopicSelectionSection';
 import { AnswerUseSwitches } from './AnswerUseSwitches';
 import { ConditionSection } from './ConditionRulesEditor';
 import { isConditionComplete, type ConditionSource } from './stepConditions';
@@ -118,7 +123,11 @@ export const StepDialog = ({
 }: StepDialogProps) => {
     const { t } = useTranslation();
     const [draft, setDraft] = useState<JourneyStep>(step);
-    const guard = useDiscardGuard(draft, step, onClose);
+    const entryEditing = useRegistrationEntry();
+    const editsEntry = Boolean(entryEditing) && phase === 'departure' && step.kind === 'core' && step.core === 'topic';
+    const [entryDraft, setEntryDraft] = useState<RegistrationEntry | undefined>(entryEditing?.entry);
+    const [opened] = useState(() => ({ step, entry: entryDraft }));
+    const guard = useDiscardGuard({ step: draft, entry: entryDraft }, opened, onClose);
     const [language, setLanguage] = useState<string>(initialLanguage);
     const [translationError, setTranslationError] = useState<string>();
     const [translating, setTranslating] = useState(false);
@@ -165,6 +174,13 @@ export const StepDialog = ({
               setTranslating(false);
           }
         : undefined;
+
+    const entryChanged = editsEntry && JSON.stringify(entryDraft) !== JSON.stringify(entryEditing?.entry);
+    const entryBroken = entryChanged && entryDraft !== undefined && registrationEntryProblems(entryDraft).length > 0;
+    const apply = () => {
+        if (entryChanged && entryDraft) entryEditing?.onChange(entryDraft);
+        onApply(draft);
+    };
 
     const conditionComplete =
         isConditionComplete(draft.when) &&
@@ -239,8 +255,8 @@ export const StepDialog = ({
                         </M3Button>
                         <M3Button
                             variant="filled"
-                            disabled={translating || !conditionComplete}
-                            onClick={() => onApply(draft)}
+                            disabled={translating || !conditionComplete || entryBroken}
+                            onClick={apply}
                         >
                             {t('journeys.action.apply')}
                         </M3Button>
@@ -261,6 +277,11 @@ export const StepDialog = ({
                     >
                         {fromPlatform && <p>{t('journeys.stepDialog.fromPlatform')}</p>}
                         {isMustStep(draft) && <p>{t('journeys.stepDialog.must')}</p>}
+                        {isTopicsAddonSkipped(draft, entryEditing?.entry) && (
+                            <p data-testid="journey-topics-addon-skipped">
+                                {t('journeys.topicSelection.addonSkipped')}
+                            </p>
+                        )}
                         {draft.kind === 'question' && (
                             <p>
                                 {t(
@@ -298,6 +319,16 @@ export const StepDialog = ({
 
                     {field('title', t('journeys.stepDialog.title'))}
                     {field('description', t('journeys.stepDialog.descriptionForSeekers'))}
+
+                    {editsEntry && entryDraft && (
+                        <TopicSelectionSection
+                            entry={entryDraft}
+                            language={language}
+                            translator={translator}
+                            onChange={(update) => setEntryDraft((current) => current && update(current))}
+                            onTranslationError={(error) => setTranslationError(getTranslationErrorKey(error))}
+                        />
+                    )}
 
                     {isGreeting && greetingTexts && (
                         <section

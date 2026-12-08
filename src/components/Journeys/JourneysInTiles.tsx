@@ -130,6 +130,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 level={scope.level}
                 saving={workspace.saving}
                 saveBlocked={workspace.failure === 'conflict'}
+                entry={opened.base.entry?.entry}
                 notice={
                     <>
                         {pruned > 0 && (
@@ -146,8 +147,8 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                         />
                     </>
                 }
-                onSave={async (next) => {
-                    if ((await workspace.save(next, opened.base)).ok) setOpen(undefined);
+                onSave={async (next, entry) => {
+                    if ((await workspace.save(next, opened.base, entry)).ok) setOpen(undefined);
                 }}
                 onClose={close}
             />

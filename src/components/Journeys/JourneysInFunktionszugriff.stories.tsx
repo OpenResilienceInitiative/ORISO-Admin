@@ -85,13 +85,22 @@ const FunktionszugriffWithJourneys = () => {
     );
 };
 
+const entryHandler = http.get('*/service/useradmin/journeys/registration-entry', () =>
+    HttpResponse.json({ version: 0, entry: { topicSelection: 'single' } }),
+);
+
 const meta = {
     title: 'Settings/Einstellungen/Funktionszugriff/Reisen',
     id: 'settings-funktionszugriff-journeys',
     component: FunktionszugriffWithJourneys,
     parameters: {
         layout: 'fullscreen',
-        msw: { handlers: [http.get('*/service/users/case-handover/reason-policies', () => HttpResponse.json([]))] },
+        msw: {
+            handlers: [
+                http.get('*/service/users/case-handover/reason-policies', () => HttpResponse.json([])),
+                entryHandler,
+            ],
+        },
     },
     decorators: [
         (Story) => (
@@ -170,6 +179,7 @@ const mountedParameters = {
     msw: {
         handlers: [
             http.get('*/service/users/case-handover/reason-policies', () => HttpResponse.json([])),
+            entryHandler,
             topicHandler,
         ],
     },

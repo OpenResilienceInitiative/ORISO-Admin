@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Add from '@mui/icons-material/Add';
 import ConnectingAirports from '@mui/icons-material/ConnectingAirports';
@@ -16,12 +16,15 @@ import {
     hasHandover,
     phasesOf,
     prepareJourneyForPublish,
+    registrationEntryProblems,
     topicsWithoutRoute,
     type Journey,
     type JourneyLevel,
     type JourneyPhase,
     type JourneyTopic,
+    type RegistrationEntry,
 } from './journey';
+import { RegistrationEntryContext } from './RegistrationEntryContext';
 import { DestinationsDialog } from './DestinationsDialog';
 import { nextId } from './ids';
 import { JourneyCard } from './JourneyCard';
@@ -72,7 +75,13 @@ export interface JourneysDialogProps {
     saveBlocked?: boolean;
     /** Shown on top of the body, e.g. why saving failed. */
     notice?: ReactNode;
-    onSave: (journeys: Journey[]) => void | Promise<void>;
+    /**
+     * Platform only: the registration entry as loaded (ADR-040). Edited in the step "Thema wählen"
+     * of Mailberatung and saved with the journeys; without it the setting is not offered.
+     */
+    entry?: RegistrationEntry;
+    /** `entry` is passed only when it was changed. */
+    onSave: (journeys: Journey[], entry?: RegistrationEntry) => void | Promise<void>;
     onClose: () => void;
 }
 
@@ -93,12 +102,15 @@ export const JourneysDialog = ({
     saving = false,
     saveBlocked = false,
     notice,
+    entry,
     onSave,
     onClose,
 }: JourneysDialogProps) => {
     const { t } = useTranslation();
     const [draft, setDraft] = useState<Journey[]>(stored);
-    const guard = useDiscardGuard(draft, stored, onClose);
+    const [entryDraft, setEntryDraft] = useState(entry);
+    const initial = useMemo(() => ({ journeys: stored, entry }), [stored, entry]);
+    const guard = useDiscardGuard({ journeys: draft, entry: entryDraft }, initial, onClose);
     const [phaseOf, setPhaseOf] = useState(
         initially?.phase ? { id: initially.journeyId, phase: initially.phase } : undefined,
     );
@@ -109,6 +121,13 @@ export const JourneysDialog = ({
 
     const context: EditingContext = { level, blocked };
     const isPlatform = level === 'platform';
+    const offersEntry = isPlatform && hasRegistrationRoute(type);
+    const entryEditing = useMemo(
+        () => (offersEntry && entryDraft ? { entry: entryDraft, onChange: setEntryDraft } : undefined),
+        [offersEntry, entryDraft],
+    );
+    const entryChanged = JSON.stringify(entryDraft) !== JSON.stringify(entry);
+    const entryBroken = entryChanged && entryDraft !== undefined && registrationEntryProblems(entryDraft).length > 0;
     /** Every change goes through the rules of `journeyEditing`; a refused one changes nothing. */
     const edit = (command: JourneysCommand) =>
         setDraft((current) => {
@@ -154,10 +173,11 @@ export const JourneysDialog = ({
                 const before = stored.find((candidate) => candidate.id === journey.id);
                 return before ? prepareJourneyForPublish(journey, before) : journey;
             }),
+            entryChanged ? entryDraft : undefined,
         );
 
     return (
-        <>
+        <RegistrationEntryContext.Provider value={entryEditing}>
             <Modal
                 icon={<ConnectingAirports />}
                 title={t('journeys.dialog.title', { type: typeLabel })}
@@ -172,7 +192,7 @@ export const JourneysDialog = ({
                         <M3Button
                             variant="filled"
                             loading={saving}
-                            disabled={saving || saveBlocked || problems.length > 0}
+                            disabled={saving || saveBlocked || problems.length > 0 || entryBroken}
                             onClick={save}
                         >
                             {t('journeys.action.save')}
@@ -355,6 +375,6 @@ export const JourneysDialog = ({
                     onClose={() => setRemovingId(undefined)}
                 />
             )}
-        </>
+        </RegistrationEntryContext.Provider>
     );
 };

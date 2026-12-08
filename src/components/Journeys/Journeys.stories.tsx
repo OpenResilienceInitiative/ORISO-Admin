@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- Storybook subpath export
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { http, HttpResponse } from 'msw';
 import {
     addStep,
     exampleInfoPanel,
@@ -10,10 +11,12 @@ import {
     standardJourney,
     updateStep,
     type Journey,
+    type RegistrationEntry,
 } from './journey';
 import { JourneysSettings } from './index';
 import { fakeSuggester, fakeTranslator } from './journeyFakes';
 import { TranslationApiError } from '../../api/tenant/translation';
+import { httpJourneyStore } from '../../api/journeys/journeys';
 
 /** Synthetic topics, as a Caritas install ships them. */
 const topics = [
@@ -104,11 +107,24 @@ const liveChat: Journey = {
 
 const journeys: Journey[] = [standard, debt, u25, liveChat, otherTypes[1], otherTypes[2]];
 
+const ENTRY_URL = '*/service/useradmin/journeys/registration-entry';
+
+/** The platform's registration entry as UserService answers it (ADR-040); none stored by default. */
+const entryHandlers = (entry?: RegistrationEntry) => [
+    http.get(ENTRY_URL, () =>
+        HttpResponse.json(entry ? { version: 1, entry } : { version: 0, entry: { topicSelection: 'single' } }),
+    ),
+    http.put(ENTRY_URL, async ({ request }) => {
+        const body = (await request.json()) as { version: number; entry: RegistrationEntry };
+        return HttpResponse.json({ version: body.version + 1, entry: body.entry });
+    }),
+];
+
 const meta = {
     title: 'Settings/Einstellungen/Reisen',
     id: 'settings-journeys',
     component: JourneysSettings,
-    parameters: { layout: 'padded' },
+    parameters: { layout: 'padded', msw: { handlers: entryHandlers() } },
     args: { topics, journeys, translator: fakeTranslator, suggester: fakeSuggester, canEditAppearance: true },
 } satisfies Meta<typeof JourneysSettings>;
 export default meta;
@@ -1046,5 +1062,54 @@ export const QuestionTooLong: Story = {
         await expect(field).toHaveValue(
             'Wie viele Gläubiger haben Sie ungefähr, also Firmen oder Personen, denen Sie derzeit Geld schulden?',
         );
+    },
+};
+
+const severalTopics: RegistrationEntry = {
+    topicSelection: 'multiple',
+    topicsTitle: { de: 'Welche Probleme liegen Ihrer Meinung nach vor?' },
+    mainTitle: { de: 'Welches dieser Problemfelder ist für Sie aktuell am wichtigsten?' },
+};
+const u25AsksMoreTopics = addStep(u25, 'departure', { kind: 'addon', addon: 'topics' }, 'u25-topics', 'u25-age');
+
+/**
+ * "Thema wählen" with "Mehrere Themen, dann das wichtigste" on (ADR-040): the platform-wide setting,
+ * loaded from UserService with the journeys, with the questions of both screens. A "Weitere Themen"
+ * step in the same check-in is marked as skipped.
+ */
+export const TopicStepWithSeveralTopics: Story = {
+    args: {
+        store: httpJourneyStore,
+        initiallyOpen: mail({ journeyId: 'u25', phase: 'departure', stepId: 'u25:topic' }),
+    },
+    parameters: {
+        msw: {
+            handlers: [
+                http.get('*/service/useradmin/journeys/platform', () =>
+                    HttpResponse.json(
+                        [standard, debt, u25AsksMoreTopics, liveChat, otherTypes[1], otherTypes[2]].map((journey) => ({
+                            journeyId: journey.id,
+                            version: 1,
+                            journey,
+                        })),
+                    ),
+                ),
+                ...entryHandlers(severalTopics),
+            ],
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        const section = await body.findByTestId('journey-topic-selection');
+        const toggle = within(section).getByRole('switch');
+        await expect(toggle).toBeChecked();
+        await expect(section).toHaveTextContent('gilt für jede Reise der Mailberatung');
+        await expect(within(section).getByTestId('journey-topic-selection-topicsTitle')).toBeInTheDocument();
+        await expect(within(section).getAllByRole('textbox')).toHaveLength(4);
+        await expect(within(section).getByDisplayValue(severalTopics.mainTitle?.de ?? '')).toBeInTheDocument();
+        await expect(body.getByTestId('journey-step-topics-skipped')).toBeInTheDocument();
+
+        await userEvent.click(toggle);
+        await expect(within(section).queryAllByRole('textbox')).toHaveLength(0);
     },
 };
