@@ -1,0 +1,22 @@
+.question {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    min-inline-size: 0;
+
+    legend {
+        padding: 0;
+        margin: 4px 0 8px;
+        color: var(--m3-on-surface);
+        max-inline-size: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    input[type='radio'] {
+        flex: none;
+        margin: 0 4px 0 0;
+        accent-color: var(--m3-primary);
+        block-size: 20px;
+        inline-size: 20px;
+    }
+}

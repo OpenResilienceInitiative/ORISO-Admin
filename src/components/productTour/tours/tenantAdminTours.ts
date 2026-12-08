@@ -34,43 +34,66 @@ const intro = (route: string) => ({ id: 'intro', route, target: '', placement: '
 const done = { id: 'done', target: '', placement: 'center' as const };
 
 /** 1 — Add further Träger admins: create directly, or invite by e-mail. */
-export const tenantAdminsTour = tour('tenant-admins-add', 'tenantAdmins', [
-    intro(routePathNames.home),
-    {
-        id: 'open-accounts',
-        target: 'admin-nav-counselors',
-        placement: 'right',
-        advanceOn: { type: 'click' },
-        optional: true,
+export const tenantAdminsTour: TourDefinition = {
+    ...tour('tenant-admins-add', 'tenantAdmins', [
+        intro(routePathNames.home),
+        {
+            id: 'open-accounts',
+            target: 'admin-nav-counselors',
+            placement: 'right',
+            advanceOn: { type: 'click' },
+            optional: true,
+        },
+        {
+            id: 'list',
+            route: routePathNames.tenantAdmins,
+            target: 'tab-tenant-admins',
+            advanceOn: { type: 'click' },
+            optional: true,
+        },
+        { id: 'new', route: routePathNames.tenantAdmins, target: 'users-new', advanceOn: { type: 'click' } },
+        {
+            id: 'form',
+            route: `${routePathNames.tenantAdmins}/add`,
+            target: 'user-form',
+            placement: 'right',
+            preview: 'tenant-admin-create-practice',
+            inertPage: true,
+        },
+        {
+            id: 'open-invite',
+            target: 'admin-nav-links',
+            placement: 'right',
+            advanceOn: { type: 'click' },
+            optional: true,
+        },
+        // "Einladen" opens on the provider invitations: nothing to click.
+        { id: 'invite', route: routePathNames.linksTenants, target: 'tab-tenants', optional: true },
+        {
+            id: 'invite-form',
+            route: routePathNames.linksTenants,
+            target: 'invite-panel',
+            placement: 'right',
+            preview: 'tenant-admin-invite-practice',
+            inertPage: true,
+        },
+        { id: 'board', route: routePathNames.linksTenants, target: 'invite-board', placement: 'left', optional: true },
+        { id: 'progress', route: routePathNames.linksTenants, target: 'invite-row-progress', optional: true },
+        {
+            id: 'row-actions',
+            route: routePathNames.linksTenants,
+            target: 'invite-row-actions',
+            placement: 'left',
+            optional: true,
+        },
+        done,
+    ]),
+    followUp: {
+        tourId: 'counsellor-accounts',
+        labelKey: 'productTour.tenantAdmins.followUp',
+        requiredLinksTab: 'counsellor',
     },
-    {
-        id: 'list',
-        target: 'tab-tenant-admins',
-        advanceOn: { type: 'click' },
-        optional: true,
-    },
-    { id: 'new', route: routePathNames.tenantAdmins, target: 'users-new', advanceOn: { type: 'click' } },
-    { id: 'form', route: `${routePathNames.tenantAdmins}/add`, target: 'user-form', placement: 'right' },
-    { id: 'save', target: 'user-save', placement: 'bottom', optional: true },
-    {
-        id: 'open-invite',
-        target: 'admin-nav-links',
-        placement: 'right',
-        advanceOn: { type: 'click' },
-        optional: true,
-    },
-    // "Einladen" opens on the provider invitations: nothing to click.
-    { id: 'invite', route: routePathNames.linksTenants, target: 'tab-tenants', optional: true },
-    {
-        id: 'invite-form',
-        route: routePathNames.linksTenants,
-        target: 'invite-panel',
-        placement: 'right',
-        preview: 'tenant-admin-invite-mail',
-    },
-    { id: 'board', route: routePathNames.linksTenants, target: 'invite-board', placement: 'left', optional: true },
-    done,
-]);
+};
 
 /** 2 — Counsellor accounts: invite (with the send options and the overview), or create directly. */
 export const counsellorAccountsTour = tour('counsellor-accounts', 'counsellorAccounts', [
@@ -103,7 +126,13 @@ export const counsellorAccountsTour = tour('counsellor-accounts', 'counsellorAcc
         advanceOn: { type: 'click' },
         optional: true,
     },
-    { id: 'send-options', target: 'split-menu-list', placement: 'right', optional: true },
+    {
+        id: 'send-options',
+        resumeVia: 'send-menu',
+        target: 'split-menu-list',
+        placement: 'right',
+        optional: true,
+    },
     { id: 'board', route: routePathNames.linksCounsellor, target: 'invite-board', placement: 'left', optional: true },
     { id: 'progress', route: routePathNames.linksCounsellor, target: 'invite-row-progress', optional: true },
     { id: 'row-role', route: routePathNames.linksCounsellor, target: 'invite-row-role', optional: true },
@@ -153,7 +182,14 @@ export const editAccountsTour = tour('accounts-edit-delete', 'editAccounts', [
         optional: true,
     },
     // The account page has an id in its route; after the click there is no way back.
-    { id: 'edit', target: 'user-edit', placement: 'bottom', hideBack: true, optional: true },
+    {
+        id: 'edit',
+        resumeVia: 'open-account',
+        target: 'user-edit',
+        placement: 'bottom',
+        hideBack: true,
+        optional: true,
+    },
     { id: 'delete', target: '', placement: 'center', preview: 'account-delete' },
     { id: 'restore', target: '', placement: 'center' },
     { id: 'other-roles', route: routePathNames.agencyAdmins, target: 'tab-agency-admins', optional: true },
@@ -214,7 +250,14 @@ export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
     { id: 'edit', target: 'legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
     // The function bar is only on screen once the editor is open.
     { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
-    { id: 'compare', target: 'legal-imprint legal-compare', optional: true },
+    {
+        id: 'compare',
+        resumeVia: 'open-imprint',
+        target: 'legal-imprint legal-tools',
+        preview: 'legal-template-compare',
+        inertPage: true,
+        optional: true,
+    },
     { id: 'save', target: 'legal-imprint legal-actions', preview: 'legal-versions', optional: true },
     { id: 'translate', target: 'legal-imprint legal-language', preview: 'legal-translation', optional: true },
     { id: 'publish', target: 'legal-imprint legal-publish', optional: true },
@@ -263,6 +306,14 @@ export const agencyLegalTour = tour('agency-legal-texts', 'agencyLegal', [
         preview: 'legal-imprint-sample',
         optional: true,
     },
+    {
+        id: 'compare',
+        resumeVia: 'open-imprint',
+        target: 'agency-legal-imprint legal-tools',
+        preview: 'legal-template-compare',
+        inertPage: true,
+        optional: true,
+    },
     { id: 'save', target: 'agency-legal-imprint legal-actions', preview: 'legal-versions', optional: true },
     {
         id: 'open-privacy',
@@ -308,9 +359,22 @@ export const featureAccessTour = tour('feature-access', 'featureAccess', [
         advanceOn: { type: 'click' },
         optional: true,
     },
-    { id: 'policy', target: 'permissions-oneOnOne permission-policy', preview: 'feature-ladder', optional: true },
-    { id: 'what', target: '', placement: 'center' },
-    { id: 'cascade', target: '', placement: 'center' },
+    { id: 'policy', target: 'permissions-oneOnOne permission-policy', optional: true },
+    {
+        id: 'cascade',
+        target: '',
+        placement: 'center',
+        preview: 'feature-access-mail-practice',
+        inertPage: true,
+    },
+    {
+        id: 'live-chat',
+        target: '',
+        placement: 'center',
+        preview: 'feature-access-live-chat-practice',
+        inertPage: true,
+    },
+    { id: 'icons', route: routePathNames.permissionsSettings, target: 'permissions-oneOnOne-head', optional: true },
     ...toFirstAgency(true),
     agencyTab('agency', 'tab-functionalities'),
     {

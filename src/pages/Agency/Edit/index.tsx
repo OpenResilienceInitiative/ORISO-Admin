@@ -73,7 +73,6 @@ import { resolveAgencyLiveChatLinksAccess } from '../../../constants/liveChatLin
 import { useDpaGate } from '../../../hooks/useDpaGate.hook';
 import { canStartNewCounselling } from '../../../utils/dpaBlockerGate';
 import { isFieldMounted, parseAgencyFieldValidationError } from '../../../api/agency/agencyValidationError';
-import type { AgencyData } from '../../../types/agency';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { describeAgencyValidationErrors, ValidationErrorField } from './agencyValidationFeedback';
 import { HintText } from '../../../components/HintText';
@@ -512,30 +511,6 @@ const AgencyPageEditForm = ({
         [initialValues.online, initialValues.topicIds, persistCard, tenantTopics?.length],
     );
 
-    // The agency legal-draft flow must know whether publication really completed before
-    // deleting the exact saved revision. Mutation callbacks are intentionally unsuitable
-    // for that transaction: they can be skipped after an unmount, while mutateAsync gives
-    // the caller one settled promise for the backend write.
-    const onSaveAgencyWide = useCallback(
-        async <T,>(formData: T) => {
-            try {
-                await mutateAsync(formData as Partial<AgencyData>);
-                snackbar.success({
-                    message: t(`message.agency.${isEditing ? 'updated' : 'add'}`),
-                    duration: 3,
-                });
-            } catch (error) {
-                if (error instanceof Response && error.status === 400) {
-                    snackbar.error({
-                        message: t('message.error.default'),
-                    });
-                }
-                throw error;
-            }
-        },
-        [isEditing, mutateAsync, t],
-    );
-
     const onCancel = useCallback(() => {
         if (isEditing) {
             form.resetFields();
@@ -723,7 +698,6 @@ const AgencyPageEditForm = ({
                         collapsible={legalLayout === 'collapsible'}
                         agencyData={agencyData}
                         field="imprint"
-                        onSaveAgencyWide={onSaveAgencyWide}
                         saving={isAgencySaving}
                     />
                 ),
@@ -743,7 +717,6 @@ const AgencyPageEditForm = ({
                         collapsible={legalLayout === 'collapsible'}
                         agencyData={agencyData}
                         field="privacy"
-                        onSaveAgencyWide={onSaveAgencyWide}
                         saving={isAgencySaving}
                     />
                 ),

@@ -65,7 +65,7 @@ it('signs the displayed version and reloads a stale contract before accepting ag
         </QueryClientProvider>,
     );
     await screen.findByText(`Vertrag ${oldVersion}`);
-    expect(screen.getByText(/Unterschriftsfrist:.*Europe\/Berlin/)).toBeVisible();
+    expect(screen.getByText(/Unterschriftsfrist:.*Uhr \(Berliner Zeit\)/)).toBeVisible();
     const fillSigner = async () => {
         await user.type(screen.getByLabelText(i18n.t('tenantOnboarding.dpa.signerName')), 'Toni Tenantadmin');
         await user.type(screen.getByLabelText(i18n.t('tenantOnboarding.dpa.signerPosition')), 'Geschäftsführung');

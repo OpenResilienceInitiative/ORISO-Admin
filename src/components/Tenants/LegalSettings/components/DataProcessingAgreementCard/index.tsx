@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { DpaIcon } from '../../../../CustomIcons/LegalIcons';
 import { EditorVersion, M3RichTextEditor } from '../../../../FormPluginEditor/M3RichTextEditor';
@@ -22,9 +21,10 @@ import { TileHelpButton } from '../../../../TileHelp';
 import { LegalDocumentTile } from '../LegalDocumentTile';
 import { dpaState, legalDocumentStatus } from '../LegalDocumentTile/legalDocumentStatus';
 import { contractHelp } from './help';
+import { PublishedDpaHelp } from './PublishedDpaHelp';
 import styles from './styles.module.scss';
 
-// The platform tip can be hidden across sessions. Earlier session-only dismissals still apply.
+// The platform first-publication tip can be hidden across sessions. Earlier session-only dismissals still apply.
 type SnackbarKind = 'blocker';
 
 const dismissedKey = (kind: SnackbarKind, scope: string) => `oriso-admin.legal.dpa.${kind}.dismissed.${scope}`;
@@ -197,7 +197,6 @@ export const DataProcessingAgreementCard = ({
         onPublish,
     });
 
-    // Role-specific guidance stays inline. Publication failures use the shared pop-up channel.
     const help = useLegalHelp(
         'dpa',
         { empty: versions.length === 0, readOnly: !!readOnly, signed: dpaSigned },
@@ -209,12 +208,10 @@ export const DataProcessingAgreementCard = ({
     useEffect(() => {
         setBlockerHidden(dismissalScope ? isSnackbarDismissed('blocker', dismissalScope) : false);
     }, [dismissalScope]);
-    // Gate snackbar vs inline hint on the resolved help role (platform = super admin).
     const isPlatformAdmin = help.role === 'platform';
-    // The tip and the signed confirmation are permanent help/state, so plain text in the tile with a
-    // "Nicht mehr anzeigen" link, never a pop-up (Frank, 2026-11-07).
+    const usePublishedHelp = isPlatformAdmin && versions.length > 0;
+    // Keep the existing dismissal only for first-publication guidance.
     const showBlockerHint = isPlatformAdmin && !blockerHidden;
-    // Platform admins can hide the hint for good; everyone else always reads it.
     const blockerHint = isPlatformAdmin && !showBlockerHint ? undefined : help.hint;
     const dismissBlockerHint = () => {
         if (dismissalScope) persistSnackbarDismissed('blocker', dismissalScope);
@@ -251,12 +248,16 @@ export const DataProcessingAgreementCard = ({
 
     const helpSlotContent = (
         <>
-            <EditorHelpText
-                text={help.text}
-                hint={blockerHint}
-                onDismissHint={showBlockerHint ? dismissBlockerHint : undefined}
-                dismissHintLabel={t('legal.dpa.hideHint')}
-            />
+            {usePublishedHelp ? (
+                <PublishedDpaHelp text={help.text} hint={help.hint} />
+            ) : (
+                <EditorHelpText
+                    text={help.text}
+                    hint={blockerHint}
+                    onDismissHint={showBlockerHint ? dismissBlockerHint : undefined}
+                    dismissHintLabel={t('legal.dpa.hideHint')}
+                />
+            )}
             {!readOnly && onDiscardDraft && (
                 <LegalDraftStatus
                     savedAt={draftSavedAt}
@@ -293,6 +294,7 @@ export const DataProcessingAgreementCard = ({
                 // In a tile the header, the explanation button and the help text belong to the tile.
                 hideHeader={collapsible}
                 fullscreenLabel={t(readOnly ? 'legal.m3Editor.readFullscreen' : 'legal.m3Editor.openFullscreen')}
+                fullscreenActionPlacement="toolbar"
                 headerAction={
                     collapsible ? undefined : (
                         <TileHelpButton topic={contractHelp} tileTitle={title} tileIcon={<DpaIcon />} />
@@ -316,6 +318,26 @@ export const DataProcessingAgreementCard = ({
                             onChange={setActiveLanguage}
                             sourceLanguage={sourceLanguage}
                             contentMap={contentMapWithEdits}
+                            translate={
+                                !readOnly && showFieldTranslate
+                                    ? {
+                                          onClick: translateActiveField,
+                                          loading: fieldTranslating,
+                                          disabled: fieldTranslateDisabled,
+                                          id: translateFieldId,
+                                          // A failed translation is an event: a pop-up, never text in the layout.
+                                          error: fieldErrorKey && (
+                                              <Notify
+                                                  severity="error"
+                                                  title={t('legal.translation.field.error.title')}
+                                                  jump={translateFieldId}
+                                              >
+                                                  {t(fieldErrorKey)}
+                                              </Notify>
+                                          ),
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : undefined
                 }
@@ -337,31 +359,6 @@ export const DataProcessingAgreementCard = ({
                             },
                         ]}
                     />
-                }
-                aboveEditorSlot={
-                    !readOnly &&
-                    showFieldTranslate && (
-                        <div id={translateFieldId} className={styles.translateField}>
-                            <Button
-                                size="small"
-                                loading={fieldTranslating}
-                                disabled={fieldTranslateDisabled}
-                                onClick={translateActiveField}
-                            >
-                                {t('legal.translation.field.button')}
-                            </Button>
-                            {/* A failed translation is an event: a pop-up, never text that pushes the editor down. */}
-                            {fieldErrorKey && (
-                                <Notify
-                                    severity="error"
-                                    title={t('legal.translation.field.error.title')}
-                                    jump={translateFieldId}
-                                >
-                                    {t(fieldErrorKey)}
-                                </Notify>
-                            )}
-                        </div>
-                    )
                 }
                 onPublish={readOnly ? undefined : () => requestPublish()}
                 // Saving a draft must never reach the publish endpoint: it hands over the

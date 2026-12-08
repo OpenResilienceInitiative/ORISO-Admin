@@ -1,9 +1,11 @@
 import type { StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves for TypeScript and Vite
-import { expect, waitFor } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
+import { http, HttpResponse } from 'msw';
 import launcherMeta from './TourLauncher.stories';
 import { illegibleInk, inkHex, parseColour } from '../../utils/storybook/legibleText';
 import { contrastRatio } from '../../utils/contrastRatio';
+import { lightnessOf } from '../../utils/theme/neutralTone';
 
 /**
  * ORISO-Admin#1685 round 3 (Frank): the round "?" help FAB bottom right is an active control. In dark it
@@ -48,3 +50,61 @@ export const DefaultLight = seeded(undefined, 'light');
 export const YellowDark = seeded('#f9a825', 'dark');
 export const YellowLight = seeded('#f9a825', 'light');
 export const BlueDark = seeded('#1565c0', 'dark');
+
+/**
+ * Open menu in dark: the tour rows and "Rundgänge verwalten" were light rose / pale grey cards on the dark
+ * workspace (the shared roles they used are inverted there). They are now dark M3 containers with a light,
+ * readable label.
+ */
+const pillsAreDark: Story['play'] = async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /Rundgänge öffnen|Open tours/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Orientierung' }));
+    const intro = await screen.findByRole('button', { name: /^Einführung in die Verwaltung/ });
+    await waitFor(() => expect(intro).toHaveAccessibleName(/In Bearbeitung/));
+    const manage = screen.getByRole('link', { name: 'Rundgänge verwalten' });
+    const fill = (pill: HTMLElement) => hex(getComputedStyle(pill).backgroundColor);
+    await waitFor(() => {
+        [intro, manage].forEach((pill) => {
+            expect(lightnessOf(fill(pill))).toBeLessThan(40);
+            expect(contrastRatio(inkHex(pill), fill(pill))).toBeGreaterThanOrEqual(4.5);
+        });
+    });
+    await waitFor(() => expect(illegibleInk(screen.getByRole('dialog'))).toEqual([]), { timeout: 3000 });
+};
+
+const openDark = (seed: string | undefined): Story => ({
+    ...seeded(seed, 'dark'),
+    parameters: {
+        ...seeded(seed, 'dark').parameters,
+        msw: {
+            handlers: [
+                http.get('*/service/users/tutorials/progress', () =>
+                    HttpResponse.json([
+                        { surface: 'admin', tourId: 'admin-introduction', tourVersion: 1, status: 'in_progress' },
+                    ]),
+                ),
+            ],
+        },
+    },
+    play: pillsAreDark,
+});
+
+export const OpenDefaultDark = openDark(undefined);
+export const OpenYellowDark = openDark('#f9a825');
+
+/**
+ * Open menu in light: the tour row keeps text legible on a calm surface.
+ */
+export const OpenDefaultLight: Story = {
+    ...OpenDefaultDark,
+    globals: { scheme: 'light' },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: /Rundgänge öffnen|Open tours/ }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Orientierung' }));
+        const intro = await screen.findByRole('button', { name: /^Einführung in die Verwaltung/ });
+        await waitFor(() => expect(intro).toHaveAccessibleName(/In Bearbeitung/));
+        const fill = hex(getComputedStyle(intro).backgroundColor);
+        await waitFor(() => expect(contrastRatio(inkHex(intro), fill)).toBeGreaterThanOrEqual(4.5));
+        await waitFor(() => expect(illegibleInk(screen.getByRole('dialog'))).toEqual([]), { timeout: 3000 });
+    },
+};

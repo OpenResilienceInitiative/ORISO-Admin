@@ -2,6 +2,7 @@ import {
     deleteAgencyLegalDraft,
     getAgencyLegalDraft,
     isAgencyLegalDraftConflict,
+    publishAgencyLegalDraft,
     putAgencyLegalDraft,
 } from './legalDrafts';
 
@@ -18,6 +19,7 @@ vi.mock('../fetchData', () => ({
     FETCH_METHODS: {
         DELETE: 'DELETE',
         GET: 'GET',
+        POST: 'POST',
         PUT: 'PUT',
     },
     FETCH_SUCCESS: {
@@ -33,6 +35,19 @@ vi.mock('../../appConfig', () => ({
 describe('agency legal drafts API', () => {
     beforeEach(() => {
         fetchData.mockReset();
+    });
+
+    it('publishes one exact draft revision in one request (#1724)', async () => {
+        fetchData.mockResolvedValue({ releasedTopicIds: [3] });
+
+        await expect(publishAgencyLegalDraft(42, 'DPP', 'row:3')).resolves.toEqual({ releasedTopicIds: [3] });
+        expect(fetchData).toHaveBeenCalledWith({
+            url: '/service/agencyadmin/agencies/42/legal-drafts/DPP/publish',
+            method: 'POST',
+            skipAuth: false,
+            bodyData: JSON.stringify({ revision: 'row:3' }),
+            responseHandling: ['CONFLICT', 'NO_MATCH', 'CATCH_ALL_SILENT', 'CONTENT'],
+        });
     });
 
     it('gets and returns a parsed DPP draft', async () => {

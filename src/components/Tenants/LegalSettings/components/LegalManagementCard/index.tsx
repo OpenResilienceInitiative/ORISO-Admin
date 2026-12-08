@@ -1,3 +1,4 @@
+import BalanceOutlined from '@mui/icons-material/BalanceOutlined';
 import { useTranslation } from 'react-i18next';
 import { CardEditable } from '../../../../CardEditable';
 import { FormSwitchField } from '../../../../FormSwitchField';
@@ -12,7 +13,10 @@ export const LegalManagementCard = ({
 }: {
     allowEdit: boolean;
     allowed?: boolean;
-    onSave: (formData: Partial<AppConfigInterface>, options?: { onSuccess?: () => void; onError?: () => void }) => void;
+    onSave?: (
+        formData: Partial<AppConfigInterface>,
+        options?: { onSuccess?: () => void; onError?: () => void },
+    ) => void;
 }) => {
     const { t } = useTranslation();
     return (
@@ -23,6 +27,7 @@ export const LegalManagementCard = ({
             readOnlyAccess={!allowEdit}
             readOnlyHint={t('card.edit.readOnly.platformAdmin')}
             initialValues={{ legalContentChangesBySingleTenantAdminsAllowed: allowed }}
+            headerIcon={<BalanceOutlined />}
             titleKey="tenants.legal.singleTenantsManageLegal.title"
             variant="dialog"
             autoHeight

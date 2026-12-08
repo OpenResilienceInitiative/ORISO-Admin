@@ -14,7 +14,12 @@ import type {
 import type { TenantTemplateInbox } from '../../hooks/useLegalProposalInbox';
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'de' } }),
+    useTranslation: () => ({
+        // The discard confirmation must name its document (#1724), so its keys carry that name.
+        t: (key: string, options?: { document?: string }) =>
+            key.startsWith('legal.draftSnackbar.confirm') && options?.document ? `${key}:${options.document}` : key,
+        i18n: { language: 'de' },
+    }),
     Trans: ({ i18nKey }: { i18nKey: string }) => <span>{i18nKey}</span>,
 }));
 
@@ -685,9 +690,31 @@ describe('LegalText — tenant server draft', () => {
 
         renderImprint();
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>Impressum DE</p>');
         expect(screen.queryByText('legal.draftSnackbar.saved')).not.toBeInTheDocument();
+    });
+
+    it('asks before discarding and names the document; cancel keeps the draft', async () => {
+        const user = userEvent.setup();
+        const first = renderImprint();
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await user.click(screen.getByRole('button', { name: 'legal.m3Editor.saveDraft' }));
+        first.unmount();
+
+        renderImprint();
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+
+        expect(screen.getByText('legal.draftSnackbar.confirmDescription:imprint.title')).toBeInTheDocument();
+        expect(screen.getByText('legal.draftSnackbar.confirmTitle:imprint.title')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmCancel' }));
+
+        await waitFor(() =>
+            expect(screen.queryByText('legal.draftSnackbar.confirmDescription:imprint.title')).toBeNull(),
+        );
+        expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>edited</p>');
+        expect(await screen.findByRole('button', { name: 'legal.draftSnackbar.discard' })).toBeInTheDocument();
     });
 
     it('keeps the imprint and privacy drafts apart', async () => {
@@ -751,6 +778,7 @@ describe('LegalText — tenant server draft', () => {
             throw new Error('denied');
         });
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         expect(screen.getByTestId('m3-editor')).toHaveAttribute('data-value', '<p>edited</p>');
         vi.restoreAllMocks();
@@ -1094,6 +1122,7 @@ describe('LegalText — tenant server draft', () => {
         };
         const view = renderImprint();
         await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.discard' }));
+        await user.click(screen.getByRole('button', { name: 'legal.draftSnackbar.confirmDiscard' }));
 
         mocks.userId = 'user-2';
         view.rerender(

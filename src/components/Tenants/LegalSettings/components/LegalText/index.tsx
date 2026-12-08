@@ -730,7 +730,9 @@ export const LegalText = ({
         if (hasUnsavedChanges || !savedServerDraft) {
             setDraftActionPending(true);
             try {
-                await saveCurrentDraft();
+                // No "Entwurf gespeichert" here: the admin asked to send a template, and the
+                // send dialog is the answer. A second toast read as "only saved" (#1724).
+                await saveCurrentDraft({ announce: false });
             } catch {
                 setEditorError(t('legal.serverDraft.saveError'));
                 return;
@@ -1099,6 +1101,7 @@ export const LegalText = ({
                                         key: draftSnackbarKey,
                                         node: (
                                             <DraftStatusSnackbar
+                                                documentName={t(titleKey)}
                                                 savedAt={serverBase.draft?.updatedAt}
                                                 localSavedAt={savedAt}
                                                 onDiscard={discardDraftAndEdits}

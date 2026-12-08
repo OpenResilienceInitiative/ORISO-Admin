@@ -2,7 +2,16 @@ import React from 'react';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import routePathNames from '../../appConfig';
 import { ProductTourAdapter } from './ProductTourAdapter';
+import {
+    agencyLegalTour,
+    counsellorAccountsTour,
+    editAccountsTour,
+    tenantAdminsTour,
+    tenantLegalTour,
+} from './tours/tenantAdminTours';
+import { FIRST_AGENCY_PARAM } from './tourRouteParams';
 import type { TourDefinition, TourEvent } from './types';
 
 interface CapturedJoyrideProps {
@@ -66,12 +75,12 @@ const LocationProbe = ({ onPath }: { onPath: (path: string) => void }) => {
     return null;
 };
 
-const renderAdapter = (over: Partial<React.ComponentProps<typeof ProductTourAdapter>> = {}) => {
+const renderAdapter = (over: Partial<React.ComponentProps<typeof ProductTourAdapter>> = {}, initialPath = '/') => {
     const events: Array<{ event: TourEvent; stepId?: string }> = [];
     const paths: string[] = [];
     const onTerminal = vi.fn(() => Promise.resolve());
     const utils = render(
-        <MemoryRouter initialEntries={['/']}>
+        <MemoryRouter initialEntries={[initialPath]}>
             <LocationProbe onPath={(p) => paths.push(p)} />
             <Routes>
                 <Route
@@ -392,5 +401,153 @@ describe('ProductTourAdapter click steps (advanceOn)', () => {
         act(() => target.click());
         await waitFor(() => expect(joyrideProps!.stepIndex).toBe(1));
         expect(target.hasAttribute('data-tour-pulse')).toBe(false);
+    });
+});
+
+describe('resuming a saved exercise', () => {
+    it('reopens the route for the saved step even when the step inherits its route', async () => {
+        const { paths, onTerminal } = renderAdapter({
+            tour: {
+                ...tour,
+                steps: [
+                    { ...tour.steps[0], route: '/account' },
+                    { ...tour.steps[1], route: undefined, target: '' },
+                ],
+            },
+            resumeStepId: 'second',
+        });
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: 1 }));
+        expect(paths).toContain('/account');
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it('resumes the tenant-admin list on its actual route', async () => {
+        const destination = document.createElement('a');
+        destination.setAttribute('data-tour-target', 'tab-tenant-admins');
+        document.body.appendChild(destination);
+        const { paths, onTerminal } = renderAdapter({ tour: tenantAdminsTour, resumeStepId: 'list' });
+
+        const listIndex = tenantAdminsTour.steps.findIndex((step) => step.id === 'list');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: listIndex }));
+        expect(paths.at(-1)).toBe(routePathNames.tenantAdmins);
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it('replays opening an account before resuming the edit step', async () => {
+        const account = document.createElement('a');
+        account.setAttribute('data-tour-target', 'users-row-edit');
+        document.body.appendChild(account);
+        const { paths, onTerminal } = renderAdapter({ tour: editAccountsTour, resumeStepId: 'edit' });
+
+        const openingIndex = editAccountsTour.steps.findIndex((step) => step.id === 'open-account');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: openingIndex }));
+        expect(paths.at(-1)).toBe(routePathNames.consultants);
+
+        const edit = document.createElement('button');
+        edit.setAttribute('data-tour-target', 'user-edit');
+        document.body.appendChild(edit);
+        act(() => account.click());
+        await waitFor(() => expect(joyrideProps).toMatchObject({ stepIndex: openingIndex + 1 }));
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it('keeps the already-open account detail when its edit target is visible', async () => {
+        const editor = document.createElement('button');
+        editor.setAttribute('data-tour-target', 'user-edit');
+        document.body.appendChild(editor);
+        const accountPath = `${routePathNames.consultants}/42`;
+        const { paths, onTerminal } = renderAdapter({ tour: editAccountsTour, resumeStepId: 'edit' }, accountPath);
+
+        const editIndex = editAccountsTour.steps.findIndex((step) => step.id === 'edit');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: editIndex }));
+        expect(paths.every((path) => path === accountPath)).toBe(true);
+        expect(onTerminal).not.toHaveBeenCalled();
+    });
+
+    it('continues to honor the saved step’s explicit route', async () => {
+        const target = document.createElement('button');
+        target.setAttribute('data-tour-target', 'third-target');
+        document.body.appendChild(target);
+        const { paths } = renderAdapter({ resumeStepId: 'third' }, '/account');
+
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: 2 }));
+        expect(paths.at(-1)).toBe('/third');
+    });
+
+    it.each([
+        ['provider', tenantLegalTour, `${routePathNames.themeSettings}/legal`, 'legal-imprint', false],
+        [
+            'provider with a previously folded tile',
+            tenantLegalTour,
+            `${routePathNames.themeSettings}/legal`,
+            'legal-imprint',
+            true,
+        ],
+        ['centre', agencyLegalTour, `${routePathNames.agency}/42/legal-settings`, 'agency-legal-imprint', false],
+    ] as const)(
+        'reopens the closed imprint and resumes %s comparison',
+        async (_scope, legalTour, path, tileTarget, mounted) => {
+            const tile = document.createElement('section');
+            tile.setAttribute('data-tour-target', tileTarget);
+            const opener = document.createElement('button');
+            opener.setAttribute('data-tour-target', `${tileTarget}-open`);
+            tile.appendChild(opener);
+            const editor = document.createElement('div');
+            editor.setAttribute('inert', '');
+            editor.setAttribute('aria-hidden', 'true');
+            const tools = document.createElement('div');
+            tools.setAttribute('data-tour-target', 'legal-tools');
+            editor.appendChild(tools);
+            if (mounted) tile.appendChild(editor);
+            opener.addEventListener('click', () => {
+                opener.removeAttribute('data-tour-target');
+                editor.removeAttribute('inert');
+                editor.setAttribute('aria-hidden', 'false');
+                if (!mounted) tile.appendChild(editor);
+            });
+            document.body.appendChild(tile);
+            const resolveRoute = async (route: string) => route.replace(FIRST_AGENCY_PARAM, '42');
+            const { paths, onTerminal } = renderAdapter({ tour: legalTour, resumeStepId: 'compare', resolveRoute });
+
+            const openerIndex = legalTour.steps.findIndex((step) => step.id === 'open-imprint');
+            await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: openerIndex }));
+            expect(paths.at(-1)).toBe(path);
+            expect(tile.contains(tools)).toBe(mounted);
+
+            act(() => opener.click());
+            const compareIndex = legalTour.steps.findIndex((step) => step.id === 'compare');
+            await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: compareIndex }));
+            expect(joyrideProps?.steps[compareIndex].data.preview).toBe('legal-template-compare');
+            expect(onTerminal).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each(['unmounted', 'hidden'])('replays the send-menu opener when its saved panel is %s', async (closedState) => {
+        const panel = document.createElement('div');
+        panel.setAttribute('data-tour-target', 'invite-send');
+        const opener = document.createElement('button');
+        opener.setAttribute('data-tour-target', 'split-menu');
+        panel.appendChild(opener);
+        document.body.appendChild(panel);
+        const dropdown = document.createElement('div');
+        const menu = document.createElement('div');
+        menu.setAttribute('data-tour-target', 'split-menu-list');
+        dropdown.appendChild(menu);
+        if (closedState === 'hidden') {
+            dropdown.style.display = 'none';
+            document.body.appendChild(dropdown);
+        }
+
+        const { paths, onTerminal } = renderAdapter({ tour: counsellorAccountsTour, resumeStepId: 'send-options' });
+
+        const openingIndex = counsellorAccountsTour.steps.findIndex((step) => step.id === 'send-menu');
+        await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: openingIndex }));
+        expect(paths.at(-1)).toBe(routePathNames.linksCounsellor);
+
+        dropdown.style.display = '';
+        document.body.appendChild(dropdown);
+        act(() => opener.click());
+        await waitFor(() => expect(joyrideProps).toMatchObject({ stepIndex: openingIndex + 1 }));
+        expect(onTerminal).not.toHaveBeenCalled();
     });
 });

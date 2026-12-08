@@ -1,0 +1,11 @@
+/* "Übersetzen" next to the language it fills, in the lower function bar. */
+.languageControl {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+}
+
+.translate {
+    display: inline-flex;
+}
