@@ -1763,14 +1763,25 @@ export const prepareJourneyForPublish = (edited: Journey, stored: Journey): Jour
 export const TOPIC_SELECTIONS = ['single', 'multiple'] as const;
 export type TopicSelection = (typeof TOPIC_SELECTIONS)[number];
 
+export const TOPIC_ICONS = ['show', 'hide'] as const;
+export type TopicIcons = (typeof TOPIC_ICONS)[number];
+
 export const ENTRY_TEXTS = ['topicsTitle', 'topicsDescription', 'mainTitle', 'mainDescription'] as const;
 export type EntryText = (typeof ENTRY_TEXTS)[number];
 
-export type RegistrationEntry = { topicSelection: TopicSelection } & Partial<Record<EntryText, LangMap>>;
+export type RegistrationEntry = { topicSelection: TopicSelection; topicIcons?: TopicIcons } & Partial<
+    Record<EntryText, LangMap>
+>;
 
 export const DEFAULT_REGISTRATION_ENTRY: RegistrationEntry = { topicSelection: 'single' };
 
-export type EntryProblemCode = 'unknownKey' | 'topicSelection' | 'notText' | 'unknownLanguage' | 'tooLong';
+export type EntryProblemCode =
+    | 'unknownKey'
+    | 'topicSelection'
+    | 'topicIcons'
+    | 'notText'
+    | 'unknownLanguage'
+    | 'tooLong';
 
 export interface EntryProblem {
     code: EntryProblemCode;
@@ -1811,12 +1822,19 @@ export const registrationEntryProblems = (entry: unknown): EntryProblem[] => {
             : [{ code: 'topicSelection' as const, field: 'topicSelection' }]),
         ...Object.keys(fields).flatMap((key): EntryProblem[] => {
             if (key === 'topicSelection') return [];
+            if (key === 'topicIcons') {
+                return (TOPIC_ICONS as readonly unknown[]).includes(fields.topicIcons)
+                    ? []
+                    : [{ code: 'topicIcons', field: 'topicIcons' }];
+            }
             return isEntryText(key) ? entryTextProblems(key, fields[key]) : [{ code: 'unknownKey', field: key }];
         }),
     ];
 };
 
 export const asksSeveralTopics = (entry: RegistrationEntry | undefined) => entry?.topicSelection === 'multiple';
+
+export const showsTopicIcons = (entry: RegistrationEntry | undefined) => entry?.topicIcons !== 'hide';
 
 /** With several topics asked up front, a "Weitere Themen" step in the check-in is not shown. */
 export const isTopicsAddonSkipped = (step: JourneyStep, entry: RegistrationEntry | undefined) =>

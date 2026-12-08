@@ -5632,6 +5632,7 @@
     "journeys.addonHelp.topics": "The person ticks every topic that fits.",
     "journeys.topicSelection.title": "Topic selection",
     "journeys.topicSelection.multiple": "Several topics, then the most important one",
+    "journeys.topicSelection.icons": "Show pictures with the topics",
     "journeys.topicSelection.everyJourney": "This setting applies to every Mailberatung journey. Advice seekers first tick every topic that fits, then choose the most important one. The most important topic decides the journey.",
     "journeys.topicSelection.field.topicsTitle": "Question on the first screen (several topics)",
     "journeys.topicSelection.field.topicsDescription": "Description on the first screen",

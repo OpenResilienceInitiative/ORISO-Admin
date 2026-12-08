@@ -27,6 +27,8 @@ const open = (entry: RegistrationEntry, step = topicStep) => {
 };
 
 const section = () => screen.getByTestId('journey-topic-selection');
+const severalSwitch = () => within(section()).getByRole('switch', { name: 'journeys.topicSelection.multiple' });
+const iconsSwitch = () => within(section()).getByRole('switch', { name: 'journeys.topicSelection.icons' });
 const shownFields = () => FIELDS.filter((key) => screen.queryByTestId(`journey-topic-selection-${key}`));
 
 describe('"Themenauswahl" in the step "Thema wählen" (ADR-040)', () => {
@@ -37,24 +39,24 @@ describe('"Themenauswahl" in the step "Thema wählen" (ADR-040)', () => {
         expect(within(section()).getByText('journeys.topicSelection.everyJourney')).toBeInTheDocument();
         expect(shownFields()).toEqual([]);
 
-        fireEvent.click(within(section()).getByRole('switch'));
+        fireEvent.click(severalSwitch());
         expect(shownFields()).toEqual(FIELDS);
 
-        fireEvent.click(within(section()).getByRole('switch'));
+        fireEvent.click(severalSwitch());
         expect(shownFields()).toEqual([]);
     });
 
     it('hands the entry on only when it changed', () => {
         const unchanged = open({ topicSelection: 'single' });
-        fireEvent.click(within(section()).getByRole('switch'));
-        fireEvent.click(within(section()).getByRole('switch'));
+        fireEvent.click(severalSwitch());
+        fireEvent.click(severalSwitch());
         unchanged.apply();
         expect(unchanged.onApply).toHaveBeenCalled();
         expect(unchanged.onChange).not.toHaveBeenCalled();
         cleanup();
 
         const changed = open({ topicSelection: 'single' });
-        fireEvent.click(within(section()).getByRole('switch'));
+        fireEvent.click(severalSwitch());
         fireEvent.change(within(screen.getByTestId('journey-topic-selection-topicsTitle')).getByRole('textbox'), {
             target: { value: 'Welche Probleme liegen vor?' },
         });
@@ -63,6 +65,23 @@ describe('"Themenauswahl" in the step "Thema wählen" (ADR-040)', () => {
             topicSelection: 'multiple',
             topicsTitle: { de: 'Welche Probleme liegen vor?' },
         });
+    });
+
+    it('shows the topic pictures by default and saves "hide" when switched off, with either selection', () => {
+        const hidden = open({ topicSelection: 'single' });
+        expect(iconsSwitch()).toBeChecked();
+        fireEvent.click(iconsSwitch());
+        expect(iconsSwitch()).not.toBeChecked();
+        hidden.apply();
+        expect(hidden.onChange).toHaveBeenCalledWith({ topicSelection: 'single', topicIcons: 'hide' });
+        cleanup();
+
+        const shown = open({ topicSelection: 'multiple', topicIcons: 'hide' });
+        expect(iconsSwitch()).not.toBeChecked();
+        fireEvent.click(iconsSwitch());
+        expect(iconsSwitch()).toBeChecked();
+        shown.apply();
+        expect(shown.onChange).toHaveBeenCalledWith({ topicSelection: 'multiple' });
     });
 
     it('warns over the screen limit and refuses what the server would refuse', () => {

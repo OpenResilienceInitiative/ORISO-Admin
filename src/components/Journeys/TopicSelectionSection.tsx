@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ToggleRow } from '../ToggleRow';
 import { MODULE_SOURCE_LANGUAGE } from '../ConversationModules/conversationModule';
-import { ENTRY_TEXTS, asksSeveralTopics, type EntryText, type RegistrationEntry } from './journey';
+import { ENTRY_TEXTS, asksSeveralTopics, showsTopicIcons, type EntryText, type RegistrationEntry } from './journey';
 import { TEXT_LIMITS } from './journeyTextLimits';
 import { TranslatableField } from './TranslatableField';
 import { translateText, type Translator } from './journeyTranslation';
@@ -25,7 +25,8 @@ const SHOWN_LIMITS: Record<EntryText, number> = {
 
 /**
  * "Themenauswahl" in the step "Thema wählen" (ADR-040): one topic, or several topics and then the
- * most important one, with the questions of both screens. Applies to every Mailberatung journey.
+ * most important one, with the questions of both screens, and whether the topics show their pictures.
+ * Applies to every Mailberatung journey.
  */
 export const TopicSelectionSection = ({
     entry,
@@ -65,6 +66,13 @@ export const TopicSelectionSection = ({
                 checked={multiple}
                 onCheckedChange={(on) =>
                     onChange((current) => ({ ...current, topicSelection: on ? 'multiple' : 'single' }))
+                }
+            />
+            <ToggleRow
+                label={t('journeys.topicSelection.icons')}
+                checked={showsTopicIcons(entry)}
+                onCheckedChange={(on) =>
+                    onChange(({ topicIcons: _, ...current }) => (on ? current : { ...current, topicIcons: 'hide' }))
                 }
             />
             <p className={styles.help}>{t('journeys.topicSelection.everyJourney')}</p>

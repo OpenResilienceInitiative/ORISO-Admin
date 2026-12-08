@@ -1101,7 +1101,7 @@ export const TopicStepWithSeveralTopics: Story = {
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
         const section = await body.findByTestId('journey-topic-selection');
-        const toggle = within(section).getByRole('switch');
+        const toggle = within(section).getByRole('switch', { name: 'Mehrere Themen, dann das wichtigste' });
         await expect(toggle).toBeChecked();
         await expect(section).toHaveTextContent('gilt für jede Reise der Mailberatung');
         await expect(within(section).getByTestId('journey-topic-selection-topicsTitle')).toBeInTheDocument();

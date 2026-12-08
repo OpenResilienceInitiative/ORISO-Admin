@@ -5632,6 +5632,7 @@
     "journeys.addonHelp.topics": "Die Person kreuzt alle Themen an, die passen.",
     "journeys.topicSelection.title": "Themenauswahl",
     "journeys.topicSelection.multiple": "Mehrere Themen, dann das wichtigste",
+    "journeys.topicSelection.icons": "Bilder bei den Themen zeigen",
     "journeys.topicSelection.everyJourney": "Diese Einstellung gilt für jede Reise der Mailberatung. Ratsuchende kreuzen zuerst alle passenden Themen an und wählen danach das wichtigste. Das wichtigste Thema bestimmt die Reise.",
     "journeys.topicSelection.field.topicsTitle": "Frage auf dem ersten Bildschirm (mehrere Themen)",
     "journeys.topicSelection.field.topicsDescription": "Beschreibung auf dem ersten Bildschirm",

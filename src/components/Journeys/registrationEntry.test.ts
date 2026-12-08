@@ -3,6 +3,7 @@ import {
     DEFAULT_REGISTRATION_ENTRY,
     isTopicsAddonSkipped,
     registrationEntryProblems,
+    showsTopicIcons,
     type JourneyStep,
 } from './journey';
 
@@ -62,6 +63,23 @@ describe('the registration entry rules (ADR-040)', () => {
         expect(registrationEntryProblems({ topicSelection: 'multiple', mainTitle: { de: 'x'.repeat(501) } })).toEqual([
             { code: 'tooLong', field: 'mainTitle.de' },
         ]);
+    });
+
+    it('takes the topic pictures only as "show" or "hide", with either selection', () => {
+        expect(registrationEntryProblems({ topicSelection: 'single', topicIcons: 'hide' })).toEqual([]);
+        expect(registrationEntryProblems({ topicSelection: 'multiple', topicIcons: 'show' })).toEqual([]);
+        ['hidden', '', true, null].forEach((topicIcons) =>
+            expect(registrationEntryProblems({ topicSelection: 'single', topicIcons })).toEqual([
+                { code: 'topicIcons', field: 'topicIcons' },
+            ]),
+        );
+    });
+
+    it('shows the topic pictures unless the entry hides them', () => {
+        expect(showsTopicIcons(undefined)).toBe(true);
+        expect(showsTopicIcons(DEFAULT_REGISTRATION_ENTRY)).toBe(true);
+        expect(showsTopicIcons({ topicSelection: 'single', topicIcons: 'show' })).toBe(true);
+        expect(showsTopicIcons({ topicSelection: 'multiple', topicIcons: 'hide' })).toBe(false);
     });
 
     it('skips the "Weitere Themen" step only while several topics are asked', () => {
