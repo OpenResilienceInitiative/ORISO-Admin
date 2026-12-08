@@ -124,7 +124,7 @@ const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 const out = [];
 for (const m of html.matchAll(re)) out.push(\"'sha256-\" + require('crypto').createHash('sha256').update(m[1]).digest('base64') + \"'\");
 process.stdout.write(out.join(' '));
-" "$INDEX_HTML")
+" "$INDEX_HTML") || script_hashes="" # a report-only header must not stop the container
 fi
 
 csp="default-src 'self'; script-src 'self'${script_hashes:+ $script_hashes}; style-src 'self' 'unsafe-inline'"

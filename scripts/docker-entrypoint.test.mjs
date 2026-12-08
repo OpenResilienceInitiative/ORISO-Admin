@@ -143,4 +143,19 @@ describe('Admin docker-entrypoint report-only CSP', () => {
         expect(directive(csp, 'script-src')).toBe("script-src 'self'");
         expect(directive(csp, 'frame-src')).toBe("frame-src 'self' https://admin.example.org");
     });
+
+    it("still writes the header, with script-src 'self', when hashing index.html fails", () => {
+        const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'admin-entrypoint-node-'));
+        try {
+            // A node that always fails stands in for an unreadable index.html or a crashed hash step.
+            fs.writeFileSync(path.join(stubDir, 'node'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+            const { csp } = runEntrypoint(
+                { VITE_API_URL: 'https://admin.example.org', PATH: `${stubDir}${path.delimiter}${process.env.PATH}` },
+                '<script>const global = globalThis;</script>',
+            );
+            expect(directive(csp, 'script-src')).toBe("script-src 'self'");
+        } finally {
+            fs.rmSync(stubDir, { recursive: true, force: true });
+        }
+    });
 });
