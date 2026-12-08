@@ -99,7 +99,7 @@ export const SigningDeadlineMobile: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const status = await canvas.findByRole('status');
-        const deadline = canvas.getByText(/Unterschriftsfrist:.*Europe\/Berlin/);
+        const deadline = canvas.getByText(/Unterschriftsfrist:.*Uhr \(Berliner Zeit\)/);
         await expect(deadline).toBeVisible();
         await expect(status).not.toContainElement(deadline);
         await expect(within(status).getByText(/Neue Beratungen sind gesperrt/)).toBeVisible();

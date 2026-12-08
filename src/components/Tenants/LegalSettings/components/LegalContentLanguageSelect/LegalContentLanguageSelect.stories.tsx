@@ -70,3 +70,26 @@ export const WithEmptyLanguage: Story = {
 export const SingleLanguageHidden: Story = {
     args: { languages: ['de'] },
 };
+
+/**
+ * With `translate` the field translation sits beside the language menu instead of between the
+ * toolbar and the editor (#1724). It translates the selected language from the source language.
+ */
+export const WithTranslate: Story = {
+    args: {
+        languages: ['de', 'en'],
+        value: 'en',
+        translate: { onClick: () => {} },
+    },
+    render: (args) => <StatefulLanguageSelect {...args} />,
+};
+
+/** While the translation request runs the button shows its progress and cannot be clicked twice. */
+export const WithTranslateLoading: Story = {
+    args: {
+        languages: ['de', 'en'],
+        value: 'en',
+        translate: { onClick: () => {}, loading: true },
+    },
+    render: (args) => <StatefulLanguageSelect {...args} />,
+};

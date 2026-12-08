@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { http, HttpResponse, delay } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, waitFor, within } from 'storybook/test';
+import { useAppConfigContext } from '../../context/useAppConfig';
 import { UserRole } from '../../enums/UserRole';
 import { setStoryAuth, withAdminProviders } from '../../utils/storybook/adminStoryDecorators';
 import { GlobalLoginSettingsPage } from '.';
@@ -241,4 +243,56 @@ export const ResponsiveNarrow: Story = {
     },
     globals: { viewport: { value: 'phoneSmall', isRotated: false } },
     play: ({ canvasElement }) => assertRasterColumns(canvasElement, 1),
+};
+
+const SingleDomainConfiguration = () => {
+    const { setManualSettings } = useAppConfigContext();
+    useEffect(() => {
+        setManualSettings({
+            multitenancyWithSingleDomainEnabled: true,
+            legalContentChangesBySingleTenantAdminsAllowed: true,
+            liveChatFreeChoiceEnabled: true,
+        });
+    }, [setManualSettings]);
+
+    return <GlobalLoginSettingsPage />;
+};
+
+/** Existing settings cards with the chat card across two desktop columns. */
+export const CompactCards: Story = {
+    ...PlatformAdmin,
+    render: () => <SingleDomainConfiguration />,
+    globals: { scheme: 'dark', viewport: { value: 'desktop', isRotated: false } },
+    play: async ({ canvas, canvasElement }) => {
+        const cardFor = (heading: HTMLElement) => heading.closest('[data-admin-card-grid-item]') as HTMLElement;
+        const chat = cardFor(
+            await canvas.findByRole('heading', {
+                name: /^(Chat-Editor und Nachrichtenanzeige|Chat editor and message display)$/,
+            }),
+        );
+        const duplicate = cardFor(
+            canvas.getByRole('heading', {
+                name: /^(Zwei Beratungen zum gleichen Thema|Two counsellings on one topic)$/,
+            }),
+        );
+        const queue = cardFor(canvas.getByRole('heading', { name: /^(Live-Chat-Warteschlange|Live chat queue)$/ }));
+        const legal = cardFor(
+            await canvas.findByRole('heading', { name: /^(Einstellungen Rechtstexte|Legal text settings)$/ }),
+        );
+        await expect(within(chat).getAllByRole('switch')).toHaveLength(18);
+        await expect(within(legal).getByRole('button', { name: /^(Bearbeiten|Edit)$/ })).toBeVisible();
+
+        const [chatRect, duplicateRect, queueRect, legalRect] = [chat, duplicate, queue, legal].map((card) =>
+            card.getBoundingClientRect(),
+        );
+        const wide = canvasElement.querySelector('[data-admin-card-grid]')!.getBoundingClientRect().width >= 1020;
+        if (wide) {
+            expect(chatRect.width).toBeGreaterThan(duplicateRect.width * 2);
+            expect(duplicateRect.left).toBeGreaterThan(chatRect.left);
+            expect(queueRect.top).toBeGreaterThanOrEqual(duplicateRect.bottom);
+        } else {
+            expect(duplicateRect.top).toBeGreaterThanOrEqual(chatRect.bottom);
+        }
+        expect(legalRect.top).toBeGreaterThanOrEqual(Math.max(chatRect.bottom, queueRect.bottom));
+    },
 };

@@ -1,4 +1,5 @@
 import routePathNames from '../../appConfig';
+import { runtimeConfig } from '../../config/runtimeConfig';
 import type { CanFn } from '../../constants/caseHandoverAccess';
 import { PermissionAction } from '../../enums/PermissionAction';
 import { Resource } from '../../enums/Resource';
@@ -44,7 +45,13 @@ export interface SearchContext {
 }
 
 /** Who sees a tile on top of its tab. */
-export type TileGate = 'platform' | 'singleDomain' | 'notTenantAdmin' | 'selfCounsel' | 'documentation';
+export type TileGate =
+    | 'platform'
+    | 'singleDomainPlatform'
+    | 'singleDomainNonPlatform'
+    | 'notTenantAdmin'
+    | 'selfCounsel'
+    | 'documentation';
 
 /** The admin roles that see "make me a counsellor" on the account page (rule of `SelfConsultantIdentity`). */
 export const SELF_COUNSEL_ROLES = [
@@ -56,7 +63,8 @@ export const SELF_COUNSEL_ROLES = [
 
 export const TILE_GATES: Record<TileGate, (context: SearchContext) => boolean> = {
     platform: (context) => context.isSuperAdmin,
-    singleDomain: (context) => context.singleDomain,
+    singleDomainPlatform: (context) => context.singleDomain && context.isSuperAdmin,
+    singleDomainNonPlatform: (context) => context.singleDomain && !context.isSuperAdmin,
     notTenantAdmin: (context) => !context.isTenantAdmin,
     // The card renders nothing for platform admins, service accounts and accounts without an admin role.
     selfCounsel: (context) =>
@@ -77,6 +85,7 @@ export interface RegistryTile {
     /** Tabs (or `page:<navKey>`) that show this tile. */
     parents: string[];
     gate?: TileGate;
+    readOnly?: boolean;
     /** The source file that renders the `<Card titleKey>`; the drift test greps it. */
     source: string;
     /** Levels the tile belongs to when not derived from the parent. */
@@ -88,7 +97,7 @@ const tile = (
     titleKey: string,
     parents: string[],
     source: string,
-    options: Partial<Pick<RegistryTile, 'descriptionKey' | 'fieldKeys' | 'gate' | 'level'>> = {},
+    options: Partial<Pick<RegistryTile, 'descriptionKey' | 'fieldKeys' | 'gate' | 'level' | 'readOnly'>> = {},
 ): RegistryTile => ({ id, titleKey, parents, source, ...options });
 
 const PERMISSIONS = ['settings:permissions', 'tenant:global-settings', 'agency:functionalities'];
@@ -116,6 +125,13 @@ const EMAIL_AND_BROWSER_NOTIFICATION = NOTIFICATION_LABELS.slice(1);
 
 export const SEARCH_TILES: RegistryTile[] = [
     // ── Settings › Configuration (platform admin) ────────────────────────────
+    tile(
+        'global:legal-settings',
+        'tenants.legal.singleTenantsManageLegal.title',
+        ['settings:global-config'],
+        'src/components/Tenants/LegalSettings/components/LegalManagementCard/index.tsx',
+        { gate: 'singleDomainPlatform' },
+    ),
     tile(
         'global:one-topic',
         'globalSettings.oneTopicPerAgency.title',
@@ -316,9 +332,9 @@ export const SEARCH_TILES: RegistryTile[] = [
     tile(
         'legal:settings',
         'tenants.legal.singleTenantsManageLegal.title',
-        ['settings:legal', 'tenant:legal-settings'],
+        ['settings:legal'],
         'src/components/Tenants/LegalSettings/components/LegalManagementCard/index.tsx',
-        { gate: 'singleDomain' },
+        { gate: 'singleDomainNonPlatform', readOnly: true },
     ),
     tile(
         'legal:contracts',
@@ -343,9 +359,10 @@ export const SEARCH_TILES: RegistryTile[] = [
     tile(
         'greeting:platform',
         'settings.greeting.title',
-        ['settings:greeting'],
+        runtimeConfig.journeysEnabled ? ['settings:permissions'] : ['settings:greeting'],
         'src/components/Tenants/AppSettings/ErstantwortSettings/PlatformGreeting/index.tsx',
         {
+            gate: 'platform',
             fieldKeys: [
                 'settings.greeting.greeting.label',
                 'settings.greeting.closing.label',
@@ -356,7 +373,9 @@ export const SEARCH_TILES: RegistryTile[] = [
     tile(
         'erstantwort:texts',
         'tenants.erstantwort.title',
-        ['settings:erstantwort', 'tenant:erstantwort'],
+        runtimeConfig.journeysEnabled
+            ? ['settings:tenant-permissions', 'tenant:global-settings']
+            : ['settings:erstantwort', 'tenant:erstantwort'],
         'src/components/Tenants/AppSettings/ErstantwortSettings/ErstantwortTextsCard/index.tsx',
         {
             fieldKeys: [
@@ -657,7 +676,9 @@ export const TENANT_TABS: EntityTab[] = [
     { id: 'tenant:general', titleKey: 'settings.subhead.masterData', path: 'general' },
     { id: 'tenant:theme-settings', titleKey: 'tenants.edit.tabs.themeSettings', path: 'theme-settings' },
     { id: 'tenant:legal-settings', titleKey: 'tenants.edit.tabs.legal', path: 'legal-settings' },
-    { id: 'tenant:erstantwort', titleKey: 'settings.subhead.erstantwort', path: 'erstantwort' },
+    ...(runtimeConfig.journeysEnabled
+        ? []
+        : [{ id: 'tenant:erstantwort', titleKey: 'settings.subhead.erstantwort', path: 'erstantwort' }]),
     { id: 'tenant:smtp', titleKey: 'settings.subhead.smtp', path: 'smtp' },
     { id: 'tenant:global-settings', titleKey: 'settings.subhead.functionAccess', path: 'global-settings' },
     { id: 'tenant:functionalities', titleKey: 'tenants.edit.tabs.appSettings', path: 'functionalities' },

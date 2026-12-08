@@ -73,6 +73,7 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
         label: t(tour.titleKey),
         description: t(`productTour.overview.status.${statusFor(tour)}`),
         icon: <ExploreOutlinedIcon />,
+        tone: 'surface',
     }));
     const footerItems: M3FabMenuItem[] = [
         {

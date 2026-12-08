@@ -575,6 +575,54 @@ export const InlineTemplateComparison: Story = {
     },
 };
 
+const highlightedText = [
+    ['#FFF176', 'Gelb'],
+    ['#b9f6ca', 'Grün'],
+    ['#b3e5fc', 'Blau'],
+    ['#f8bbd0', 'Rosa'],
+    ['#ffcc80', 'Orange'],
+    ['#303031', 'Importierte dunkle Markierung'],
+];
+const highlightHtml = `<p>${highlightedText
+    .map(
+        ([color, text]) => `<mark data-color="${color}" style="background-color:${color};color:inherit">${text}</mark>`,
+    )
+    .join(' ')}</p>`;
+
+export const ImportedHighlightsInDarkMode: Story = {
+    ...InlineTemplateComparison,
+    globals: { scheme: 'dark' },
+    args: {
+        ...InlineTemplateComparison.args,
+        value: highlightHtml,
+        comparison: { ...InlineTemplateComparison.args!.comparison!, html: highlightHtml },
+    },
+    play: async ({ canvasElement, userEvent: user }) => {
+        const page = within(canvasElement);
+        await user.click(page.getByRole('button', { name: 'Bearbeiten' }));
+        await user.click(page.getByRole('button', { name: 'Vorlage vergleichen' }));
+        const views = [
+            page.getByRole('textbox'),
+            page.getByRole('complementary', { name: 'Vorlage des Plattformbetreibers' }),
+        ];
+        await Promise.all(
+            views.map(async (view) => {
+                const content = within(view);
+                await Promise.all(
+                    highlightedText
+                        .slice(0, -1)
+                        .map(([, pastel]) =>
+                            expect(content.getByText(pastel)).toHaveStyle({ color: 'rgb(27, 27, 28)' }),
+                        ),
+                );
+                const imported = content.getByText('Importierte dunkle Markierung');
+                await expect(imported).toBeVisible();
+                await expect(imported).toHaveStyle({ color: getComputedStyle(imported.parentElement!).color });
+            }),
+        );
+    },
+};
+
 /** Full received text in the shared modal layer, including at phone width. */
 export const TemplateFullscreen: Story = {
     ...InlineTemplateComparison,

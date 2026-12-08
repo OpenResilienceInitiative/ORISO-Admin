@@ -20,8 +20,10 @@ export interface M3FabMenuItem {
      * Colour of this pill in an action menu. The tone follows the ACTION, not
      * the current value: "activate" is primary, "deactivate" is neutral, whatever
      * the feature is set to right now (#992). Falls back to the menu `tone`.
+     * `surface`: a calm list entry (raised surface, brand only on the icon) for long lists such as the
+     * tours, where nine brand-filled pills read as one dark red wall (#1724).
      */
-    tone?: 'primary' | 'neutral';
+    tone?: 'primary' | 'neutral' | 'surface';
 }
 
 export interface M3FabMenuProps {
@@ -365,6 +367,7 @@ export const M3FabMenu = ({
             [styles.itemActive]: isActive,
             [styles.itemFooter]: isFooter,
             [styles.itemNeutral]: (item.tone ?? tone) === 'neutral',
+            [styles.itemSurface]: item.tone === 'surface',
         });
 
         if (item.to) {
