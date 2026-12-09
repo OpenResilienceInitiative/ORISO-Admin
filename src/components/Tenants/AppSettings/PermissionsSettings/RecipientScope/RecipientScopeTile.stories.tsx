@@ -78,7 +78,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const MENU = /^Wer kann ausgewählt werden: Auswahl („Vorgabe oder Empfehlung“ )?öffnen – /;
+const LOCK = /^Wer kann ausgewählt werden: (Anpassbar|Vorgabe) – /;
 
 const control = async (canvasElement: HTMLElement) =>
     within(await within(canvasElement).findByTestId('recipient-scope-control'));
@@ -88,11 +88,9 @@ export const TraegerLockedByPlatform: Story = {
     parameters: { msw: { handlers: handlers({ value: 'TENANT', mode: 'ENFORCED', inherited: true }) } },
     play: async ({ canvasElement }) => {
         const scope = await control(canvasElement);
-        await waitFor(() =>
-            expect(
-                scope.getByRole('button', { name: 'Wer kann ausgewählt werden: Trägerweit · Vorgabe' }),
-            ).toBeDisabled(),
-        );
+        await waitFor(() => expect(scope.getByRole('checkbox', { name: 'Trägerweit' })).toBeDisabled());
+        await expect(scope.getByRole('checkbox', { name: 'Trägerweit' })).toHaveAttribute('aria-checked', 'true');
+        await expect(scope.getByText('Vorgabe')).toBeVisible();
         await expect(scope.queryByRole('radio')).toBeNull();
     },
 };
@@ -102,33 +100,17 @@ export const TraegerSaveRejected: Story = {
     parameters: {
         msw: { handlers: handlers({ value: 'AGENCY', mode: 'SUGGESTED', inherited: true }, { putFails: true }) },
     },
-    // A frame that scrolls: the shared menu closes when its button is outside the visible area, and
-    // the test runner's own frame does not scroll the tall page.
-    decorators: [
-        (Story) => (
-            <div style={{ height: '100vh', overflow: 'auto' }}>
-                <Story />
-            </div>
-        ),
-    ],
     play: async ({ canvasElement }) => {
         // Query the whole canvas: the tile re-renders its sections once the policies have loaded.
         const canvas = within(canvasElement);
         await waitFor(() => expect(canvas.getByText('Von der Plattform geerbt')).toBeVisible());
-        const toggle = canvas.getByRole('button', { name: MENU });
-        toggle.scrollIntoView({ block: 'center' });
-        // Let the scroll settle first: the menu re-measures its place on scroll and would close again.
-        await new Promise((resolve) => {
-            setTimeout(resolve, 300);
-        });
-        await userEvent.click(toggle);
-        await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
-        await userEvent.click(await canvas.findByRole('button', { name: 'Plattformweit · Anpassbar' }));
+        await userEvent.click(canvas.getByRole('checkbox', { name: 'Plattformweit' }));
         await expect(
             await findPopup(canvasElement, /Die Einstellung konnte nicht gespeichert werden\./, 'error'),
         ).toHaveTextContent('Berechtigungen');
-        await expect(canvas.getByRole('button', { name: MENU })).toHaveAccessibleName(
-            /Auf die Beratungsstelle begrenzt · Anpassbar$/,
+        await expect(canvas.getByRole('checkbox', { name: 'Auf die Beratungsstelle begrenzt' })).toHaveAttribute(
+            'aria-checked',
+            'true',
         );
     },
 };
@@ -139,26 +121,23 @@ export const PlatformWithoutBackendField: Story = {
     parameters: { msw: { handlers: handlers() } },
     play: async ({ canvasElement }) => {
         const scope = await control(canvasElement);
-        await expect(
-            await scope.findByRole('button', {
-                name: 'Wer kann ausgewählt werden: Auf die Beratungsstelle begrenzt · Anpassbar',
-            }),
-        ).toBeDisabled();
+        await expect(await scope.findByRole('checkbox', { name: 'Auf die Beratungsstelle begrenzt' })).toBeDisabled();
         await expect(scope.getByText('Diese Einstellung ist noch nicht verfügbar.')).toBeVisible();
         await expect(scope.queryByRole('button', { name: 'Speichern' })).toBeNull();
     },
 };
 
 /**
- * Platform admin, the whole tile: the "Aktiviert · Anpassbar" header and the scope card read as one
- * set — the same lock, the same round button and menu, no separate Speichern or mode tabs.
+ * Platform admin, the whole tile: the "Aktiviert · Anpassbar" header switches the feature on and off;
+ * the scope card below has the same lock (Vorgabe) and pills for how far it reaches. No Speichern.
  */
 export const PlatformTile: Story = {
     args: { level: 'platform' },
     parameters: { msw: { handlers: handlers({ value: 'TENANT', mode: 'ENFORCED', inherited: false }) } },
     play: async ({ canvasElement }) => {
         const scope = await control(canvasElement);
-        await expect(await scope.findByRole('button', { name: MENU })).toHaveAccessibleName(/Trägerweit · Vorgabe$/);
+        await expect(await scope.findByRole('button', { name: LOCK })).toHaveAttribute('aria-pressed', 'true');
+        await expect(scope.getByRole('checkbox', { name: 'Trägerweit' })).toHaveAttribute('aria-checked', 'true');
         await expect(scope.queryByRole('radio')).toBeNull();
         await expect(scope.queryByRole('button', { name: 'Speichern' })).toBeNull();
     },

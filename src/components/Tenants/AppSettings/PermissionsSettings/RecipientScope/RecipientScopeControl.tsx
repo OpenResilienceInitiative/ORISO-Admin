@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
+import { useEffect, useRef, useState } from 'react';
 import LockIcon from '@mui/icons-material/Lock';
-import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
-import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined';
 import { useTranslation } from 'react-i18next';
-import { M3FabMenu, type M3FabMenuItem } from '../../../../M3FabMenu';
 import { Notify } from '../../../../Notify';
-import { ReactComponent as LockOpenRightFilledIcon } from '../../../../../resources/img/svg/oriso/lock_open_right_filled_20px.svg';
+import { PillGroup } from '../../../../PillGroup';
+import { PolicyModeLock } from '../../../../PermissionPolicyControl/PermissionPolicyControl';
 import controlStyles from '../../../../PermissionPolicyControl/styles.module.scss';
 import cardStyles from '../PolicyOptionCard/styles.module.scss';
 import type { PermissionPolicyMode, RecipientScope, RecipientScopePolicy } from '../../../../../types/permissionPolicy';
@@ -14,16 +11,6 @@ import { RECIPIENT_SCOPES, isRecipientScopeLocked, resolveRecipientScopePolicy }
 import styles from './styles.module.scss';
 
 const RECIPIENT_SCOPE_KEY = 'tenants.permissions.card.groupInternal.recipientScope';
-
-/** One glyph per reach, narrowest first: the centre, its Träger, the whole platform. */
-const SCOPE_ICON: Record<RecipientScope, ReactNode> = {
-    AGENCY: <StoreOutlinedIcon aria-hidden data-icon="scope-agency" />,
-    TENANT: <AccountTreeOutlinedIcon aria-hidden data-icon="scope-tenant" />,
-    PLATFORM: <PublicOutlinedIcon aria-hidden data-icon="scope-platform" />,
-};
-
-const modeIcon = (mode: PermissionPolicyMode) =>
-    mode === 'ENFORCED' ? <LockIcon /> : <LockOpenRightFilledIcon aria-hidden data-icon="lock-open-right-filled" />;
 
 export type RecipientScopeControlProps = {
     /**
@@ -49,13 +36,13 @@ export type RecipientScopeControlProps = {
 };
 
 /**
- * "Who can be picked" for internal group chats (ORISO-Admin#1215), and the calendar reach (ADR-032):
- * one of three scopes. Drawn like every other Funktionszugriff setting: a card with the status and
- * its lock, and the shared policy menu. The platform admin picks scope × Adjustable/Requirement in
- * one step; a Träger admin picks the scope (nothing below the Träger stores it, so it stays
- * adjustable unless the Träger already stored a requirement) and sees a platform requirement
- * read-only. A pick is saved at once, as everywhere on the page; picking the entry already in force
- * saves nothing, so an inherited value keeps following the platform.
+ * "Who can be picked" for internal group chats (ORISO-Admin#1215), and the calendar reach (ADR-032).
+ * Same logic as every other Funktionszugriff setting (#1756, Frank 9 Dec): the lock is the
+ * requirement and switches only Vorgabe ↔ Anpassbar (`PolicyModeLock`, the lock of
+ * `PermissionPolicyControl`); how far the choice reaches is a row of pills (`PillGroup`). On/off of
+ * the feature itself stays with the tile's own round button. A Träger picks the scope only (nothing
+ * below it stores the scope) and sees a platform requirement read-only. Every change is saved at
+ * once; picking the scope already in force saves nothing, so an inherited value keeps following.
  */
 export const RecipientScopeControl = ({
     policy,
@@ -71,58 +58,46 @@ export const RecipientScopeControl = ({
     const available = policy != null;
     const resolved = resolveRecipientScopePolicy(policy);
     const locked = !available || isRecipientScopeLocked(resolved, level);
-    const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [failed, setFailed] = useState(false);
-    /** The entry being saved, shown until the server answers. */
-    const [picked, setPicked] = useState<{ value: RecipientScope; mode: PermissionPolicyMode } | null>(null);
+    /** The change being saved, shown until the server answers. */
+    const [pending, setPending] = useState<{ value: RecipientScope; mode: PermissionPolicyMode } | null>(null);
     const rootRef = useRef<HTMLElement>(null);
-    const refocus = useRef(false);
+    /** The pill or lock the admin used; disabled while the save runs, it gets the focus back after. */
+    const usedButton = useRef<HTMLButtonElement | null>(null);
 
-    // The menu closes without returning focus and its button is disabled while the save runs: give the
-    // focus back to it, so a keyboard user continues where they were.
     useEffect(() => {
-        if (saving || !refocus.current) return;
-        refocus.current = false;
+        if (saving || !usedButton.current) return;
+        const button = usedButton.current;
+        usedButton.current = null;
         const active = document.activeElement;
-        if (active && active !== document.body && rootRef.current?.contains(active)) return;
         if (active && active !== document.body && !(active instanceof HTMLButtonElement && active.disabled)) return;
-        rootRef.current?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.focus();
+        if (button.isConnected && !button.disabled) button.focus();
     }, [saving]);
 
-    const title = t(`${KEY}.title`);
-    const choiceLabel = (value: RecipientScope, mode: PermissionPolicyMode) =>
-        t(`tenants.permissions.policy.choiceWithMode.${mode}`, { choice: t(`${KEY}.option.${value}.label`) });
-
-    const option = (value: RecipientScope, mode: PermissionPolicyMode): M3FabMenuItem => ({
-        key: `${value}-${mode}`,
-        label: choiceLabel(value, mode),
-        description: t(`${KEY}.option.${value}.description`),
-        icon: modeIcon(mode),
-    });
-    // Only the platform sets a requirement; below the Träger nothing stores the scope. A requirement a
-    // Träger already stored itself is kept, not silently turned into a recommendation.
-    const tenantMode: PermissionPolicyMode = resolved.inherited ? 'SUGGESTED' : resolved.mode;
-    const modes: PermissionPolicyMode[] = level === 'platform' ? ['ENFORCED', 'SUGGESTED'] : [tenantMode];
-    const items = modes.flatMap((mode) => RECIPIENT_SCOPES.map((value) => option(value, mode)));
-
-    const select = async (key: string) => {
-        setOpen(false);
-        const [value, mode] = key.split('-') as [RecipientScope, PermissionPolicyMode];
-        if (value === resolved.value && mode === resolved.mode) return;
-        setPicked({ value, mode });
+    const save = async (next: { value: RecipientScope; mode: PermissionPolicyMode }) => {
+        if (next.value === resolved.value && next.mode === resolved.mode) return;
+        const active = document.activeElement;
+        usedButton.current = active instanceof HTMLButtonElement && rootRef.current?.contains(active) ? active : null;
+        setPending(next);
         setSaving(true);
         setFailed(false);
-        refocus.current = true;
         try {
-            await onSave({ value, mode });
+            await onSave(next);
         } catch {
             setFailed(true);
         } finally {
-            setPicked(null);
+            setPending(null);
             setSaving(false);
         }
     };
+
+    const shown = pending ?? resolved;
+    // A Träger keeps the mode it has (a requirement it stored itself stays one); an inherited value
+    // becomes its own adjustable choice.
+    const modeForScope: PermissionPolicyMode =
+        level === 'platform' || !resolved.inherited ? resolved.mode : 'SUGGESTED';
+    const title = t(`${KEY}.title`);
 
     const marker = (() => {
         if (!available) return null;
@@ -138,11 +113,6 @@ export const RecipientScopeControl = ({
         note = t(`${KEY}.recommendedNote`);
     }
 
-    const shown = picked ?? resolved;
-    const current = choiceLabel(shown.value, shown.mode);
-    const openLabel = t(
-        level === 'platform' ? 'tenants.permissions.policy.openMenu' : 'tenants.permissions.policy.openChoices',
-    );
     return (
         <section
             ref={rootRef}
@@ -151,46 +121,34 @@ export const RecipientScopeControl = ({
             aria-label={title}
         >
             <div className={cardStyles.card} data-feature-policy={featureKey}>
-                <div className={controlStyles.control}>
+                <div className={styles.scope}>
                     <div className={controlStyles.copy}>
                         <span className={controlStyles.label}>{title}</span>
-                        <span className={controlStyles.meta}>
-                            {modeIcon(shown.mode)}
-                            {t(
-                                shown.mode === 'ENFORCED'
-                                    ? 'tenants.permissions.policy.enforced'
-                                    : 'tenants.permissions.policy.suggestion',
-                            )}
-                        </span>
+                        <PolicyModeLock
+                            label={title}
+                            mode={shown.mode}
+                            // Only the platform sets a requirement for the Träger below it.
+                            canSetRule={level === 'platform' && available && !disabled}
+                            pending={saving}
+                            onToggle={(mode) => save({ value: resolved.value, mode })}
+                        />
                         <span className={controlStyles.supportingText}>
                             {t(`${KEY}.option.${shown.value}.description`)}
                         </span>
                         {marker && <span className={controlStyles.supportingText}>{marker}</span>}
                     </div>
-                    {locked ? (
-                        <button
-                            type="button"
-                            className={`${controlStyles.readOnlyButton} ${controlStyles.active}`}
-                            aria-label={`${title}: ${current}`}
-                            disabled
-                        >
-                            {SCOPE_ICON[resolved.value]}
-                        </button>
-                    ) : (
-                        <M3FabMenu
-                            variant="action"
-                            tone="primary"
-                            triggerIcon={SCOPE_ICON[shown.value]}
-                            items={items}
-                            activeKey={`${shown.value}-${shown.mode}`}
-                            open={open}
-                            disabled={disabled || saving}
-                            onOpenChange={setOpen}
-                            onSelect={select}
-                            openLabel={`${title}: ${openLabel} – ${current}`}
-                            closeLabel={t('tenants.permissions.policy.closeMenu')}
+                    <div role="group" aria-label={t(`${KEY}.groupLabel`)}>
+                        <PillGroup
+                            mode="single"
+                            options={RECIPIENT_SCOPES.map((value) => ({
+                                value,
+                                label: t(`${KEY}.option.${value}.label`),
+                            }))}
+                            value={[shown.value]}
+                            disabled={locked || disabled || saving}
+                            onChange={(next) => save({ value: next[0] as RecipientScope, mode: modeForScope })}
                         />
-                    )}
+                    </div>
                 </div>
             </div>
 

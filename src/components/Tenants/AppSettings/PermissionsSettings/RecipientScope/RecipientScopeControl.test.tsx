@@ -5,10 +5,10 @@ import i18n from '../../../../../i18n';
 import type { RecipientScopePolicy } from '../../../../../types/permissionPolicy';
 import { RecipientScopeControl } from './RecipientScopeControl';
 
-// Seam 2: what an admin sees and can do on the "Internal group chats" tile. Since the Funktionszugriff
-// clean-up it is the same card as every other setting there: the status with its lock, and the
-// shared policy menu (scope × Adjustable/Requirement) that saves on selection. Strings are asserted
-// as literals (DE + EN).
+// Seam 2: what an admin sees and can do on the "Internal group chats" tile (#1756, Frank 9 Dec): the
+// same logic as every other Funktionszugriff setting. The lock is the requirement (closed = Vorgabe,
+// open = Anpassbar) and switches only that; how far the choice reaches is a row of pills. Every
+// change is saved at once. Strings are asserted as literals (DE + EN).
 
 afterEach(cleanup);
 
@@ -37,35 +37,38 @@ const setup = (
     return { user, onSave, ...view };
 };
 
-const menuButton = () => screen.getByRole('button', { name: /^Who can be picked: Open requirement/ });
-const menuEntries = () => within(screen.getByRole('list')).getAllByRole('button');
+const pill = (name: string) => screen.getByRole('checkbox', { name });
+const pills = () =>
+    within(screen.getByRole('group', { name: 'Recipients for internal group chats' })).getAllByRole('checkbox');
+const lockButton = () => screen.getByRole('button', { name: /^Who can be picked: (Adjustable|Requirement) – / });
 
-describe('looks like the other Funktionszugriff settings', () => {
-    it('has no radios, no separate Adjustable/Requirement switch and no Save button', () => {
+describe('same logic as the other Funktionszugriff settings', () => {
+    it('has no radios, no Adjustable/Requirement tabs, no six-entry menu and no Save button', () => {
         setup();
         expect(screen.queryByRole('radio')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Requirement' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Adjustable' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Open requirement/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     });
 
-    it('shows the setting, its status with the lock and the chosen scope in one card', () => {
-        const { container } = setup({ policy: { value: 'TENANT', mode: 'ENFORCED', inherited: false } });
-        const card = container.querySelector('[data-feature-policy="recipientScope"]') as HTMLElement;
-        expect(within(card).getByText('Who can be picked')).toBeInTheDocument();
-        expect(within(card).getByText('Requirement')).toBeInTheDocument();
-        expect(card.querySelector('[data-testid="LockIcon"]')).toBeInTheDocument();
-        expect(
-            within(card).getByText(
-                'Counsellors can pick colleagues of their own provider, from all of its counselling centres.',
-            ),
-        ).toBeInTheDocument();
+    it('offers the three scopes as pills, the served one selected', () => {
+        setup();
+        expect(pills().map((p) => p.textContent)).toEqual([
+            'Counselling centre only',
+            'Provider-wide',
+            'Platform-wide',
+        ]);
+        expect(pill('Counselling centre only')).toHaveAttribute('aria-checked', 'true');
+        expect(pill('Platform-wide')).toHaveAttribute('aria-checked', 'false');
     });
 
-    it('shows the open lock for an adjustable scope', () => {
+    it('shows the open lock and the chosen scope sentence', () => {
         const { container } = setup();
-        expect(container.querySelector('[data-icon="lock-open-right-filled"]')).toBeInTheDocument();
-        expect(screen.getByText('Adjustable')).toBeInTheDocument();
+        expect(container.querySelector('[data-icon="lock-open-right-filled"]')).not.toBeNull();
+        expect(lockButton()).toHaveAttribute('aria-pressed', 'false');
+        expect(
+            screen.getByText('Counsellors can only pick colleagues from their own counselling centre.'),
+        ).toBeInTheDocument();
     });
 
     it('says in one line that subset rooms stay members-only', () => {
@@ -73,11 +76,11 @@ describe('looks like the other Funktionszugriff settings', () => {
         expect(screen.getByText(/always for their members only/)).toBeInTheDocument();
     });
 
-    it('marks the value as inherited from the platform on a Träger, and as the default on the platform', () => {
+    it('marks the value as inherited on a Träger, and as the default on the platform', () => {
         const { unmount } = setup({ level: 'tenant', policy: { value: 'TENANT', mode: 'SUGGESTED', inherited: true } });
         expect(screen.getByText('Inherited from the platform')).toBeInTheDocument();
         unmount();
-        setup({ level: 'platform', policy: { value: 'AGENCY', mode: 'SUGGESTED', inherited: true } });
+        setup({ level: 'platform', policy: SERVED_DEFAULT });
         expect(screen.getByText('Default – not changed yet')).toBeInTheDocument();
     });
 
@@ -89,56 +92,57 @@ describe('looks like the other Funktionszugriff settings', () => {
 });
 
 describe('platform admin', () => {
-    it('offers every scope as a requirement and as adjustable, each with its sentence', async () => {
-        const { user } = setup();
-        expect(menuButton()).toHaveAccessibleName(
-            'Who can be picked: Open requirement or recommendation choices – Counselling centre only · Adjustable',
-        );
-        await user.click(menuButton());
-        expect(menuEntries().map((entry) => entry.textContent)).toEqual([
-            expect.stringContaining('Counselling centre only · Requirement'),
-            expect.stringContaining('Provider-wide · Requirement'),
-            expect.stringContaining('Platform-wide · Requirement'),
-            expect.stringContaining('Counselling centre only · Adjustable'),
-            expect.stringContaining('Provider-wide · Adjustable'),
-            expect.stringContaining('Platform-wide · Adjustable'),
-        ]);
-        expect(screen.getByRole('button', { name: 'Platform-wide · Adjustable' })).toHaveAccessibleDescription(
-            'Counsellors can pick any colleague on the platform.',
-        );
+    it('saves another scope at once and keeps the mode', async () => {
+        const { user, onSave } = setup({ policy: { value: 'AGENCY', mode: 'ENFORCED', inherited: false } });
+        await user.click(pill('Platform-wide'));
+        expect(onSave).toHaveBeenCalledWith({ value: 'PLATFORM', mode: 'ENFORCED' });
     });
 
-    it('saves scope and mode as soon as an entry is picked', async () => {
-        const { user, onSave } = setup();
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Provider-wide · Requirement' }));
+    it('makes the scope a requirement with the lock, keeping the scope', async () => {
+        const { user, onSave } = setup({ policy: { value: 'TENANT', mode: 'SUGGESTED', inherited: false } });
+        await user.click(screen.getByRole('button', { name: 'Who can be picked: Adjustable – Make it a requirement' }));
         expect(onSave).toHaveBeenCalledWith({ value: 'TENANT', mode: 'ENFORCED' });
     });
 
     it('is never locked, even for a stored requirement', () => {
         setup({ policy: { value: 'TENANT', mode: 'ENFORCED', inherited: true } });
-        expect(menuButton()).toBeEnabled();
+        expect(pill('Platform-wide')).toBeEnabled();
+        expect(lockButton()).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('saves nothing when the scope already in force is picked again', async () => {
+        const { user, onSave } = setup();
+        await user.click(pill('Counselling centre only'));
+        expect(onSave).not.toHaveBeenCalled();
     });
 });
 
 describe('Träger admin', () => {
-    it('chooses the scope only; it is saved as adjustable', async () => {
+    it('picks the scope; the lock is a status, not a button', async () => {
         const { user, onSave } = setup({ level: 'tenant' });
-        await user.click(screen.getByRole('button', { name: /^Who can be picked: Open choices/ }));
-        expect(menuEntries()).toHaveLength(3);
-        expect(screen.queryByRole('button', { name: /Requirement$/ })).not.toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Provider-wide · Adjustable' }));
+        expect(screen.queryByRole('button', { name: /Make it a requirement/ })).not.toBeInTheDocument();
+        expect(screen.getByText('Adjustable')).toBeInTheDocument();
+        await user.click(pill('Provider-wide'));
         expect(onSave).toHaveBeenCalledWith({ value: 'TENANT', mode: 'SUGGESTED' });
     });
 
-    it('sees a platform requirement read-only, with the lock', () => {
+    it('keeps a requirement the Träger stored itself', async () => {
+        const { user, onSave } = setup({
+            level: 'tenant',
+            policy: { value: 'AGENCY', mode: 'ENFORCED', inherited: false },
+        });
+        await user.click(pill('Platform-wide'));
+        expect(onSave).toHaveBeenCalledWith({ value: 'PLATFORM', mode: 'ENFORCED' });
+    });
+
+    it('sees a platform requirement read-only, with the closed lock', () => {
         const { container } = setup({
             level: 'tenant',
             policy: { value: 'TENANT', mode: 'ENFORCED', inherited: true },
         });
-        expect(screen.queryByRole('button', { name: /Open requirement/ })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Who can be picked: Provider-wide · Requirement' })).toBeDisabled();
-        expect(container.querySelector('[data-testid="LockIcon"]')).toBeInTheDocument();
+        pills().forEach((p) => expect(p).toBeDisabled());
+        expect(pill('Provider-wide')).toHaveAttribute('aria-checked', 'true');
+        expect(container.querySelector('[data-testid="LockIcon"]')).not.toBeNull();
         expect(
             screen.getByText('The platform sets this as a requirement. You can see it here but not change it.'),
         ).toBeInTheDocument();
@@ -146,14 +150,12 @@ describe('Träger admin', () => {
 });
 
 describe('backend without the field', () => {
-    // TenantService#321 not deployed: a save would be ignored and the page would snap back, silently.
     it.each(['platform', 'tenant'] as const)('is read-only with a note on the %s page, no inherited claim', (level) => {
         setup({ level, policy: undefined });
-        expect(screen.queryByRole('button', { name: /Open requirement/ })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /^Who can be picked: Counselling centre only/ })).toBeDisabled();
+        pills().forEach((p) => expect(p).toBeDisabled());
+        expect(screen.queryByRole('button', { name: /Make it/ })).not.toBeInTheDocument();
         expect(screen.getByText('This setting is not available yet.')).toBeInTheDocument();
         expect(screen.queryByText('Inherited from the platform')).not.toBeInTheDocument();
-        expect(screen.queryByText(/The platform recommends this/)).not.toBeInTheDocument();
     });
 
     it('says so in German', async () => {
@@ -168,54 +170,42 @@ describe('backend without the field', () => {
 });
 
 describe('while internal group chats are switched off', () => {
-    it('stays visible but cannot be opened, and says why', () => {
+    it('stays visible but cannot change, and says why', () => {
         setup({ disabled: true });
-        expect(menuButton()).toBeDisabled();
+        pills().forEach((p) => expect(p).toBeDisabled());
         expect(screen.getByText('Available only while the card is activated.')).toBeInTheDocument();
     });
 });
 
 describe('saving', () => {
-    it('keeps the menu closed and disabled while the save runs', async () => {
-        let finish: () => void = () => undefined;
+    it('shows the picked scope while it is being saved, and waits with further changes', async () => {
         const { user } = setup({
             onSave: () =>
-                new Promise<void>((resolve) => {
-                    finish = resolve;
+                new Promise<void>(() => {
+                    // never settles: the control stays in its saving state
                 }),
         });
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Adjustable' }));
-        expect(menuButton()).toBeDisabled();
-        finish();
-        await waitFor(() => expect(menuButton()).toBeEnabled());
+        await user.click(pill('Platform-wide'));
+        expect(pill('Platform-wide')).toHaveAttribute('aria-checked', 'true');
+        pills().forEach((p) => expect(p).toBeDisabled());
+        expect(lockButton()).toBeDisabled();
     });
 
-    it('says the save failed in the same words as the other settings, and allows another try', async () => {
+    it('says the save failed in the same words as the other settings, and shows the saved value again', async () => {
         const onSave = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(undefined);
         const user = userEvent.setup();
         render(<RecipientScopeControl level="platform" policy={SERVED_DEFAULT} onSave={onSave} />);
-
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Adjustable' }));
-
+        await user.click(pill('Platform-wide'));
         expect(await screen.findByTestId('snackbar')).toHaveTextContent(
             'The setting could not be saved. The last saved value is shown again.',
         );
-        // The served value is shown again.
-        expect(menuButton()).toHaveAccessibleName(/Counselling centre only · Adjustable$/);
-
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Adjustable' }));
+        expect(pill('Counselling centre only')).toHaveAttribute('aria-checked', 'true');
+        await user.click(pill('Platform-wide'));
         await waitFor(() => expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument());
         expect(onSave).toHaveBeenCalledTimes(2);
     });
-});
 
-describe('failed save with an optimistic page', () => {
-    // The page shows the picked value at once and rolls it back when the server says no; that
-    // rollback must not wipe the error the admin needs to read.
-    it('keeps the error when the value rolls back after the rejection', async () => {
+    it('keeps the error when the page rolls the value back after the rejection', async () => {
         const user = userEvent.setup();
         let rerenderWith: (policy: RecipientScopePolicy) => void = () => undefined;
         const onSave = vi.fn(async (next: Pick<RecipientScopePolicy, 'value' | 'mode'>) => {
@@ -225,89 +215,33 @@ describe('failed save with an optimistic page', () => {
         const view = render(<RecipientScopeControl level="platform" policy={SERVED_DEFAULT} onSave={onSave} />);
         rerenderWith = (policy) =>
             view.rerender(<RecipientScopeControl level="platform" policy={policy} onSave={onSave} />);
-
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Adjustable' }));
+        await user.click(pill('Platform-wide'));
         await screen.findByTestId('snackbar');
         rerenderWith(SERVED_DEFAULT);
-
         await new Promise((resolve) => {
             setTimeout(resolve, 50);
         });
         expect(screen.getByTestId('snackbar')).toHaveTextContent('The setting could not be saved.');
     });
-});
 
-describe('code review (#1756)', () => {
-    it('saves nothing when the entry already in force is picked again, so an inherited value keeps following the platform', async () => {
-        const { user, onSave } = setup({
-            level: 'tenant',
-            policy: { value: 'TENANT', mode: 'SUGGESTED', inherited: true },
-        });
-        await user.click(screen.getByRole('button', { name: /^Who can be picked: Open choices/ }));
-        await user.click(screen.getByRole('button', { name: 'Provider-wide · Adjustable' }));
-        expect(onSave).not.toHaveBeenCalled();
-    });
-
-    it('gives the menu back its focus once the save is through', async () => {
+    it('gives the focus back to the pill once the save is through', async () => {
         const { user } = setup();
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Adjustable' }));
-        await waitFor(() => expect(menuButton()).toHaveFocus());
-    });
-
-    it('shows the picked scope while it is being saved', async () => {
-        const { user } = setup({ onSave: () => new Promise<void>(() => undefined) });
-        await user.click(menuButton());
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Requirement' }));
-        expect(menuButton()).toHaveAccessibleName(/Platform-wide · Requirement$/);
-        expect(screen.getByText('Counsellors can pick any colleague on the platform.')).toBeInTheDocument();
-    });
-
-    it('keeps a requirement the Träger stored itself', async () => {
-        const { user, onSave } = setup({
-            level: 'tenant',
-            policy: { value: 'AGENCY', mode: 'ENFORCED', inherited: false },
-        });
-        await user.click(screen.getByRole('button', { name: /^Who can be picked: Open choices/ }));
-        await user.click(screen.getByRole('button', { name: 'Platform-wide · Requirement' }));
-        expect(onSave).toHaveBeenCalledWith({ value: 'PLATFORM', mode: 'ENFORCED' });
-    });
-
-    it('does not promise a requirement choice to a Träger', () => {
-        setup({ level: 'tenant' });
-        expect(screen.queryByRole('button', { name: /Open requirement/ })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /^Who can be picked: Open choices – / })).toBeEnabled();
-    });
-
-    it('names its row by the setting it shows', () => {
-        const { container } = render(
-            <RecipientScopeControl
-                level="platform"
-                policy={SERVED_DEFAULT}
-                onSave={vi.fn()}
-                featureKey="calendarVisibilityScope"
-            />,
-        );
-        expect(container.querySelector('[data-feature-policy="calendarVisibilityScope"]')).not.toBeNull();
+        await user.click(pill('Provider-wide'));
+        await waitFor(() => expect(pill('Provider-wide')).toHaveFocus());
     });
 });
 
 describe('German', () => {
-    it('shows the scopes, modes and sentences in German', async () => {
+    it('shows the scopes and the lock in German', async () => {
         await i18n.changeLanguage('de');
         try {
-            const { user } = setup({ level: 'platform' });
-            await user.click(
-                screen.getByRole('button', { name: /^Wer kann ausgewählt werden: Auswahl „Vorgabe oder Empfehlung“/ }),
-            );
+            setup({ level: 'platform' });
+            expect(screen.getByRole('checkbox', { name: 'Auf die Beratungsstelle begrenzt' })).toBeInTheDocument();
+            expect(screen.getByRole('checkbox', { name: 'Trägerweit' })).toBeInTheDocument();
+            expect(screen.getByRole('checkbox', { name: 'Plattformweit' })).toBeInTheDocument();
             expect(
-                screen.getByRole('button', { name: 'Auf die Beratungsstelle begrenzt · Vorgabe' }),
-            ).toHaveAccessibleDescription(
-                'Berater:innen können nur Kolleg:innen ihrer eigenen Beratungsstelle auswählen.',
-            );
-            expect(screen.getByRole('button', { name: 'Trägerweit · Anpassbar' })).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: 'Plattformweit · Anpassbar' })).toBeInTheDocument();
+                screen.getByRole('button', { name: 'Wer kann ausgewählt werden: Anpassbar – Als Vorgabe festlegen' }),
+            ).toBeInTheDocument();
         } finally {
             await i18n.changeLanguage('en');
         }
@@ -328,15 +262,25 @@ describe('German', () => {
     });
 });
 
-// Code review (#1559): the white panel is only for the conversation-type tile; the calendar card keeps its divider.
 describe('look', () => {
     it('is a plain block with a divider unless drawn as a panel', () => {
         const { container, rerender } = render(
             <RecipientScopeControl level="platform" policy={SERVED_DEFAULT} onSave={vi.fn()} />,
         );
         expect(container.querySelector('section')?.className).not.toMatch(/panel/);
-
         rerender(<RecipientScopeControl level="platform" policy={SERVED_DEFAULT} onSave={vi.fn()} asPanel />);
         expect(container.querySelector('section')?.className).toMatch(/panel/);
+    });
+
+    it('names its row by the setting it shows', () => {
+        const { container } = render(
+            <RecipientScopeControl
+                level="platform"
+                policy={SERVED_DEFAULT}
+                onSave={vi.fn()}
+                featureKey="calendarVisibilityScope"
+            />,
+        );
+        expect(container.querySelector('[data-feature-policy="calendarVisibilityScope"]')).not.toBeNull();
     });
 });

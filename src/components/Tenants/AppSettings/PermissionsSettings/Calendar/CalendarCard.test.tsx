@@ -67,19 +67,19 @@ describe('reach', () => {
 
     it('saves only the reach, as soon as it is picked', async () => {
         const { user, onSave, reach } = setup();
-        await user.click(reach.getByRole('button', { name: /^Reach: Open choices/ }));
-        expect(reach.getByRole('button', { name: 'Provider · Adjustable' })).toHaveAccessibleDescription(
-            'Counsellors can show the calendars of colleagues from all counselling centres of their provider.',
-        );
-        await user.click(reach.getByRole('button', { name: 'Platform · Adjustable' }));
+        expect(reach.getAllByRole('checkbox').map((p) => p.textContent)).toEqual([
+            'Counselling centre',
+            'Provider',
+            'Platform',
+        ]);
+        await user.click(reach.getByRole('checkbox', { name: 'Platform' }));
         expect(onSave).toHaveBeenCalledWith({ visibilityScope: { value: 'PLATFORM', mode: 'SUGGESTED' } });
     });
 
-    it('lets the platform admin make it a requirement in the same menu', async () => {
+    it('lets the platform admin make it a requirement with the lock, keeping the reach', async () => {
         const { user, onSave, reach } = setup({ level: 'platform' });
-        await user.click(reach.getByRole('button', { name: /^Reach: Open requirement/ }));
-        await user.click(reach.getByRole('button', { name: 'Provider · Requirement' }));
-        expect(onSave).toHaveBeenCalledWith({ visibilityScope: { value: 'TENANT', mode: 'ENFORCED' } });
+        await user.click(reach.getByRole('button', { name: 'Reach: Adjustable – Make it a requirement' }));
+        expect(onSave).toHaveBeenCalledWith({ visibilityScope: { value: 'AGENCY', mode: 'ENFORCED' } });
     });
 });
 
@@ -114,7 +114,8 @@ describe('platform requirement on a Träger', () => {
                 showAskerUsernames: { value: true, mode: 'ENFORCED', inherited: true },
             },
         });
-        expect(reach.getByRole('button', { name: 'Reach: Provider · Requirement' })).toBeDisabled();
+        expect(reach.getByRole('checkbox', { name: 'Provider' })).toHaveAttribute('aria-checked', 'true');
+        reach.getAllByRole('checkbox').forEach((p) => expect(p).toBeDisabled());
         expect(usernamesSwitch(usernames)).toBeDisabled();
         expect(usernamesSwitch(usernames)).toHaveAttribute('aria-pressed', 'true');
         expect(usernames.getAllByText('Requirement').length).toBeGreaterThan(0);
@@ -128,7 +129,7 @@ describe('platform requirement on a Träger', () => {
                 showAskerUsernames: { value: false, mode: 'ENFORCED', inherited: true },
             },
         });
-        expect(reach.getByRole('button', { name: /^Reach: Open choices/ })).toBeEnabled();
+        expect(reach.getByRole('checkbox', { name: 'Platform' })).toBeEnabled();
         expect(usernamesSwitch(usernames)).toBeDisabled();
     });
 });
@@ -170,7 +171,7 @@ describe('save failure', () => {
 describe('backend without the block', () => {
     it('shows the defaults read-only with a note', () => {
         const { reach, usernames } = setup({ policies: undefined });
-        expect(reach.getByRole('button', { name: /^Reach: Counselling centre/ })).toBeDisabled();
+        reach.getAllByRole('checkbox').forEach((p) => expect(p).toBeDisabled());
         expect(usernamesSwitch(usernames)).toBeDisabled();
         expect(screen.getAllByText('This setting is not available yet.')).toHaveLength(2);
     });

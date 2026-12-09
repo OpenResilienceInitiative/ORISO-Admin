@@ -35,3 +35,12 @@
     height: 16px;
     flex: 0 0 16px;
 }
+
+/* The setting's copy (title, lock, sentence) and below it the pills for how far it reaches. */
+.scope {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: calc(mui.$mui-unit * 1.5);
+}

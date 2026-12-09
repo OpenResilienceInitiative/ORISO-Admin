@@ -10,9 +10,9 @@ import { CalendarCard } from './CalendarCard';
 /**
  * ADR-032 — the "Kalender" tile of Settings → Functionality Access: how far counsellors can show
  * colleagues' calendars (centre, Träger, platform) and whether colleagues also see the advice
- * seeker's username. Both are drawn like every other Funktionszugriff setting: the reach through the
- * shared policy menu, the username switch as the round button with its lock. A change is saved at
- * once; a failed save says so and shows the saved value again.
+ * seeker's username. Same logic as every other Funktionszugriff setting (#1756): the lock is the
+ * requirement, the reach is a row of pills, the username switch is the round on/off button. A change
+ * is saved at once; a failed save says so and shows the saved value again.
  *
  * The stories run the tile inside a small harness that behaves like TenantService#365 (a save
  * returns the saved value, or fails).
@@ -75,10 +75,7 @@ const reach = (canvasElement: HTMLElement) =>
     within(within(canvasElement).getByTestId('calendar-visibility-scope-control'));
 const usernames = (canvasElement: HTMLElement) =>
     within(within(canvasElement).getByTestId('calendar-asker-usernames-control'));
-const REACH_MENU = /^Reichweite: Auswahl („Vorgabe oder Empfehlung“ )?öffnen – /;
-/** The chosen reach and mode, as the menu (or the read-only button) names it. */
-const showsReach = (canvasElement: HTMLElement, entry: string) =>
-    reach(canvasElement).getByRole('button', { name: new RegExp(`${entry}$`) });
+const reachPill = (canvasElement: HTMLElement, name: string) => reach(canvasElement).getByRole('checkbox', { name });
 const usernamesSwitch = (canvasElement: HTMLElement) =>
     usernames(canvasElement).getByRole('button', {
         name: /^Benutzernamen der Ratsuchenden zeigen: (Aktiviert|Deaktiviert)/,
@@ -88,7 +85,7 @@ const usernamesSwitch = (canvasElement: HTMLElement) =>
 export const Default: Story = {
     args: { initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
-        await expect(showsReach(canvasElement, 'Beratungsstelle · Anpassbar')).toBeEnabled();
+        await expect(reachPill(canvasElement, 'Beratungsstelle')).toHaveAttribute('aria-checked', 'true');
         await expect(
             reach(canvasElement).getByText(
                 'Wie weit Beratende die Kalender von Kolleg*innen einblenden können. Kolleg*innen sehen nur „belegt“ und die Art des Termins.',
@@ -110,22 +107,20 @@ export const TraegerValueSet: Story = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(showsReach(canvasElement, 'Träger · Anpassbar')).toBeEnabled();
+        await expect(reachPill(canvasElement, 'Träger')).toHaveAttribute('aria-checked', 'true');
         await expect(usernamesSwitch(canvasElement)).toHaveAttribute('aria-pressed', 'true');
         await expect(within(canvasElement).getAllByText('Von diesem Träger festgelegt')).toHaveLength(2);
     },
 };
 
-/** The Träger picks another reach in the menu: saved at once, the tile follows the saved value. */
+/** The Träger picks another reach pill: saved at once, the tile follows the saved value. */
 export const TraegerSavesReach: Story = {
     args: { initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
         const scope = reach(canvasElement);
-        await userEvent.click(scope.getByRole('button', { name: REACH_MENU }));
-        await expect(within(scope.getByRole('list')).getAllByRole('button')).toHaveLength(3);
-        await userEvent.click(scope.getByRole('button', { name: 'Plattform · Anpassbar' }));
+        await userEvent.click(scope.getByRole('checkbox', { name: 'Plattform' }));
         await waitFor(() => expect(scope.getByText('Von diesem Träger festgelegt')).toBeVisible());
-        await expect(showsReach(canvasElement, 'Plattform · Anpassbar')).toBeEnabled();
+        await expect(reachPill(canvasElement, 'Plattform')).toHaveAttribute('aria-checked', 'true');
     },
 };
 
@@ -138,7 +133,8 @@ export const PlatformEnforcedLocked: Story = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(reach(canvasElement).getByRole('button', { name: 'Reichweite: Träger · Vorgabe' })).toBeDisabled();
+        await expect(reachPill(canvasElement, 'Träger')).toBeDisabled();
+        await expect(reachPill(canvasElement, 'Träger')).toHaveAttribute('aria-checked', 'true');
         await expect(usernamesSwitch(canvasElement)).toBeDisabled();
         await expect(
             usernames(canvasElement).getByText(/Die Plattform legt diese Einstellung als Vorgabe fest/),
@@ -146,7 +142,7 @@ export const PlatformEnforcedLocked: Story = {
     },
 };
 
-/** Platform admin: the reach menu offers requirement and adjustable; the username lock is a button. */
+/** Platform admin: both locks are buttons that switch Vorgabe ↔ Anpassbar. */
 export const PlatformRequirement: Story = {
     args: {
         level: 'platform',
@@ -156,7 +152,9 @@ export const PlatformRequirement: Story = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(showsReach(canvasElement, 'Beratungsstelle · Anpassbar')).toBeEnabled();
+        await expect(
+            reach(canvasElement).getByRole('button', { name: 'Reichweite: Anpassbar – Als Vorgabe festlegen' }),
+        ).toHaveAttribute('aria-pressed', 'false');
         await expect(
             usernames(canvasElement).getByRole('button', {
                 name: 'Benutzernamen der Ratsuchenden zeigen: Vorgabe – Anpassbar machen',
@@ -165,14 +163,16 @@ export const PlatformRequirement: Story = {
     },
 };
 
-/** Platform admin with the reach menu open: every reach as requirement and as adjustable. */
-export const PlatformMenuOpen: Story = {
-    args: { level: 'platform', initial: { visibilityScope: { value: 'AGENCY', mode: 'SUGGESTED' } } },
+/** Platform admin closes the reach lock: only the mode changes, the reach stays. */
+export const PlatformMakesReachRequirement: Story = {
+    args: { level: 'platform', initial: { visibilityScope: { value: 'TENANT', mode: 'SUGGESTED' } } },
     play: async ({ canvasElement }) => {
         const scope = reach(canvasElement);
-        await userEvent.click(scope.getByRole('button', { name: REACH_MENU }));
-        await expect(within(scope.getByRole('list')).getAllByRole('button')).toHaveLength(6);
-        await expect(scope.getByRole('button', { name: 'Träger · Vorgabe' })).toBeVisible();
+        await userEvent.click(scope.getByRole('button', { name: 'Reichweite: Anpassbar – Als Vorgabe festlegen' }));
+        await waitFor(() =>
+            expect(scope.getByRole('button', { name: 'Reichweite: Vorgabe – Anpassbar machen' })).toBeEnabled(),
+        );
+        await expect(reachPill(canvasElement, 'Träger')).toHaveAttribute('aria-checked', 'true');
     },
 };
 
@@ -196,9 +196,7 @@ export const English: Story = {
         return () => i18n.changeLanguage(previousLanguage);
     },
     play: async ({ canvasElement }) => {
-        await expect(
-            reach(canvasElement).getByRole('button', { name: /Counselling centre · Adjustable$/ }),
-        ).toBeVisible();
+        await expect(reachPill(canvasElement, 'Counselling centre')).toHaveAttribute('aria-checked', 'true');
         await expect(
             usernames(canvasElement).getByRole('button', { name: /^Show advice seekers' usernames: Inactive/ }),
         ).toBeVisible();

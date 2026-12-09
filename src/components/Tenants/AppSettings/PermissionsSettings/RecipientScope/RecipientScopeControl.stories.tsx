@@ -9,10 +9,11 @@ import { RecipientScopeControl } from './RecipientScopeControl';
 
 /**
  * ORISO-Admin#1215 — "Who can be picked" on the Internal group chats tile of Settings →
- * Functionality Access, drawn like every other setting there: one card with the status and its
- * lock, and the shared policy menu. The platform admin picks scope × Adjustable/Requirement in one
- * step; a Träger admin picks the scope and sees a platform requirement read-only. A pick is saved
- * at once, as everywhere on the page; a failed save says so and shows the saved value again.
+ * Functionality Access, with the same logic as every other setting there (#1756): the lock is the
+ * requirement (closed = Vorgabe, open = Anpassbar) and the platform switches it with one click; how
+ * far the choice reaches is a row of pills. A Träger admin picks the scope and sees a platform
+ * requirement read-only. Every change is saved at once; a failed save says so and shows the saved
+ * value again.
  *
  * The stories run the presentational control inside a small harness that behaves like the server
  * (a save returns the saved value, or fails). The real tile is in RecipientScopeTile.stories.tsx.
@@ -72,11 +73,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const MENU = /^Wer kann ausgewählt werden: Auswahl („Vorgabe oder Empfehlung“ )?öffnen – /;
-const menu = (canvas: ReturnType<typeof within>) => canvas.getByRole('button', { name: MENU });
-/** The chosen scope and mode, as the menu (or the read-only button) names it. */
-const shows = (canvas: ReturnType<typeof within>, entry: string) =>
-    canvas.getByRole('button', { name: new RegExp(`${entry}$`) });
+const pill = (canvas: ReturnType<typeof within>, name: string) => canvas.getByRole('checkbox', { name });
+const LOCK = /^Wer kann ausgewählt werden: (Anpassbar|Vorgabe) – /;
 
 /** What TenantService#321 serves while nothing is set anywhere. */
 const SERVED_DEFAULT: RecipientScopePolicy = { value: 'AGENCY', mode: 'SUGGESTED', inherited: true };
@@ -86,24 +84,11 @@ export const PlatformDefault: Story = {
     args: { initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Auf die Beratungsstelle begrenzt · Anpassbar')).toBeEnabled();
-        await expect(canvas.getByText('Anpassbar')).toBeVisible();
+        await expect(pill(canvas, 'Auf die Beratungsstelle begrenzt')).toHaveAttribute('aria-checked', 'true');
+        await expect(canvas.getByRole('button', { name: LOCK })).toHaveAttribute('aria-pressed', 'false');
         await expect(canvas.getByText('Standard – noch nicht geändert')).toBeVisible();
         await expect(canvas.queryByRole('radio')).toBeNull();
         await expect(canvas.queryByRole('button', { name: 'Speichern' })).toBeNull();
-    },
-};
-
-/** The shared policy menu, open: every scope as requirement and as adjustable, with its sentence. */
-export const PlatformMenuOpen: Story = {
-    args: { initial: SERVED_DEFAULT },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await userEvent.click(menu(canvas));
-        await expect(within(canvas.getByRole('list')).getAllByRole('button')).toHaveLength(6);
-        await expect(canvas.getByRole('button', { name: 'Trägerweit · Vorgabe' })).toHaveAccessibleDescription(
-            'Berater:innen können Kolleg:innen ihres eigenen Trägers aus allen Beratungsstellen auswählen.',
-        );
     },
 };
 
@@ -111,7 +96,7 @@ export const PlatformMenuOpen: Story = {
 export const BackendFieldMissing: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Auf die Beratungsstelle begrenzt · Anpassbar')).toBeDisabled();
+        canvas.getAllByRole('checkbox').forEach((p) => expect(p).toBeDisabled());
         await expect(canvas.getByText('Diese Einstellung ist noch nicht verfügbar.')).toBeVisible();
     },
 };
@@ -120,7 +105,7 @@ export const OptionPlatformWide: Story = {
     args: { initial: { value: 'PLATFORM', mode: 'SUGGESTED', inherited: false } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Plattformweit · Anpassbar')).toBeEnabled();
+        await expect(pill(canvas, 'Plattformweit')).toHaveAttribute('aria-checked', 'true');
         await expect(canvas.getByText('Berater:innen können alle Kolleg:innen der Plattform auswählen.')).toBeVisible();
     },
 };
@@ -129,7 +114,7 @@ export const OptionTraegerWide: Story = {
     args: { initial: { value: 'TENANT', mode: 'SUGGESTED', inherited: false } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Trägerweit · Anpassbar')).toBeEnabled();
+        await expect(pill(canvas, 'Trägerweit')).toHaveAttribute('aria-checked', 'true');
         await expect(
             canvas.getByText(
                 'Berater:innen können Kolleg:innen ihres eigenen Trägers aus allen Beratungsstellen auswählen.',
@@ -142,58 +127,60 @@ export const OptionCentreOnly: Story = {
     args: { initial: { value: 'AGENCY', mode: 'SUGGESTED', inherited: false } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Auf die Beratungsstelle begrenzt · Anpassbar')).toBeEnabled();
+        await expect(pill(canvas, 'Auf die Beratungsstelle begrenzt')).toHaveAttribute('aria-checked', 'true');
         await expect(
             canvas.getByText('Berater:innen können nur Kolleg:innen ihrer eigenen Beratungsstelle auswählen.'),
         ).toBeVisible();
     },
 };
 
-/** The platform made the scope binding: the status shows the closed lock and "Vorgabe". */
+/** The platform made the scope binding: the lock is closed and reads "Vorgabe". */
 export const PlatformRequirement: Story = {
     args: { initial: { value: 'TENANT', mode: 'ENFORCED', inherited: false } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Trägerweit · Vorgabe')).toBeEnabled();
-        await expect(canvas.getByText('Vorgabe')).toBeVisible();
-        await expect(canvasElement.querySelector('[data-testid="LockIcon"]')).not.toBeNull();
+        await expect(
+            canvas.getByRole('button', { name: 'Wer kann ausgewählt werden: Vorgabe – Anpassbar machen' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        await expect(pill(canvas, 'Trägerweit')).toHaveAttribute('aria-checked', 'true');
     },
 };
 
-/** Pick a scope as a requirement in the menu: it is saved at once and the card follows. */
+/** Pick a scope, then close the lock: each change is saved at once and the card follows. */
 export const PlatformSavesChoice: Story = {
     args: { initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(menu(canvas));
-        await userEvent.click(canvas.getByRole('button', { name: 'Plattformweit · Vorgabe' }));
-        await waitFor(() => expect(shows(canvas, 'Plattformweit · Vorgabe')).toBeEnabled());
-        await expect(canvas.getByText('Vorgabe')).toBeVisible();
+        await userEvent.click(pill(canvas, 'Plattformweit'));
+        await waitFor(() => expect(pill(canvas, 'Plattformweit')).toBeEnabled());
+        await userEvent.click(canvas.getByRole('button', { name: LOCK }));
+        await waitFor(() =>
+            expect(
+                canvas.getByRole('button', { name: 'Wer kann ausgewählt werden: Vorgabe – Anpassbar machen' }),
+            ).toBeEnabled(),
+        );
+        await expect(pill(canvas, 'Plattformweit')).toHaveAttribute('aria-checked', 'true');
     },
 };
 
-/** Träger admin, platform only recommends: the value is inherited, and can be changed. */
+/** Träger admin, platform only recommends: the value is inherited and can be changed; no lock button. */
 export const TraegerInheritedAdjustable: Story = {
     args: { level: 'tenant', initial: { value: 'TENANT', mode: 'SUGGESTED', inherited: true } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('Von der Plattform geerbt')).toBeVisible();
-        await userEvent.click(menu(canvas));
-        // A Träger picks the scope only; nothing below it stores a requirement.
-        await expect(within(canvas.getByRole('list')).getAllByRole('button')).toHaveLength(3);
-        await expect(canvas.queryByRole('button', { name: /· Vorgabe$/ })).toBeNull();
+        await expect(canvas.queryByRole('button', { name: LOCK })).toBeNull();
+        await expect(pill(canvas, 'Plattformweit')).toBeEnabled();
     },
 };
 
-/** Träger admin with a platform requirement: visible with the lock, read-only. */
+/** Träger admin with a platform requirement: visible with the closed lock, read-only. */
 export const TraegerLocked: Story = {
     args: { level: 'tenant', initial: { value: 'TENANT', mode: 'ENFORCED', inherited: true } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(
-            canvas.getByRole('button', { name: 'Wer kann ausgewählt werden: Trägerweit · Vorgabe' }),
-        ).toBeDisabled();
-        await expect(canvas.queryByRole('button', { name: MENU })).toBeNull();
+        await expect(pill(canvas, 'Trägerweit')).toHaveAttribute('aria-checked', 'true');
+        canvas.getAllByRole('checkbox').forEach((p) => expect(p).toBeDisabled());
         await expect(canvas.getByText(/Die Plattform legt diese Auswahl als Vorgabe fest/)).toBeVisible();
     },
 };
@@ -211,23 +198,23 @@ export const SaveFails: Story = {
     args: { failSave: true, initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(menu(canvas));
-        await userEvent.click(canvas.getByRole('button', { name: 'Plattformweit · Anpassbar' }));
+        await userEvent.click(pill(canvas, 'Plattformweit'));
         await expect(
             await findPopup(canvasElement, /Die Einstellung konnte nicht gespeichert werden\./, 'error'),
         ).toHaveTextContent('Berechtigungen');
-        await expect(shows(canvas, 'Auf die Beratungsstelle begrenzt · Anpassbar')).toBeEnabled();
+        await expect(pill(canvas, 'Auf die Beratungsstelle begrenzt')).toHaveAttribute('aria-checked', 'true');
     },
 };
 
-/** A slow save: the menu waits until the server answers. */
+/** A slow save: the picked scope shows, pills and lock wait until the server answers. */
 export const Saving: Story = {
     args: { pendingSave: true, initial: { value: 'AGENCY', mode: 'SUGGESTED', inherited: false } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(menu(canvas));
-        await userEvent.click(canvas.getByRole('button', { name: 'Trägerweit · Vorgabe' }));
-        await waitFor(() => expect(menu(canvas)).toBeDisabled());
+        await userEvent.click(pill(canvas, 'Trägerweit'));
+        await waitFor(() => expect(pill(canvas, 'Trägerweit')).toBeDisabled());
+        await expect(pill(canvas, 'Trägerweit')).toHaveAttribute('aria-checked', 'true');
+        await expect(canvas.getByRole('button', { name: LOCK })).toBeDisabled();
     },
 };
 
@@ -236,7 +223,7 @@ export const TileSwitchedOff: Story = {
     args: { disabled: true, initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(menu(canvas)).toBeDisabled();
+        canvas.getAllByRole('checkbox').forEach((p) => expect(p).toBeDisabled());
         await expect(canvas.getByText('Nur verfügbar, wenn die Karte aktiviert ist.')).toBeVisible();
     },
 };
@@ -250,8 +237,8 @@ export const English: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Who can be picked')).toBeVisible();
-        await expect(shows(canvas, 'Counselling centre only · Adjustable')).toBeEnabled();
+        await expect(canvas.getByRole('group', { name: 'Recipients for internal group chats' })).toBeVisible();
+        await expect(pill(canvas, 'Platform-wide')).toBeEnabled();
         await expect(canvas.getByText('Inherited from the platform')).toBeVisible();
     },
 };
@@ -262,8 +249,10 @@ export const EnglishPlatformRequirement: Story = {
     beforeEach: English.beforeEach,
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Platform-wide · Requirement')).toBeEnabled();
-        await expect(canvas.getByText('Counsellors can pick any colleague on the platform.')).toBeVisible();
+        await expect(
+            canvas.getByRole('button', { name: 'Who can be picked: Requirement – Make it adjustable' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        await expect(pill(canvas, 'Platform-wide')).toHaveAttribute('aria-checked', 'true');
     },
 };
 
@@ -273,20 +262,20 @@ export const EnglishTraegerLocked: Story = {
     beforeEach: English.beforeEach,
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(shows(canvas, 'Provider-wide · Requirement')).toBeDisabled();
+        canvas.getAllByRole('checkbox').forEach((p) => expect(p).toBeDisabled());
         await expect(
             canvas.getByText('The platform sets this as a requirement. You can see it here but not change it.'),
         ).toBeVisible();
     },
 };
 
-/** Phone width (390px): nothing overlaps, every label and sentence wraps inside the tile. */
+/** Phone width (390px): nothing overlaps, the pills wrap inside the tile. */
 export const Phone390: Story = {
     args: { initial: { value: 'TENANT', mode: 'SUGGESTED', inherited: false } },
     globals: { viewport: { value: 'phone', isRotated: false } },
 };
 
-/** Personal dark scheme: the card, lock and menu button use the same tokens as the other settings. */
+/** Personal dark scheme: card, lock and pills use the same tokens as the other settings. */
 export const Dark: Story = {
     args: { initial: { value: 'TENANT', mode: 'ENFORCED', inherited: false } },
     globals: { scheme: 'dark' },

@@ -10,8 +10,7 @@ Every shot is at 1280 px and 390 px wide, light and dark (`<prefix>-<name>-<widt
 | `calendar-platform`       | `organisms-permissions-calendarcard--platform-requirement`             | yes    | yes   |
 | `groupchat-platform`      | `organisms-permissions-recipientscopecontrol--platform-default`        | yes    | yes   |
 | `groupchat-tile-traeger`  | `organisms-permissions-recipientscopetile--traeger-locked-by-platform` | yes    | yes   |
-| `groupchat-menu-open`     | `organisms-permissions-recipientscopecontrol--platform-menu-open`      | —      | yes   |
 | `groupchat-tile-platform` | `organisms-permissions-recipientscopetile--platform-tile`              | —      | yes   |
 
 Before: radio buttons, a separate "Anpassbar | Vorgabe" toggle and a "Speichern" button per setting.
-After: one card per setting with the lock status, the shared policy menu (or the round button for the username switch), saved at once.
+After (Frank, 9 Dec): the same logic as the other settings. The lock is the requirement (closed = Vorgabe, open = Anpassbar) and switches only that; how far the choice reaches is a row of pills; on/off stays the round button (username switch, the tile's "Aktiviert"). Saved at once.

@@ -103,10 +103,29 @@ const reach = async () => within(await screen.findByTestId('calendar-visibility-
 const usernames = async () => within(await screen.findByTestId('calendar-asker-usernames-control'));
 
 type Scope = ReturnType<typeof within>;
-/** Opens the shared policy menu of a scope control and picks one entry; it is saved at once. */
+/**
+ * Picks "<scope> · <Adjustable|Requirement>" the way an admin does it: the scope pill, then the lock
+ * if the mode differs. Each step is saved at once, so it waits for the save before the next one.
+ */
 const pick = async (user: ReturnType<typeof userEvent.setup>, control: Scope, entry: string) => {
-    await user.click(control.getByRole('button', { name: /: Open (requirement or recommendation )?choices – / }));
-    await user.click(control.getByRole('button', { name: entry }));
+    const [scope, mode] = entry.split(' · ');
+    const pillButton = control.getByRole('checkbox', { name: scope });
+    if (pillButton.getAttribute('aria-checked') !== 'true') {
+        await user.click(pillButton);
+        await waitFor(() => expect(control.getByRole('checkbox', { name: scope })).toBeEnabled());
+    }
+    const lock = control.queryByRole('button', { name: /: (Adjustable|Requirement) – / });
+    if (lock && !lock.getAttribute('aria-label')?.includes(`: ${mode} – `)) {
+        await user.click(lock);
+    }
+};
+/** Asserts the chosen "<scope> · <mode>" and returns the scope pill. */
+const shows = (control: Scope, entry: string) => {
+    const [scope, mode] = entry.split(' · ');
+    expect(control.getAllByText(mode, { exact: true }).length).toBeGreaterThan(0);
+    const pillButton = control.getByRole('checkbox', { name: scope });
+    expect(pillButton).toHaveAttribute('aria-checked', 'true');
+    return pillButton;
 };
 const usernamesSwitch = (control: Scope) =>
     control.getByRole('button', { name: /^Show advice seekers' usernames: (Active|Inactive)/ });
@@ -179,7 +198,7 @@ describe('Träger admin', () => {
         mountTenant();
         control = await usernames();
         await waitFor(() => expect(usernamesSwitch(control)).toHaveAttribute('aria-pressed', 'true'));
-        expect((await reach()).getByRole('button', { name: /Platform · Adjustable$/ })).toBeInTheDocument();
+        shows(await reach(), 'Platform · Adjustable');
     });
 
     it('sees an enforced platform value locked, and no save goes out', async () => {
@@ -189,9 +208,7 @@ describe('Träger admin', () => {
         };
         mountTenant();
         const scope = await reach();
-        await waitFor(() =>
-            expect(scope.getByRole('button', { name: 'Reach: Provider · Requirement' })).toBeDisabled(),
-        );
+        await waitFor(() => expect(shows(scope, 'Provider · Requirement')).toBeDisabled());
         expect(usernamesSwitch(await usernames())).toBeDisabled();
         expect(server.puts).toHaveLength(0);
     });
@@ -234,13 +251,15 @@ describe('platform admin', () => {
         const control = await reach();
         await pick(user, control, 'Provider · Requirement');
 
-        await waitFor(() => expect(server.puts).toHaveLength(1));
-        expect(server.puts[0].calendar).toEqual({
+        // Two saves, as the admin made two changes: the pill, then the lock.
+        await waitFor(() => expect(server.puts).toHaveLength(2));
+        expect(server.puts[0].calendar?.visibilityScope).toEqual({ value: 'TENANT', mode: 'SUGGESTED' });
+        expect(server.puts[1].calendar).toEqual({
             visibilityScope: { value: 'TENANT', mode: 'ENFORCED' },
             showAskerUsernames: { value: true, mode: 'SUGGESTED' },
         });
-        expect(server.puts[0]).not.toHaveProperty('internalGroupChat');
-        expect(server.puts[0]).toHaveProperty('permissionsPageEnabled', true);
+        expect(server.puts[1]).not.toHaveProperty('internalGroupChat');
+        expect(server.puts[1]).toHaveProperty('permissionsPageEnabled', true);
     });
 
     it('does not send the calendar when the group-chat scope or a switch is saved', async () => {

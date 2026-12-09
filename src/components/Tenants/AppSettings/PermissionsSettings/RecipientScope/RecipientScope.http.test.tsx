@@ -94,15 +94,30 @@ beforeAll(async () => {
 });
 
 type Control = Awaited<ReturnType<typeof tile>>;
-const MENU = /^Who can be picked: Open (requirement or recommendation )?choices – /;
-/** Opens the shared policy menu and picks one entry; it is saved at once. */
+/**
+ * Picks "<scope> · <Adjustable|Requirement>" the way an admin does it: the scope pill, then the lock
+ * if the mode differs. Each step is saved at once, so it waits for the save before the next one.
+ */
 const pick = async (user: ReturnType<typeof userEvent.setup>, control: Control, entry: string) => {
-    await user.click(control.getByRole('button', { name: MENU }));
-    await user.click(control.getByRole('button', { name: entry }));
+    const [scope, mode] = entry.split(' · ');
+    const pillButton = control.getByRole('checkbox', { name: scope });
+    if (pillButton.getAttribute('aria-checked') !== 'true') {
+        await user.click(pillButton);
+        await waitFor(() => expect(control.getByRole('checkbox', { name: scope })).toBeEnabled());
+    }
+    const lock = control.queryByRole('button', { name: /: (Adjustable|Requirement) – / });
+    if (lock && !lock.getAttribute('aria-label')?.includes(`: ${mode} – `)) {
+        await user.click(lock);
+    }
 };
-/** The chosen entry, as the menu button (or the read-only button) names it. */
-const shows = (control: Control, entry: string) =>
-    control.getByRole('button', { name: new RegExp(`${entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
+/** Asserts the chosen "<scope> · <mode>" and returns the scope pill. */
+const shows = (control: Control, entry: string) => {
+    const [scope, mode] = entry.split(' · ');
+    expect(control.getAllByText(mode, { exact: true }).length).toBeGreaterThan(0);
+    const pillButton = control.getByRole('checkbox', { name: scope });
+    expect(pillButton).toHaveAttribute('aria-checked', 'true');
+    return pillButton;
+};
 
 beforeEach(() => {
     vi.spyOn(notification, 'success').mockImplementation(() => undefined);
@@ -127,7 +142,6 @@ describe('Träger admin', () => {
         mountTenant();
         const control = await tile();
         await waitFor(() => expect(control.getByText('This setting is not available yet.')).toBeInTheDocument());
-        expect(control.queryByRole('button', { name: MENU })).not.toBeInTheDocument();
         expect(shows(control, 'Counselling centre only · Adjustable')).toBeDisabled();
         expect(server.puts).toHaveLength(0);
     });
@@ -174,12 +188,7 @@ describe('Träger admin', () => {
         server.scope = { value: 'TENANT', mode: 'ENFORCED', inherited: true };
         mountTenant();
         const control = await tile();
-        await waitFor(() =>
-            expect(
-                control.getByRole('button', { name: 'Who can be picked: Provider-wide · Requirement' }),
-            ).toBeDisabled(),
-        );
-        expect(control.queryByRole('button', { name: MENU })).not.toBeInTheDocument();
+        await waitFor(() => expect(shows(control, 'Provider-wide · Requirement')).toBeDisabled());
         expect(server.puts).toHaveLength(0);
     });
 
@@ -250,7 +259,7 @@ describe('platform admin', () => {
         mountPlatform();
         const control = await tile();
         server.failNextPut = true;
-        await pick(user, control, 'Platform-wide · Requirement');
+        await pick(user, control, 'Platform-wide · Adjustable');
 
         // The failure is a pop-up on the shared snackbar channel (outside the tile).
         expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/);
