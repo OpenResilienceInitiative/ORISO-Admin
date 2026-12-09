@@ -7,6 +7,7 @@ import { useMobileNav } from '../AdminMobileNav/MobileNavContext';
 import { useAdminSearch } from '../AdminSearch';
 import { NavGlyph, type NavGlyphName } from '../NavGlyph';
 import type { AdminSidebarNavItem } from './AdminSidebar';
+import { UrlNavIcon } from './NavIcon';
 import type { AdminNavSubsection } from './adminNavTree';
 import { resolveActiveNavKey } from './resolveActiveNavKey';
 import styles from './adminMobileNavBar.module.scss';
@@ -59,6 +60,15 @@ const subsectionLabel = (t: TFunction, subsection: AdminNavSubsection) =>
  * `/admin/tenants/7/legal-settings` still marks "Träger" rather than falling
  * back to nothing.
  */
+/** An add-on's own icon, else the built-in glyph of the section, if it has one. */
+const sectionIcon = (item: AdminSidebarNavItem) => {
+    if (item.iconUrl) {
+        return <UrlNavIcon url={item.iconUrl} />;
+    }
+    const glyph = SECTION_GLYPHS[item.key];
+    return glyph ? <NavGlyph name={glyph} /> : undefined;
+};
+
 export const AdminMobileNavBar = ({ account, currentPath, items, logout, tree = {} }: AdminMobileNavBarProps) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -73,7 +83,7 @@ export const AdminMobileNavBar = ({ account, currentPath, items, logout, tree = 
                 tabLabel: t(`mobileNav.tab.${item.key}`, { defaultValue: item.label }),
                 to: item.to,
                 description: t(`mobileNav.section.${item.key}.description`, { defaultValue: '' }) || undefined,
-                icon: SECTION_GLYPHS[item.key] ? <NavGlyph name={SECTION_GLYPHS[item.key]} /> : undefined,
+                icon: sectionIcon(item),
                 subsections: (tree[item.key] ?? []).map((subsection) => ({
                     key: subsection.id,
                     label: subsectionLabel(t, subsection),

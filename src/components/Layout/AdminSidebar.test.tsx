@@ -9,7 +9,9 @@ import { AdminSidebar, type AdminSidebarNavItem, type AdminSidebarProps } from '
 // NavIcon pulls in ~30 SVGs via `ReactComponent`, which the test runner does not transform.
 // It is not what we are testing here, so stub it with a lightweight marker.
 vi.mock('./NavIcon', () => ({
-    NavIcon: ({ path }: { path: string }) => <span data-testid="nav-icon" data-path={path} />,
+    NavIcon: ({ path, url }: { path: string; url?: string }) => (
+        <span data-testid="nav-icon" data-path={path} data-url={url} />
+    ),
 }));
 
 const agencyItem: AdminSidebarNavItem = {
@@ -63,6 +65,20 @@ describe('AdminSidebar', () => {
         renderSidebar();
         expect(screen.getByRole('link', { name: 'Agencies' })).toHaveAttribute('href', '/admin/agency');
         expect(screen.getByRole('link', { name: 'Statistics' })).toHaveAttribute('href', '/admin/statistic');
+    });
+
+    it('hands an add-on entry its own icon URL', () => {
+        const addonItem: AdminSidebarNavItem = {
+            key: 'addon:befragungen:editor',
+            to: '/admin/addon-apps/befragungen/editor',
+            label: 'Befragungen',
+            iconPath: '/admin/addon-apps/befragungen/editor',
+            iconUrl: 'https://api.example/service/addons/befragungen/ui/icons/editor.svg',
+        };
+        renderSidebar({ items: [agencyItem, addonItem] });
+        const link = screen.getByRole('link', { name: 'Befragungen' });
+        expect(link).toHaveAttribute('href', '/admin/addon-apps/befragungen/editor');
+        expect(link.querySelector('[data-testid="nav-icon"]')).toHaveAttribute('data-url', addonItem.iconUrl);
     });
 
     it('only renders the items it is given (visibility is the caller’s job)', () => {

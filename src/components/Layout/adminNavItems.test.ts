@@ -164,6 +164,41 @@ describe('buildAdminNavItems', () => {
         expect(addonsEntry(false, canFor(Resource.Agency, Resource.Consultant))).toBeUndefined();
     });
 
+    it('lists add-on entries after "Add-ons" and before "Logs"', () => {
+        const addon = {
+            key: 'addon:befragungen:editor',
+            to: `${routePathNames.addonApps}/befragungen/editor`,
+            label: 'Befragungen',
+            iconPath: `${routePathNames.addonApps}/befragungen/editor`,
+        };
+        const keys = build({
+            isSuperAdmin: true,
+            hasRole: hasRoleFor(UserRole.TenantAdmin),
+            can: canFor(Resource.Tenant, Resource.Consultant),
+            labels,
+            settingsPath: '/admin/theme-settings/global-config',
+            addonItems: [addon],
+        }).map((item) => item.key);
+
+        expect(keys.indexOf('addon:befragungen:editor')).toBe(keys.indexOf('addons') + 1);
+        expect(keys.at(-1)).toBe('logs');
+    });
+
+    it('gives a Statistik-Leser·in no add-on entries', () => {
+        const items = build({
+            isSuperAdmin: false,
+            isStatisticsReader: true,
+            hasRole: hasRoleFor(UserRole.StatisticsReader),
+            can: canFor(Resource.Statistic),
+            labels,
+            settingsPath: '/admin/theme-settings/legal',
+            addonItems: [
+                { key: 'addon:a:b', to: '/admin/addon-apps/a/b', label: 'B', iconPath: '/admin/addon-apps/a/b' },
+            ],
+        });
+        expect(items.map((item) => item.key)).toEqual(['statistics']);
+    });
+
     it('keeps the "Logs" entry highlighted across every log sub-route', () => {
         const items = build({
             isSuperAdmin: true,
