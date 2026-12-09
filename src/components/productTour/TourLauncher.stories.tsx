@@ -106,9 +106,7 @@ export const Open: Story = {
         const orientation = await screen.findByRole('region', { name: 'Orientierung' });
         await expect(screen.queryByRole('region', { name: 'Konten' })).not.toBeInTheDocument();
         // A Stellen-Admin gets the introduction and the cascade, the interrupted one open.
-        await expect(
-            await within(orientation).findByRole('heading', { name: 'Einführung in die Verwaltung' }),
-        ).toBeVisible();
+        await expect(await within(orientation).findByRole('heading', { name: 'Sich zurechtfinden' })).toBeVisible();
         await expect(within(orientation).getByText('Hier weitermachen')).toBeVisible();
         await expect(within(orientation).getByRole('button', { name: /^Wer legt was fest\?/ })).toBeVisible();
         await expect(screen.getByRole('link', { name: 'Rundgänge verwalten' })).toHaveAttribute(
@@ -122,7 +120,7 @@ export const Board: Story = {
     parameters: fullCatalogue,
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        const total = await screen.findByText('2 von 11 Rundgängen abgeschlossen');
+        const total = await screen.findByText('2 von 9 Rundgängen abgeschlossen');
         await waitFor(() => expect(total).toBeVisible());
         const columns = ['Orientierung', 'Konten', 'Rechtliche Texte', 'Design und Zugriff', 'Beratungsstellen'];
         await Promise.all(columns.map((name) => expect(screen.getByRole('region', { name })).toBeInTheDocument()));
@@ -131,7 +129,7 @@ export const Board: Story = {
         const intro = within(screen.getByRole('region', { name: 'Orientierung' }));
         await expect(intro.getByText(/^Weiter mit:/)).toBeVisible();
         await expect(intro.getByRole('button', { name: 'Fortsetzen' })).toHaveAccessibleDescription(
-            'Einführung in die Verwaltung',
+            'Sich zurechtfinden',
         );
     },
 };
@@ -141,9 +139,9 @@ export const SwitchCard: Story = {
     play: async (context) => {
         await Board.play?.(context);
         const accounts = within(screen.getByRole('region', { name: 'Konten' }));
-        await context.userEvent.click(accounts.getByRole('button', { name: /^Konten bearbeiten und löschen/ }));
-        await expect(accounts.getByRole('heading', { name: 'Konten bearbeiten und löschen' })).toHaveFocus();
-        await expect(accounts.getByRole('button', { name: /^Weitere Träger-Admins hinzufügen/ })).toBeVisible();
+        await context.userEvent.click(accounts.getByRole('button', { name: /^Konten ändern oder löschen/ }));
+        await expect(accounts.getByRole('heading', { name: 'Konten ändern oder löschen' })).toHaveFocus();
+        await expect(accounts.getByRole('button', { name: /^Weitere Admins ins Team holen/ })).toBeVisible();
     },
 };
 
@@ -226,7 +224,7 @@ export const ProgressLoading: Story = {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
         const dialog = within(await screen.findByRole('dialog', { name: /^Rundgänge/ }));
         await expect(await dialog.findByRole('status')).toHaveTextContent('Fortschritt wird geladen');
-        await expect(screen.queryByRole('heading', { name: 'Einführung in die Verwaltung' })).toBeNull();
+        await expect(screen.queryByRole('heading', { name: 'Sich zurechtfinden' })).toBeNull();
     },
 };
 
@@ -243,7 +241,7 @@ export const ProgressUnavailable: Story = {
         );
         await expect(screen.getByRole('button', { name: 'Fortschritt erneut laden' })).toBeVisible();
         await expect(screen.getByRole('button', { name: 'Vom Anfang starten' })).toHaveAccessibleDescription(
-            'Einführung in die Verwaltung',
+            'Sich zurechtfinden',
         );
         await expect(tourLaunchStore.getSnapshot().request).toBeNull();
     },

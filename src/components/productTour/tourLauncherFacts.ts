@@ -16,17 +16,26 @@ interface Entry {
     status: TourStatus;
 }
 
+/**
+ * The steps that teach something. A step the admin finishes with their own click only opens a page or a
+ * tab ("Klicken Sie auf …"); it still guides the tour but is not a step worth counting or naming.
+ */
+const teachingSteps = (tour: TourDefinition) => tour.steps.filter((step) => !step.advanceOn);
+
 export const estimateMinutes = (tour: TourDefinition) =>
-    Math.max(1, Math.ceil((tour.steps.length * SECONDS_PER_STEP) / 60));
+    Math.max(1, Math.ceil((teachingSteps(tour).length * SECONDS_PER_STEP) / 60));
 
 export const describeTour = (tour: TourDefinition, status: TourStatus, resumeStepId?: string): TourFacts => {
+    const counted = teachingSteps(tour);
     const resumeIndex = resumeStepId ? tour.steps.findIndex(({ id }) => id === resumeStepId) : -1;
-    const doneSteps = status === 'completed' ? tour.steps.length : Math.max(resumeIndex, 0);
+    const passed = new Set(tour.steps.slice(0, Math.max(resumeIndex, 0)));
+    const doneSteps = status === 'completed' ? counted.length : counted.filter((step) => passed.has(step)).length;
+    const next = resumeIndex >= 0 ? tour.steps.slice(resumeIndex).find((step) => !step.advanceOn) : counted[0];
     return {
         minutes: estimateMinutes(tour),
-        totalSteps: tour.steps.length,
+        totalSteps: counted.length,
         doneSteps,
-        nextStepTitleKey: status === 'completed' ? undefined : tour.steps[doneSteps]?.titleKey,
+        nextStepTitleKey: status === 'completed' ? undefined : next?.titleKey,
     };
 };
 

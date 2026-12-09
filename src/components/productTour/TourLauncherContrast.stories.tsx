@@ -57,7 +57,7 @@ export const BlueDark = seeded('#1565c0', 'dark');
  */
 const openCard = async ({ canvas, userEvent }: Parameters<NonNullable<Story['play']>>[0]) => {
     await userEvent.click(await canvas.findByRole('button', { name: /Rundgänge öffnen|Open tours/ }));
-    const title = await screen.findByRole('heading', { name: 'Einführung in die Verwaltung' });
+    const title = await screen.findByRole('heading', { name: 'Sich zurechtfinden' });
     const card = title.closest('article') as HTMLElement;
     await waitFor(() => expect(within(card).getByText('In Bearbeitung')).toBeVisible());
     return { title, card };

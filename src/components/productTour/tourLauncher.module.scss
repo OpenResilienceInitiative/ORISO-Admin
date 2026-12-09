@@ -132,7 +132,7 @@
         color: var(--tour-ink);
         font-size: 0.9375rem;
         font-weight: 600;
-        hyphens: auto;
+        overflow-wrap: break-word;
     }
 }
 
@@ -189,7 +189,7 @@
         font-size: 1rem;
         font-weight: 600;
         line-height: 1.35;
-        hyphens: auto;
+        overflow-wrap: break-word;
     }
 }
 
@@ -254,7 +254,7 @@
 
 .rowTitle {
     min-inline-size: 0;
-    hyphens: auto;
+    overflow-wrap: break-word;
 }
 
 .statusDone {

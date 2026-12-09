@@ -36,15 +36,15 @@ export const Phone: Story = {
 export const KeyboardPath: Story = {
     name: 'Mit der Tastatur auswählen und neu starten',
     play: async ({ canvas, userEvent, args }) => {
-        const orientation = canvas.getByRole('button', { name: /^Einführung in die Verwaltung/ });
-        const tenantAdmins = canvas.getByRole('button', { name: /^Weitere Träger-Admins/ });
+        const orientation = canvas.getByRole('button', { name: /^Sich zurechtfinden/ });
+        const tenantAdmins = canvas.getByRole('button', { name: /^Weitere Admins ins Team holen/ });
         await userEvent.tab();
         await expect(orientation).toHaveFocus();
         await expect(tenantAdmins).toHaveAttribute('data-related', 'true');
         await expect(orientation).toHaveAttribute('aria-pressed', 'false');
         await userEvent.keyboard('{Enter}');
         await expect(orientation).toHaveAttribute('aria-pressed', 'true');
-        await expect(canvas.getByRole('heading', { name: 'Einführung in die Verwaltung' })).toBeVisible();
+        await expect(canvas.getByRole('heading', { name: 'Sich zurechtfinden' })).toBeVisible();
         await userEvent.click(canvas.getByRole('button', { name: 'Neu starten' }));
         await expect(args.onStart).toHaveBeenLastCalledWith(
             expect.objectContaining({ id: 'admin-introduction' }),
@@ -57,14 +57,17 @@ export const KeyboardPath: Story = {
 export const RelationshipAndStart: Story = {
     name: 'Zusammenhang zeigen und Rundgang starten',
     play: async ({ canvas, userEvent, args }) => {
-        const legal = canvas.getByRole('button', { name: /^Rechtstexte des Trägers/ });
-        const agencyLegal = canvas.getByRole('button', { name: /^Rechtstexte einer Beratungsstelle/ });
+        const legal = canvas.getByRole('button', { name: /^Impressum und Datenschutz veröffentlichen/ });
+        // The board node, not the "Passt dazu" link of the open details panel.
+        const goLive = canvas
+            .getAllByRole('button', { name: /^Eine Beratungsstelle startklar machen/ })
+            .find((button) => button.hasAttribute('data-learning-node'));
         await userEvent.hover(legal);
-        await expect(agencyLegal).toHaveAttribute('data-related', 'true');
+        await expect(goLive).toHaveAttribute('data-related', 'true');
         await expect(legal).toHaveAttribute('aria-pressed', 'false');
         await userEvent.click(legal);
         await expect(legal).toHaveAttribute('aria-pressed', 'true');
-        await expect(canvas.getByRole('heading', { name: 'Rechtstexte des Trägers' })).toBeVisible();
+        await expect(canvas.getByRole('heading', { name: 'Impressum und Datenschutz veröffentlichen' })).toBeVisible();
         await userEvent.click(canvas.getByRole('button', { name: 'Starten' }));
         await expect(args.onStart).toHaveBeenLastCalledWith(
             expect.objectContaining({ id: 'tenant-legal-texts' }),

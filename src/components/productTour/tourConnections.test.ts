@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { getRelatedAdminTours } from './tourConnections';
+import { adminTours } from './tourDefinitions';
 import { tenantAdminTours } from './tours/tenantAdminTours';
 
 describe('optional connections', () => {
@@ -13,5 +14,12 @@ describe('optional connections', () => {
 
     it('offers no invented destination for an unknown tour', () => {
         expect(getRelatedAdminTours('unknown', tenantAdminTours)).toEqual([]);
+    });
+
+    it('links every catalogue tour onward, and only to tours that still exist', () => {
+        adminTours.forEach((tour) => {
+            const others = adminTours.filter((candidate) => candidate.id !== tour.id);
+            expect(getRelatedAdminTours(tour.id, others).length, tour.id).toBeGreaterThan(0);
+        });
     });
 });

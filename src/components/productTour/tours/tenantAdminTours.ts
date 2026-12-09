@@ -20,14 +20,18 @@ const keys = (tourId: string, stepId: string): Pick<TourStep, 'titleKey' | 'cont
     contentKey: `productTour.${tourId}.step.${stepId}.content`,
 });
 
-const tour = (id: string, i18nId: string, steps: Array<Omit<TourStep, 'titleKey' | 'contentKey'>>): TourDefinition => ({
+const tour = (
+    id: string,
+    i18nId: string,
+    steps: Array<Omit<TourStep, 'titleKey' | 'contentKey'> & Partial<TourStep>>,
+): TourDefinition => ({
     id,
     version: 1,
     surface: 'admin',
     audiences: ['tenant_admin', 'platform_admin'],
     titleKey: `productTour.${i18nId}.title`,
     summaryKey: `productTour.${i18nId}.summary`,
-    steps: steps.map((step) => ({ ...step, ...keys(i18nId, step.id) })),
+    steps: steps.map((step) => ({ ...keys(i18nId, step.id), ...step })),
 });
 
 const intro = (route: string) => ({ id: 'intro', route, target: '', placement: 'center' as const });
@@ -236,52 +240,76 @@ const agencyTab = (id: string, tab: string): Omit<TourStep, 'titleKey' | 'conten
 });
 
 /** 4 — Träger legal texts: what they are for, write, version, translate, publish, pass on. */
-export const tenantLegalTour = tour('tenant-legal-texts', 'tenantLegal', [
-    intro(legalRoute),
-    { id: 'tab', route: legalRoute, target: 'tab-legal', optional: true },
-    {
-        id: 'open-imprint',
-        route: legalRoute,
-        target: 'legal-imprint-open',
-        advanceOn: { type: 'click' },
-        optional: true,
-    },
-    { id: 'status', route: legalRoute, target: 'legal-imprint-head', optional: true },
-    { id: 'edit', target: 'legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
-    // The function bar is only on screen once the editor is open.
-    { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
-    {
-        id: 'compare',
-        resumeVia: 'open-imprint',
-        target: 'legal-imprint legal-tools',
-        preview: 'legal-template-compare',
-        inertPage: true,
-        optional: true,
-    },
-    { id: 'save', target: 'legal-imprint legal-actions', preview: 'legal-versions', optional: true },
-    { id: 'translate', target: 'legal-imprint legal-language', preview: 'legal-translation', optional: true },
-    { id: 'publish', target: 'legal-imprint legal-publish', optional: true },
-    { id: 'forward', target: 'legal-imprint legal-forward', preview: 'legal-send-audience', optional: true },
-    {
-        id: 'open-privacy',
-        route: legalRoute,
-        target: 'legal-privacy-open',
-        advanceOn: { type: 'click' },
-        optional: true,
-    },
-    { id: 'edit-privacy', target: 'legal-privacy legal-edit', advanceOn: { type: 'click' }, optional: true },
-    { id: 'consent', target: 'legal-privacy legal-consent', preview: 'legal-privacy-sample', optional: true },
-    ...toFirstAgency(true),
-    agencyTab('agency-tab', 'tab-legal-settings'),
-    {
-        id: 'for-agency',
-        route: agencyRoute('legal-settings'),
-        target: 'agency-legal-imprint-head',
-        preview: 'legal-ladder',
-        optional: true,
-    },
-    done,
-]);
+/** Jobs only a Träger does: its own legal texts, its contract documents, putting its centres live. */
+const forTraeger = (definition: TourDefinition): TourDefinition => ({ ...definition, audiences: ['tenant_admin'] });
+
+/**
+ * A centre's own texts, folded into the one legal-texts tour (Frank, 9 Dec): open the centre imprint,
+ * adopt the Träger template, write one for a department. Ids carry an `agency-` prefix so they stay
+ * unique next to the Träger steps; the texts are the former centre tour's.
+ */
+const centreLegalSteps = (): Array<Omit<TourStep, 'titleKey' | 'contentKey'> & Partial<TourStep>> =>
+    [
+        {
+            id: 'open-imprint',
+            route: agencyRoute('legal-settings'),
+            target: 'agency-legal-imprint-open',
+            advanceOn: { type: 'click' as const },
+            optional: true,
+        },
+        { id: 'adopt', target: 'agency-legal-imprint legal-proposal-adopt', placement: 'top' as const, optional: true },
+        { id: 'department', target: 'agency-legal-imprint legal-department', optional: true },
+    ].map((step) => ({ ...step, id: `agency-${step.id}`, ...keys('agencyLegal', step.id) }));
+
+export const tenantLegalTour = forTraeger(
+    tour('tenant-legal-texts', 'tenantLegal', [
+        intro(legalRoute),
+        { id: 'tab', route: legalRoute, target: 'tab-legal', optional: true },
+        {
+            id: 'open-imprint',
+            route: legalRoute,
+            target: 'legal-imprint-open',
+            advanceOn: { type: 'click' },
+            optional: true,
+        },
+        { id: 'status', route: legalRoute, target: 'legal-imprint-head', optional: true },
+        { id: 'edit', target: 'legal-imprint legal-edit', advanceOn: { type: 'click' }, optional: true },
+        // The function bar is only on screen once the editor is open.
+        { id: 'template', target: 'legal-imprint legal-tools', preview: 'legal-imprint-sample', optional: true },
+        {
+            id: 'compare',
+            resumeVia: 'open-imprint',
+            target: 'legal-imprint legal-tools',
+            preview: 'legal-template-compare',
+            inertPage: true,
+            optional: true,
+        },
+        { id: 'save', target: 'legal-imprint legal-actions', preview: 'legal-versions', optional: true },
+        { id: 'translate', target: 'legal-imprint legal-language', preview: 'legal-translation', optional: true },
+        { id: 'publish', target: 'legal-imprint legal-publish', optional: true },
+        { id: 'forward', target: 'legal-imprint legal-forward', preview: 'legal-send-audience', optional: true },
+        {
+            id: 'open-privacy',
+            route: legalRoute,
+            target: 'legal-privacy-open',
+            advanceOn: { type: 'click' },
+            optional: true,
+        },
+        { id: 'edit-privacy', target: 'legal-privacy legal-edit', advanceOn: { type: 'click' }, optional: true },
+        { id: 'consent', target: 'legal-privacy legal-consent', preview: 'legal-privacy-sample', optional: true },
+        ...toFirstAgency(true),
+        agencyTab('agency-tab', 'tab-legal-settings'),
+        {
+            id: 'for-agency',
+            route: agencyRoute('legal-settings'),
+            target: 'agency-legal-imprint-head',
+            preview: 'legal-ladder',
+            optional: true,
+        },
+        ...centreLegalSteps(),
+        done,
+    ]),
+);
 
 /** 5 — A centre's own legal texts: adopt the Träger template, adapt, consent, versions, translations. */
 export const agencyLegalTour = tour('agency-legal-texts', 'agencyLegal', [
@@ -387,35 +415,37 @@ export const featureAccessTour = tour('feature-access', 'featureAccess', [
 ]);
 
 /** 8 — Put a centre live; the contract documents come first. */
-export const agencyGoLiveTour = tour('agency-go-live', 'goLive', [
-    { ...intro(routePathNames.home), preview: 'agency-go-live' },
-    { id: 'checklist', route: routePathNames.home, target: 'home-checklist', optional: true },
-    { id: 'contract', route: legalRoute, target: 'legal-dpa-head' },
-    {
-        id: 'agency-nav',
-        target: 'admin-nav-agency',
-        placement: 'right',
-        advanceOn: { type: 'click' },
-        optional: true,
-    },
-    { id: 'new', route: routePathNames.agency, target: 'agency-new', optional: true },
-    ...toFirstAgency(false),
-    { id: 'status', route: agencyRoute('general'), target: 'section-agency-status', optional: true },
-    { id: 'counsellors', route: agencyRoute('general'), target: 'agency-counsellors', optional: true },
-    { id: 'where', route: agencyRoute('general'), target: 'agency-postcodes', optional: true },
-    { id: 'topics', route: agencyRoute('general'), target: 'section-agency-offer-head', optional: true },
-    agencyTab('legal', 'tab-legal-settings'),
-    { id: 'agency-contracts', route: agencyRoute('legal-settings'), target: 'legal-dpa-head', optional: true },
-    done,
-]);
+export const agencyGoLiveTour = forTraeger(
+    tour('agency-go-live', 'goLive', [
+        { ...intro(routePathNames.home), preview: 'agency-go-live' },
+        { id: 'checklist', route: routePathNames.home, target: 'home-checklist', optional: true },
+        { id: 'contract', route: legalRoute, target: 'legal-dpa-head' },
+        { id: 'contract-signing', target: '', placement: 'center', preview: 'dpa-signature-practice', inertPage: true },
+        {
+            id: 'agency-nav',
+            target: 'admin-nav-agency',
+            placement: 'right',
+            advanceOn: { type: 'click' },
+            optional: true,
+        },
+        { id: 'new', route: routePathNames.agency, target: 'agency-new', optional: true },
+        ...toFirstAgency(false),
+        { id: 'status', route: agencyRoute('general'), target: 'section-agency-status', optional: true },
+        { id: 'counsellors', route: agencyRoute('general'), target: 'agency-counsellors', optional: true },
+        { id: 'where', route: agencyRoute('general'), target: 'agency-postcodes', optional: true },
+        { id: 'topics', route: agencyRoute('general'), target: 'section-agency-offer-head', optional: true },
+        agencyTab('legal', 'tab-legal-settings'),
+        { id: 'agency-contracts', route: agencyRoute('legal-settings'), target: 'legal-dpa-head', optional: true },
+        done,
+    ]),
+);
 
-/** Träger-admin tours in launcher order. */
+/** Träger-admin tours in launcher order. The centre legal tour lives on inside `tenantLegalTour`. */
 export const tenantAdminTours: TourDefinition[] = [
     tenantAdminsTour,
     counsellorAccountsTour,
     editAccountsTour,
     tenantLegalTour,
-    agencyLegalTour,
     appearanceTour,
     featureAccessTour,
     agencyGoLiveTour,

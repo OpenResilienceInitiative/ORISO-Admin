@@ -1,7 +1,6 @@
 import { runtimeConfig } from '../../config/runtimeConfig';
 import type { TourDefinition } from './types';
 import { adminIntroductionTour } from './tours/adminIntroductionTour';
-import { contractSignatureTour } from './tours/contractSignatureTour';
 import { registrationJourneysTour } from './tours/registrationJourneysTour';
 import { responsibilityCascadeTour } from './tours/responsibilityCascadeTour';
 import { tenantAdminTours } from './tours/tenantAdminTours';
@@ -52,6 +51,5 @@ export const adminTours: TourDefinition[] = [
     adminIntroductionTour,
     responsibilityCascadeTour,
     ...tenantAdminTours,
-    contractSignatureTour,
     registrationJourneysTour,
 ];
