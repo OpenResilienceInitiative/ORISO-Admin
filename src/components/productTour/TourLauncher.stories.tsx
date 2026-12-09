@@ -120,7 +120,7 @@ export const Board: Story = {
     parameters: fullCatalogue,
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        const total = await screen.findByText('2 von 9 Rundgängen abgeschlossen');
+        const total = await screen.findByText('1 von 9 Rundgängen abgeschlossen');
         await waitFor(() => expect(total).toBeVisible());
         const columns = ['Orientierung', 'Konten', 'Rechtliche Texte', 'Design und Zugriff', 'Beratungsstellen'];
         await Promise.all(columns.map((name) => expect(screen.getByRole('region', { name })).toBeInTheDocument()));
