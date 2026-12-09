@@ -1067,7 +1067,9 @@
         align-content: center;
         justify-items: center;
         // The centre is part of the chart graphic: a fixed 92px disc inside the 190px ring. Its
-        // text is sized against the disc (container units), so it always fits (#1742).
+        // text is sized against the disc (container units), so it always fits (#1742). cqi is
+        // measured on the content box: 92px minus 2 × 10px padding = 72px (border-box), so
+        // 27px = 37.5cqi and 10px = 13.89cqi, the same pixels as before.
         width: 92px;
         height: 92px;
         padding: 14px 10px;
@@ -1079,9 +1081,9 @@
 
     strong {
         color: var(--m3-on-surface);
-        font-size: 29.35cqi;
+        font-size: 37.5cqi;
         font-weight: 800;
-        line-height: 33.7cqi;
+        line-height: 43.06cqi;
     }
 
     small {
@@ -1090,9 +1092,9 @@
         max-width: 76px;
         min-width: 0;
         color: var(--m3-on-surface-variant);
-        font-size: 10.87cqi;
+        font-size: 13.89cqi;
         font-weight: 700;
-        line-height: 13.04cqi;
+        line-height: 16.67cqi;
 
         span {
             min-width: 0;
