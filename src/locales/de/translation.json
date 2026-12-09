@@ -1689,7 +1689,7 @@
     "legal.versions.loading": "Versionsverlauf wird geladen.",
     "legal.consent.emptyMeansInherited": "Kein eigener Satz hinterlegt — es gilt der Satz der übergeordneten Ebene bzw. der Plattform-Satz.",
     "legal.consent.section.label": "Einwilligungssatz (Feld der Datenschutzerklärung)",
-    "legal.consent.description": "keep",
+    "legal.consent.description": "Ratsuchende bestätigen diesen Satz bei der Registrierung mit einem Häkchen. Er gehört zur Datenschutzerklärung: Wird er geändert, entsteht mit der Veröffentlichung eine neue Fassung — auch wenn der übrige Text gleich bleibt.",
     "legal.consent.inherited": "Zurzeit gilt hier der Satz der Ebene „{{level}}“. Sobald Sie hier etwas eintragen, ersetzt Ihr Text ihn für diese Ebene.",
     "legal.consent.level.tenant": "Träger",
     "legal.consent.level.agency": "Beratungsstelle",
