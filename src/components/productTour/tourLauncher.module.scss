@@ -94,7 +94,8 @@
 
 .board {
     display: grid;
-    grid-auto-columns: minmax(min(220px, 76vw), 1fr);
+    grid-auto-columns: minmax(min(220px, 76vw), 300px);
+    justify-content: start;
     grid-auto-flow: column;
     gap: 16px;
     align-items: start;

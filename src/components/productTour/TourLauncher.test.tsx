@@ -149,7 +149,7 @@ describe('TourLauncher', () => {
 
         expect(accounts.getByRole('heading', { name: 'tenant-admins-add.title' })).toBeVisible();
         const row = accounts.getByRole('button', { name: /^accounts-edit-delete\.title/ });
-        expect(row).toHaveAttribute('aria-expanded', 'false');
+        expect(row).toBeVisible();
         expect(accounts.queryByText('accounts-edit-delete.summary')).toBeNull();
 
         await userEvent.click(row);
@@ -158,10 +158,7 @@ describe('TourLauncher', () => {
         expect(opened).toHaveFocus();
         expect(accounts.getByText('accounts-edit-delete.summary')).toBeVisible();
         expect(accounts.queryByText('tenant-admins-add.summary')).toBeNull();
-        expect(accounts.getByRole('button', { name: /^tenant-admins-add\.title/ })).toHaveAttribute(
-            'aria-expanded',
-            'false',
-        );
+        expect(accounts.getByRole('button', { name: /^tenant-admins-add\.title/ })).toBeVisible();
     });
 
     it.each([
@@ -208,6 +205,7 @@ describe('TourLauncher', () => {
         const widths = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1200);
         const visible = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
         const scrollBy = vi.fn();
+        const originalScrollBy = HTMLElement.prototype.scrollBy;
         HTMLElement.prototype.scrollBy = scrollBy;
         try {
             renderLauncher([tour('admin-introduction', ['tenant_admin']), tour('tenant-admins-add', ['tenant_admin'])]);
@@ -221,6 +219,7 @@ describe('TourLauncher', () => {
         } finally {
             widths.mockRestore();
             visible.mockRestore();
+            HTMLElement.prototype.scrollBy = originalScrollBy;
         }
     });
 

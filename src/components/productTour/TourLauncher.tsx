@@ -287,7 +287,6 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                                                                 <button
                                                                     type="button"
                                                                     className={styles.row}
-                                                                    aria-expanded={false}
                                                                     onClick={() => {
                                                                         setChosen((old) => ({
                                                                             ...old,

@@ -110,10 +110,7 @@ export const Open: Story = {
             await within(orientation).findByRole('heading', { name: 'Einführung in die Verwaltung' }),
         ).toBeVisible();
         await expect(within(orientation).getByText('Hier weitermachen')).toBeVisible();
-        await expect(within(orientation).getByRole('button', { name: /^Wer legt was fest\?/ })).toHaveAttribute(
-            'aria-expanded',
-            'false',
-        );
+        await expect(within(orientation).getByRole('button', { name: /^Wer legt was fest\?/ })).toBeVisible();
         await expect(screen.getByRole('link', { name: 'Rundgänge verwalten' })).toHaveAttribute(
             'href',
             '/admin/profil/',
@@ -128,9 +125,7 @@ export const Board: Story = {
         const total = await screen.findByText('2 von 11 Rundgängen abgeschlossen');
         await waitFor(() => expect(total).toBeVisible());
         const columns = ['Orientierung', 'Konten', 'Rechtliche Texte', 'Design und Zugriff', 'Beratungsstellen'];
-        for (const name of columns) {
-            await expect(screen.getByRole('region', { name })).toBeInTheDocument();
-        }
+        await Promise.all(columns.map((name) => expect(screen.getByRole('region', { name })).toBeInTheDocument()));
         const accounts = within(screen.getByRole('region', { name: 'Konten' }));
         await expect(accounts.getByText('1 von 3 abgeschlossen')).toBeVisible();
         const intro = within(screen.getByRole('region', { name: 'Orientierung' }));
@@ -148,10 +143,7 @@ export const SwitchCard: Story = {
         const accounts = within(screen.getByRole('region', { name: 'Konten' }));
         await context.userEvent.click(accounts.getByRole('button', { name: /^Konten bearbeiten und löschen/ }));
         await expect(accounts.getByRole('heading', { name: 'Konten bearbeiten und löschen' })).toHaveFocus();
-        await expect(accounts.getByRole('button', { name: /^Weitere Träger-Admins hinzufügen/ })).toHaveAttribute(
-            'aria-expanded',
-            'false',
-        );
+        await expect(accounts.getByRole('button', { name: /^Weitere Träger-Admins hinzufügen/ })).toBeVisible();
     },
 };
 
