@@ -1887,7 +1887,7 @@
     "tenants.typeOfLanguage.radio.description": "Which form of address should newly created advice-seeker accounts receive by default? Existing accounts keep their saved preference.",
     "tenants.typeOfLanguage.title": "Form of address",
     "termsAndConditions.title": "Terms and conditions",
-    "termsAndConditions.subTitle": "keep",
+    "termsAndConditions.subTitle": "Insert the terms and conditions here.",
     "termsAndConditions.confirmation.title": "Ask advice seekers for consent?",
     "termsAndConditions.confirmation.content": "Should users be asked to accept the new terms and conditions? If you only corrected typos in the text, users do not need to accept the terms again.",
     "termsAndConditions.confirmation.cancel": "No",
