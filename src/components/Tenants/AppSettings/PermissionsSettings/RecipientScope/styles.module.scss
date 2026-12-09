@@ -44,3 +44,11 @@
     flex-direction: column;
     gap: calc(mui.$mui-unit * 1.5);
 }
+
+/* A fieldset for the pills' group semantics, without the browser's frame. */
+.pills {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    margin: 0;
+}

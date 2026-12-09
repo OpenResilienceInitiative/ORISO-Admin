@@ -137,7 +137,7 @@ export const RecipientScopeControl = ({
                         </span>
                         {marker && <span className={controlStyles.supportingText}>{marker}</span>}
                     </div>
-                    <div role="group" aria-label={t(`${KEY}.groupLabel`)}>
+                    <fieldset className={styles.pills} aria-label={t(`${KEY}.groupLabel`)}>
                         <PillGroup
                             mode="single"
                             options={RECIPIENT_SCOPES.map((value) => ({
@@ -148,7 +148,7 @@ export const RecipientScopeControl = ({
                             disabled={locked || disabled || saving}
                             onChange={(next) => save({ value: next[0] as RecipientScope, mode: modeForScope })}
                         />
-                    </div>
+                    </fieldset>
                 </div>
             </div>
 
