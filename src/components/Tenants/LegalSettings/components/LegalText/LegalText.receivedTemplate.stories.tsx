@@ -258,6 +258,106 @@ export const TraegerReplaceConfirmation: Story = {
         await userEvent.click(adopt);
         const dialog = await page.findByRole('dialog');
         await waitFor(() => expect(within(dialog).getByText(/„Ersetzte Entwürfe“/)).toBeVisible());
+        // Owner decision 2026-09-20 (#1024): adoption is a copy, not a reference.
+        await expect(within(dialog).getByText(/wird der Text zu Ihrem eigenen/)).toBeVisible();
+    },
+};
+
+/** #1024: the adopt view itself says that the adopted text stops following the platform. */
+export const TraegerAdoptOwnershipWording: Story = {
+    parameters: { msw: { handlers: handlers() } },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(
+            await within(canvasElement.ownerDocument.body).findByRole('button', { name: 'Vorschau anzeigen' }, LOAD),
+        );
+        const reference = await canvas.findByRole(
+            'complementary',
+            { name: /Vorlage des Plattformbetreibers · Impressum/ },
+            LOAD,
+        );
+        await expect(
+            within(reference).getByText(
+                /ändert sich nicht, wenn der Plattformbetreiber seine Vorlage später bearbeitet/,
+            ),
+        ).toBeVisible();
+    },
+};
+
+/** Three templates over time: one open, one adopted, one superseded (#1024). */
+const historyProposals: TenantLegalProposal[] = [
+    { ...template, id: 33, revision: '33:0', createdAt: '2026-10-02T08:00:00' },
+    {
+        ...template,
+        id: 32,
+        status: 'ADOPTED',
+        revision: '32:1',
+        createdAt: '2026-09-28T08:00:00',
+        decidedAt: '2026-09-29T08:00:00',
+        content: { de: '<h2>Muster-Impressum</h2><p>Fassung vom 28.09.2026, übernommen.</p>' },
+    },
+    {
+        ...template,
+        id: 31,
+        status: 'SUPERSEDED',
+        revision: '31:1',
+        supersededByProposalId: 32,
+        content: { de: '<h2>Muster-Impressum</h2><p>Erste Fassung vom 25.09.2026.</p>' },
+    },
+];
+
+const openHistory = async (canvasElement: HTMLElement) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Erhaltene Vorlagen (3)' }, LOAD));
+    return page.findByRole('dialog');
+};
+
+/** #1024: every received template with state, date and sender; a newer one sits beside the adopted text. */
+export const TraegerProposalHistory: Story = {
+    parameters: { msw: { handlers: handlers({ proposals: historyProposals, draft: ownDraft }) } },
+    play: async ({ canvasElement }) => {
+        const dialog = await openHistory(canvasElement);
+        const rows = within(dialog).getAllByRole('listitem');
+        await expect(rows).toHaveLength(3);
+        await expect(rows[0]).toHaveTextContent(/02\.10\.2026, 10:00.*Vorlage des Plattformbetreibers.*Offen/);
+        await expect(rows[1]).toHaveTextContent(/Übernommen am 29\.09\.2026, 10:00/);
+        await expect(rows[2]).toHaveTextContent('Durch neuere Vorlage abgelöst');
+        await expect(within(dialog).getByText(/ersetzt keinen übernommenen Text/)).toBeVisible();
+        await userEvent.click(within(rows[1]).getByRole('button'));
+        await waitFor(() =>
+            expect(within(dialog).getByTestId('legal-proposal-history-reader')).toHaveTextContent(
+                'Fassung vom 28.09.2026, übernommen.',
+            ),
+        );
+    },
+};
+
+/** #1024: history stays reachable when nothing is adoptable any more. */
+export const TraegerProposalHistoryAllDecided: Story = {
+    parameters: {
+        msw: {
+            handlers: handlers({
+                proposals: historyProposals.map((p) => (p.id === 33 ? { ...p, status: 'SUPERSEDED' as const } : p)),
+                draft: ownDraft,
+            }),
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const dialog = await openHistory(canvasElement);
+        await expect(within(dialog).getAllByRole('listitem')).toHaveLength(3);
+        await expect(within(canvasElement).queryByRole('button', { name: 'Vorschau anzeigen' })).toBeNull();
+    },
+};
+
+/** Phone 390: history rows wrap without horizontal scrolling. */
+export const TraegerProposalHistoryMobile390: Story = {
+    globals: { viewport: { value: 'phone', isRotated: false } },
+    parameters: { msw: { handlers: handlers({ proposals: historyProposals, draft: ownDraft }) } },
+    play: async ({ canvasElement }) => {
+        const dialog = await openHistory(canvasElement);
+        await expect(within(dialog).getAllByRole('listitem')).toHaveLength(3);
+        const doc = canvasElement.ownerDocument.documentElement;
+        await expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth);
     },
 };
 
@@ -322,5 +422,17 @@ export const TraegerMobile390: Story = {
         await expect(canvas.getAllByRole('textbox')).toHaveLength(1);
         await userEvent.click(within(reference).getByRole('button', { name: 'Vergleichsansicht schließen' }));
         await expect(canvas.queryByRole('complementary')).not.toBeInTheDocument();
+    },
+};
+
+/** Tablet 768: the history dialog with the open template selected. */
+export const TraegerProposalHistoryTablet768: Story = {
+    globals: { viewport: { value: 'tablet', isRotated: false } },
+    parameters: { msw: { handlers: handlers({ proposals: historyProposals, draft: ownDraft }) } },
+    play: async ({ canvasElement }) => {
+        const dialog = await openHistory(canvasElement);
+        await expect(within(dialog).getByTestId('legal-proposal-history-reader')).toHaveTextContent(
+            'Muster-Impressum für Träger',
+        );
     },
 };

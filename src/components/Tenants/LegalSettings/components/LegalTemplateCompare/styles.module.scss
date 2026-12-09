@@ -16,6 +16,32 @@
     margin-bottom: 12px;
 }
 
+/* #1024: one row per received template — date (selects it), sender and state. */
+.historyList {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        min-width: 0;
+    }
+}
+
+.historyMeta {
+    min-width: 0;
+    color: var(--m3-on-surface-variant);
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
 .archiveMeta {
     margin-bottom: 12px;
     color: var(--m3-on-surface-variant);

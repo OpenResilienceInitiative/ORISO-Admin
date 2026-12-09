@@ -40,6 +40,8 @@ export interface LegalTemplateCompareProps {
     /** Adopting is blocked for another reason than permissions (e.g. an open draft conflict). */
     adoptBlockedReason?: string;
     archives?: LegalTemplateArchive[];
+    /** Every received template for this document, newest first, whatever its state (#1024). */
+    history?: LegalTemplateProposal[];
     /**
      * Agency level (#1724): Fachbereiche that publish a text of their own and would not follow the
      * adopted template. `ask` lets the admin decide whether the template replaces them; without
@@ -86,6 +88,7 @@ export const LegalTemplateCompare = ({
     readOnlyReason,
     adoptBlockedReason,
     archives = [],
+    history = [],
     ownTexts,
     onAdopt,
     onDismiss,
@@ -101,6 +104,8 @@ export const LegalTemplateCompare = ({
     const [pending, setPending] = useState<'adopt' | 'dismiss'>();
     const [archivesOpen, setArchivesOpen] = useState(false);
     const [archiveId, setArchiveId] = useState<number>();
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [historyId, setHistoryId] = useState<number>();
 
     const isNew = proposal?.status === 'PENDING';
     const shown = useMemo(() => pickLanguage(proposal?.content ?? {}, language), [proposal?.content, language]);
@@ -110,6 +115,8 @@ export const LegalTemplateCompare = ({
     const replacesWithoutAsking = !!ownTexts && !ownTexts.ask && ownTexts.count > 0;
     const sourceLabel = t(`legal.proposal.source.${source}`);
     const adoptDisabled = readOnly || !!adoptBlockedReason || !!pending;
+    // Owner decision 2026-09-20 on #1024: adoption is a copy, not a reference.
+    const ownership = <p>{t(`legal.proposal.ownership.${source}`)}</p>;
 
     const run = async (action: 'adopt' | 'dismiss', call: () => Promise<void> | void) => {
         setPending(action);
@@ -139,6 +146,48 @@ export const LegalTemplateCompare = ({
         <M3Button variant="text" onClick={() => setArchivesOpen(true)}>
             {t('legal.proposal.archives.open', { count: archives.length })}
         </M3Button>
+    );
+    const historyButton = history.length > 0 && (
+        <M3Button variant="text" onClick={() => setHistoryOpen(true)}>
+            {t('legal.proposal.history.open', { count: history.length })}
+        </M3Button>
+    );
+    const selectedHistory = history.find((entry) => entry.id === historyId) ?? history[0];
+    const historyDialog = historyOpen && selectedHistory && (
+        <Modal
+            titleKey="legal.proposal.history.title"
+            descriptionKey="legal.proposal.history.beside"
+            cancelLabelKey="legal.proposal.close"
+            onClose={() => setHistoryOpen(false)}
+            width={720}
+        >
+            <ul className={styles.historyList} aria-label={t('legal.proposal.history.title')}>
+                {history.map((entry) => (
+                    <li key={entry.id}>
+                        <M3Button
+                            variant={entry.id === selectedHistory.id ? 'tonal' : 'text'}
+                            aria-pressed={entry.id === selectedHistory.id}
+                            onClick={() => setHistoryId(entry.id)}
+                        >
+                            {formatLegalDateTime(entry.createdAt, locale)}
+                        </M3Button>
+                        <span className={styles.historyMeta}>
+                            {sourceLabel} · <strong>{t(`legal.proposal.history.status.${entry.status}`)}</strong>
+                            {entry.decidedAt && (entry.status === 'ADOPTED' || entry.status === 'DISMISSED')
+                                ? ` ${t('legal.proposal.history.decidedAt', {
+                                      date: formatLegalDateTime(entry.decidedAt, locale),
+                                  })}`
+                                : ''}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            <DpaLegalReader
+                html={DOMPurify.sanitize(pickLanguage(selectedHistory.content, language).html ?? '')}
+                label={t('legal.proposal.history.title')}
+                testId="legal-proposal-history-reader"
+            />
+        </Modal>
     );
     const selectedArchive = archives.find((archive) => archive.id === archiveId) ?? archives[0];
     const archiveDialog = archivesOpen && selectedArchive && (
@@ -229,6 +278,7 @@ export const LegalTemplateCompare = ({
                                 })}
                             </p>
                         )}
+                        {!readOnly && ownership}
                         {replacesWithoutAsking && <p>{t('legal.proposal.scope.single')}</p>}
                         {readOnly && readOnlyReason && <p role="note">{readOnlyReason}</p>}
                         {adoptBlockedReason && <p role="note">{adoptBlockedReason}</p>}
@@ -294,11 +344,11 @@ export const LegalTemplateCompare = ({
                         {t('legal.proposal.noticeDraftSafe')}
                     </Notify>
                 )}
+                {historyButton && <div className={styles.bar}>{historyButton}</div>}
                 {injected}
                 {confirming && (
                     <Modal
                         titleKey="legal.proposal.replace.title"
-                        contentKey="legal.proposal.replace.content"
                         okLabelKey="legal.proposal.replace.confirm"
                         cancelLabelKey="cancel"
                         onConfirm={() => {
@@ -306,7 +356,10 @@ export const LegalTemplateCompare = ({
                             adoptAs('ARCHIVE_AND_REPLACE');
                         }}
                         onClose={() => setConfirming(false)}
-                    />
+                    >
+                        <p>{t('legal.proposal.replace.content')}</p>
+                        {ownership}
+                    </Modal>
                 )}
                 {choosing && ownTexts && (
                     <Modal
@@ -346,18 +399,26 @@ export const LegalTemplateCompare = ({
                             />
                         </fieldset>
                         {hasDraft && <p>{t('legal.proposal.scope.replacesDraft')}</p>}
+                        {ownership}
                     </Modal>
                 )}
                 {archiveDialog}
+                {historyDialog}
             </>
         );
     }
 
     return (
         <>
-            {archivesButton && <div className={styles.bar}>{archivesButton}</div>}
+            {(historyButton || archivesButton) && (
+                <div className={styles.bar}>
+                    {historyButton}
+                    {archivesButton}
+                </div>
+            )}
             {children}
             {archiveDialog}
+            {historyDialog}
         </>
     );
 };

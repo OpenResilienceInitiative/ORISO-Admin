@@ -741,6 +741,7 @@ export const AgencyLegalTextContainer = ({
                         : undefined
                 }
                 archives={canEditLegalText ? templateInbox.archives : undefined}
+                history={templateInbox.history}
                 ownTexts={ownTexts}
                 onAdopt={onAdoptTemplate}
                 onDismiss={onDismissTemplate}
