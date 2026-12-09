@@ -33,7 +33,7 @@ const icons = new Map(
 );
 
 const stages = [
-    { key: 'orientation', ids: ['admin-introduction'] },
+    { key: 'orientation', ids: ['admin-introduction', 'responsibility-cascade'] },
     { key: 'team', ids: ['tenant-admins-add', 'counsellor-accounts', 'accounts-edit-delete'] },
     { key: 'setup', ids: ['tenant-appearance', 'feature-access', 'tenant-legal-texts', 'registration-journeys'] },
     { key: 'release', ids: ['contract-signature', 'agency-legal-texts', 'agency-go-live'] },

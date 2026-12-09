@@ -2,7 +2,7 @@ import type { TutorialProgressItem } from '../../api/tutorial/getTutorialProgres
 import type { TourDefinition, TourStatus } from './types';
 
 const themes = [
-    { id: 'orientation', tourIds: ['admin-introduction'] },
+    { id: 'orientation', tourIds: ['admin-introduction', 'responsibility-cascade'] },
     { id: 'accounts', tourIds: ['tenant-admins-add', 'counsellor-accounts', 'accounts-edit-delete'] },
     { id: 'legal', tourIds: ['tenant-legal-texts', 'agency-legal-texts', 'contract-signature'] },
     { id: 'settings', tourIds: ['tenant-appearance', 'feature-access', 'registration-journeys'] },
