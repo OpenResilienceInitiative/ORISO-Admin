@@ -105,7 +105,7 @@ const usernames = async () => within(await screen.findByTestId('calendar-asker-u
 type Scope = ReturnType<typeof within>;
 /** Opens the shared policy menu of a scope control and picks one entry; it is saved at once. */
 const pick = async (user: ReturnType<typeof userEvent.setup>, control: Scope, entry: string) => {
-    await user.click(control.getByRole('button', { name: /: Open requirement or recommendation choices – / }));
+    await user.click(control.getByRole('button', { name: /: Open (requirement or recommendation )?choices – / }));
     await user.click(control.getByRole('button', { name: entry }));
 };
 const usernamesSwitch = (control: Scope) =>

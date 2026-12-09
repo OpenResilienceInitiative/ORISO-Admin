@@ -94,7 +94,7 @@ beforeAll(async () => {
 });
 
 type Control = Awaited<ReturnType<typeof tile>>;
-const MENU = /^Who can be picked: Open requirement or recommendation choices – /;
+const MENU = /^Who can be picked: Open (requirement or recommendation )?choices – /;
 /** Opens the shared policy menu and picks one entry; it is saved at once. */
 const pick = async (user: ReturnType<typeof userEvent.setup>, control: Control, entry: string) => {
     await user.click(control.getByRole('button', { name: MENU }));

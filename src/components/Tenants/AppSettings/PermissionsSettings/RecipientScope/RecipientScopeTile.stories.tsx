@@ -78,7 +78,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const MENU = /^Wer kann ausgewählt werden: Auswahl „Vorgabe oder Empfehlung“ öffnen – /;
+const MENU = /^Wer kann ausgewählt werden: Auswahl („Vorgabe oder Empfehlung“ )?öffnen – /;
 
 const control = async (canvasElement: HTMLElement) =>
     within(await within(canvasElement).findByTestId('recipient-scope-control'));

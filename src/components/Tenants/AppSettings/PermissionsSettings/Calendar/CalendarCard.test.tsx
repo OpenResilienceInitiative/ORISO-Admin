@@ -67,7 +67,7 @@ describe('reach', () => {
 
     it('saves only the reach, as soon as it is picked', async () => {
         const { user, onSave, reach } = setup();
-        await user.click(reach.getByRole('button', { name: /^Reach: Open requirement/ }));
+        await user.click(reach.getByRole('button', { name: /^Reach: Open choices/ }));
         expect(reach.getByRole('button', { name: 'Provider · Adjustable' })).toHaveAccessibleDescription(
             'Counsellors can show the calendars of colleagues from all counselling centres of their provider.',
         );
@@ -128,8 +128,30 @@ describe('platform requirement on a Träger', () => {
                 showAskerUsernames: { value: false, mode: 'ENFORCED', inherited: true },
             },
         });
-        expect(reach.getByRole('button', { name: /^Reach: Open requirement/ })).toBeEnabled();
+        expect(reach.getByRole('button', { name: /^Reach: Open choices/ })).toBeEnabled();
         expect(usernamesSwitch(usernames)).toBeDisabled();
+    });
+});
+
+describe('code review (#1756)', () => {
+    it('keeps a requirement the Träger stored itself when it switches usernames', async () => {
+        const { user, onSave, usernames } = setup({
+            policies: { ...SERVED_DEFAULT, showAskerUsernames: { value: false, mode: 'ENFORCED', inherited: false } },
+        });
+        await user.click(usernamesSwitch(usernames));
+        expect(onSave).toHaveBeenCalledWith({ showAskerUsernames: { value: true, mode: 'ENFORCED' } });
+    });
+
+    it('gives the username switch back its focus once the save is through', async () => {
+        const { user, usernames } = setup();
+        await user.click(usernamesSwitch(usernames));
+        await waitFor(() => expect(usernamesSwitch(usernames)).toHaveFocus());
+    });
+
+    it('marks the reach row as the calendar reach, not the group-chat scope', () => {
+        setup();
+        expect(document.querySelector('[data-feature-policy="calendarVisibilityScope"]')).not.toBeNull();
+        expect(document.querySelector('[data-feature-policy="recipientScope"]')).toBeNull();
     });
 });
 

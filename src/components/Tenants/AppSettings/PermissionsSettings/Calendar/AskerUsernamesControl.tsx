@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Notify } from '../../../../Notify';
 import type { PolicyValue } from '../../../../../types/permissionPolicy';
@@ -28,12 +28,28 @@ export const AskerUsernamesControl = ({ policy, level, onSave }: AskerUsernamesC
     const locked = !available || isCalendarPolicyLocked(resolved, level);
     const [saving, setSaving] = useState(false);
     const [failed, setFailed] = useState(false);
+    const rootRef = useRef<HTMLElement>(null);
+    /** The button the admin used; it is disabled while the save runs and gets the focus back after. */
+    const usedButton = useRef<HTMLButtonElement | null>(null);
+
+    useEffect(() => {
+        if (saving || !usedButton.current) return;
+        const button = usedButton.current;
+        usedButton.current = null;
+        const active = document.activeElement;
+        if (active && active !== document.body && !(active instanceof HTMLButtonElement && active.disabled)) return;
+        if (button.isConnected && !button.disabled) button.focus();
+    }, [saving]);
 
     const change = async (next: PolicyValue<boolean>) => {
+        const active = document.activeElement;
+        usedButton.current = active instanceof HTMLButtonElement && rootRef.current?.contains(active) ? active : null;
         setSaving(true);
         setFailed(false);
+        // A Träger switches the value only; a requirement it stored itself is kept (nothing below stores it).
+        const mode = level === 'platform' || resolved.inherited ? next.mode : resolved.mode;
         try {
-            await onSave({ value: next.value, mode: next.mode });
+            await onSave({ value: next.value, mode });
         } catch {
             setFailed(true);
         } finally {
@@ -56,6 +72,7 @@ export const AskerUsernamesControl = ({ policy, level, onSave }: AskerUsernamesC
 
     return (
         <section
+            ref={rootRef}
             className={styles.control}
             data-testid="calendar-asker-usernames-control"
             aria-label={t(`${KEY}.title`)}

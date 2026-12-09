@@ -75,7 +75,7 @@ const reach = (canvasElement: HTMLElement) =>
     within(within(canvasElement).getByTestId('calendar-visibility-scope-control'));
 const usernames = (canvasElement: HTMLElement) =>
     within(within(canvasElement).getByTestId('calendar-asker-usernames-control'));
-const REACH_MENU = /^Reichweite: Auswahl „Vorgabe oder Empfehlung“ öffnen – /;
+const REACH_MENU = /^Reichweite: Auswahl („Vorgabe oder Empfehlung“ )?öffnen – /;
 /** The chosen reach and mode, as the menu (or the read-only button) names it. */
 const showsReach = (canvasElement: HTMLElement, entry: string) =>
     reach(canvasElement).getByRole('button', { name: new RegExp(`${entry}$`) });

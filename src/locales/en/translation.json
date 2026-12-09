@@ -1468,6 +1468,7 @@
     "tenants.permissions.enforce.action": "Enforce activated selections",
     "tenants.permissions.enforce.configAction": "Configure",
     "tenants.permissions.policy.openMenu": "Open requirement or recommendation choices",
+    "tenants.permissions.policy.openChoices": "Open choices",
     "tenants.permissions.policy.closeMenu": "Close requirement or recommendation choices",
     "tenants.permissions.policy.choiceWithMode.ENFORCED": "{{choice}} · Requirement",
     "tenants.permissions.policy.choiceWithMode.SUGGESTED": "{{choice}} · Adjustable",

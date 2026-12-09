@@ -72,7 +72,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const MENU = /^Wer kann ausgewählt werden: Auswahl „Vorgabe oder Empfehlung“ öffnen – /;
+const MENU = /^Wer kann ausgewählt werden: Auswahl („Vorgabe oder Empfehlung“ )?öffnen – /;
 const menu = (canvas: ReturnType<typeof within>) => canvas.getByRole('button', { name: MENU });
 /** The chosen scope and mode, as the menu (or the read-only button) names it. */
 const shows = (canvas: ReturnType<typeof within>, entry: string) =>

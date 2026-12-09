@@ -124,7 +124,7 @@ describe('platform admin', () => {
 describe('Träger admin', () => {
     it('chooses the scope only; it is saved as adjustable', async () => {
         const { user, onSave } = setup({ level: 'tenant' });
-        await user.click(menuButton());
+        await user.click(screen.getByRole('button', { name: /^Who can be picked: Open choices/ }));
         expect(menuEntries()).toHaveLength(3);
         expect(screen.queryByRole('button', { name: /Requirement$/ })).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Provider-wide · Adjustable' }));
@@ -235,6 +235,61 @@ describe('failed save with an optimistic page', () => {
             setTimeout(resolve, 50);
         });
         expect(screen.getByTestId('snackbar')).toHaveTextContent('The setting could not be saved.');
+    });
+});
+
+describe('code review (#1756)', () => {
+    it('saves nothing when the entry already in force is picked again, so an inherited value keeps following the platform', async () => {
+        const { user, onSave } = setup({
+            level: 'tenant',
+            policy: { value: 'TENANT', mode: 'SUGGESTED', inherited: true },
+        });
+        await user.click(screen.getByRole('button', { name: /^Who can be picked: Open choices/ }));
+        await user.click(screen.getByRole('button', { name: 'Provider-wide · Adjustable' }));
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('gives the menu back its focus once the save is through', async () => {
+        const { user } = setup();
+        await user.click(menuButton());
+        await user.click(screen.getByRole('button', { name: 'Platform-wide · Adjustable' }));
+        await waitFor(() => expect(menuButton()).toHaveFocus());
+    });
+
+    it('shows the picked scope while it is being saved', async () => {
+        const { user } = setup({ onSave: () => new Promise<void>(() => undefined) });
+        await user.click(menuButton());
+        await user.click(screen.getByRole('button', { name: 'Platform-wide · Requirement' }));
+        expect(menuButton()).toHaveAccessibleName(/Platform-wide · Requirement$/);
+        expect(screen.getByText('Counsellors can pick any colleague on the platform.')).toBeInTheDocument();
+    });
+
+    it('keeps a requirement the Träger stored itself', async () => {
+        const { user, onSave } = setup({
+            level: 'tenant',
+            policy: { value: 'AGENCY', mode: 'ENFORCED', inherited: false },
+        });
+        await user.click(screen.getByRole('button', { name: /^Who can be picked: Open choices/ }));
+        await user.click(screen.getByRole('button', { name: 'Platform-wide · Requirement' }));
+        expect(onSave).toHaveBeenCalledWith({ value: 'PLATFORM', mode: 'ENFORCED' });
+    });
+
+    it('does not promise a requirement choice to a Träger', () => {
+        setup({ level: 'tenant' });
+        expect(screen.queryByRole('button', { name: /Open requirement/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Who can be picked: Open choices – / })).toBeEnabled();
+    });
+
+    it('names its row by the setting it shows', () => {
+        const { container } = render(
+            <RecipientScopeControl
+                level="platform"
+                policy={SERVED_DEFAULT}
+                onSave={vi.fn()}
+                featureKey="calendarVisibilityScope"
+            />,
+        );
+        expect(container.querySelector('[data-feature-policy="calendarVisibilityScope"]')).not.toBeNull();
     });
 });
 
