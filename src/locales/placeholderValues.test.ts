@@ -7,14 +7,17 @@ import manualEnglish from '../../scripts/en-translations-manual.json';
  * `scripts/en-translations-manual.json` is checked too, because the sync script
  * copies it over the English locale.
  */
-const PLACEHOLDER = /^\s*(keep|unchanged|todo|TODO|tbd|TBD|fixme|FIXME|xxx|XXX)\s*$/;
+// A capitalised "Keep" or "Unchanged" stays allowed: both can be real button or status labels.
+const EDIT_NOTE = /^\W*(keep|KEEP|unchanged|UNCHANGED)( (as is|wording|unchanged))?\W*$/;
+const TODO_MARKER = /^\W*(todo|tbd|fixme|xxx)\W*$/i;
+const isPlaceholder = (value: string) => EDIT_NOTE.test(value) || TODO_MARKER.test(value);
 
 const localeFiles = import.meta.glob('./*/*.json', { eager: true, import: 'default' });
 
 const placeholdersIn = (value: unknown, path: string): string[] => {
-    if (typeof value === 'string') return PLACEHOLDER.test(value) ? [`${path} = "${value}"`] : [];
+    if (typeof value === 'string') return isPlaceholder(value) ? [`${path} = "${value}"`] : [];
     if (!value || typeof value !== 'object') return [];
-    return Object.entries(value).flatMap(([key, child]) => placeholdersIn(child, `${path} ${key}`));
+    return Object.entries(value).flatMap(([key, child]) => placeholdersIn(child, `${path}: ${key}`));
 };
 
 describe('locale files hold wording, not editing placeholders', () => {
