@@ -96,6 +96,13 @@ describe('admin tour catalogue', () => {
         expect(withAvv).toEqual([]);
     });
 
+    it.each(['tenant-legal-texts', 'agency-go-live'])(
+        'offers %s again to admins who finished it, because it gained steps',
+        (id) => {
+            expect(adminTours.find((tour) => tour.id === id)?.version).toBe(2);
+        },
+    );
+
     it('counts only the steps that teach something, not the clicks that open a page', () => {
         const goLive = adminTours.find(({ id }) => id === 'agency-go-live');
         const clicks = goLive?.steps.filter((step) => step.advanceOn).length ?? 0;

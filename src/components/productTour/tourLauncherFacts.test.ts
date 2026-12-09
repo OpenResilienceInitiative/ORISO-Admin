@@ -48,6 +48,26 @@ describe('describeTour', () => {
     });
 });
 
+describe('describeTour with click steps', () => {
+    const clicky: TourDefinition = {
+        ...tour('legal', 4),
+        steps: tour('legal', 4).steps.map((step, index) =>
+            index === 1 ? { ...step, advanceOn: { type: 'click' as const } } : step,
+        ),
+    };
+
+    it('leaves the click step out of the count', () => {
+        expect(describeTour(clicky, 'not_started')).toMatchObject({ totalSteps: 3, doneSteps: 0 });
+    });
+
+    it('names the step the tour really resumes at, even a click step', () => {
+        expect(describeTour(clicky, 'in_progress', 'step-2')).toMatchObject({
+            doneSteps: 1,
+            nextStepTitleKey: 'legal.step-2',
+        });
+    });
+});
+
 describe('estimateMinutes', () => {
     it('rounds up to whole minutes and never says zero', () => {
         expect(estimateMinutes(tour('short', 1))).toBe(1);

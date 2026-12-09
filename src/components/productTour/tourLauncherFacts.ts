@@ -30,7 +30,8 @@ export const describeTour = (tour: TourDefinition, status: TourStatus, resumeSte
     const resumeIndex = resumeStepId ? tour.steps.findIndex(({ id }) => id === resumeStepId) : -1;
     const passed = new Set(tour.steps.slice(0, Math.max(resumeIndex, 0)));
     const doneSteps = status === 'completed' ? counted.length : counted.filter((step) => passed.has(step)).length;
-    const next = resumeIndex >= 0 ? tour.steps.slice(resumeIndex).find((step) => !step.advanceOn) : counted[0];
+    // Continue reopens the saved step itself, click step or not, so that is the one to name.
+    const next = resumeIndex >= 0 ? tour.steps[resumeIndex] : counted[0];
     return {
         minutes: estimateMinutes(tour),
         totalSteps: counted.length,

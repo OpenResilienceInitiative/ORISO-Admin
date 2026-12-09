@@ -95,7 +95,6 @@
 .board {
     overflow-x: auto;
     padding-block-end: 4px;
-    scroll-snap-type: x mandatory;
     scrollbar-width: thin;
 }
 
@@ -112,7 +111,6 @@
     display: grid;
     gap: 10px;
     min-inline-size: 0;
-    scroll-snap-align: start;
 }
 
 .columnHead {

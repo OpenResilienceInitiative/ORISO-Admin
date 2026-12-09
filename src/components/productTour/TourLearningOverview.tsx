@@ -25,8 +25,6 @@ const icons = new Map(
         'tenant-appearance': PaletteOutlined,
         'feature-access': TuneOutlined,
         'tenant-legal-texts': ArticleOutlined,
-        'agency-legal-texts': BusinessOutlined,
-        'contract-signature': ArticleOutlined,
         'registration-journeys': TuneOutlined,
         'agency-go-live': FlagOutlined,
     }),
@@ -36,7 +34,7 @@ const stages = [
     { key: 'orientation', ids: ['admin-introduction', 'responsibility-cascade'] },
     { key: 'team', ids: ['tenant-admins-add', 'counsellor-accounts', 'accounts-edit-delete'] },
     { key: 'setup', ids: ['tenant-appearance', 'feature-access', 'tenant-legal-texts', 'registration-journeys'] },
-    { key: 'release', ids: ['contract-signature', 'agency-legal-texts', 'agency-go-live'] },
+    { key: 'release', ids: ['agency-go-live'] },
 ];
 const stageByTour = new Map(stages.flatMap(({ key, ids }) => ids.map((id) => [id, key] as const)));
 
