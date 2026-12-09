@@ -3706,6 +3706,7 @@
     "legal.proposal.scope.single": "The department has its own text. When you publish the adopted template, it replaces that text.",
     "legal.proposal.ownership.platform": "Once adopted, the text is your own. It does not change when the platform operator later edits its template – a correction arrives as a new template that you adopt or dismiss.",
     "legal.proposal.ownership.traeger": "Once adopted, the text is your own. It does not change when your provider later edits its template – a correction arrives as a new template that you adopt or dismiss.",
+    "legal.proposal.ownership.short": "Adopting makes a copy: it does not change when the template is edited later.",
     "legal.proposal.history.open_one": "Received templates ({{count}})",
     "legal.proposal.history.open_other": "Received templates ({{count}})",
     "legal.proposal.history.title": "Received templates",

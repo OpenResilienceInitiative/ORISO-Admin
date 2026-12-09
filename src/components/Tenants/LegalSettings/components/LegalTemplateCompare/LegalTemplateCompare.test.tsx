@@ -110,7 +110,7 @@ describe('LegalTemplateCompare', () => {
     it('says in the adopt view that the adopted text becomes their own (owner decision 2026-09-20)', async () => {
         renderCompare();
         await userEvent.click(screen.getByRole('button', { name: 'Vorlage vergleichen' }));
-        expect(screen.getByText('legal.proposal.ownership.platform')).toBeInTheDocument();
+        expect(screen.getByText('legal.proposal.ownership.short')).toBeInTheDocument();
     });
 
     it('repeats the ownership sentence in the replace confirmation', async () => {

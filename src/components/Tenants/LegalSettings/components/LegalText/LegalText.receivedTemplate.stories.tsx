@@ -276,11 +276,7 @@ export const TraegerAdoptOwnershipWording: Story = {
             { name: /Vorlage des Plattformbetreibers · Impressum/ },
             LOAD,
         );
-        await expect(
-            within(reference).getByText(
-                /ändert sich nicht, wenn der Plattformbetreiber seine Vorlage später bearbeitet/,
-            ),
-        ).toBeVisible();
+        await expect(within(reference).getByText(/Übernommen wird eine Kopie: Sie ändert sich nicht/)).toBeVisible();
     },
 };
 

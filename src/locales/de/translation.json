@@ -3706,6 +3706,7 @@
     "legal.proposal.scope.single": "Der Fachbereich hat einen eigenen Text. Wenn Sie die übernommene Vorlage veröffentlichen, ersetzt sie diesen Text.",
     "legal.proposal.ownership.platform": "Mit dem Übernehmen wird der Text zu Ihrem eigenen. Er ändert sich nicht, wenn der Plattformbetreiber seine Vorlage später bearbeitet – eine Korrektur kommt als neue Vorlage, die Sie übernehmen oder verwerfen.",
     "legal.proposal.ownership.traeger": "Mit dem Übernehmen wird der Text zu Ihrem eigenen. Er ändert sich nicht, wenn Ihr Träger seine Vorlage später bearbeitet – eine Korrektur kommt als neue Vorlage, die Sie übernehmen oder verwerfen.",
+    "legal.proposal.ownership.short": "Übernommen wird eine Kopie: Sie ändert sich nicht, wenn die Vorlage später bearbeitet wird.",
     "legal.proposal.history.open_one": "Erhaltene Vorlagen ({{count}})",
     "legal.proposal.history.open_other": "Erhaltene Vorlagen ({{count}})",
     "legal.proposal.history.title": "Erhaltene Vorlagen",

@@ -259,7 +259,7 @@ export const LegalTemplateCompare = ({
                                 })}
                             </p>
                         )}
-                        {!readOnly && ownership}
+                        {!readOnly && <p>{t('legal.proposal.ownership.short')}</p>}
                         {replacesWithoutAsking && <p>{t('legal.proposal.scope.single')}</p>}
                         {readOnly && readOnlyReason && <p role="note">{readOnlyReason}</p>}
                         {adoptBlockedReason && <p role="note">{adoptBlockedReason}</p>}
