@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
@@ -19,6 +19,7 @@ import routePathNames from '../../appConfig';
 import { resolveVisibleLinksTabs } from '../../constants/linksAccess';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
+import { useRowScrollButtons } from '../GlobalSearch/useRowScrollButtons';
 import { IconButton } from '../IconButton';
 import { M3Button } from '../M3Button';
 import { Modal } from '../Modal';
@@ -65,39 +66,6 @@ const Bar = ({ value, max }: { value: number; max: number }) => (
         <span style={{ inlineSize: `${max ? (value / max) * 100 : 0}%` }} />
     </span>
 );
-
-/** Prev/next buttons for a board wider than the dialog; an arrow at the edge is disabled, never hidden. */
-const useBoardScroll = (enabled: boolean) => {
-    const board = useRef<HTMLDivElement>(null);
-    const [scroll, setScroll] = useState({ overflow: false, atStart: true, atEnd: true });
-    const measure = useCallback(() => {
-        const element = board.current;
-        if (!element) return;
-        const max = element.scrollWidth - element.clientWidth;
-        const next = { overflow: max > 1, atStart: element.scrollLeft <= 1, atEnd: element.scrollLeft >= max - 1 };
-        setScroll((old) =>
-            old.overflow === next.overflow && old.atStart === next.atStart && old.atEnd === next.atEnd ? old : next,
-        );
-    }, []);
-    useEffect(() => {
-        const element = board.current;
-        if (!enabled || !element) return undefined;
-        const frame = window.requestAnimationFrame(measure);
-        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
-        observer?.observe(element);
-        return () => {
-            window.cancelAnimationFrame(frame);
-            observer?.disconnect();
-        };
-    }, [enabled, measure]);
-    const move = (direction: 1 | -1) => {
-        const element = board.current;
-        const column = element?.querySelector<HTMLElement>('[data-tour-column]');
-        const stride = column ? column.getBoundingClientRect().width : (element?.clientWidth ?? 0) * 0.8;
-        element?.scrollBy({ left: direction * stride, behavior: 'smooth' });
-    };
-    return { board, scroll, measure, move };
-};
 
 export interface TourLauncherProps {
     tours?: TourDefinition[];
@@ -146,7 +114,9 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
     const summary = useMemo(() => summarizeTourProgress(groups), [groups]);
     const recommended = hasProgress ? recommendTour(groups.flatMap((group) => group.tours)) : undefined;
     const navInset = useMobileNavInset(visible);
-    const { board, scroll, measure, move } = useBoardScroll(open && progressStatus !== 'loading');
+    const { scrollerRef, rowRef, edges, scrollBy, revealFocused } = useRowScrollButtons(
+        open && progressStatus !== 'loading',
+    );
 
     useEffect(() => {
         if (!visible) setOpening(null);
@@ -236,187 +206,194 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                         </div>
                     )}
                     <div className={styles.boardFrame}>
-                        <div className={styles.board} ref={board} onScroll={measure}>
-                            {groups.map((group) => {
-                                const Icon = themeIcons[group.id];
-                                const headingId = `${dialogBodyId}-${group.id}`;
-                                const activeId = chosen[group.id] ?? pickActiveTour(group.tours, recommended);
-                                return (
-                                    <section
-                                        key={group.id}
-                                        className={styles.column}
-                                        aria-labelledby={headingId}
-                                        data-tour-column
-                                    >
-                                        <header className={styles.columnHead}>
-                                            <Icon aria-hidden="true" />
-                                            <h3
-                                                id={headingId}
-                                                lang={i18n.resolvedLanguage}
-                                                tabIndex={-1}
-                                                ref={(element) => {
-                                                    if (element) columnHeadings.current.set(group.id, element);
-                                                    else columnHeadings.current.delete(group.id);
-                                                }}
-                                            >
-                                                {t(group.titleKey)}
-                                            </h3>
-                                            {hasProgress && (
-                                                <span className={styles.count}>
-                                                    {t('productTour.launcher.completion', {
-                                                        completed: group.completed,
-                                                        total: group.tours.length,
-                                                    })}
-                                                </span>
-                                            )}
-                                        </header>
-                                        {progressStatus !== 'loading' && (
-                                            <ul className={styles.tours}>
-                                                {group.tours.map((entry) => {
-                                                    const { tour, status, resumeStepId } = entry;
-                                                    const titleId = `${dialogBodyId}-${tour.id}`;
-                                                    if (tour.id !== activeId) {
+                        <div className={styles.board} ref={scrollerRef} onFocus={revealFocused}>
+                            <div className={styles.boardRow} ref={rowRef}>
+                                {groups.map((group) => {
+                                    const Icon = themeIcons[group.id];
+                                    const headingId = `${dialogBodyId}-${group.id}`;
+                                    const activeId = chosen[group.id] ?? pickActiveTour(group.tours, recommended);
+                                    return (
+                                        <section
+                                            key={group.id}
+                                            className={styles.column}
+                                            aria-labelledby={headingId}
+                                            data-tour-column
+                                        >
+                                            <header className={styles.columnHead}>
+                                                <Icon aria-hidden="true" />
+                                                <h3
+                                                    id={headingId}
+                                                    lang={i18n.resolvedLanguage}
+                                                    tabIndex={-1}
+                                                    ref={(element) => {
+                                                        if (element) columnHeadings.current.set(group.id, element);
+                                                        else columnHeadings.current.delete(group.id);
+                                                    }}
+                                                >
+                                                    {t(group.titleKey)}
+                                                </h3>
+                                                {hasProgress && (
+                                                    <span className={styles.count}>
+                                                        {t('productTour.launcher.completion', {
+                                                            completed: group.completed,
+                                                            total: group.tours.length,
+                                                        })}
+                                                    </span>
+                                                )}
+                                            </header>
+                                            {progressStatus !== 'loading' && (
+                                                <ul className={styles.tours}>
+                                                    {group.tours.map((entry) => {
+                                                        const { tour, status, resumeStepId } = entry;
+                                                        const titleId = `${dialogBodyId}-${tour.id}`;
+                                                        if (tour.id !== activeId) {
+                                                            return (
+                                                                <li key={tour.id}>
+                                                                    <button
+                                                                        type="button"
+                                                                        className={styles.row}
+                                                                        onClick={() => {
+                                                                            setChosen((old) => ({
+                                                                                ...old,
+                                                                                [group.id]: tour.id,
+                                                                            }));
+                                                                            setFocusTour(tour.id);
+                                                                        }}
+                                                                    >
+                                                                        {hasProgress && <StatusIcon status={status} />}
+                                                                        <span className={styles.rowTitle}>
+                                                                            {t(tour.titleKey)}
+                                                                        </span>
+                                                                        {hasProgress && (
+                                                                            <span className={styles.screenReader}>
+                                                                                {t(
+                                                                                    `productTour.overview.status.${status}`,
+                                                                                )}
+                                                                            </span>
+                                                                        )}
+                                                                    </button>
+                                                                </li>
+                                                            );
+                                                        }
+                                                        const facts = describeTour(tour, status, resumeStepId);
+                                                        const isRecommended = entry === recommended;
+                                                        const nextKey =
+                                                            status === 'in_progress' && resumeStepId
+                                                                ? 'productTour.launcher.nextStep'
+                                                                : 'productTour.launcher.firstStep';
                                                         return (
                                                             <li key={tour.id}>
-                                                                <button
-                                                                    type="button"
-                                                                    className={styles.row}
-                                                                    onClick={() => {
-                                                                        setChosen((old) => ({
-                                                                            ...old,
-                                                                            [group.id]: tour.id,
-                                                                        }));
-                                                                        setFocusTour(tour.id);
-                                                                    }}
+                                                                <article
+                                                                    className={styles.card}
+                                                                    data-recommended={isRecommended || undefined}
+                                                                    data-status={status}
                                                                 >
-                                                                    {hasProgress && <StatusIcon status={status} />}
-                                                                    <span className={styles.rowTitle}>
-                                                                        {t(tour.titleKey)}
-                                                                    </span>
+                                                                    {isRecommended && (
+                                                                        <span className={styles.chip}>
+                                                                            {t(
+                                                                                status === 'in_progress'
+                                                                                    ? 'productTour.launcher.recommended.continue'
+                                                                                    : 'productTour.launcher.recommended.start',
+                                                                            )}
+                                                                        </span>
+                                                                    )}
+                                                                    <div className={styles.cardHead}>
+                                                                        {hasProgress && <StatusIcon status={status} />}
+                                                                        <h4
+                                                                            id={titleId}
+                                                                            tabIndex={-1}
+                                                                            ref={(element) => {
+                                                                                if (element)
+                                                                                    cardHeadings.current.set(
+                                                                                        tour.id,
+                                                                                        element,
+                                                                                    );
+                                                                                else
+                                                                                    cardHeadings.current.delete(
+                                                                                        tour.id,
+                                                                                    );
+                                                                            }}
+                                                                        >
+                                                                            {t(tour.titleKey)}
+                                                                        </h4>
+                                                                    </div>
                                                                     {hasProgress && (
-                                                                        <span className={styles.screenReader}>
+                                                                        <span className={styles.status}>
                                                                             {t(`productTour.overview.status.${status}`)}
                                                                         </span>
                                                                     )}
-                                                                </button>
+                                                                    <p className={styles.summaryText}>
+                                                                        {t(tour.summaryKey)}
+                                                                    </p>
+                                                                    <ul className={styles.meta}>
+                                                                        <li>
+                                                                            <ScheduleOutlinedIcon aria-hidden="true" />
+                                                                            {t('productTour.launcher.minutes', {
+                                                                                count: facts.minutes,
+                                                                            })}
+                                                                        </li>
+                                                                        {hasProgress && (
+                                                                            <li>
+                                                                                {t('productTour.launcher.steps', {
+                                                                                    completed: facts.doneSteps,
+                                                                                    total: facts.totalSteps,
+                                                                                })}
+                                                                            </li>
+                                                                        )}
+                                                                        {hasProgress && facts.nextStepTitleKey && (
+                                                                            <li className={styles.next}>
+                                                                                {t(nextKey, {
+                                                                                    step: t(facts.nextStepTitleKey),
+                                                                                })}
+                                                                            </li>
+                                                                        )}
+                                                                    </ul>
+                                                                    {hasProgress && (
+                                                                        <Bar
+                                                                            value={facts.doneSteps}
+                                                                            max={facts.totalSteps}
+                                                                        />
+                                                                    )}
+                                                                    <M3Button
+                                                                        variant={isRecommended ? 'filled' : 'outlined'}
+                                                                        icon={
+                                                                            status === 'completed' ? (
+                                                                                <ReplayIcon />
+                                                                            ) : (
+                                                                                <PlayArrowOutlinedIcon />
+                                                                            )
+                                                                        }
+                                                                        aria-describedby={titleId}
+                                                                        onClick={() => launch(tour, resumeStepId)}
+                                                                    >
+                                                                        {t(
+                                                                            tourActionLabel(
+                                                                                status,
+                                                                                hasProgress,
+                                                                                resumeStepId,
+                                                                            ),
+                                                                        )}
+                                                                    </M3Button>
+                                                                </article>
                                                             </li>
                                                         );
-                                                    }
-                                                    const facts = describeTour(tour, status, resumeStepId);
-                                                    const isRecommended = entry === recommended;
-                                                    const nextKey =
-                                                        status === 'in_progress' && resumeStepId
-                                                            ? 'productTour.launcher.nextStep'
-                                                            : 'productTour.launcher.firstStep';
-                                                    return (
-                                                        <li key={tour.id}>
-                                                            <article
-                                                                className={styles.card}
-                                                                data-recommended={isRecommended || undefined}
-                                                                data-status={status}
-                                                            >
-                                                                {isRecommended && (
-                                                                    <span className={styles.chip}>
-                                                                        {t(
-                                                                            status === 'in_progress'
-                                                                                ? 'productTour.launcher.recommended.continue'
-                                                                                : 'productTour.launcher.recommended.start',
-                                                                        )}
-                                                                    </span>
-                                                                )}
-                                                                <div className={styles.cardHead}>
-                                                                    {hasProgress && <StatusIcon status={status} />}
-                                                                    <h4
-                                                                        id={titleId}
-                                                                        tabIndex={-1}
-                                                                        ref={(element) => {
-                                                                            if (element)
-                                                                                cardHeadings.current.set(
-                                                                                    tour.id,
-                                                                                    element,
-                                                                                );
-                                                                            else cardHeadings.current.delete(tour.id);
-                                                                        }}
-                                                                    >
-                                                                        {t(tour.titleKey)}
-                                                                    </h4>
-                                                                </div>
-                                                                {hasProgress && (
-                                                                    <span className={styles.status}>
-                                                                        {t(`productTour.overview.status.${status}`)}
-                                                                    </span>
-                                                                )}
-                                                                <p className={styles.summaryText}>
-                                                                    {t(tour.summaryKey)}
-                                                                </p>
-                                                                <ul className={styles.meta}>
-                                                                    <li>
-                                                                        <ScheduleOutlinedIcon aria-hidden="true" />
-                                                                        {t('productTour.launcher.minutes', {
-                                                                            count: facts.minutes,
-                                                                        })}
-                                                                    </li>
-                                                                    {hasProgress && (
-                                                                        <li>
-                                                                            {t('productTour.launcher.steps', {
-                                                                                completed: facts.doneSteps,
-                                                                                total: facts.totalSteps,
-                                                                            })}
-                                                                        </li>
-                                                                    )}
-                                                                    {hasProgress && facts.nextStepTitleKey && (
-                                                                        <li className={styles.next}>
-                                                                            {t(nextKey, {
-                                                                                step: t(facts.nextStepTitleKey),
-                                                                            })}
-                                                                        </li>
-                                                                    )}
-                                                                </ul>
-                                                                {hasProgress && (
-                                                                    <Bar
-                                                                        value={facts.doneSteps}
-                                                                        max={facts.totalSteps}
-                                                                    />
-                                                                )}
-                                                                <M3Button
-                                                                    variant={isRecommended ? 'filled' : 'outlined'}
-                                                                    icon={
-                                                                        status === 'completed' ? (
-                                                                            <ReplayIcon />
-                                                                        ) : (
-                                                                            <PlayArrowOutlinedIcon />
-                                                                        )
-                                                                    }
-                                                                    aria-describedby={titleId}
-                                                                    onClick={() => launch(tour, resumeStepId)}
-                                                                >
-                                                                    {t(
-                                                                        tourActionLabel(
-                                                                            status,
-                                                                            hasProgress,
-                                                                            resumeStepId,
-                                                                        ),
-                                                                    )}
-                                                                </M3Button>
-                                                            </article>
-                                                        </li>
-                                                    );
-                                                })}
-                                            </ul>
-                                        )}
-                                    </section>
-                                );
-                            })}
+                                                    })}
+                                                </ul>
+                                            )}
+                                        </section>
+                                    );
+                                })}
+                            </div>
                         </div>
-                        {scroll.overflow && (
+                        {edges.overflowing && (
                             <>
                                 <IconButton
                                     icon={<ArrowBackOutlinedIcon />}
                                     ariaLabel={t('productTour.launcher.previous')}
                                     title={t('productTour.launcher.previous')}
                                     variant="filled"
-                                    disabled={scroll.atStart}
-                                    onClick={() => move(-1)}
+                                    disabled={!edges.canScrollStart}
+                                    onClick={() => scrollBy('start')}
                                     className={`${styles.scrollButton} ${styles.scrollPrevious}`}
                                 />
                                 <IconButton
@@ -424,8 +401,8 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                                     ariaLabel={t('productTour.launcher.next')}
                                     title={t('productTour.launcher.next')}
                                     variant="filled"
-                                    disabled={scroll.atEnd}
-                                    onClick={() => move(1)}
+                                    disabled={!edges.canScrollEnd}
+                                    onClick={() => scrollBy('end')}
                                     className={`${styles.scrollButton} ${styles.scrollNext}`}
                                 />
                             </>

@@ -205,8 +205,8 @@ describe('TourLauncher', () => {
         const widths = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1200);
         const visible = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
         const scrollBy = vi.fn();
-        const originalScrollBy = HTMLElement.prototype.scrollBy;
-        HTMLElement.prototype.scrollBy = scrollBy;
+        const originalScrollTo = HTMLElement.prototype.scrollTo;
+        HTMLElement.prototype.scrollTo = scrollBy;
         try {
             renderLauncher([tour('admin-introduction', ['tenant_admin']), tour('tenant-admins-add', ['tenant_admin'])]);
             await userEvent.click(fab()!);
@@ -219,7 +219,7 @@ describe('TourLauncher', () => {
         } finally {
             widths.mockRestore();
             visible.mockRestore();
-            HTMLElement.prototype.scrollBy = originalScrollBy;
+            HTMLElement.prototype.scrollTo = originalScrollTo;
         }
     });
 

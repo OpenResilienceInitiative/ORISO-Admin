@@ -93,16 +93,19 @@
 }
 
 .board {
-    display: grid;
-    grid-auto-columns: minmax(min(220px, 76vw), 300px);
-    justify-content: start;
-    grid-auto-flow: column;
-    gap: 16px;
-    align-items: start;
     overflow-x: auto;
     padding-block-end: 4px;
     scroll-snap-type: x mandatory;
     scrollbar-width: thin;
+}
+
+.boardRow {
+    display: grid;
+    grid-auto-columns: minmax(min(220px, 76vw), 300px);
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 16px;
+    align-items: start;
 }
 
 .column {
