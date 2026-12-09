@@ -1,5 +1,4 @@
-.bar,
-.archiveList {
+.bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -11,13 +10,8 @@
     margin-bottom: 8px;
 }
 
-.archiveList {
-    justify-content: flex-start;
-    margin-bottom: 12px;
-}
-
-/* #1024: one row per received template — date (selects it), sender and state. */
-.historyList {
+/* One row per earlier text: date (selects it), then sender and state where known (#1024). */
+.readerList {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -34,7 +28,7 @@
     }
 }
 
-.historyMeta {
+.readerListMeta {
     min-width: 0;
     color: var(--m3-on-surface-variant);
     font-size: 14px;

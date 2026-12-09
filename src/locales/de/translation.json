@@ -3713,7 +3713,7 @@
     "legal.proposal.history.status.PENDING": "Offen",
     "legal.proposal.history.status.DISMISSED": "Verworfen",
     "legal.proposal.history.status.ADOPTED": "Übernommen",
-    "legal.proposal.history.status.SUPERSEDED": "Durch neuere Vorlage abgelöst",
+    "legal.proposal.history.status.SUPERSEDED": "Abgelöst durch eine neuere Vorlage, nicht übernommen",
     "legal.proposal.history.decidedAt": "am {{date}}",
     "legal.agency.published": "{{document}} der Beratungsstelle veröffentlicht.",
     "legal.agency.publishedReplacing_one": "{{document}} der Beratungsstelle veröffentlicht. {{count}} Fachbereich übernimmt künftig den Text der Beratungsstelle statt seines eigenen Textes.",

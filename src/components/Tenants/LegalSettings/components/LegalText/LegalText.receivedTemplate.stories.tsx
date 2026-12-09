@@ -321,8 +321,8 @@ export const TraegerProposalHistory: Story = {
         await expect(rows).toHaveLength(3);
         await expect(rows[0]).toHaveTextContent(/02\.10\.2026, 10:00.*Vorlage des Plattformbetreibers.*Offen/);
         await expect(rows[1]).toHaveTextContent(/Übernommen am 29\.09\.2026, 10:00/);
-        await expect(rows[2]).toHaveTextContent('Durch neuere Vorlage abgelöst');
-        await expect(within(dialog).getByText(/ersetzt keinen übernommenen Text/)).toBeVisible();
+        await expect(rows[2]).toHaveTextContent('Abgelöst durch eine neuere Vorlage, nicht übernommen');
+        await waitFor(() => expect(within(dialog).getByText(/ersetzt keinen übernommenen Text/)).toBeVisible());
         await userEvent.click(within(rows[1]).getByRole('button'));
         await waitFor(() =>
             expect(within(dialog).getByTestId('legal-proposal-history-reader')).toHaveTextContent(

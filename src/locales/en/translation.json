@@ -3713,7 +3713,7 @@
     "legal.proposal.history.status.PENDING": "Open",
     "legal.proposal.history.status.DISMISSED": "Dismissed",
     "legal.proposal.history.status.ADOPTED": "Adopted",
-    "legal.proposal.history.status.SUPERSEDED": "Superseded by a newer template",
+    "legal.proposal.history.status.SUPERSEDED": "Superseded by a newer template, not adopted",
     "legal.proposal.history.decidedAt": "on {{date}}",
     "legal.agency.published": "{{document}} of the counselling centre published.",
     "legal.agency.publishedReplacing_one": "{{document}} of the counselling centre published. {{count}} department now uses it instead of its own text.",
