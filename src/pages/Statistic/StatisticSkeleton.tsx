@@ -19,9 +19,8 @@ const Bar = ({ className }: { className: string }) => <span className={`${styles
  */
 export const StatisticSkeleton = ({ label }: StatisticSkeletonProps) => (
     <div className={styles.root} data-statistic-skeleton="root">
-        <span className={styles.visuallyHidden} role="status">
-            {label}
-        </span>
+        {/* <output> carries the implicit polite `status` role. */}
+        <output className={styles.visuallyHidden}>{label}</output>
         <div className={styles.root} aria-hidden="true">
             <CardGrid raster fluid minCardWidth={280} className="statisticDashboard__summaryGrid">
                 {Array.from({ length: STATISTIC_SKELETON_METRICS }, (_, index) => (

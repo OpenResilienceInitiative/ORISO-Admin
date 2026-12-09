@@ -435,8 +435,7 @@ export const Loading: Story = {
     // While loading, the page shows the shape of what is coming (KPI tiles and two charts), not a spinner.
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const status = await canvas.findByText(/Statistik wird geladen|Loading statistics/);
-        await expect(status).toHaveAttribute('role', 'status');
+        await expect(await canvas.findByRole('status')).toHaveTextContent(/Statistik wird geladen|Loading statistics/);
         await expect(canvasElement.querySelectorAll('[data-statistic-skeleton="metric"]')).toHaveLength(8);
         await expect(canvasElement.querySelectorAll('[data-statistic-skeleton="chart"]')).toHaveLength(2);
         await expect(canvasElement.querySelector('.spinner')).toBeNull();

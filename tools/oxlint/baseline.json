@@ -1040,9 +1040,6 @@
 	"src/components/Tenants/LegalSettings/components/LegalDraftNotice/index.tsx": {
 		"react(set-state-in-effect)": 1
 	},
-	"src/components/Tenants/LegalSettings/components/LegalTemplateCompare/index.tsx": {
-		"jsx-a11y(prefer-tag-over-role)": 1
-	},
 	"src/components/Tenants/LegalSettings/components/LegalText/index.tsx": {
 		"anti-slop(no-conditional-empty-object-spread)": 4,
 		"anti-slop(no-runtime-typeof)": 3,
@@ -1238,7 +1235,6 @@
 		"react-hooks(exhaustive-deps)": 1
 	},
 	"src/components/productTour/TourLauncher.tsx": {
-		"anti-slop(require-safety-comment-for-type-assertion)": 1,
 		"react(set-state-in-effect)": 1
 	},
 	"src/components/productTour/previews/TourPreviewBody.tsx": {
@@ -1755,7 +1751,7 @@
 		"anti-slop(no-known-value-widening)": 3,
 		"anti-slop(no-unsafe-dictionary-type)": 2,
 		"anti-slop(require-safety-comment-for-type-assertion)": 13,
-		"jsx-a11y(prefer-tag-over-role)": 2,
+		"jsx-a11y(prefer-tag-over-role)": 1,
 		"oxc(no-accumulating-spread)": 3,
 		"react(purity)": 2,
 		"react(set-state-in-effect)": 1,
