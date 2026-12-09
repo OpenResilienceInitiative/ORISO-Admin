@@ -8,16 +8,19 @@ import {
     editorSnackbarItems,
 } from '../../../../FormPluginEditor/EditorSnackbarQueue';
 import { EDITOR_FULLSCREEN_Z_INDEX, type M3RichTextEditorProps } from '../../../../FormPluginEditor/M3RichTextEditor';
-import { DpaLegalReader } from '../../../../DpaLegalForm/DpaLegalReader';
 import { M3Button } from '../../../../M3Button';
 import { Modal } from '../../../../Modal';
 import { Notify } from '../../../../Notify';
 import { RadioButton } from '../../../../radioButton/RadioButton';
 import { jumpTo } from '../../../../Snackbar';
-import type { LegalProposalAdoptionMode } from '../../../../../api/tenant/legalProposals';
+import type { LegalProposalAdoptionMode, LegalProposalStatus } from '../../../../../api/tenant/legalProposals';
 import type { LegalTemplateArchive, LegalTemplateProposal } from '../../hooks/useLegalProposalInbox';
 import { formatLegalDateTime } from '../../utils/legalDateTime';
+import { LegalReaderListDialog } from './LegalReaderListDialog';
 import styles from './styles.module.scss';
+
+/** States that carry a decision date of the recipient. */
+const DECIDED: LegalProposalStatus[] = ['ADOPTED', 'DISMISSED'];
 
 type ComparisonHostProps = Pick<M3RichTextEditorProps, 'comparison' | 'snackbarSlot'>;
 
@@ -40,6 +43,8 @@ export interface LegalTemplateCompareProps {
     /** Adopting is blocked for another reason than permissions (e.g. an open draft conflict). */
     adoptBlockedReason?: string;
     archives?: LegalTemplateArchive[];
+    /** Every received template for this document, newest first, whatever its state (#1024). */
+    history?: LegalTemplateProposal[];
     /**
      * Agency level (#1724): Fachbereiche that publish a text of their own and would not follow the
      * adopted template. `ask` lets the admin decide whether the template replaces them; without
@@ -86,6 +91,7 @@ export const LegalTemplateCompare = ({
     readOnlyReason,
     adoptBlockedReason,
     archives = [],
+    history = [],
     ownTexts,
     onAdopt,
     onDismiss,
@@ -101,6 +107,8 @@ export const LegalTemplateCompare = ({
     const [pending, setPending] = useState<'adopt' | 'dismiss'>();
     const [archivesOpen, setArchivesOpen] = useState(false);
     const [archiveId, setArchiveId] = useState<number>();
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [historyId, setHistoryId] = useState<number>();
 
     const isNew = proposal?.status === 'PENDING';
     const shown = useMemo(() => pickLanguage(proposal?.content ?? {}, language), [proposal?.content, language]);
@@ -110,6 +118,8 @@ export const LegalTemplateCompare = ({
     const replacesWithoutAsking = !!ownTexts && !ownTexts.ask && ownTexts.count > 0;
     const sourceLabel = t(`legal.proposal.source.${source}`);
     const adoptDisabled = readOnly || !!adoptBlockedReason || !!pending;
+    // Adoption is a copy, not a reference (#1024).
+    const ownership = <p>{t(`legal.proposal.ownership.${source}`)}</p>;
 
     const run = async (action: 'adopt' | 'dismiss', call: () => Promise<void> | void) => {
         setPending(action);
@@ -140,41 +150,61 @@ export const LegalTemplateCompare = ({
             {t('legal.proposal.archives.open', { count: archives.length })}
         </M3Button>
     );
+    const historyButton = history.length > 0 && (
+        <M3Button variant="text" onClick={() => setHistoryOpen(true)}>
+            {t('legal.proposal.history.open', { count: history.length })}
+        </M3Button>
+    );
+    const selectedHistory = history.find((entry) => entry.id === historyId) ?? history[0];
+    const historyDialog = historyOpen && selectedHistory && (
+        <LegalReaderListDialog
+            titleKey="legal.proposal.history.title"
+            descriptionKey="legal.proposal.history.beside"
+            listWhenSingle
+            entries={history.map((entry) => ({
+                id: entry.id,
+                label: formatLegalDateTime(entry.createdAt, locale),
+                meta: (
+                    <>
+                        {sourceLabel} · <strong>{t(`legal.proposal.history.status.${entry.status}`)}</strong>
+                        {entry.decidedAt && DECIDED.includes(entry.status)
+                            ? ` ${t('legal.proposal.history.decidedAt', {
+                                  date: formatLegalDateTime(entry.decidedAt, locale),
+                              })}`
+                            : ''}
+                    </>
+                ),
+            }))}
+            selectedId={selectedHistory.id}
+            onSelect={setHistoryId}
+            html={DOMPurify.sanitize(pickLanguage(selectedHistory.content, language).html ?? '')}
+            testId="legal-proposal-history-reader"
+            onClose={() => setHistoryOpen(false)}
+        />
+    );
     const selectedArchive = archives.find((archive) => archive.id === archiveId) ?? archives[0];
     const archiveDialog = archivesOpen && selectedArchive && (
-        <Modal
+        <LegalReaderListDialog
             titleKey="legal.proposal.archives.title"
             descriptionKey="legal.proposal.archives.description"
-            cancelLabelKey="legal.proposal.close"
+            entries={archives.map((archive) => ({
+                id: archive.id,
+                label: formatLegalDateTime(archive.archivedAt, locale),
+            }))}
+            selectedId={selectedArchive.id}
+            onSelect={setArchiveId}
+            detail={
+                <p className={styles.archiveMeta}>
+                    {t('legal.proposal.archives.entry', {
+                        saved: formatLegalDateTime(selectedArchive.draftSavedAt, locale),
+                        archived: formatLegalDateTime(selectedArchive.archivedAt, locale),
+                    })}
+                </p>
+            }
+            html={DOMPurify.sanitize(pickLanguage(selectedArchive.content, language).html ?? '')}
+            testId="legal-archive-reader"
             onClose={() => setArchivesOpen(false)}
-            width={720}
-        >
-            {archives.length > 1 && (
-                <div className={styles.archiveList} role="group" aria-label={t('legal.proposal.archives.title')}>
-                    {archives.map((archive) => (
-                        <M3Button
-                            key={archive.id}
-                            variant={archive.id === selectedArchive.id ? 'tonal' : 'text'}
-                            aria-pressed={archive.id === selectedArchive.id}
-                            onClick={() => setArchiveId(archive.id)}
-                        >
-                            {formatLegalDateTime(archive.archivedAt, locale)}
-                        </M3Button>
-                    ))}
-                </div>
-            )}
-            <p className={styles.archiveMeta}>
-                {t('legal.proposal.archives.entry', {
-                    saved: formatLegalDateTime(selectedArchive.draftSavedAt, locale),
-                    archived: formatLegalDateTime(selectedArchive.archivedAt, locale),
-                })}
-            </p>
-            <DpaLegalReader
-                html={DOMPurify.sanitize(pickLanguage(selectedArchive.content, language).html ?? '')}
-                label={t('legal.proposal.archives.title')}
-                testId="legal-archive-reader"
-            />
-        </Modal>
+        />
     );
 
     const impact = proposal?.departmentImpact;
@@ -229,6 +259,7 @@ export const LegalTemplateCompare = ({
                                 })}
                             </p>
                         )}
+                        {!readOnly && <p>{t('legal.proposal.ownership.short')}</p>}
                         {replacesWithoutAsking && <p>{t('legal.proposal.scope.single')}</p>}
                         {readOnly && readOnlyReason && <p role="note">{readOnlyReason}</p>}
                         {adoptBlockedReason && <p role="note">{adoptBlockedReason}</p>}
@@ -294,11 +325,11 @@ export const LegalTemplateCompare = ({
                         {t('legal.proposal.noticeDraftSafe')}
                     </Notify>
                 )}
+                {historyButton && <div className={styles.bar}>{historyButton}</div>}
                 {injected}
                 {confirming && (
                     <Modal
                         titleKey="legal.proposal.replace.title"
-                        contentKey="legal.proposal.replace.content"
                         okLabelKey="legal.proposal.replace.confirm"
                         cancelLabelKey="cancel"
                         onConfirm={() => {
@@ -306,7 +337,10 @@ export const LegalTemplateCompare = ({
                             adoptAs('ARCHIVE_AND_REPLACE');
                         }}
                         onClose={() => setConfirming(false)}
-                    />
+                    >
+                        <p>{t('legal.proposal.replace.content')}</p>
+                        {ownership}
+                    </Modal>
                 )}
                 {choosing && ownTexts && (
                     <Modal
@@ -346,18 +380,26 @@ export const LegalTemplateCompare = ({
                             />
                         </fieldset>
                         {hasDraft && <p>{t('legal.proposal.scope.replacesDraft')}</p>}
+                        {ownership}
                     </Modal>
                 )}
                 {archiveDialog}
+                {historyDialog}
             </>
         );
     }
 
     return (
         <>
-            {archivesButton && <div className={styles.bar}>{archivesButton}</div>}
+            {(historyButton || archivesButton) && (
+                <div className={styles.bar}>
+                    {historyButton}
+                    {archivesButton}
+                </div>
+            )}
             {children}
             {archiveDialog}
+            {historyDialog}
         </>
     );
 };
