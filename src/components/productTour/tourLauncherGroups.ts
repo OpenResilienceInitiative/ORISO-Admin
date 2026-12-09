@@ -49,3 +49,28 @@ export const groupAdminTours = (tours: TourDefinition[], progress: TutorialProgr
         ];
     });
 };
+
+export interface TourProgressSummary {
+    completedTours: number;
+    totalTours: number;
+    completedSteps: number;
+    totalSteps: number;
+}
+
+/** Whole-catalogue progress: every tour of every theme, never only one theme. */
+export const summarizeTourProgress = (groups: TourTheme[]): TourProgressSummary =>
+    groups
+        .flatMap(({ tours }) => tours)
+        .reduce(
+            (summary, { tour, status, resumeStepId }) => {
+                const resumeIndex = resumeStepId ? tour.steps.findIndex(({ id }) => id === resumeStepId) : 0;
+                const doneSteps = status === 'completed' ? tour.steps.length : Math.max(resumeIndex, 0);
+                return {
+                    completedTours: summary.completedTours + (status === 'completed' ? 1 : 0),
+                    totalTours: summary.totalTours + 1,
+                    completedSteps: summary.completedSteps + doneSteps,
+                    totalSteps: summary.totalSteps + tour.steps.length,
+                };
+            },
+            { completedTours: 0, totalTours: 0, completedSteps: 0, totalSteps: 0 },
+        );

@@ -134,9 +134,8 @@ export const ThemeOrbit: Story = {
             await expect(screen.getByRole('button', { name: 'Beratungsstellen' })).toBeVisible();
         });
         await userEvent.hover(accounts);
-        await expect(
-            screen.getByText('1 von 3 abgeschlossen', { selector: '[aria-hidden="true"] span' }),
-        ).toBeVisible();
+        // The centre always sums the whole catalogue, never only the theme under the pointer.
+        await expect(screen.getByText('2 von 10 Rundgängen abgeschlossen')).toBeVisible();
         await userEvent.unhover(accounts);
     },
 };

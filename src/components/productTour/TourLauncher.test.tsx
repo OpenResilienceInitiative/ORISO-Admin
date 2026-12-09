@@ -98,6 +98,28 @@ describe('TourLauncher', () => {
         );
     });
 
+    it('sums every tour in the centre, whichever theme has the pointer or focus', async () => {
+        roles.role = UserRole.TenantAdmin;
+        vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([
+            { surface: 'admin', tourId: 'tenant-legal-texts', tourVersion: 1, status: 'completed' },
+        ]);
+        renderLauncher([
+            tour('admin-introduction', ['tenant_admin']),
+            tour('tenant-admins-add', ['tenant_admin']),
+            tour('tenant-legal-texts', ['tenant_admin']),
+        ]);
+
+        await userEvent.click(fab()!);
+        const orientation = await screen.findByRole('button', { name: 'productTour.launcher.theme.orientation' });
+        await userEvent.hover(orientation);
+        orientation.focus();
+
+        const summary = await screen.findByTestId('tour-launcher-summary');
+        expect(summary).toHaveTextContent('productTour.launcher.overall 1/3');
+        expect(summary).toHaveTextContent('productTour.launcher.steps 2/6');
+        expect(summary).not.toHaveTextContent('productTour.launcher.completion');
+    });
+
     it.each([
         { role: UserRole.SingleTenantAdmin, expectedInvitations: 0 },
         { role: UserRole.TenantAdmin, expectedInvitations: 1 },

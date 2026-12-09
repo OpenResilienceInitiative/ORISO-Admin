@@ -3196,6 +3196,8 @@
     "productTour.launcher.title": "Tours",
     "productTour.launcher.allThemes": "All topics",
     "productTour.launcher.completion": "{{completed}} of {{total}} completed",
+    "productTour.launcher.overall": "{{completed}} of {{total}} tours completed",
+    "productTour.launcher.steps": "{{completed}} of {{total}} steps",
     "productTour.launcher.start": "Start",
     "productTour.launcher.progress.loading": "Loading progress…",
     "productTour.launcher.progress.failed": "Saved progress could not be loaded.",

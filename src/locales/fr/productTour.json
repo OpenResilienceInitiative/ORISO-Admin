@@ -75,6 +75,8 @@
     "productTour.launcher.title": "Visites guidées",
     "productTour.launcher.allThemes": "Tous les thèmes",
     "productTour.launcher.completion": "{{completed}} sur {{total}} terminés",
+    "productTour.launcher.overall": "{{completed}} visites sur {{total}} terminées",
+    "productTour.launcher.steps": "{{completed}} étapes sur {{total}}",
     "productTour.launcher.start": "Démarrer",
     "productTour.launcher.progress.loading": "Chargement de la progression…",
     "productTour.launcher.progress.failed": "La progression enregistrée n’a pas pu être chargée.",

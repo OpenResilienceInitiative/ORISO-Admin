@@ -75,6 +75,8 @@
     "productTour.launcher.title": "Rehberler",
     "productTour.launcher.allThemes": "Tüm konular",
     "productTour.launcher.completion": "{{total}} rehberden {{completed}} tanesi tamamlandı",
+    "productTour.launcher.overall": "{{total}} rehberden {{completed}} tanesi tamamlandı",
+    "productTour.launcher.steps": "{{total}} adımdan {{completed}} tanesi",
     "productTour.launcher.start": "Başlat",
     "productTour.launcher.progress.loading": "İlerleme yükleniyor…",
     "productTour.launcher.progress.failed": "Kaydedilen ilerleme yüklenemedi.",

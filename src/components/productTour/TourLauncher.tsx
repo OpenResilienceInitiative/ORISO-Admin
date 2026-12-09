@@ -22,7 +22,7 @@ import { Modal } from '../Modal';
 import { adminTours, isAdminTourAvailable } from './tourDefinitions';
 import { toursForAudience, useTourAudience } from './tourAudience';
 import { tourLaunchStore, useTourLaunchState } from './tourLaunchStore';
-import { groupAdminTours, type TourThemeId } from './tourLauncherGroups';
+import { groupAdminTours, summarizeTourProgress, type TourThemeId } from './tourLauncherGroups';
 import { useTourLauncherVisible } from './tourLauncherPreference';
 import { shouldShowTourLauncher } from './tourLauncherVisibility';
 import { useAdminTourProgress } from './useAdminTourProgress';
@@ -67,8 +67,6 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
     const [opening, setOpening] = useState<number | null>(null);
     const open = opening !== null;
     const [activeThemeId, setActiveThemeId] = useState<TourThemeId | null>(null);
-    const [hoveredThemeId, setHoveredThemeId] = useState<TourThemeId | null>(null);
-    const [focusedThemeId, setFocusedThemeId] = useState<TourThemeId | null>(null);
     const themeButtons = useRef(new Map<TourThemeId, HTMLButtonElement>());
     const restoreTheme = useRef<TourThemeId | null>(null);
     const detailTitle = useRef<HTMLHeadingElement>(null);
@@ -98,7 +96,7 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
     const groups = useMemo(() => groupAdminTours(available, progress), [available, progress]);
     const navInset = useMobileNavInset(visible);
     const activeTheme = groups.find(({ id }) => id === activeThemeId);
-    const previewTheme = groups.find(({ id }) => id === (hoveredThemeId ?? focusedThemeId));
+    const summary = useMemo(() => summarizeTourProgress(groups), [groups]);
 
     useEffect(() => {
         if (!visible) setOpening(null);
@@ -120,8 +118,6 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
     const completion = (completed: number, total: number) => t('productTour.launcher.completion', { completed, total });
     const openMenu = () => {
         setActiveThemeId(null);
-        setHoveredThemeId(null);
-        setFocusedThemeId(null);
         restoreTheme.current = null;
         nextOpening.current += 1;
         setOpening(nextOpening.current);
@@ -232,10 +228,23 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                             {progressFeedback}
                             <div className={styles.orbit} data-single-theme={groups.length === 1}>
                                 {groups.length > 1 && (
-                                    <div className={styles.hub} aria-hidden="true">
-                                        <ExploreOutlinedIcon />
-                                        {hasProgress && previewTheme && (
-                                            <span>{completion(previewTheme.completed, previewTheme.tours.length)}</span>
+                                    <div className={styles.hub}>
+                                        <ExploreOutlinedIcon aria-hidden="true" />
+                                        {hasProgress && (
+                                            <span data-testid="tour-launcher-summary">
+                                                <span>
+                                                    {t('productTour.launcher.overall', {
+                                                        completed: summary.completedTours,
+                                                        total: summary.totalTours,
+                                                    })}
+                                                </span>
+                                                <span className={styles.hubSteps}>
+                                                    {t('productTour.launcher.steps', {
+                                                        completed: summary.completedSteps,
+                                                        total: summary.totalSteps,
+                                                    })}
+                                                </span>
+                                            </span>
                                         )}
                                     </div>
                                 )}
@@ -261,10 +270,6 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                                                         else themeButtons.current.delete(group.id);
                                                     }}
                                                     onClick={() => setActiveThemeId(group.id)}
-                                                    onPointerEnter={() => setHoveredThemeId(group.id)}
-                                                    onPointerLeave={() => setHoveredThemeId(null)}
-                                                    onFocus={() => setFocusedThemeId(group.id)}
-                                                    onBlur={() => setFocusedThemeId(null)}
                                                 >
                                                     <Icon aria-hidden="true" />
                                                     <span lang={i18n.resolvedLanguage}>{t(group.titleKey)}</span>

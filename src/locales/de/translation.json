@@ -3196,6 +3196,8 @@
     "productTour.launcher.title": "Rundgänge",
     "productTour.launcher.allThemes": "Alle Themen",
     "productTour.launcher.completion": "{{completed}} von {{total}} abgeschlossen",
+    "productTour.launcher.overall": "{{completed}} von {{total}} Rundgängen abgeschlossen",
+    "productTour.launcher.steps": "{{completed}} von {{total}} Schritten",
     "productTour.launcher.start": "Starten",
     "productTour.launcher.progress.loading": "Fortschritt wird geladen …",
     "productTour.launcher.progress.failed": "Der gespeicherte Fortschritt konnte nicht geladen werden.",

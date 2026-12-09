@@ -75,6 +75,8 @@
     "productTour.launcher.title": "Обучающие туры",
     "productTour.launcher.allThemes": "Все темы",
     "productTour.launcher.completion": "Завершено {{completed}} из {{total}}",
+    "productTour.launcher.overall": "Завершено туров: {{completed}} из {{total}}",
+    "productTour.launcher.steps": "Шагов: {{completed}} из {{total}}",
     "productTour.launcher.start": "Начать",
     "productTour.launcher.progress.loading": "Загружается прогресс…",
     "productTour.launcher.progress.failed": "Не удалось загрузить сохранённый прогресс.",

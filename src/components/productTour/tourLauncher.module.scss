@@ -116,13 +116,19 @@
         block-size: 2rem;
     }
 
-    span {
+    > span {
+        display: grid;
+        gap: 2px;
         max-inline-size: calc(100% - 10px);
         color: var(--tour-ink);
         font-size: 0.68rem;
         font-weight: 600;
         line-height: 1.25;
     }
+}
+
+.hubSteps {
+    font-weight: 400;
 }
 
 .themes,

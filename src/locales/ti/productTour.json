@@ -75,6 +75,8 @@
     "productTour.launcher.title": "መምርሒታት",
     "productTour.launcher.allThemes": "ኩሎም ኣርእስትታት",
     "productTour.launcher.completion": "ካብ {{total}}፣ {{completed}} ተወዲኡ",
+    "productTour.launcher.overall": "ካብ {{total}} መምርሒታት፣ {{completed}} ተወዲኡ",
+    "productTour.launcher.steps": "ካብ {{total}} ስጉምትታት፣ {{completed}}",
     "productTour.launcher.start": "ጀምር",
     "productTour.launcher.progress.loading": "ደረጃ ምዕባለ ይጽዓን ኣሎ…",
     "productTour.launcher.progress.failed": "እቲ ዝተዓቀበ ደረጃ ምዕባለ ክጽዓን ኣይከኣለን።",
