@@ -3710,7 +3710,7 @@
     "legal.proposal.history.open_one": "Received templates ({{count}})",
     "legal.proposal.history.open_other": "Received templates ({{count}})",
     "legal.proposal.history.title": "Received templates",
-    "legal.proposal.history.beside": "All templates for this document, newest first. A newer template does not replace an adopted text – it sits beside it until you adopt or dismiss it.",
+    "legal.proposal.history.beside": "All templates for this document, newest first. A newer template does not replace an adopted text – it sits beside it until you adopt it. A dismissed template also stays readable here and can still be adopted later.",
     "legal.proposal.history.status.PENDING": "Open",
     "legal.proposal.history.status.DISMISSED": "Dismissed",
     "legal.proposal.history.status.ADOPTED": "Adopted",

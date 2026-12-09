@@ -3710,7 +3710,7 @@
     "legal.proposal.history.open_one": "Erhaltene Vorlagen ({{count}})",
     "legal.proposal.history.open_other": "Erhaltene Vorlagen ({{count}})",
     "legal.proposal.history.title": "Erhaltene Vorlagen",
-    "legal.proposal.history.beside": "Alle Vorlagen für dieses Dokument, die neueste zuerst. Eine neuere Vorlage ersetzt keinen übernommenen Text – sie liegt daneben, bis Sie sie übernehmen oder verwerfen.",
+    "legal.proposal.history.beside": "Alle Vorlagen für dieses Dokument, die neueste zuerst. Eine neuere Vorlage ersetzt keinen übernommenen Text – sie liegt daneben, bis Sie sie übernehmen. Auch eine verworfene Vorlage bleibt hier lesbar und kann später noch übernommen werden.",
     "legal.proposal.history.status.PENDING": "Offen",
     "legal.proposal.history.status.DISMISSED": "Verworfen",
     "legal.proposal.history.status.ADOPTED": "Übernommen",

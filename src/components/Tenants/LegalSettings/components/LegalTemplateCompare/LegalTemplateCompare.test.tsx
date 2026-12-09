@@ -147,6 +147,9 @@ describe('LegalTemplateCompare', () => {
         expect(rows[1]).toHaveTextContent('29.09.2026, 10:00');
         expect(rows[2]).toHaveTextContent('legal.proposal.history.status.SUPERSEDED');
         expect(within(dialog).getByText('legal.proposal.history.beside')).toBeInTheDocument();
+        expect(within(rows[1]).getByRole('button')).toHaveAccessibleDescription(
+            /legal.proposal.history.status.ADOPTED/,
+        );
         await userEvent.click(within(rows[1]).getByRole('button'));
         expect(within(dialog).getByTestId('legal-proposal-history-reader')).toHaveTextContent('Übernommen');
     });
