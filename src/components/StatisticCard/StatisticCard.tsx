@@ -197,8 +197,9 @@ const CardValueRow = ({
         return (
             <div className="statisticDashboard__cardValueRow statisticDashboard__cardValueRow--empty">
                 {/* Screen readers get the explicit wording; the dash is purely visual. */}
-                <strong aria-label={value}>
+                <strong>
                     <span aria-hidden="true">–</span>
+                    <span className="statisticDashboard__srOnly">{value}</span>
                 </strong>
                 <span className="statisticDashboard__cardEmptyHint">{emptyHint}</span>
             </div>

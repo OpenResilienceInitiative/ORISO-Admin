@@ -432,6 +432,18 @@ export const Loading: Story = {
             }),
         },
     },
+    // While loading, the page shows the shape of what is coming (KPI tiles and two charts), not a spinner.
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const status = await canvas.findByRole('status', { name: /Statistik wird geladen|Loading statistics/ });
+        await expect(status).toHaveAttribute('aria-busy', 'true');
+        await expect(status.querySelectorAll('[data-statistic-skeleton="metric"]')).toHaveLength(8);
+        await expect(status.querySelectorAll('[data-statistic-skeleton="chart"]')).toHaveLength(2);
+        await expect(canvasElement.querySelector('.spinner')).toBeNull();
+        // The scope picker stands free above the content, not on a divider line.
+        const headerRow = canvasElement.querySelector('.statisticDashboard__headerRow') as HTMLElement;
+        await expect(getComputedStyle(headerRow).boxShadow).toBe('none');
+    },
 };
 // The request failed: say so, and draw no chart of zeros that would read as "nothing happened".
 export const LoadError: Story = {
