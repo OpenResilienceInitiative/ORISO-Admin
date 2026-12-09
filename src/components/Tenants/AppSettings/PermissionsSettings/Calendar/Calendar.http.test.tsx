@@ -102,6 +102,15 @@ const mountPlatform = () =>
 const reach = async () => within(await screen.findByTestId('calendar-visibility-scope-control'));
 const usernames = async () => within(await screen.findByTestId('calendar-asker-usernames-control'));
 
+type Scope = ReturnType<typeof within>;
+/** Opens the shared policy menu of a scope control and picks one entry; it is saved at once. */
+const pick = async (user: ReturnType<typeof userEvent.setup>, control: Scope, entry: string) => {
+    await user.click(control.getByRole('button', { name: /: Open requirement or recommendation choices – / }));
+    await user.click(control.getByRole('button', { name: entry }));
+};
+const usernamesSwitch = (control: Scope) =>
+    control.getByRole('button', { name: /^Show advice seekers' usernames: (Active|Inactive)/ });
+
 const INHERITED_DEFAULT: Calendar = {
     visibilityScope: { value: 'AGENCY', mode: 'SUGGESTED', inherited: true },
     showAskerUsernames: { value: false, mode: 'SUGGESTED', inherited: true },
@@ -134,8 +143,7 @@ describe('Träger admin', () => {
         const user = userEvent.setup();
         mountTenant();
         const control = await reach();
-        await user.click(control.getByRole('radio', { name: /Provider/ }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Provider · Adjustable');
 
         await waitFor(() => expect(server.puts).toHaveLength(1));
         expect(server.puts[0]).toEqual({
@@ -158,8 +166,7 @@ describe('Träger admin', () => {
         };
         const view = mountTenant();
         let control = await usernames();
-        await user.click(control.getByRole('switch'));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await user.click(usernamesSwitch(control));
 
         await waitFor(() => expect(server.puts).toHaveLength(1));
         expect(server.puts[0].calendar).toEqual({
@@ -171,8 +178,8 @@ describe('Träger admin', () => {
         view.unmount();
         mountTenant();
         control = await usernames();
-        await waitFor(() => expect(control.getByRole('switch')).toBeChecked());
-        expect((await reach()).getByRole('radio', { name: /Platform/ })).toBeChecked();
+        await waitFor(() => expect(usernamesSwitch(control)).toHaveAttribute('aria-pressed', 'true'));
+        expect((await reach()).getByRole('button', { name: /Platform · Adjustable$/ })).toBeInTheDocument();
     });
 
     it('sees an enforced platform value locked, and no save goes out', async () => {
@@ -182,27 +189,24 @@ describe('Träger admin', () => {
         };
         mountTenant();
         const scope = await reach();
-        await waitFor(() => expect(scope.getByRole('radio', { name: /Provider/ })).toBeChecked());
-        scope.getAllByRole('radio').forEach((option) => expect(option).toBeDisabled());
-        expect((await usernames()).getByRole('switch')).toBeDisabled();
-        expect(within(screen.getByTestId('permissions-card-calendar')).queryByRole('button', { name: 'Save' })).toBe(
-            null,
+        await waitFor(() =>
+            expect(scope.getByRole('button', { name: 'Reach: Provider · Requirement' })).toBeDisabled(),
         );
+        expect(usernamesSwitch(await usernames())).toBeDisabled();
         expect(server.puts).toHaveLength(0);
     });
 
-    it('keeps the edit and shows an error when the server rejects the save', async () => {
+    it('shows an error and the saved value again when the server rejects the save', async () => {
         const user = userEvent.setup();
         mountTenant();
         const control = await usernames();
         server.failNextPut = true;
-        await user.click(control.getByRole('switch'));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await user.click(usernamesSwitch(control));
 
-        expect(await screen.findByRole('alert')).toHaveTextContent(/Not saved\./);
+        expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/);
         await wait(150);
-        expect(control.getByRole('switch')).toBeChecked();
-        expect(control.getByRole('button', { name: 'Save' })).toBeEnabled();
+        expect(usernamesSwitch(control)).toHaveAttribute('aria-pressed', 'false');
+        expect(usernamesSwitch(control)).toBeEnabled();
         expect(notification.success).not.toHaveBeenCalled();
     });
 
@@ -210,8 +214,7 @@ describe('Träger admin', () => {
         const user = userEvent.setup();
         mountTenant();
         const scope = within(await screen.findByTestId('recipient-scope-control'));
-        await user.click(scope.getByRole('radio', { name: /Platform-wide/ }));
-        await user.click(scope.getByRole('button', { name: 'Save' }));
+        await pick(user, scope, 'Platform-wide · Adjustable');
 
         await waitFor(() => expect(server.puts).toHaveLength(1));
         expect(server.puts[0]).toHaveProperty('internalGroupChat');
@@ -229,9 +232,7 @@ describe('platform admin', () => {
         };
         mountPlatform();
         const control = await reach();
-        await user.click(control.getByRole('radio', { name: /Provider/ }));
-        await user.click(control.getByRole('button', { name: 'Requirement' }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Provider · Requirement');
 
         await waitFor(() => expect(server.puts).toHaveLength(1));
         expect(server.puts[0].calendar).toEqual({
@@ -246,8 +247,7 @@ describe('platform admin', () => {
         const user = userEvent.setup();
         mountPlatform();
         const scope = within(await screen.findByTestId('recipient-scope-control'));
-        await user.click(scope.getByRole('radio', { name: /Platform-wide/ }));
-        await user.click(scope.getByRole('button', { name: 'Save' }));
+        await pick(user, scope, 'Platform-wide · Adjustable');
         await waitFor(() => expect(server.puts).toHaveLength(1));
         expect(server.puts[0]).not.toHaveProperty('calendar');
 

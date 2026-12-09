@@ -5,9 +5,9 @@ import i18n from '../../../../../i18n';
 import type { CalendarPolicies } from '../../../../../types/permissionPolicy';
 import { CalendarCard } from './CalendarCard';
 
-// Seam 2: what an admin sees and can do on the "Calendar" tile (ADR-032) — the reach with three
-// scopes, the username switch (off by default), the platform's Requirement/Adjustable choice, the
-// locked Träger view, and a failed save that keeps the edit.
+// Seam 2: what an admin sees and can do on the "Calendar" tile (ADR-032). Both settings are drawn
+// like every other Funktionszugriff setting: the reach through the shared policy menu, the username
+// switch as the round button with its lock. Each choice is saved at once; there is no Save button.
 
 afterEach(cleanup);
 
@@ -20,6 +20,8 @@ const SERVED_DEFAULT: CalendarPolicies = {
     visibilityScope: { value: 'AGENCY', mode: 'SUGGESTED', inherited: true },
     showAskerUsernames: { value: false, mode: 'SUGGESTED', inherited: true },
 };
+
+const USERNAMES = "Show advice seekers' usernames";
 
 const setup = (
     props: {
@@ -42,65 +44,81 @@ const setup = (
     return { user, onSave, reach, usernames };
 };
 
+const usernamesSwitch = (usernames: ReturnType<typeof within>) =>
+    usernames.getByRole('button', { name: new RegExp(`^${USERNAMES}: (Active|Inactive)`) });
+
+it('has no radios, no switch toggle, no Adjustable/Requirement tabs and no Save button', () => {
+    setup({ level: 'platform' });
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Requirement' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+});
+
 describe('reach', () => {
-    it('offers centre, Träger and platform with one sentence each, and the help text', () => {
+    it('shows the chosen reach with its sentence, and the help text', () => {
         const { reach } = setup();
-        const group = reach.getByRole('radiogroup', { name: "Reach of colleagues' calendars" });
-        expect(within(group).getAllByRole('radio')).toHaveLength(3);
-        expect(reach.getByRole('radio', { name: /Counselling centre/ })).toBeChecked();
-        expect(reach.getByRole('radio', { name: /Provider/ })).toHaveAccessibleDescription(
-            'Counsellors can show the calendars of colleagues from all counselling centres of their provider.',
-        );
+        expect(reach.getByText('Reach')).toBeInTheDocument();
+        expect(
+            reach.getByText('Counsellors can show the calendars of colleagues from their own counselling centre.'),
+        ).toBeInTheDocument();
         expect(reach.getByText(/Colleagues only see “busy” and the type of appointment\./)).toBeInTheDocument();
     });
 
-    it('saves only the reach', async () => {
+    it('saves only the reach, as soon as it is picked', async () => {
         const { user, onSave, reach } = setup();
-        await user.click(reach.getByRole('radio', { name: /Platform/ }));
-        await user.click(reach.getByRole('button', { name: 'Save' }));
+        await user.click(reach.getByRole('button', { name: /^Reach: Open requirement/ }));
+        expect(reach.getByRole('button', { name: 'Provider · Adjustable' })).toHaveAccessibleDescription(
+            'Counsellors can show the calendars of colleagues from all counselling centres of their provider.',
+        );
+        await user.click(reach.getByRole('button', { name: 'Platform · Adjustable' }));
         expect(onSave).toHaveBeenCalledWith({ visibilityScope: { value: 'PLATFORM', mode: 'SUGGESTED' } });
+    });
+
+    it('lets the platform admin make it a requirement in the same menu', async () => {
+        const { user, onSave, reach } = setup({ level: 'platform' });
+        await user.click(reach.getByRole('button', { name: /^Reach: Open requirement/ }));
+        await user.click(reach.getByRole('button', { name: 'Provider · Requirement' }));
+        expect(onSave).toHaveBeenCalledWith({ visibilityScope: { value: 'TENANT', mode: 'ENFORCED' } });
     });
 });
 
 describe('usernames', () => {
     it('is off by default and says it never shows more than the username', () => {
         const { usernames } = setup();
-        expect(usernames.getByRole('switch', { name: "Show advice seekers' usernames" })).not.toBeChecked();
+        expect(usernamesSwitch(usernames)).toHaveAttribute('aria-pressed', 'false');
         expect(
             usernames.getByText('When on, colleagues also see the username. Never the topic, notes or content.'),
         ).toBeInTheDocument();
     });
 
-    it('saves only the switch', async () => {
+    it('saves only the switch, at once; a Träger keeps it adjustable', async () => {
         const { user, onSave, usernames } = setup();
-        await user.click(usernames.getByRole('switch'));
-        await user.click(usernames.getByRole('button', { name: 'Save' }));
+        expect(usernames.queryByRole('button', { name: /Make it a requirement/ })).not.toBeInTheDocument();
+        await user.click(usernamesSwitch(usernames));
         expect(onSave).toHaveBeenCalledWith({ showAskerUsernames: { value: true, mode: 'SUGGESTED' } });
     });
 
-    it('lets the platform admin make it a requirement', async () => {
+    it('lets the platform admin make it a requirement with the lock', async () => {
         const { user, onSave, usernames } = setup({ level: 'platform' });
-        await user.click(usernames.getByRole('switch'));
-        await user.click(usernames.getByRole('button', { name: 'Requirement' }));
-        await user.click(usernames.getByRole('button', { name: 'Save' }));
-        expect(onSave).toHaveBeenCalledWith({ showAskerUsernames: { value: true, mode: 'ENFORCED' } });
+        await user.click(usernames.getByRole('button', { name: `${USERNAMES}: Adjustable – Make it a requirement` }));
+        expect(onSave).toHaveBeenCalledWith({ showAskerUsernames: { value: false, mode: 'ENFORCED' } });
     });
 });
 
 describe('platform requirement on a Träger', () => {
-    it('locks both settings with the lock hint and offers no save', () => {
+    it('shows both settings read-only, with the lock and the lock hint', () => {
         const { reach, usernames } = setup({
             policies: {
                 visibilityScope: { value: 'TENANT', mode: 'ENFORCED', inherited: true },
                 showAskerUsernames: { value: true, mode: 'ENFORCED', inherited: true },
             },
         });
-        reach.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
-        expect(reach.getByRole('radio', { name: /Provider/ })).toBeChecked();
-        expect(usernames.getByRole('switch')).toBeDisabled();
-        expect(usernames.getByRole('switch')).toBeChecked();
+        expect(reach.getByRole('button', { name: 'Reach: Provider · Requirement' })).toBeDisabled();
+        expect(usernamesSwitch(usernames)).toBeDisabled();
+        expect(usernamesSwitch(usernames)).toHaveAttribute('aria-pressed', 'true');
+        expect(usernames.getAllByText('Requirement').length).toBeGreaterThan(0);
         expect(usernames.getByText(/The platform sets this as a requirement\./)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     });
 
     it('locks only the enforced one', () => {
@@ -110,27 +128,28 @@ describe('platform requirement on a Träger', () => {
                 showAskerUsernames: { value: false, mode: 'ENFORCED', inherited: true },
             },
         });
-        expect(reach.getByRole('radio', { name: /Platform/ })).toBeEnabled();
-        expect(usernames.getByRole('switch')).toBeDisabled();
+        expect(reach.getByRole('button', { name: /^Reach: Open requirement/ })).toBeEnabled();
+        expect(usernamesSwitch(usernames)).toBeDisabled();
     });
 });
 
 describe('save failure', () => {
-    it('keeps the edit and offers Save again', async () => {
+    it('says so in the same words as the other settings and shows the served value again', async () => {
         const { user, usernames } = setup({ onSave: () => Promise.reject(new Error('400')) });
-        await user.click(usernames.getByRole('switch'));
-        await user.click(usernames.getByRole('button', { name: 'Save' }));
-        await waitFor(() => expect(usernames.getByRole('button', { name: 'Save' })).toBeEnabled());
-        expect(usernames.getByRole('switch')).toBeChecked();
+        await user.click(usernamesSwitch(usernames));
+        expect(await screen.findByTestId('snackbar')).toHaveTextContent(
+            'The setting could not be saved. The last saved value is shown again.',
+        );
+        await waitFor(() => expect(usernamesSwitch(usernames)).toBeEnabled());
+        expect(usernamesSwitch(usernames)).toHaveAttribute('aria-pressed', 'false');
     });
 });
 
 describe('backend without the block', () => {
     it('shows the defaults read-only with a note', () => {
         const { reach, usernames } = setup({ policies: undefined });
-        reach.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
-        expect(usernames.getByRole('switch')).toBeDisabled();
+        expect(reach.getByRole('button', { name: /^Reach: Counselling centre/ })).toBeDisabled();
+        expect(usernamesSwitch(usernames)).toBeDisabled();
         expect(screen.getAllByText('This setting is not available yet.')).toHaveLength(2);
-        expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     });
 });

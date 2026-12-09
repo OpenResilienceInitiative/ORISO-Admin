@@ -1,17 +1,29 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Radio from '@mui/material/Radio';
-import RadioGroup from '@mui/material/RadioGroup';
+import { useState, type ReactNode } from 'react';
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import LockIcon from '@mui/icons-material/Lock';
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
+import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined';
 import { useTranslation } from 'react-i18next';
-import { M3Button } from '../../../../M3Button';
-import { EnforceModeSwitch } from '../EnforceModeSwitch';
+import { M3FabMenu, type M3FabMenuItem } from '../../../../M3FabMenu';
+import { Notify } from '../../../../Notify';
+import { ReactComponent as LockOpenRightFilledIcon } from '../../../../../resources/img/svg/oriso/lock_open_right_filled_20px.svg';
+import controlStyles from '../../../../PermissionPolicyControl/styles.module.scss';
+import cardStyles from '../PolicyOptionCard/styles.module.scss';
 import type { PermissionPolicyMode, RecipientScope, RecipientScopePolicy } from '../../../../../types/permissionPolicy';
 import { RECIPIENT_SCOPES, isRecipientScopeLocked, resolveRecipientScopePolicy } from './recipientScopePolicy';
 import styles from './styles.module.scss';
-import { Notify } from '../../../../Notify';
 
 const RECIPIENT_SCOPE_KEY = 'tenants.permissions.card.groupInternal.recipientScope';
+
+/** One glyph per reach, narrowest first: the centre, its Träger, the whole platform. */
+const SCOPE_ICON: Record<RecipientScope, ReactNode> = {
+    AGENCY: <StoreOutlinedIcon aria-hidden data-icon="scope-agency" />,
+    TENANT: <AccountTreeOutlinedIcon aria-hidden data-icon="scope-tenant" />,
+    PLATFORM: <PublicOutlinedIcon aria-hidden data-icon="scope-platform" />,
+};
+
+const modeIcon = (mode: PermissionPolicyMode) =>
+    mode === 'ENFORCED' ? <LockIcon /> : <LockOpenRightFilledIcon aria-hidden data-icon="lock-open-right-filled" />;
 
 export type RecipientScopeControlProps = {
     /**
@@ -22,7 +34,7 @@ export type RecipientScopeControlProps = {
     level: 'platform' | 'tenant';
     /** Internal group chats are switched off on this tile: the setting stays visible, but cannot change. */
     disabled?: boolean;
-    /** Rejects when the save fails; the control then keeps the edit and says so. */
+    /** Rejects when the save fails; the control then says so and shows the served value again. */
     onSave: (next: Pick<RecipientScopePolicy, 'value' | 'mode'>) => Promise<unknown>;
     /**
      * Translation prefix of the texts. The same three scopes (centre, Träger, platform) also set how
@@ -35,10 +47,11 @@ export type RecipientScopeControlProps = {
 };
 
 /**
- * "Who can be picked" for internal group chats (ORISO-Admin#1215): three scopes with one plain
- * sentence each. The platform admin also chooses whether the scope is a recommendation or a
- * requirement for the Träger; a Träger admin sees a requirement read-only. Saving is explicit, so a
- * failed save can keep the edit instead of silently jumping back.
+ * "Who can be picked" for internal group chats (ORISO-Admin#1215), and the calendar reach (ADR-032):
+ * one of three scopes. Drawn like every other Funktionszugriff setting: a card with the status and
+ * its lock, and the shared policy menu. The platform admin picks scope × Adjustable/Requirement in
+ * one step; a Träger admin picks the scope (stored as adjustable, nothing below the Träger stores
+ * it) and sees a platform requirement read-only. A pick is saved at once, as everywhere on the page.
  */
 export const RecipientScopeControl = ({
     policy,
@@ -50,51 +63,35 @@ export const RecipientScopeControl = ({
     asPanel = false,
 }: RecipientScopeControlProps) => {
     const { t } = useTranslation();
-    const idBase = useId();
     const available = policy != null;
     const resolved = resolveRecipientScopePolicy(policy);
     const locked = !available || isRecipientScopeLocked(resolved, level);
-    const [draft, setDraft] = useState<{ value: RecipientScope; mode: PermissionPolicyMode }>({
-        value: resolved.value,
-        mode: resolved.mode,
-    });
+    const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [failed, setFailed] = useState(false);
-    const rootRef = useRef<HTMLElement>(null);
-    const actionsRef = useRef<HTMLDivElement>(null);
-    const refocusAfterSave = useRef(false);
-    // While a request is out the draft is the snapshot being saved: another pick would be overwritten
-    // when the response brings the saved value back, so the controls wait for it.
-    const frozen = disabled || saving;
 
-    // Follow the server once it answers with another value (saved, reloaded, other tenant).
-    useEffect(() => {
-        setDraft({ value: resolved.value, mode: resolved.mode });
-        setFailed(false);
-    }, [resolved.value, resolved.mode]);
+    const title = t(`${KEY}.title`);
+    const choiceLabel = (value: RecipientScope, mode: PermissionPolicyMode) =>
+        t(`tenants.permissions.policy.choiceWithMode.${mode}`, { choice: t(`${KEY}.option.${value}.label`) });
 
-    // The busy Save button was disabled and the browser may have dropped focus with it: hand it back
-    // to where the admin continues (Save to retry, or the chosen option once the save is through).
-    useEffect(() => {
-        if (saving || !refocusAfterSave.current) return;
-        refocusAfterSave.current = false;
-        const active = document.activeElement;
-        const focusLost =
-            !active || active === document.body || (active instanceof HTMLButtonElement && active.disabled);
-        if (!focusLost) return;
-        const retry = actionsRef.current?.querySelector('button');
-        const chosen = rootRef.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked');
-        (retry && !retry.disabled ? retry : chosen)?.focus();
-    }, [saving]);
+    const option = (value: RecipientScope, mode: PermissionPolicyMode): M3FabMenuItem => ({
+        key: `${value}-${mode}`,
+        label: choiceLabel(value, mode),
+        description: t(`${KEY}.option.${value}.description`),
+        icon: modeIcon(mode),
+    });
+    // Only the platform sets a requirement; below the Träger nothing stores the scope.
+    const modes: PermissionPolicyMode[] = level === 'platform' ? ['ENFORCED', 'SUGGESTED'] : ['SUGGESTED'];
+    const items = modes.flatMap((mode) => RECIPIENT_SCOPES.map((value) => option(value, mode)));
 
-    const dirty = draft.value !== resolved.value || draft.mode !== resolved.mode;
-
-    const save = async () => {
+    const select = async (key: string) => {
+        setOpen(false);
+        const [value, mode] = key.split('-') as [RecipientScope, PermissionPolicyMode];
+        if (value === resolved.value && mode === resolved.mode && !resolved.inherited) return;
         setSaving(true);
         setFailed(false);
-        refocusAfterSave.current = true;
         try {
-            await onSave(draft);
+            await onSave({ value, mode });
         } catch {
             setFailed(true);
         } finally {
@@ -116,62 +113,58 @@ export const RecipientScopeControl = ({
         note = t(`${KEY}.recommendedNote`);
     }
 
-    const titleId = `${idBase}-title`;
+    const current = choiceLabel(resolved.value, resolved.mode);
     return (
         <section
-            ref={rootRef}
             className={asPanel ? `${styles.control} ${styles.panel}` : styles.control}
             data-testid={testId}
-            aria-labelledby={titleId}
+            aria-label={title}
         >
-            <div className={styles.heading}>
-                <h3 id={titleId} className={styles.title}>
-                    {t(`${KEY}.title`)}
-                </h3>
-                {marker && <span className={styles.marker}>{marker}</span>}
-            </div>
-            <p className={styles.intro}>{t(`${KEY}.intro`)}</p>
-
-            <RadioGroup
-                className={styles.options}
-                aria-label={t(`${KEY}.groupLabel`)}
-                value={draft.value}
-                onChange={(_event, next) => setDraft((current) => ({ ...current, value: next as RecipientScope }))}
-            >
-                {RECIPIENT_SCOPES.map((scope) => {
-                    const hintId = `${idBase}-${scope}`;
-                    return (
-                        <div key={scope} className={styles.option}>
-                            <FormControlLabel
-                                value={scope}
-                                disabled={locked || frozen}
-                                label={t(`${KEY}.option.${scope}.label`)}
-                                control={<Radio size="small" slotProps={{ input: { 'aria-describedby': hintId } }} />}
-                            />
-                            <p id={hintId} className={styles.optionHint}>
-                                {t(`${KEY}.option.${scope}.description`)}
-                            </p>
-                        </div>
-                    );
-                })}
-            </RadioGroup>
-
-            {level === 'platform' && available && (
-                <div className={styles.mode}>
-                    <EnforceModeSwitch
-                        enforceMode={draft.mode === 'ENFORCED'}
-                        onChange={(enforce) =>
-                            setDraft((current) => ({ ...current, mode: enforce ? 'ENFORCED' : 'SUGGESTED' }))
-                        }
-                        configLabel={t(`${KEY}.mode.SUGGESTED`)}
-                        disabled={frozen}
-                        enforceLabel={t(`${KEY}.mode.ENFORCED`)}
-                        groupLabel={t(`${KEY}.mode.groupLabel`)}
-                    />
-                    <p className={styles.note}>{t(`${KEY}.mode.hint.${draft.mode}`)}</p>
+            <div className={cardStyles.card} data-feature-policy="recipientScope">
+                <div className={controlStyles.control}>
+                    <div className={controlStyles.copy}>
+                        <span className={controlStyles.label}>{title}</span>
+                        <span className={controlStyles.meta}>
+                            {modeIcon(resolved.mode)}
+                            {t(
+                                resolved.mode === 'ENFORCED'
+                                    ? 'tenants.permissions.policy.enforced'
+                                    : 'tenants.permissions.policy.suggestion',
+                            )}
+                        </span>
+                        <span className={controlStyles.supportingText}>
+                            {t(`${KEY}.option.${resolved.value}.description`)}
+                        </span>
+                        {marker && <span className={controlStyles.supportingText}>{marker}</span>}
+                    </div>
+                    {locked ? (
+                        <button
+                            type="button"
+                            className={`${controlStyles.readOnlyButton} ${controlStyles.active}`}
+                            aria-label={`${title}: ${current}`}
+                            disabled
+                        >
+                            {SCOPE_ICON[resolved.value]}
+                        </button>
+                    ) : (
+                        <M3FabMenu
+                            variant="action"
+                            tone="primary"
+                            triggerIcon={SCOPE_ICON[resolved.value]}
+                            items={items}
+                            activeKey={`${resolved.value}-${resolved.mode}`}
+                            open={open}
+                            disabled={disabled || saving}
+                            onOpenChange={setOpen}
+                            onSelect={select}
+                            openLabel={`${title}: ${t('tenants.permissions.policy.openMenu')} – ${current}`}
+                            closeLabel={t('tenants.permissions.policy.closeMenu')}
+                        />
+                    )}
                 </div>
-            )}
+            </div>
 
+            <p className={styles.note}>{t(`${KEY}.intro`)}</p>
             {note && (
                 <p className={styles.note}>
                     {locked && available && !disabled && <LockIcon aria-hidden className={styles.noteIcon} />}
@@ -181,16 +174,8 @@ export const RecipientScopeControl = ({
 
             {failed && (
                 <Notify title={t('notify.title.permissions')} severity="error">
-                    {t(`${KEY}.saveFailed`)}
+                    {t('tenants.permissions.policy.saveError')}
                 </Notify>
-            )}
-
-            {!locked && (
-                <div ref={actionsRef} className={styles.actions}>
-                    <M3Button variant="filled" disabled={!dirty || disabled} loading={saving} onClick={save}>
-                        {t(`${KEY}.save`)}
-                    </M3Button>
-                </div>
             )}
         </section>
     );

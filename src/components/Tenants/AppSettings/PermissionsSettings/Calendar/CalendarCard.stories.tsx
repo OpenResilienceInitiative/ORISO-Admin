@@ -10,8 +10,9 @@ import { CalendarCard } from './CalendarCard';
 /**
  * ADR-032 — the "Kalender" tile of Settings → Functionality Access: how far counsellors can show
  * colleagues' calendars (centre, Träger, platform) and whether colleagues also see the advice
- * seeker's username. Platform admins also choose Adjustable or Requirement; a Träger admin sees a
- * requirement locked. Each setting is saved explicitly, so a failed save keeps the edit.
+ * seeker's username. Both are drawn like every other Funktionszugriff setting: the reach through the
+ * shared policy menu, the username switch as the round button with its lock. A change is saved at
+ * once; a failed save says so and shows the saved value again.
  *
  * The stories run the tile inside a small harness that behaves like TenantService#365 (a save
  * returns the saved value, or fails).
@@ -74,21 +75,29 @@ const reach = (canvasElement: HTMLElement) =>
     within(within(canvasElement).getByTestId('calendar-visibility-scope-control'));
 const usernames = (canvasElement: HTMLElement) =>
     within(within(canvasElement).getByTestId('calendar-asker-usernames-control'));
+const REACH_MENU = /^Reichweite: Auswahl „Vorgabe oder Empfehlung“ öffnen – /;
+/** The chosen reach and mode, as the menu (or the read-only button) names it. */
+const showsReach = (canvasElement: HTMLElement, entry: string) =>
+    reach(canvasElement).getByRole('button', { name: new RegExp(`${entry}$`) });
+const usernamesSwitch = (canvasElement: HTMLElement) =>
+    usernames(canvasElement).getByRole('button', {
+        name: /^Benutzernamen der Ratsuchenden zeigen: (Aktiviert|Deaktiviert)/,
+    });
 
 /** Nothing set anywhere: the counselling centre only, usernames hidden, both inherited. */
 export const Default: Story = {
     args: { initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
-        await expect(reach(canvasElement).getByRole('radio', { name: /Beratungsstelle/ })).toBeChecked();
+        await expect(showsReach(canvasElement, 'Beratungsstelle · Anpassbar')).toBeEnabled();
         await expect(
             reach(canvasElement).getByText(
                 'Wie weit Beratende die Kalender von Kolleg*innen einblenden können. Kolleg*innen sehen nur „belegt“ und die Art des Termins.',
             ),
         ).toBeVisible();
-        await expect(
-            usernames(canvasElement).getByRole('switch', { name: 'Benutzernamen der Ratsuchenden zeigen' }),
-        ).not.toBeChecked();
+        await expect(usernamesSwitch(canvasElement)).toHaveAttribute('aria-pressed', 'false');
         await expect(within(canvasElement).getAllByText('Von der Plattform geerbt')).toHaveLength(2);
+        await expect(within(canvasElement).queryByRole('radio')).toBeNull();
+        await expect(within(canvasElement).queryByRole('button', { name: 'Speichern' })).toBeNull();
     },
 };
 
@@ -101,25 +110,26 @@ export const TraegerValueSet: Story = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(reach(canvasElement).getByRole('radio', { name: /Träger/ })).toBeChecked();
-        await expect(usernames(canvasElement).getByRole('switch')).toBeChecked();
+        await expect(showsReach(canvasElement, 'Träger · Anpassbar')).toBeEnabled();
+        await expect(usernamesSwitch(canvasElement)).toHaveAttribute('aria-pressed', 'true');
         await expect(within(canvasElement).getAllByText('Von diesem Träger festgelegt')).toHaveLength(2);
     },
 };
 
-/** The Träger changes the reach and saves: the tile follows the saved value. */
+/** The Träger picks another reach in the menu: saved at once, the tile follows the saved value. */
 export const TraegerSavesReach: Story = {
     args: { initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
         const scope = reach(canvasElement);
-        await userEvent.click(scope.getByRole('radio', { name: /Plattform/ }));
-        await userEvent.click(scope.getByRole('button', { name: 'Speichern' }));
-        await waitFor(() => expect(scope.getByRole('button', { name: 'Speichern' })).toBeDisabled());
-        await expect(scope.getByText('Von diesem Träger festgelegt')).toBeVisible();
+        await userEvent.click(scope.getByRole('button', { name: REACH_MENU }));
+        await expect(within(scope.getByRole('list')).getAllByRole('button')).toHaveLength(3);
+        await userEvent.click(scope.getByRole('button', { name: 'Plattform · Anpassbar' }));
+        await waitFor(() => expect(scope.getByText('Von diesem Träger festgelegt')).toBeVisible());
+        await expect(showsReach(canvasElement, 'Plattform · Anpassbar')).toBeEnabled();
     },
 };
 
-/** The platform enforces both: a Träger admin sees them locked, with the lock hint, and cannot save. */
+/** The platform enforces both: a Träger admin sees them read-only, with the lock and the hint. */
 export const PlatformEnforcedLocked: Story = {
     args: {
         initial: {
@@ -128,18 +138,15 @@ export const PlatformEnforcedLocked: Story = {
         },
     },
     play: async ({ canvasElement }) => {
-        const scope = reach(canvasElement);
-        await expect(scope.getByRole('radio', { name: /Träger/ })).toBeChecked();
-        scope.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
-        await expect(usernames(canvasElement).getByRole('switch')).toBeDisabled();
+        await expect(reach(canvasElement).getByRole('button', { name: 'Reichweite: Träger · Vorgabe' })).toBeDisabled();
+        await expect(usernamesSwitch(canvasElement)).toBeDisabled();
         await expect(
             usernames(canvasElement).getByText(/Die Plattform legt diese Einstellung als Vorgabe fest/),
         ).toBeVisible();
-        await expect(within(canvasElement).queryByRole('button', { name: 'Speichern' })).toBeNull();
     },
 };
 
-/** Platform admin: each setting with the Adjustable/Requirement choice. */
+/** Platform admin: the reach menu offers requirement and adjustable; the username lock is a button. */
 export const PlatformRequirement: Story = {
     args: {
         level: 'platform',
@@ -149,29 +156,35 @@ export const PlatformRequirement: Story = {
         },
     },
     play: async ({ canvasElement }) => {
-        await expect(reach(canvasElement).getByRole('button', { name: 'Anpassbar' })).toHaveAttribute(
-            'aria-pressed',
-            'true',
-        );
-        await expect(usernames(canvasElement).getByRole('button', { name: 'Vorgabe' })).toHaveAttribute(
-            'aria-pressed',
-            'true',
-        );
+        await expect(showsReach(canvasElement, 'Beratungsstelle · Anpassbar')).toBeEnabled();
+        await expect(
+            usernames(canvasElement).getByRole('button', {
+                name: 'Benutzernamen der Ratsuchenden zeigen: Vorgabe – Anpassbar machen',
+            }),
+        ).toHaveAttribute('aria-pressed', 'true');
     },
 };
 
-/** The server rejects the save: an error says so, and the switch stays where the admin left it. */
+/** Platform admin with the reach menu open: every reach as requirement and as adjustable. */
+export const PlatformMenuOpen: Story = {
+    args: { level: 'platform', initial: { visibilityScope: { value: 'AGENCY', mode: 'SUGGESTED' } } },
+    play: async ({ canvasElement }) => {
+        const scope = reach(canvasElement);
+        await userEvent.click(scope.getByRole('button', { name: REACH_MENU }));
+        await expect(within(scope.getByRole('list')).getAllByRole('button')).toHaveLength(6);
+        await expect(scope.getByRole('button', { name: 'Träger · Vorgabe' })).toBeVisible();
+    },
+};
+
+/** The server rejects the save: the same error as everywhere, and the switch shows the saved value. */
 export const SaveFails: Story = {
     args: { failSave: true, initial: SERVED_DEFAULT },
     play: async ({ canvasElement }) => {
-        const toggle = usernames(canvasElement);
-        await userEvent.click(toggle.getByRole('switch'));
-        await userEvent.click(toggle.getByRole('button', { name: 'Speichern' }));
-        await expect(await findPopup(canvasElement, /Nicht gespeichert\./, 'error')).toHaveTextContent(
-            'Berechtigungen',
-        );
-        await expect(toggle.getByRole('switch')).toBeChecked();
-        await expect(toggle.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+        await userEvent.click(usernamesSwitch(canvasElement));
+        await expect(
+            await findPopup(canvasElement, /Die Einstellung konnte nicht gespeichert werden\./, 'error'),
+        ).toHaveTextContent('Berechtigungen');
+        await expect(usernamesSwitch(canvasElement)).toHaveAttribute('aria-pressed', 'false');
     },
 };
 
@@ -184,10 +197,10 @@ export const English: Story = {
     },
     play: async ({ canvasElement }) => {
         await expect(
-            reach(canvasElement).getByRole('radiogroup', { name: "Reach of colleagues' calendars" }),
+            reach(canvasElement).getByRole('button', { name: /Counselling centre · Adjustable$/ }),
         ).toBeVisible();
         await expect(
-            usernames(canvasElement).getByRole('switch', { name: "Show advice seekers' usernames" }),
+            usernames(canvasElement).getByRole('button', { name: /^Show advice seekers' usernames: Inactive/ }),
         ).toBeVisible();
     },
 };
@@ -196,4 +209,27 @@ export const English: Story = {
 export const Phone390: Story = {
     args: { initial: SERVED_DEFAULT },
     globals: { viewport: { value: 'phone', isRotated: false } },
+};
+
+/** Personal dark scheme, platform admin: card, lock and menu button use the shared tokens. */
+export const Dark: Story = {
+    args: {
+        level: 'platform',
+        initial: {
+            visibilityScope: { value: 'TENANT', mode: 'ENFORCED' },
+            showAskerUsernames: { value: true, mode: 'SUGGESTED' },
+        },
+    },
+    globals: { scheme: 'dark' },
+};
+
+/** Phone width, dark scheme, Träger locked by the platform. */
+export const PhoneDarkLocked: Story = {
+    args: {
+        initial: {
+            visibilityScope: { value: 'TENANT', mode: 'ENFORCED', inherited: true },
+            showAskerUsernames: { value: false, mode: 'ENFORCED', inherited: true },
+        },
+    },
+    globals: { scheme: 'dark', viewport: { value: 'phone', isRotated: false } },
 };
