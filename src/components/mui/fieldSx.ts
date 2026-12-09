@@ -33,7 +33,7 @@ export const muiFieldSx = (isDisabled?: boolean): SxProps<Theme> => ({
         backgroundColor: 'transparent',
         color: 'var(--admin-form-field-text)',
         fontFamily: 'var(--m3-body-font-family)',
-        fontSize: 'calc(1rem * var(--admin-personal-text-scale, 1))',
+        fontSize: '1rem',
         lineHeight: 1.5,
         letterSpacing: '0.5px',
     },
@@ -45,7 +45,7 @@ export const muiFieldSx = (isDisabled?: boolean): SxProps<Theme> => ({
         maxWidth: 'calc(100% - 24px)',
         color: 'var(--label-color)',
         fontFamily: 'var(--m3-body-font-family)',
-        fontSize: 'calc(1rem * var(--admin-personal-text-scale, 1))',
+        fontSize: '1rem',
     },
     '& .MuiInputLabel-root.Mui-focused': {
         color: 'var(--input-focus-label-color, var(--admin-form-field-text))',

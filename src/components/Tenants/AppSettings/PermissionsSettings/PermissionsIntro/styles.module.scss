@@ -12,9 +12,9 @@
 
 .lead {
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .types {
@@ -31,22 +31,22 @@
 }
 
 .typeName {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .typePurpose {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .hint {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     letter-spacing: 0.3px;
-    line-height: 18px;
+    line-height: 1.125rem;
 }

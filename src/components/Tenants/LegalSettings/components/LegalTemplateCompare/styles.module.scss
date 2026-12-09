@@ -28,16 +28,16 @@
 .readerListMeta {
     min-width: 0;
     color: var(--m3-on-surface-variant);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 }
 
 .archiveMeta {
     margin-bottom: 12px;
     color: var(--m3-on-surface-variant);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 /* #1724: same fieldset as the send dialog's audience choice. */
@@ -54,8 +54,8 @@
     margin-bottom: 4px;
     padding: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 1rem;
     letter-spacing: 0.5px;
 }

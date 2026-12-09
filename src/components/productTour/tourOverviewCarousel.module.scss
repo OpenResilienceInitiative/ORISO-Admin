@@ -47,7 +47,7 @@
 
     h3 {
         margin: 0;
-        font-size: calc(1rem * var(--admin-personal-text-scale, 1));
+        font-size: 1rem;
         font-weight: 650;
         line-height: 1.26;
         overflow-wrap: anywhere;
@@ -57,7 +57,7 @@
         flex: 1;
         margin: 0;
         color: var(--m3-on-surface-variant);
-        font-size: calc(0.86rem * var(--admin-personal-text-scale, 1));
+        font-size: 0.86rem;
         line-height: 1.43;
         overflow-wrap: anywhere;
     }
@@ -68,7 +68,7 @@
     padding: 3px 8px;
     border-radius: 20px;
     background: var(--m3-surface-container);
-    font-size: calc(0.75rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.75rem;
     line-height: 1.35;
 
     &[data-status='in_progress'] {
