@@ -236,13 +236,7 @@ export const TourLauncher = ({ tours = adminTours }: TourLauncherProps) => {
                         </div>
                     )}
                     <div className={styles.boardFrame}>
-                        <div
-                            className={styles.board}
-                            ref={board}
-                            onScroll={measure}
-                            role="group"
-                            aria-label={t('productTour.launcher.board')}
-                        >
+                        <div className={styles.board} ref={board} onScroll={measure}>
                             {groups.map((group) => {
                                 const Icon = themeIcons[group.id];
                                 const headingId = `${dialogBodyId}-${group.id}`;
