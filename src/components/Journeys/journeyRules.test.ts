@@ -812,6 +812,20 @@ describe('H1 to H4: the screen after the registration', () => {
         ]);
     });
 
+    it('H2: an uploaded picture by its id, never together with a motif', () => {
+        const id = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
+        expect(handoverCodes(withHandover({ cards: [card('a', { image: id })] }))).toEqual([]);
+        expect(handoverCodes(withHandover({ cards: [card('a', { image: id.toUpperCase() })] }))).toEqual([]);
+        expect(handoverCodes(withHandover({ cards: [card('a', { image: 'picture.png' })] }))).toEqual([
+            'handoverImage',
+        ]);
+        expect(handoverCodes(withHandover({ cards: [card('a', { image: 42 })] }))).toEqual(['handoverImage']);
+        expect(handoverCodes(withHandover({ cards: [card('a', { image: '' })] }))).toEqual(['handoverImage']);
+        expect(handoverCodes(withHandover({ cards: [card('a', { image: id, artwork: 'process.write' })] }))).toEqual([
+            'handoverImage',
+        ]);
+    });
+
     it('H3: every text at most 500 characters', () => {
         expect(handoverCodes(withHandover({ subline: { en: 'x'.repeat(500) } }))).toEqual([]);
         expect(handoverCodes(withHandover({ subline: { en: 'x'.repeat(501) } }))).toEqual(['handoverTooLong']);
@@ -836,11 +850,17 @@ describe('H1 to H4: the screen after the registration', () => {
         const own: JourneyHandover = {
             headline: { de: 'Danke.', en: '' },
             subline: { de: '  ' },
-            cards: [{ id: 'a', title: { de: 'A' }, text: { de: '' }, artwork: undefined }],
+            cards: [
+                { id: 'a', title: { de: 'A' }, text: { de: '' }, artwork: undefined },
+                { id: 'b', title: { de: 'B' }, image: '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b' },
+            ],
         };
         expect(setHandover(journey, own).handover).toEqual({
             headline: { de: 'Danke.' },
-            cards: [{ id: 'a', title: { de: 'A' } }],
+            cards: [
+                { id: 'a', title: { de: 'A' } },
+                { id: 'b', title: { de: 'B' }, image: '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b' },
+            ],
         });
         expect('handover' in setHandover(journey, { headline: { de: '' } })).toBe(false);
         const result = editJourney(setHandover(journey, own), { type: 'setHandover', handover: undefined });

@@ -350,12 +350,14 @@ export const HANDOVER_ARTWORKS = [
 ] as const;
 export type HandoverArtwork = (typeof HANDOVER_ARTWORKS)[number];
 
-/** One card of the carousel after the registration; without `artwork` it has no picture. */
+/** One card of the carousel after the registration; with neither `artwork` nor `image` it has no picture. */
 export interface HandoverCard {
     id: string;
     title: LangMap;
     text?: LangMap;
     artwork?: HandoverArtwork;
+    /** The id of an uploaded journey image; never together with `artwork`. */
+    image?: string;
 }
 
 /** "Nach der Registrierung" (ADR-040 C). A field left out shows the platform's text or cards. */
@@ -707,11 +709,12 @@ export const setHandover = (journey: Journey, handover: JourneyHandover | undefi
         if (text) next[key] = text;
     });
     if (handover.cards) {
-        next.cards = handover.cards.map(({ id, title, text, artwork }) => {
+        next.cards = handover.cards.map(({ id, title, text, artwork, image }) => {
             const card: HandoverCard = { id, title: withoutBlanks(title) ?? {} };
             const own = withoutBlanks(text);
             if (own) card.text = own;
             if (artwork) card.artwork = artwork;
+            if (image) card.image = image;
             return card;
         });
     }

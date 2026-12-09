@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { JourneyConflictError, JourneyRejectedError } from '../../components/Journeys/journeyStore';
 import { fetchData } from '../fetchData';
-import { httpJourneyStore } from './journeys';
+import { httpJourneyStore, JourneyImageRejectedError, uploadJourneyImage } from './journeys';
 
 vi.mock('../fetchData', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../fetchData')>()),
@@ -48,5 +48,32 @@ describe('the registration entry over HTTP (ADR-040)', () => {
         await expect(httpJourneyStore.saveEntry(multiple, 3)).rejects.toEqual(new JourneyConflictError(5));
         fetchMock.mockRejectedValueOnce(Response.json({ error: 'topicsTitle.xx' }, { status: 400 }));
         await expect(httpJourneyStore.saveEntry(multiple, 3)).rejects.toBeInstanceOf(JourneyRejectedError);
+    });
+});
+
+describe('uploading a picture for the screen after the registration', () => {
+    beforeEach(() => fetchMock.mockReset());
+
+    it('posts the file as the multipart field file and answers the stored image', async () => {
+        const stored = {
+            id: '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b',
+            contentType: 'image/webp',
+            width: 1200,
+            height: 900,
+        };
+        fetchMock.mockResolvedValueOnce(stored);
+        await expect(uploadJourneyImage(new Blob(['x'], { type: 'image/webp' }), 'bild.webp')).resolves.toEqual(stored);
+        const [{ url, method, bodyData }] = fetchMock.mock.calls[0];
+        expect(url).toMatch(/\/service\/useradmin\/journeys\/images$/);
+        expect(method).toBe('POST');
+        const file = (bodyData as FormData).get('file') as File;
+        expect(file.name).toBe('bild.webp');
+    });
+
+    it("turns a refusal into the server's reason", async () => {
+        fetchMock.mockRejectedValueOnce(Response.json({ error: 'image too large' }, { status: 400 }));
+        const refusal = uploadJourneyImage(new Blob(['x']), 'a.png');
+        await expect(refusal).rejects.toBeInstanceOf(JourneyImageRejectedError);
+        await expect(refusal).rejects.toMatchObject({ reason: 'image too large', refusal: 'size' });
     });
 });

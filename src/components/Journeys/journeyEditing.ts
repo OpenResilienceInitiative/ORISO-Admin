@@ -222,6 +222,8 @@ export const JOURNEY_PROBLEMS = [
     'handoverCards',
     /** H2: a card's picture is one of the Frontend's motifs. */
     'handoverArtwork',
+    /** H2: an uploaded picture is named by its id, and a card shows a motif or an uploaded picture, not both. */
+    'handoverImage',
     /** H3: no text after the registration is longer than 500 characters. */
     'handoverTooLong',
 ] as const;
@@ -418,9 +420,11 @@ const accountProblems = (journey: Journey): JourneyProblem[] => {
 };
 
 const HANDOVER_KEYS = ['headline', 'subline', 'cta', 'cards'];
-const CARD_KEYS = ['id', 'title', 'text', 'artwork'];
+const CARD_KEYS = ['id', 'title', 'text', 'artwork', 'image'];
+const IMAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
+const isImageId = (image: string) => IMAGE_ID.test(image);
 const onlyKeys = (keys: readonly string[], allowed: readonly string[]) => keys.every((key) => allowed.includes(key));
 const texts = (text: LangMap | undefined) => Object.values(text ?? {});
 const hasTitle = (title: LangMap) => texts(title).some((value) => value !== undefined && value.trim() !== '');
@@ -444,6 +448,9 @@ export const handoverProblem = (journey: Journey): JourneyProblemCode | undefine
         }
         if (cards.some((card) => card.artwork !== undefined && !HANDOVER_ARTWORKS.includes(card.artwork))) {
             return 'handoverArtwork';
+        }
+        if (cards.some((card) => card.image !== undefined && (!isImageId(card.image) || card.artwork !== undefined))) {
+            return 'handoverImage';
         }
     }
     const all = [headline, subline, cta, ...(cards ?? []).flatMap((card) => [card.title, card.text])].flatMap(texts);

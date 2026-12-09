@@ -51,6 +51,8 @@ export const erstantwortAgencyEndpoint = `${userServiceURL}/service/useradmin/er
 export const erstantwortPlatformEndpoint = `${userServiceURL}/service/useradmin/erstantwort/platform`;
 /** Journeys per conversation type and the layers of Träger and Beratungsstelle (ADR-036 part E, ORISO-UserService#1689). */
 export const journeysEndpoint = `${userServiceURL}/service/useradmin/journeys`;
+export const journeyImageURL = (imageId: string) =>
+    `${userServiceURL}/service/users/journeys/images/${encodeURIComponent(imageId)}`;
 export const counselorEndpoint = `${userServiceURL}/service/useradmin/consultants`;
 /** Advice seekers for the admin interface: GET lists, DELETE /{id} marks one for deletion (ORISO-Admin#1521). */
 export const adviceSeekerAdminEndpoint = `${userServiceURL}/service/useradmin/askers`;

@@ -407,6 +407,78 @@ export const AfterRegistration: Story = {
     },
 };
 
+const PICTURE_ID = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
+const PIXEL_PNG = Uint8Array.from(
+    atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
+    (char) => char.charCodeAt(0),
+);
+
+/** A card of the screen after the registration shows a picture the platform admin uploaded. */
+export const AfterRegistrationOwnPicture: Story = {
+    args: { initiallyOpen: mail() },
+    beforeEach({ msw }) {
+        msw.use(
+            http.post('*/service/useradmin/journeys/images', () =>
+                HttpResponse.json({ id: PICTURE_ID, contentType: 'image/png', width: 1, height: 1 }, { status: 201 }),
+            ),
+            http.get(
+                '*/service/users/journeys/images/:id',
+                () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } }),
+            ),
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await body.findByTestId('journey-standard-boarding'));
+        const dialog = within(await body.findByTestId('journey-handover-dialog'));
+        await userEvent.click(dialog.getByRole('button', { name: 'Karten anpassen' }));
+
+        const file = new File([PIXEL_PNG], 'beratung.png', { type: 'image/png' });
+        await userEvent.upload(dialog.getByTestId('journey-handover-card-1-image-file'), file);
+        const picture = await dialog.findByRole('img', { name: 'Eigenes Bild von Karte 1' });
+        await expect(picture).toHaveAttribute(
+            'src',
+            expect.stringContaining(`/service/users/journeys/images/${PICTURE_ID}`),
+        );
+        await expect(
+            within(dialog.getByTestId('journey-handover-card-1')).getByText('Eigenes Bild'),
+        ).toBeInTheDocument();
+        await expect(dialog.getByRole('button', { name: 'Bild ersetzen' })).toBeEnabled();
+        await expect(dialog.getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+
+        await userEvent.click(dialog.getByRole('button', { name: 'Bild entfernen' }));
+        await expect(dialog.queryByRole('img', { name: 'Eigenes Bild von Karte 1' })).not.toBeInTheDocument();
+        await userEvent.upload(dialog.getByTestId('journey-handover-card-1-image-file'), file);
+        await dialog.findByRole('img', { name: 'Eigenes Bild von Karte 1' });
+        await userEvent.click(dialog.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(body.getByTestId('journey-standard-boarding')).toHaveTextContent('Angepasst'));
+    },
+};
+
+/** A refused upload says why, in the admin's words. */
+export const AfterRegistrationPictureRefused: Story = {
+    args: { initiallyOpen: mail() },
+    beforeEach({ msw }) {
+        msw.use(
+            http.post('*/service/useradmin/journeys/images', () =>
+                HttpResponse.json({ error: 'image too large' }, { status: 400 }),
+            ),
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await body.findByTestId('journey-standard-boarding'));
+        const dialog = within(await body.findByTestId('journey-handover-dialog'));
+        await userEvent.click(dialog.getByRole('button', { name: 'Karten anpassen' }));
+        const file = new File([PIXEL_PNG], 'beratung.png', { type: 'image/png' });
+        await userEvent.upload(dialog.getByTestId('journey-handover-card-1-image-file'), file);
+        await expect(await dialog.findByRole('alert')).toHaveTextContent(
+            'Das Bild ist auch verkleinert größer als 1 MB.',
+        );
+        await expect(dialog.queryByRole('img', { name: 'Eigenes Bild von Karte 1' })).not.toBeInTheDocument();
+    },
+};
+
 /** The check-in adds its steps above the registration: nothing can follow the account page. */
 export const AddStepAboveRegistration: Story = {
     args: { initiallyOpen: mail({ journeyId: 'standard', phase: 'departure' }) },

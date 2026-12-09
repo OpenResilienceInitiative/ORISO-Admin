@@ -2010,6 +2010,41 @@ button.keyword {
     gap: mui.$mui-unit;
 }
 
+.handoverPicture {
+    display: flex;
+    flex-direction: column;
+    gap: mui.$mui-unit;
+}
+
+.handoverImageRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: mui.$mui-unit * 1.5;
+}
+
+.handoverImage {
+    width: 192px;
+    max-width: 100%;
+    border-radius: mui.$mui-unit;
+    aspect-ratio: 4 / 3;
+    background: var(--m3-surface-container-high, #e9e8e8);
+    object-fit: cover;
+}
+
+.handoverImageActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: mui.$mui-unit;
+}
+
+.handoverImageError {
+    margin: 0;
+    color: $error;
+    font-size: 14px;
+    line-height: 20px;
+}
+
 .handoverDefaultCards {
     padding-left: mui.$mui-unit * 2.5;
     margin: 0;

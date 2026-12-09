@@ -8,12 +8,10 @@ import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import CelebrationOutlined from '@mui/icons-material/CelebrationOutlined';
 import { Modal } from '../Modal';
 import { M3Button } from '../M3Button';
-import { M3Select } from '../M3Select';
 import { IconButton } from '../IconButton';
 import { MODULE_LANGUAGES, MODULE_SOURCE_LANGUAGE, type LangMap } from '../ConversationModules/conversationModule';
 import {
     DEFAULT_HANDOVER,
-    HANDOVER_ARTWORKS,
     HANDOVER_LIMITS,
     hasText,
     moveItem,
@@ -25,14 +23,11 @@ import {
     type LanguageState,
 } from './journey';
 import { handoverProblem } from './journeyEditing';
+import { HandoverCardPicture } from './HandoverCardPicture';
 import { LanguageRadioGroup, STATE_MARK } from './LanguageTabs';
 import { TranslatableField } from './TranslatableField';
 import { useDiscardGuard } from './useDiscardGuard';
 import styles from './styles.module.scss';
-
-const NO_PICTURE = 'none';
-
-const popupContainer = (node: HTMLElement) => node.parentElement ?? document.body;
 
 /** The platform's words in this language; the shipped ones exist in German and English. */
 const defaultIn = (text: LangMap | undefined, language: string) =>
@@ -84,6 +79,11 @@ export const HandoverDialog = ({ journey, onApply, onClose }: HandoverDialogProp
     const setCards = (next: HandoverCard[] | undefined) => change({ cards: next });
     const setCard = (index: number, patch: Partial<HandoverCard>) =>
         setCards(cards?.map((card, i) => (i === index ? { ...card, ...patch } : card)));
+    const setCardById = (id: string, patch: Partial<HandoverCard>) =>
+        setDraft((current) => ({
+            ...current,
+            cards: current?.cards?.map((card) => (card.id === id ? { ...card, ...patch } : card)),
+        }));
 
     /** The original if the journey has one, else the platform's words in this language. */
     const placeholderOf = (own: LangMap | undefined, fallback: LangMap | undefined) =>
@@ -234,22 +234,10 @@ export const HandoverDialog = ({ journey, onApply, onClose }: HandoverDialogProp
                                 onChange={(text) => setCard(index, { text })}
                                 maxLength={HANDOVER_LIMITS.text}
                             />
-                            <M3Select<string>
-                                aria-label={t('journeys.handover.artwork', { number: index + 1 })}
-                                value={card.artwork ?? NO_PICTURE}
-                                options={[
-                                    { value: NO_PICTURE, label: t('journeys.handover.artwork.none') },
-                                    ...HANDOVER_ARTWORKS.map((artwork) => ({
-                                        value: artwork,
-                                        label: t(`journeys.handover.artwork.${artwork}`),
-                                    })),
-                                ]}
-                                onChange={(value: string) =>
-                                    setCard(index, {
-                                        artwork: HANDOVER_ARTWORKS.find((artwork) => artwork === value),
-                                    })
-                                }
-                                getPopupContainer={popupContainer}
+                            <HandoverCardPicture
+                                card={card}
+                                number={index + 1}
+                                onChange={(picture) => setCardById(card.id, picture)}
                             />
                         </section>
                     ))}
