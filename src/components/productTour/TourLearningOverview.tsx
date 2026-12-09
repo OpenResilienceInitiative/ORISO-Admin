@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
-import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutlineOutlined';
 import ExploreOutlined from '@mui/icons-material/ExploreOutlined';
 import FlagOutlined from '@mui/icons-material/FlagOutlined';
