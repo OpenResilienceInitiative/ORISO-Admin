@@ -51,10 +51,10 @@ const frontendTourAudiencesById: Record<string, TourAudience[]> = {
 };
 
 /** Admin tours folded into others on 9 Dec 2026 (ORISO-Admin#1758); their older progress rows remain. */
-const retiredAdminTourAudiencesById: Record<string, TourAudience[]> = {
+const retiredAdminTourAudiencesById = {
     'contract-signature': ['tenant_admin', 'platform_admin'],
     'agency-legal-texts': ['tenant_admin', 'platform_admin'],
-};
+} satisfies Record<string, TourAudience[]>;
 
 const knownTourAudiencesById: Record<string, TourAudience[]> = {
     ...frontendTourAudiencesById,
