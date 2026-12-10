@@ -16,36 +16,31 @@ export const horizontalOverflow = (boundary: Element, tolerance = 1): string[] =
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.right > limit && !clippedByAncestor(element);
     });
-    const boxes = sticking
-        .filter((element) => !sticking.some((other) => other !== element && element.contains(other)))
-        .map((element) => {
-            const text = (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30);
-            return `${element.tagName.toLowerCase()} "${text}" right=${Math.round(
-                element.getBoundingClientRect().right,
-            )}`;
-        });
+    const label = (text: string | null, right: number) =>
+        `"${(text ?? '').trim().replace(/\s+/g, ' ').slice(0, 30)}" right=${Math.round(right)}`;
+    const boxes = sticking.flatMap((element) =>
+        sticking.some((other) => other !== element && element.contains(other))
+            ? []
+            : [`${element.tagName.toLowerCase()} ${label(element.textContent, element.getBoundingClientRect().right)}`],
+    );
     // A word longer than its box ("Auftragsverarbeitungsvertrag" at 200 %) runs out of an element that
     // itself fits, so the boxes alone miss it: measure the text too.
-    const texts: Text[] = [];
+    const words: string[] = [];
     const walker = document.createTreeWalker(boundary, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node as Text);
-    const words = texts
-        .filter((node) => {
-            const parent = node.parentElement;
-            return (
-                parent &&
-                !sticking.includes(parent) &&
-                (node.textContent ?? '').trim() &&
-                getComputedStyle(parent).overflowX === 'visible' &&
-                !clippedByAncestor(parent)
-            );
-        })
-        .map((node) => {
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        const measured =
+            parent &&
+            !sticking.includes(parent) &&
+            (node.textContent ?? '').trim() &&
+            getComputedStyle(parent).overflowX === 'visible' &&
+            !clippedByAncestor(parent);
+        if (measured) {
             const range = document.createRange();
             range.selectNodeContents(node);
-            return { node, right: Math.max(...[...range.getClientRects()].map((rect) => rect.right)) };
-        })
-        .filter(({ right }) => right > limit)
-        .map(({ node, right }) => `text "${(node.textContent ?? '').trim().slice(0, 30)}" right=${Math.round(right)}`);
+            const right = Math.max(...Array.from(range.getClientRects(), (rect) => rect.right));
+            if (right > limit) words.push(`text ${label(node.textContent, right)}`);
+        }
+    }
     return [...boxes, ...words];
 };
