@@ -54,10 +54,10 @@ export const translateLanguages = async ({
                     texts: { [fieldKey]: sourceHtml },
                 });
                 const html = response?.translations?.[language]?.[fieldKey];
-                if (isEmptyHtml(html)) {
+                if (html === undefined || html === null || isEmptyHtml(html)) {
                     errorKeyByLanguage[language] = TRANSLATION_INCOMPLETE_ERROR_KEY;
                 } else {
-                    translations[language] = html as string;
+                    translations[language] = html;
                 }
             } catch (error) {
                 errorKeyByLanguage[language] = getTranslationErrorKey(error);

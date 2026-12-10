@@ -266,12 +266,12 @@ export const useLegalContentTranslation = ({
                 texts: { [LEGAL_TRANSLATION_FIELD_KEY]: sourceContent },
             });
             const html = response.translations?.[activeLanguage]?.[LEGAL_TRANSLATION_FIELD_KEY];
-            if (isEmptyHtml(html)) {
+            if (html === undefined || html === null || isEmptyHtml(html)) {
                 // An empty answer is a failure too, not a silent no-op (#1721).
                 setFieldErrorKey(TRANSLATION_INCOMPLETE_ERROR_KEY);
             } else {
                 const translatedLanguage = activeLanguage;
-                setEdits((prev) => ({ ...prev, [translatedLanguage]: html as string }));
+                setEdits((prev) => ({ ...prev, [translatedLanguage]: html }));
                 setFreshMeta((prev) => ({ ...prev, [translatedLanguage]: buildTranslationMeta(sourceLanguage) }));
             }
         } catch (error) {
