@@ -437,7 +437,7 @@ describe('DataProcessingAgreementCard — translate on publish', () => {
         expect(new Date(JSON.parse(published.en__meta).at).toISOString()).toBe(JSON.parse(published.en__meta).at);
     });
 
-    it('never sends more than three translate requests at once for six languages (#1721)', async () => {
+    it('never sends more than two translate requests at once for six languages (#1721)', async () => {
         const user = userEvent.setup();
         const onPublish = vi.fn();
         let inFlight = 0;
@@ -469,7 +469,7 @@ describe('DataProcessingAgreementCard — translate on publish', () => {
         await waitFor(() => expect(onPublish).toHaveBeenCalled());
         expect(onTranslate).toHaveBeenCalledTimes(6);
         onTranslate.mock.calls.forEach(([request]) => expect(request.targetLangs).toHaveLength(1));
-        expect(maxInFlight).toBeLessThanOrEqual(3);
+        expect(maxInFlight).toBeLessThanOrEqual(2);
         const published = onPublish.mock.calls[0][0];
         sixTargets.forEach((lang) => expect(published[lang]).toBe(`<p>${lang}</p>`));
     });
