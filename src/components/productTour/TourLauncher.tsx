@@ -61,10 +61,9 @@ const StatusIcon = ({ status }: { status: TourStatus }) => {
     return <RadioButtonUncheckedIcon className={styles.statusOpen} aria-hidden="true" />;
 };
 
+/** Native progress, as in the learning overview; the numbers beside it carry the meaning for screen readers. */
 const Bar = ({ value, max }: { value: number; max: number }) => (
-    <span className={styles.bar} aria-hidden="true">
-        <span style={{ inlineSize: `${max ? (value / max) * 100 : 0}%` }} />
-    </span>
+    <progress className={styles.bar} value={value} max={Math.max(max, 1)} aria-hidden="true" />
 );
 
 export interface TourLauncherProps {
