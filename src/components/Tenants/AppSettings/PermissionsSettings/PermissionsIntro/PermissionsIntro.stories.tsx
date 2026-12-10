@@ -48,6 +48,8 @@ export const AllConversationTypes: Story = {
         await userEvent.click(canvas.getByRole('button', { name: (name) => name.includes(last.name) }));
         const tile = canvasElement.querySelector<HTMLElement>(`[data-search-tile="${last.tileKey}"]`)!;
         await expect(tile).toHaveAttribute('data-search-highlight');
+        // The keyboard follows the jump: Tab continues in the chosen tile, not in the overview.
+        await expect(tile).toHaveFocus();
     },
 };
 

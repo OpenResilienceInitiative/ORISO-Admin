@@ -25,7 +25,7 @@ export type PermissionsIntroProps = {
 /**
  * ORISO-Admin#1558: the page's own explanation, on the page background (it is not a tile).
  * One overview card per conversation type, with the icon of its tile and what it is meant for; choosing
- * a card scrolls to that tile. A legend under the cards explains the two lock icons used in the tiles.
+ * a card scrolls to that tile and moves the keyboard focus there. A legend under the cards explains the two lock icons used in the tiles.
  */
 export const PermissionsIntro = ({ cards }: PermissionsIntroProps) => {
     const { t } = useTranslation();
@@ -34,7 +34,8 @@ export const PermissionsIntro = ({ cards }: PermissionsIntroProps) => {
     useEffect(() => () => cancelReveal.current?.(), []);
     const reveal = (tileKey: string) => {
         cancelReveal.current?.();
-        cancelReveal.current = revealTile(tileKey, { reducedMotion: prefersReducedMotion() });
+        // A jump within the page: the keyboard follows, so Tab continues in the chosen tile.
+        cancelReveal.current = revealTile(tileKey, { reducedMotion: prefersReducedMotion(), focus: true });
     };
     return (
         <section
