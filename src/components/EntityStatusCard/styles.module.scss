@@ -127,6 +127,11 @@
     gap: mui.$mui-unit;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
+    /* Both buttons share the row height when one label wraps (long German labels, large text). */
+    > span {
+        display: flex;
+    }
+
     @container (min-width: 600px) {
         display: flex;
         justify-content: flex-end;

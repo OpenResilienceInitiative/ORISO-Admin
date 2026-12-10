@@ -71,6 +71,24 @@ describe('useTenantLegalProposalInbox', () => {
         expect(api.getTenantLegalProposals).toHaveBeenCalledWith(7, 'IMPRINT');
     });
 
+    it('keeps every received template as history, newest first, with its decision date (#1024)', async () => {
+        api.getTenantLegalProposals.mockResolvedValue([
+            tenantProposal(1, 'SUPERSEDED', '2026-09-20T12:00:00'),
+            { ...tenantProposal(3, 'ADOPTED', '2026-09-25T12:00:00'), decidedAt: '2026-09-26T08:00:00' },
+            tenantProposal(2, 'DISMISSED', '2026-09-24T12:00:00'),
+        ]);
+        api.getTenantLegalDraftArchives.mockResolvedValue([]);
+        const { wrapper } = setup();
+        const { result } = renderHook(() => useTenantLegalProposalInbox(7, 'IMPRINT', true), { wrapper });
+        await waitFor(() => expect(result.current.state).toBe('available'));
+        expect(result.current.history.map((proposal) => [proposal.id, proposal.status])).toEqual([
+            [3, 'ADOPTED'],
+            [2, 'DISMISSED'],
+            [1, 'SUPERSEDED'],
+        ]);
+        expect(result.current.history[0].decidedAt).toBe('2026-09-26T08:00:00');
+    });
+
     it('an older backend without the inbox is "unsupported", not "nothing received"', async () => {
         api.getTenantLegalProposals.mockResolvedValue(null);
         const { wrapper } = setup();

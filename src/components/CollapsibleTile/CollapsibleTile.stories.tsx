@@ -95,10 +95,12 @@ export const IconSlidesWhenFolding: Story = {
         const header = canvas.getByRole('button', { name: /Impressum der Beratungsstelle/ });
         const icon = () => canvasElement.querySelector('[data-collapsible-tile-icon]');
         const title = () => canvasElement.querySelector('[data-collapsible-tile-title]');
-        const settle = () =>
-            new Promise((resolve) => {
-                setTimeout(resolve, 400);
-            });
+        // Wait for the slide itself, not a fixed delay: on a loaded runner a 320ms animation can
+        // still be running after 400ms, and the boxes would be measured mid-slide.
+        const settle = async () => {
+            const running = [icon(), title()].flatMap((element) => element?.getAnimations() ?? []);
+            await Promise.all(running.map((animation) => animation.finished));
+        };
 
         await step('open: icon centred above the title', async () => {
             await expect(box(icon()).bottom).toBeLessThanOrEqual(box(title()).top + 1);

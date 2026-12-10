@@ -38,10 +38,10 @@ describe('desktop sub-navigation tab bar (#1374)', () => {
 
     it('sizes each tab at 48px with 0 16px padding and 14/20 medium labels that never truncate', () => {
         const item = block(desktopTabs, '.item {', '.itemActive');
-        expect(item).toMatch(/height:\s*48px/);
+        expect(item).toMatch(/height:\s*3rem/);
         expect(item).toMatch(/padding:\s*0 16px/);
-        expect(item).toMatch(/font-size:\s*14px/);
-        expect(item).toMatch(/line-height:\s*20px/);
+        expect(item).toMatch(/font-size:\s*0.875rem/);
+        expect(item).toMatch(/line-height:\s*1.25rem/);
         expect(item).toMatch(/font-weight:\s*500/);
         expect(item).toMatch(/white-space:\s*nowrap/);
         expect(item).not.toMatch(/text-overflow:\s*ellipsis/);

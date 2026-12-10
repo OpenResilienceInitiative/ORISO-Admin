@@ -14,9 +14,9 @@
 .lead {
     max-width: 880px;
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .types {
@@ -79,21 +79,21 @@
 }
 
 .typeName {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .typePurpose {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .typeJump {
     flex: none;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 20px !important;
+    font-size: 1.25rem !important;
     opacity: 0.5;
     transition: opacity 150ms ease;
 }
@@ -103,10 +103,10 @@
     flex-wrap: wrap;
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: mui.$mui-unit (mui.$mui-unit * 3);
     letter-spacing: 0.3px;
-    line-height: 18px;
+    line-height: 1.125rem;
 }
 
 .legendItem {
@@ -128,9 +128,9 @@
 }
 
 .legendIcon {
-    width: 16px;
-    height: 16px;
-    font-size: 16px !important;
+    width: 1rem;
+    height: 1rem;
+    font-size: 1rem !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

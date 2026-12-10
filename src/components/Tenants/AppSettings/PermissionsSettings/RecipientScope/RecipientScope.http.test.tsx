@@ -93,6 +93,32 @@ beforeAll(async () => {
     await i18n.changeLanguage('en');
 });
 
+type Control = Awaited<ReturnType<typeof tile>>;
+/**
+ * Picks "<scope> · <Adjustable|Requirement>" the way an admin does it: the scope pill, then the lock
+ * if the mode differs. Each step is saved at once, so it waits for the save before the next one.
+ */
+const pick = async (user: ReturnType<typeof userEvent.setup>, control: Control, entry: string) => {
+    const [scope, mode] = entry.split(' · ');
+    const pillButton = control.getByRole('checkbox', { name: scope });
+    if (pillButton.getAttribute('aria-checked') !== 'true') {
+        await user.click(pillButton);
+        await waitFor(() => expect(control.getByRole('checkbox', { name: scope })).toBeEnabled());
+    }
+    const lock = control.queryByRole('button', { name: /: (Adjustable|Requirement) – / });
+    if (lock && !lock.getAttribute('aria-label')?.includes(`: ${mode} – `)) {
+        await user.click(lock);
+    }
+};
+/** Asserts the chosen "<scope> · <mode>" and returns the scope pill. */
+const shows = (control: Control, entry: string) => {
+    const [scope, mode] = entry.split(' · ');
+    expect(control.getAllByText(mode, { exact: true }).length).toBeGreaterThan(0);
+    const pillButton = control.getByRole('checkbox', { name: scope });
+    expect(pillButton).toHaveAttribute('aria-checked', 'true');
+    return pillButton;
+};
+
 beforeEach(() => {
     vi.spyOn(notification, 'success').mockImplementation(() => undefined);
     vi.spyOn(notification, 'error').mockImplementation(() => undefined);
@@ -116,9 +142,7 @@ describe('Träger admin', () => {
         mountTenant();
         const control = await tile();
         await waitFor(() => expect(control.getByText('This setting is not available yet.')).toBeInTheDocument());
-        control.getAllByRole('radio').forEach((option) => expect(option).toBeDisabled());
-        expect(control.getByRole('radio', { name: /Counselling centre only/ })).toBeChecked();
-        expect(control.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+        expect(shows(control, 'Counselling centre only · Adjustable')).toBeDisabled();
         expect(server.puts).toHaveLength(0);
     });
 
@@ -127,8 +151,7 @@ describe('Träger admin', () => {
         server.scope = { value: 'AGENCY', mode: 'SUGGESTED', inherited: true };
         mountTenant();
         const control = await tile();
-        await user.click(control.getByRole('radio', { name: /Provider-wide/ }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Provider-wide · Adjustable');
 
         await waitFor(() =>
             expect(server.puts.at(-1)).toMatchObject({
@@ -151,14 +174,13 @@ describe('Träger admin', () => {
         server.scope = { value: 'AGENCY', mode: 'SUGGESTED', inherited: true };
         const view = mountTenant();
         let control = await tile();
-        await user.click(control.getByRole('radio', { name: /Platform-wide/ }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Platform-wide · Adjustable');
         await waitFor(() => expect(server.puts).toHaveLength(1));
 
         view.unmount();
         mountTenant();
         control = await tile();
-        await waitFor(() => expect(control.getByRole('radio', { name: /Platform-wide/ })).toBeChecked());
+        await waitFor(() => expect(shows(control, 'Platform-wide · Adjustable')).toBeEnabled());
         expect(control.getByText('Set by this provider')).toBeInTheDocument();
     });
 
@@ -166,27 +188,23 @@ describe('Träger admin', () => {
         server.scope = { value: 'TENANT', mode: 'ENFORCED', inherited: true };
         mountTenant();
         const control = await tile();
-        await waitFor(() => expect(control.getByRole('radio', { name: /Provider-wide/ })).toBeChecked());
-        control.getAllByRole('radio').forEach((option) => expect(option).toBeDisabled());
-        expect(control.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+        await waitFor(() => expect(shows(control, 'Provider-wide · Requirement')).toBeDisabled());
         expect(server.puts).toHaveLength(0);
     });
 
-    it('keeps the edit and shows an error when the server rejects the save', async () => {
+    it('shows an error and the saved value again when the server rejects the save', async () => {
         const user = userEvent.setup();
         mountTenant();
         const control = await tile();
         server.failNextPut = true;
-        await user.click(control.getByRole('radio', { name: /Platform-wide/ }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Platform-wide · Adjustable');
 
         // The failure is a pop-up on the shared snackbar channel (outside the tile).
-        expect(await screen.findByRole('alert')).toHaveTextContent(/Not saved\./);
-        // Rolling back the cache must not move the choice or clear the error a moment later.
+        expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/);
+        // Rolling back the cache must not clear the error a moment later.
         await wait(150);
-        expect(screen.getByRole('alert')).toHaveTextContent(/Not saved\./);
-        expect(control.getByRole('radio', { name: /Platform-wide/ })).toBeChecked();
-        expect(control.getByRole('button', { name: 'Save' })).toBeEnabled();
+        expect(screen.getByRole('alert')).toHaveTextContent(/could not be saved/);
+        expect(shows(control, 'Counselling centre only · Adjustable')).toBeEnabled();
         expect(notification.success).not.toHaveBeenCalled();
     });
 
@@ -215,9 +233,7 @@ describe('platform admin', () => {
         server.scope = { value: 'AGENCY', mode: 'SUGGESTED', inherited: true };
         const view = mountPlatform();
         let control = await tile();
-        await user.click(control.getByRole('radio', { name: /Platform-wide/ }));
-        await user.click(control.getByRole('button', { name: 'Requirement' }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Platform-wide · Requirement');
 
         await waitFor(() =>
             expect(server.puts.at(-1)?.internalGroupChat).toEqual({
@@ -234,26 +250,22 @@ describe('platform admin', () => {
         view.unmount();
         mountPlatform();
         control = await tile();
-        await waitFor(() => expect(control.getByRole('radio', { name: /Platform-wide/ })).toBeChecked());
-        expect(control.getByRole('button', { name: 'Requirement' })).toHaveAttribute('aria-pressed', 'true');
+        await waitFor(() => expect(shows(control, 'Platform-wide · Requirement')).toBeEnabled());
     });
 
-    it('keeps the edit and shows an error when the server rejects the save', async () => {
+    it('shows an error and the saved value again when the server rejects the save', async () => {
         const user = userEvent.setup();
         server.scope = { value: 'AGENCY', mode: 'SUGGESTED', inherited: true };
         mountPlatform();
         const control = await tile();
         server.failNextPut = true;
-        await user.click(control.getByRole('radio', { name: /Platform-wide/ }));
-        await user.click(control.getByRole('button', { name: 'Requirement' }));
-        await user.click(control.getByRole('button', { name: 'Save' }));
+        await pick(user, control, 'Platform-wide · Adjustable');
 
         // The failure is a pop-up on the shared snackbar channel (outside the tile).
-        expect(await screen.findByRole('alert')).toHaveTextContent(/Not saved\./);
+        expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/);
         await wait(150);
-        expect(screen.getByRole('alert')).toHaveTextContent(/Not saved\./);
-        expect(control.getByRole('radio', { name: /Platform-wide/ })).toBeChecked();
-        expect(control.getByRole('button', { name: 'Requirement' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('alert')).toHaveTextContent(/could not be saved/);
+        expect(shows(control, 'Counselling centre only · Adjustable')).toBeEnabled();
     });
 
     it('keeps a stored scope when another platform switch is saved, but never sends the read-only marker', async () => {

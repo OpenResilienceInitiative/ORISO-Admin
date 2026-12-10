@@ -200,9 +200,9 @@ const MuiSelectControl = ({
                     sx: {
                         // Text size applies in every contrast mode; the option sets it directly because MUI
                         // option typography overrides a size inherited from the paper.
-                        fontSize: 'calc(1rem * var(--admin-personal-text-scale, 1))',
+                        fontSize: '1rem',
                         '& .MuiAutocomplete-option': {
-                            fontSize: 'calc(1rem * var(--admin-personal-text-scale, 1))',
+                            fontSize: '1rem',
                         },
                         'html[data-admin-personal-contrast] &': {
                             backgroundColor: 'var(--admin-field-surface)',

@@ -24,7 +24,7 @@
 .createButton:global(.ant-btn),
 .inviteButton {
     display: inline-flex;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
@@ -34,7 +34,7 @@
     border-radius: 28px;
     box-shadow: none;
     color: var(--m3-on-surface, #1b1b1c);
-    font: 500 16px/24px Inter, 'Helvetica Neue', Arial, sans-serif;
+    font: 500 1rem/1.5rem Inter, 'Helvetica Neue', Arial, sans-serif;
     text-decoration: none;
     white-space: nowrap;
 
@@ -51,7 +51,7 @@
     :global(.anticon) {
         display: inline-flex;
         align-items: center;
-        font-size: 18px;
+        font-size: 1.125rem;
         line-height: 1;
     }
 }
@@ -78,9 +78,9 @@
     margin-left: auto;
     max-width: 7rem;
     font-family: Inter, 'Helvetica Neue', Arial, sans-serif;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 400;
-    line-height: 18px;
+    line-height: 1.125rem;
     color: var(--m3-on-surface-variant, #444748);
     text-align: right;
 }
@@ -165,9 +165,9 @@
         border-radius: 8px;
         color: var(--admin-table-chip-text, #444748);
         font-family: Inter, 'Helvetica Neue', Arial, sans-serif;
-        font-size: 13px;
+        font-size: 0.8125rem;
         font-weight: 500;
-        line-height: 18px;
+        line-height: 1.125rem;
         text-align: left;
     }
 
@@ -181,9 +181,9 @@
     }
 
     .counselorList__agencyChipLine--place {
-        font-size: 12px;
+        font-size: 0.75rem;
         font-weight: 400;
-        line-height: 16px;
+        line-height: 1rem;
         color: var(--m3-on-surface-variant, #444748);
     }
 
@@ -251,7 +251,7 @@
             border-bottom: none;
             font-family: Inter, 'Helvetica Neue', Arial, sans-serif;
             font-weight: 500;
-            font-size: 14px;
+            font-size: 0.875rem;
             color: var(--admin-table-header-text, #1b1b1c);
             padding-top: 14px;
             padding-bottom: 14px;
@@ -316,6 +316,6 @@
 }
 
 .historyIcon {
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--m3-on-surface-variant);
 }

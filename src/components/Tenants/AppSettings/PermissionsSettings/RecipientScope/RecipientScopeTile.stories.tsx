@@ -48,7 +48,8 @@ const Tile = ({ level }: { level: Level }) =>
     level === 'platform' ? (
         <SuperAdminPermissionsSettings tenantId="7" excludeCardKeys={['liveChat']} />
     ) : (
-        <TenantPermissionsSettings tenantId="7" />
+        // Without the live chat tile, as on the platform: the group-chat tile then starts inside the test frame.
+        <TenantPermissionsSettings tenantId="7" excludeCardKeys={['liveChat']} />
     );
 
 const meta = {
@@ -77,6 +78,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const LOCK = /^Wer kann ausgewählt werden: (Anpassbar|Vorgabe) – /;
+
 const control = async (canvasElement: HTMLElement) =>
     within(await within(canvasElement).findByTestId('recipient-scope-control'));
 
@@ -85,24 +88,30 @@ export const TraegerLockedByPlatform: Story = {
     parameters: { msw: { handlers: handlers({ value: 'TENANT', mode: 'ENFORCED', inherited: true }) } },
     play: async ({ canvasElement }) => {
         const scope = await control(canvasElement);
-        await waitFor(() => expect(scope.getByRole('radio', { name: /Trägerweit/ })).toBeChecked());
-        scope.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+        await waitFor(() => expect(scope.getByRole('checkbox', { name: 'Trägerweit' })).toBeDisabled());
+        await expect(scope.getByRole('checkbox', { name: 'Trägerweit' })).toHaveAttribute('aria-checked', 'true');
+        await expect(scope.getByText('Vorgabe')).toBeVisible();
+        await expect(scope.queryByRole('radio')).toBeNull();
     },
 };
 
-/** Träger admin: the server rejects the save; the error shows and the edit stays. */
+/** Träger admin: the server rejects the save; the error shows and the saved value is shown again. */
 export const TraegerSaveRejected: Story = {
     parameters: {
         msw: { handlers: handlers({ value: 'AGENCY', mode: 'SUGGESTED', inherited: true }, { putFails: true }) },
     },
     play: async ({ canvasElement }) => {
-        const scope = await control(canvasElement);
-        await userEvent.click(scope.getByRole('radio', { name: /Plattformweit/ }));
-        await userEvent.click(scope.getByRole('button', { name: 'Speichern' }));
-        await expect(await findPopup(canvasElement, /Nicht gespeichert\./, 'error')).toHaveTextContent(
-            'Berechtigungen',
+        // Query the whole canvas: the tile re-renders its sections once the policies have loaded.
+        const canvas = within(canvasElement);
+        await waitFor(() => expect(canvas.getByText('Von der Plattform geerbt')).toBeVisible());
+        await userEvent.click(canvas.getByRole('checkbox', { name: 'Plattformweit' }));
+        await expect(
+            await findPopup(canvasElement, /Die Einstellung konnte nicht gespeichert werden\./, 'error'),
+        ).toHaveTextContent('Berechtigungen');
+        await expect(canvas.getByRole('checkbox', { name: 'Auf die Beratungsstelle begrenzt' })).toHaveAttribute(
+            'aria-checked',
+            'true',
         );
-        await expect(scope.getByRole('radio', { name: /Plattformweit/ })).toBeChecked();
     },
 };
 
@@ -112,9 +121,36 @@ export const PlatformWithoutBackendField: Story = {
     parameters: { msw: { handlers: handlers() } },
     play: async ({ canvasElement }) => {
         const scope = await control(canvasElement);
-        await expect(scope.getByRole('radio', { name: /Auf die Beratungsstelle begrenzt/ })).toBeChecked();
-        scope.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+        await expect(await scope.findByRole('checkbox', { name: 'Auf die Beratungsstelle begrenzt' })).toBeDisabled();
         await expect(scope.getByText('Diese Einstellung ist noch nicht verfügbar.')).toBeVisible();
         await expect(scope.queryByRole('button', { name: 'Speichern' })).toBeNull();
     },
+};
+
+/**
+ * Platform admin, the whole tile: the "Aktiviert · Anpassbar" header switches the feature on and off;
+ * the scope card below has the same lock (Vorgabe) and pills for how far it reaches. No Speichern.
+ */
+export const PlatformTile: Story = {
+    args: { level: 'platform' },
+    parameters: { msw: { handlers: handlers({ value: 'TENANT', mode: 'ENFORCED', inherited: false }) } },
+    play: async ({ canvasElement }) => {
+        const scope = await control(canvasElement);
+        await expect(await scope.findByRole('button', { name: LOCK })).toHaveAttribute('aria-pressed', 'true');
+        await expect(scope.getByRole('checkbox', { name: 'Trägerweit' })).toHaveAttribute('aria-checked', 'true');
+        await expect(scope.queryByRole('radio')).toBeNull();
+        await expect(scope.queryByRole('button', { name: 'Speichern' })).toBeNull();
+    },
+};
+
+/** The same tile in the personal dark scheme. */
+export const PlatformTileDark: Story = {
+    ...PlatformTile,
+    globals: { scheme: 'dark' },
+};
+
+/** Träger admin on a phone, dark scheme, locked by the platform. */
+export const TraegerLockedPhoneDark: Story = {
+    ...TraegerLockedByPlatform,
+    globals: { scheme: 'dark', viewport: { value: 'phone', isRotated: false } },
 };

@@ -9,9 +9,9 @@
 
 .plannedLabel {
     color: var(--m3-on-surface, #1c1b1b);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
     hyphens: auto;
     overflow-wrap: break-word;
 }
@@ -22,9 +22,9 @@
     border: 1px solid var(--m3-outline-variant, #c4c7c7);
     border-radius: 8px;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 1rem;
     white-space: nowrap;
 }
 

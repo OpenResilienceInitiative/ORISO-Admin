@@ -60,6 +60,11 @@ i18n.use(initReactI18next).init({
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
                 // The sign-out card addresses nobody, so the formal German texts serve both forms.
                 ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
+                // Received legal templates (#1024): the Admin legal texts exist only in formal German.
+                // Formal German beats the English fallback for an informal-German Träger admin.
+                ...Object.fromEntries(
+                    Object.entries(translationDe).filter(([key]) => key.startsWith('legal.proposal.')),
+                ),
                 ...assistant2,
                 ...directInviteInformal,
                 ...permissionsIntroInformal,

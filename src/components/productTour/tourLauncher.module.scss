@@ -166,7 +166,7 @@
     box-shadow: var(--m3-elevation-1);
     cursor: pointer;
     font: inherit;
-    font-size: calc(0.825rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.825rem;
     font-weight: 650;
     line-height: 1.18;
     text-align: center;
@@ -190,7 +190,7 @@
     @media (max-width: 520px) {
         gap: 4px;
         padding: 7px;
-        font-size: calc(0.75rem * var(--admin-personal-text-scale, 1));
+        font-size: 0.75rem;
 
         svg {
             inline-size: 1.25rem;
@@ -228,7 +228,7 @@
     }
 
     h2 {
-        font-size: calc(1.25rem * var(--admin-personal-text-scale, 1));
+        font-size: 1.25rem;
         line-height: 1.28;
     }
 

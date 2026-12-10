@@ -12,7 +12,7 @@
     margin: 0;
     color: var(--m3-on-surface, #1d1b20);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
@@ -20,7 +20,7 @@
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
 }
 
 .slot {
@@ -43,7 +43,7 @@
 .slotTitle {
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
 }
 
@@ -64,7 +64,7 @@
 .edgeLabel {
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .day,
@@ -89,7 +89,7 @@
 .legacyLabel {
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -99,7 +99,7 @@
     margin: 0;
     color: var(--m3-on-surface, #1d1b20);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     white-space: pre-wrap;
 }
 
