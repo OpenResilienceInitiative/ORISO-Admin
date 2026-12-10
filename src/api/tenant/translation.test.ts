@@ -107,6 +107,13 @@ describe('translateLegalTexts', () => {
         expect(rejection.errorCode).toBe('TRANSLATION_TIMEOUT');
     });
 
+    it('reports a gateway timeout (504 from the ingress) as TRANSLATION_TIMEOUT (#1721)', async () => {
+        fetchData.mockRejectedValue({ status: 504, json: () => Promise.reject(new Error('html body')) });
+        const rejection = await translateLegalTexts(request).catch((error) => error);
+        expect(rejection).toBeInstanceOf(TranslationApiError);
+        expect(rejection.errorCode).toBe('TRANSLATION_TIMEOUT');
+    });
+
     it('wraps non-JSON failures into a TranslationApiError without a code', async () => {
         fetchData.mockRejectedValue(new Error('network down'));
         const rejection = await translateLegalTexts(request).catch((error) => error);

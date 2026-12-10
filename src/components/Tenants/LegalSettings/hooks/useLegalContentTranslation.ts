@@ -7,7 +7,7 @@ import {
     buildTranslationMeta,
     metaKeyFor,
 } from '../utils/translationMeta';
-import { getTranslationErrorKey } from '../utils/translationErrors';
+import { TRANSLATION_INCOMPLETE_ERROR_KEY, getTranslationErrorKey } from '../utils/translationErrors';
 import { translateLanguages } from '../utils/translateLanguages';
 
 interface UseLegalContentTranslationArgs {
@@ -73,6 +73,10 @@ export const useLegalContentTranslation = ({
         source: '',
         byLanguage: {},
     });
+    // Only retries inside the same open dialog reuse earlier results (provider or key may change).
+    const clearPendingTranslations = () => {
+        pendingTranslations.current = { source: '', byLanguage: {} };
+    };
     const [fieldTranslating, setFieldTranslating] = useState(false);
     const [fieldErrorKey, setFieldErrorKey] = useState<string | null>(null);
     const targetLanguages = useMemo(
@@ -149,6 +153,7 @@ export const useLegalContentTranslation = ({
 
     /** Continues into the regular publish flow (translate modal when possible). */
     const proceedToPublish = () => {
+        clearPendingTranslations();
         if (!canTranslate) {
             onPublish(buildPublishMap());
             return;
@@ -178,12 +183,14 @@ export const useLegalContentTranslation = ({
 
     /** "Publish without translation" (modal skip button) — also used when nothing is selected. */
     const publishWithoutTranslation = () => {
+        clearPendingTranslations();
         setModalOpen(false);
         onPublish(buildPublishMap());
     };
 
     const closeModal = () => {
         if (!translating) {
+            clearPendingTranslations();
             setModalOpen(false);
         }
     };
@@ -259,9 +266,12 @@ export const useLegalContentTranslation = ({
                 texts: { [LEGAL_TRANSLATION_FIELD_KEY]: sourceContent },
             });
             const html = response.translations?.[activeLanguage]?.[LEGAL_TRANSLATION_FIELD_KEY];
-            if (html) {
+            if (isEmptyHtml(html)) {
+                // An empty answer is a failure too, not a silent no-op (#1721).
+                setFieldErrorKey(TRANSLATION_INCOMPLETE_ERROR_KEY);
+            } else {
                 const translatedLanguage = activeLanguage;
-                setEdits((prev) => ({ ...prev, [translatedLanguage]: html }));
+                setEdits((prev) => ({ ...prev, [translatedLanguage]: html as string }));
                 setFreshMeta((prev) => ({ ...prev, [translatedLanguage]: buildTranslationMeta(sourceLanguage) }));
             }
         } catch (error) {

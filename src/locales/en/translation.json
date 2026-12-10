@@ -2544,7 +2544,7 @@
     "legal.translation.error.default": "The translation failed — please try again.",
     "legal.translation.error.timeout": "The translation service did not answer in time — please try again.",
     "legal.translation.error.incomplete": "The translation came back incomplete.",
-    "legal.translation.error.failedLanguages": "Not translated: {{languages}}. Nothing was published and your text in the original language is kept. Please try again or deselect these languages.",
+    "legal.translation.error.failedLanguages": "Not translated: {{languages}}. Nothing was published and your text in the original language is kept. Please try again.",
     "tenants.list.adminEmails": "Provider admin email",
     "tenants.list.mainTenantTag": "Main",
     "tenants.permissions.anonymousChat.description": "No application currently reads this setting. It does not hide anonymous counselling on the login page. Whether anonymous counselling is offered follows from the chat types below.",

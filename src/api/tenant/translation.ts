@@ -37,7 +37,11 @@ const toTranslationApiError = async (rejection: unknown): Promise<TranslationApi
     if (rejection instanceof Error && rejection.message === FETCH_ERRORS.TIMEOUT) {
         return new TranslationApiError('TRANSLATION_TIMEOUT');
     }
-    const maybeResponse = rejection as { json?: () => Promise<any> };
+    const maybeResponse = rejection as { json?: () => Promise<any>; status?: number };
+    // A gateway timeout comes from the ingress, not the tenant service, and has no JSON body.
+    if (maybeResponse?.status === 504) {
+        return new TranslationApiError('TRANSLATION_TIMEOUT');
+    }
     if (maybeResponse && typeof maybeResponse.json === 'function') {
         try {
             const body = await maybeResponse.json();

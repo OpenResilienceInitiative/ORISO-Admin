@@ -762,6 +762,26 @@ describe('DataProcessingAgreementCard — per-field translate', () => {
         expect(await screen.findByText('legal.translation.error.noCredit')).toBeInTheDocument();
     });
 
+    it('reports an empty per-field translation instead of doing nothing (#1721)', async () => {
+        const user = userEvent.setup();
+        const onTranslate = vi.fn().mockResolvedValue(translateResponse({ en: '<p> &nbsp; </p>' }));
+        render(
+            <DataProcessingAgreementCard
+                initialContentByLanguage={{ de: '<p>DE</p>', en: '<p>EN-old</p>' }}
+                languages={['de', 'en']}
+                defaultLanguage="en"
+                versions={[]}
+                onPublish={() => undefined}
+                onTranslate={onTranslate}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: fieldButtonName }));
+
+        expect(await screen.findByText('legal.translation.error.incomplete')).toBeInTheDocument();
+        expect(screen.getByTestId('editor')).toHaveAttribute('data-value', '<p>EN-old</p>');
+    });
+
     it('offers no per-field translate button on the source language', () => {
         render(
             <DataProcessingAgreementCard
