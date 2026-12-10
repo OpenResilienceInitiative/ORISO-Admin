@@ -16,6 +16,11 @@ import directInviteFr from './locales/fr/directInvite.json';
 import directInviteRu from './locales/ru/directInvite.json';
 import directInviteTr from './locales/tr/directInvite.json';
 import directInviteTi from './locales/ti/directInvite.json';
+import permissionsIntroInformal from './locales/de@informal/permissionsIntro.json';
+import permissionsIntroFr from './locales/fr/permissionsIntro.json';
+import permissionsIntroRu from './locales/ru/permissionsIntro.json';
+import permissionsIntroTr from './locales/tr/permissionsIntro.json';
+import permissionsIntroTi from './locales/ti/permissionsIntro.json';
 import productTourInformal from './locales/de@informal/productTour.json';
 import productTourFr from './locales/fr/productTour.json';
 import productTourRu from './locales/ru/productTour.json';
@@ -62,6 +67,7 @@ i18n.use(initReactI18next).init({
                 ),
                 ...assistant2,
                 ...directInviteInformal,
+                ...permissionsIntroInformal,
                 ...productTourInformal,
                 ...registrationJourneyTranslations('de@informal'),
             },
@@ -71,6 +77,7 @@ i18n.use(initReactI18next).init({
                 ...assistant3,
                 ...directInviteFr,
                 ...sessionPolicyFr,
+                ...permissionsIntroFr,
                 ...productTourFr,
                 ...registrationJourneyTranslations('fr'),
             },
@@ -80,6 +87,7 @@ i18n.use(initReactI18next).init({
                 ...assistant4,
                 ...directInviteRu,
                 ...sessionPolicyRu,
+                ...permissionsIntroRu,
                 ...productTourRu,
                 ...registrationJourneyTranslations('ru'),
             },
@@ -89,6 +97,7 @@ i18n.use(initReactI18next).init({
                 ...assistant5,
                 ...directInviteTr,
                 ...sessionPolicyTr,
+                ...permissionsIntroTr,
                 ...productTourTr,
                 ...registrationJourneyTranslations('tr'),
             },
@@ -98,6 +107,7 @@ i18n.use(initReactI18next).init({
                 ...assistant6,
                 ...directInviteTi,
                 ...sessionPolicyTi,
+                ...permissionsIntroTi,
                 ...productTourTi,
                 ...registrationJourneyTranslations('ti'),
             },
