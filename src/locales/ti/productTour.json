@@ -73,6 +73,7 @@
     "productTour.launcher.manage": "መምርሒታት ኣመሓድር",
     "productTour.goLive.step.contract-signing.title": "መላግቦ ፊርማ ፈትኑ",
     "productTour.goLive.step.contract-signing.content": "ኣመሓዳሪ ትካል ፍቓድ እንተለዎ ባዕሉ ይፈርም፣ ወይ መላግቦ ናብ ፍቓድ ዘለዎ ሰብ የመሓላልፍ። ኢመይል ናብቲ ዝተመርጸ ኣድራሻ ይለኣኽ።",
+    "productTour.connection.tenant-appearance": "ኣፕ ንትካልኩም ብኸመይ ከም ዝመስል ወስኑ፦ ኣርማ፣ ሕብርታትን ቋንቋታትን።",
     "productTour.connection.responsibility-cascade": "መን እንታይ ከም ዝውስን ተረድኡ።",
     "productTour.launcher.title": "መምርሒታት",
     "productTour.launcher.completion": "ካብ {{total}}፣ {{completed}} ተወዲኡ",

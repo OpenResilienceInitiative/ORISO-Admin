@@ -73,6 +73,7 @@
     "productTour.launcher.manage": "Управление обучающими турами",
     "productTour.goLive.step.contract-signing.title": "Попробовать ссылку для подписи",
     "productTour.goLive.step.contract-signing.content": "Администратор организации может подписать соглашение сам, если уполномочен, или передать ссылку уполномоченному лицу. Письмо отправляется на указанный адрес.",
+    "productTour.connection.tenant-appearance": "Настройте внешний вид приложения для вашей организации: логотип, цвета и языки.",
     "productTour.connection.responsibility-cascade": "Узнайте, кто какие настройки задаёт и что означает замок.",
     "productTour.launcher.title": "Обучающие туры",
     "productTour.launcher.completion": "Завершено {{completed}} из {{total}}",

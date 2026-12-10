@@ -73,6 +73,7 @@
     "productTour.launcher.manage": "Rehberleri yönet",
     "productTour.goLive.step.contract-signing.title": "İmza bağlantısını deneyin",
     "productTour.goLive.step.contract-signing.content": "Kurum yöneticisi yetkiliyse kendisi imzalayabilir veya bağlantıyı yetkili kişiye iletebilir. E-posta girilen adrese gönderilir.",
+    "productTour.connection.tenant-appearance": "Uygulamanın kurumunuz için nasıl görüneceğini belirleyin: logo, renkler ve diller.",
     "productTour.connection.responsibility-cascade": "Hangi ayarı kimin yaptığını ve kilidin ne anlama geldiğini öğrenin.",
     "productTour.launcher.title": "Rehberler",
     "productTour.launcher.completion": "{{total}} rehberden {{completed}} tanesi tamamlandı",
