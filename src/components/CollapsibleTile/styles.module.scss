@@ -273,6 +273,9 @@
 
 .motionBody {
     display: grid;
+    // The body takes the tile's width; without this the track grew to the widest content and the
+    // legal page scrolled sideways at 200 % text (ORISO-Admin#1742).
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 0fr;
     transition: grid-template-rows 320ms cubic-bezier(0.2, 0, 0, 1);
 }
@@ -282,6 +285,7 @@
 }
 
 .motionClip {
+    min-width: 0;
     min-height: 0;
     opacity: 0;
     overflow: clip;

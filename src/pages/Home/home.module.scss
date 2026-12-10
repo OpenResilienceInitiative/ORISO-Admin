@@ -181,7 +181,11 @@
 }
 
 .cardTitle {
+    min-width: 0;
     margin: 0;
+    // "Einführungsvideo" is one word wider than a phone column at 200 % text (ORISO-Admin#1742).
+    hyphens: auto;
+    overflow-wrap: anywhere;
     font-size: 1.375rem;
     font-weight: 500;
     line-height: 1.75rem;
@@ -377,9 +381,14 @@
 
 .videoPlaceholder {
     display: flex;
+    box-sizing: border-box;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    // Room for the caption badge (1rem line + 8px padding, 12px from the edge) above and below, so the
+    // centred text never runs under it when it wraps at large text (ORISO-Admin#1742).
+    padding: calc(1.5rem + 20px) 16px;
+    text-align: center;
     background: var(--m3-surface-container-high, #eae7e8);
     color: var(--m3-on-surface-variant, #444748);
     gap: 12px;
@@ -476,6 +485,8 @@
 
 .tileLink {
     display: flex;
+    // At large text the badge, "Alle Zahlen" and the chevron move to a second line (ORISO-Admin#1742).
+    flex-wrap: wrap;
     align-items: center;
     padding: 4px;
     border-radius: 16px;
@@ -509,8 +520,11 @@
 }
 
 .tileTitle {
+    min-width: 0;
     flex: 1 1 auto;
     margin: 0;
+    hyphens: auto;
+    overflow-wrap: anywhere;
     font-size: 1.125rem;
     font-weight: 500;
 }
@@ -617,6 +631,7 @@
 
 .tileHeaderAction {
     flex: 0 0 auto;
+    margin-left: auto;
     color: var(--oriso-primary-text, #a5000a);
     font-size: 0.875rem;
     font-weight: 500;
@@ -663,6 +678,8 @@
 
 .kpiLabel {
     color: var(--m3-on-surface-variant, #444748);
+    // "Gespräche" is wider than its chip at 200 % text: hyphenate instead of breaking mid-word.
+    hyphens: auto;
     font-size: 0.8125rem;
     line-height: 1.125rem;
 }

@@ -236,8 +236,14 @@
     /* Layout raster — Figma "Site Template" 1285-80496.
        Horizontally: sidebar 128 · arrow-rail gutter 60 · card inset 24, so a
        card's left edge sits 84px right of the sidebar. Vertically the header is
-       236px: a 144px tab band (24 + 96 + 24) plus a 92px search row. */
-    --admin-sidebar-width: 128px;
+       236px: a 144px tab band (24 + 96 + 24) plus a 92px search row.
+       The sidebar is 128px at 100 % text; its label part (2rem) grows with the personal text size,
+       so "Verlassen" still fits one line at 200 % (ORISO-Admin#1742). */
+    --admin-sidebar-width: calc(96px + 2rem);
+
+    /* Rail icons give the room back as the labels grow: 40px at 100 % (16px root), 30px at 125 %,
+       24px from 150 %. Written in rem, not with the scale factor, so text is still scaled only once. */
+    --admin-nav-icon-size: clamp(24px, calc(80px - 2.5rem), 40px);
     --admin-page-gutter: 0px;
     --admin-content-inset: 24px;
     --admin-header-pad: 24px;
@@ -363,6 +369,10 @@ html {
 }
 
 body {
+    /* A word longer than its line breaks instead of running out of its box. Text that fits is laid out
+       as before; at 200 % text, compounds like "Auftragsverarbeitungsvertrag" made the phone layout
+       scroll sideways (ORISO-Admin#1742). */
+    overflow-wrap: break-word;
     background: var(--admin-workspace-background, #fcf9f9);
 }
 
