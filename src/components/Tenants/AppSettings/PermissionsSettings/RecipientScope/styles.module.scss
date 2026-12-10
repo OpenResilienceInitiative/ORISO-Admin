@@ -17,78 +17,17 @@
     background: var(--m3-surface-container-lowest, #ffffff);
 }
 
-.heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: mui.$mui-unit calc(mui.$mui-unit * 1.5);
-}
-
-.title {
-    margin: 0;
-    color: var(--m3-on-surface, #1b1b1c);
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.15px;
-    line-height: 1.5rem;
-}
-
-// A text marker, never colour alone.
-.marker {
-    padding: 2px calc(mui.$mui-unit * 1.5);
-    border: 1px solid var(--m3-outline, #747878);
-    border-radius: 8px;
-    color: var(--m3-on-surface-variant, #444748);
-    font-size: 0.75rem;
-    line-height: 1rem;
-}
-
-.intro,
-.note,
-.optionHint {
-    margin: 0;
-    color: var(--m3-on-surface-variant, #444748);
-    font-size: 0.75rem;
-    letter-spacing: 0.4px;
-    line-height: 1rem;
-    overflow-wrap: anywhere;
-}
-
-.options {
-    gap: mui.$mui-unit;
-}
-
-.option {
-    min-width: 0;
-
-    :global(.MuiFormControlLabel-label) {
-        color: var(--m3-on-surface, #1b1b1c);
-        font-family: var(--m3-body-font-family);
-        font-size: 1rem;
-        font-weight: 500;
-    }
-}
-
-// Aligns the sentence under the label text, past the 38px radio target.
-.optionHint {
-    padding-left: 38px;
-}
-
-.mode {
-    display: flex;
-    flex-direction: column;
-    gap: mui.$mui-unit;
-
-    > div {
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-}
-
+/* The help text and the notes under the policy card. */
 .note {
     display: flex;
     align-items: flex-start;
+    margin: 0;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 0.75rem;
     gap: mui.$mui-unit;
+    letter-spacing: 0.4px;
+    line-height: 1rem;
+    overflow-wrap: anywhere;
 }
 
 .noteIcon {
@@ -97,17 +36,19 @@
     flex: 0 0 16px;
 }
 
-.error {
-    padding: calc(mui.$mui-unit * 1.5);
-    border: 1px solid var(--m3-error, #b1005e);
-    border-radius: 8px;
-    margin: 0;
-    color: var(--m3-error, #b1005e);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+/* The setting's copy (title, lock, sentence) and below it the pills for how far it reaches. */
+.scope {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: calc(mui.$mui-unit * 1.5);
 }
 
-.actions {
-    display: flex;
-    justify-content: flex-end;
+/* A fieldset for the pills' group semantics, without the browser's frame. */
+.pills {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    margin: 0;
 }
