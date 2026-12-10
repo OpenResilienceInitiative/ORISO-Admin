@@ -260,8 +260,20 @@ const centreLegalSteps = (): Array<Omit<TourStep, 'titleKey' | 'contentKey'> & P
             advanceOn: { type: 'click' as const },
             optional: true,
         },
-        { id: 'adopt', target: 'agency-legal-imprint legal-proposal-adopt', placement: 'top' as const, optional: true },
-        { id: 'department', target: 'agency-legal-imprint legal-department', optional: true },
+        // A reload closes the imprint editor: continuing here replays the opener first.
+        {
+            id: 'adopt',
+            target: 'agency-legal-imprint legal-proposal-adopt',
+            placement: 'top' as const,
+            resumeVia: 'agency-open-imprint',
+            optional: true,
+        },
+        {
+            id: 'department',
+            target: 'agency-legal-imprint legal-department',
+            resumeVia: 'agency-open-imprint',
+            optional: true,
+        },
     ].map((step) => ({ ...step, id: `agency-${step.id}`, ...keys('agencyLegal', step.id) }));
 
 export const tenantLegalTour = gainedSteps(

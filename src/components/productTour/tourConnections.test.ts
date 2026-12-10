@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { getRelatedAdminTours } from './tourConnections';
+import translationDe from '../../locales/de/translation.json';
+import productTourInformal from '../../locales/de@informal/productTour.json';
+import translationEn from '../../locales/en/translation.json';
 import { adminTours } from './tourDefinitions';
 import { tenantAdminTours } from './tours/tenantAdminTours';
 
@@ -21,5 +24,14 @@ describe('optional connections', () => {
             const others = adminTours.filter((candidate) => candidate.id !== tour.id);
             expect(getRelatedAdminTours(tour.id, others).length, tour.id).toBeGreaterThan(0);
         });
+    });
+
+    it('explains every onward link in German, informal German and English', () => {
+        const catalogues = [translationDe, productTourInformal, translationEn] as Record<string, string>[];
+        const benefitKeys = adminTours.flatMap((tour) =>
+            getRelatedAdminTours(tour.id, adminTours).map(({ benefitKey }) => benefitKey),
+        );
+        const missing = benefitKeys.filter((key) => catalogues.some((catalogue) => !catalogue[key]?.trim()));
+        expect([...new Set(missing)]).toEqual([]);
     });
 });

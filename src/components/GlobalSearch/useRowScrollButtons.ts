@@ -107,6 +107,8 @@ export const useRowScrollButtons = (enabled: boolean) => {
             scroller.removeEventListener('scroll', measure);
             scroller.removeEventListener('scrollend', settle);
             observer?.disconnect();
+            // A row that closes mid-scroll (a dialog) is a new scroller next time: never page from its target.
+            pendingLeft.current = null;
         };
     }, [enabled, measure, revealFocused]);
 

@@ -70,6 +70,13 @@ describe('admin tour catalogue', () => {
         expect(adminTours.some(({ id }) => id === 'agency-legal-texts')).toBe(false);
     });
 
+    it('reopens the centre imprint when an admin continues at one of its steps', () => {
+        const legal = adminTours.find(({ id }) => id === 'tenant-legal-texts');
+        ['agency-adopt', 'agency-department'].forEach((stepId) =>
+            expect(legal?.steps.find(({ id }) => id === stepId)?.resumeVia, stepId).toBe('agency-open-imprint'),
+        );
+    });
+
     it.each([
         ['admin-introduction', 'Sich zurechtfinden'],
         ['tenant-admins-add', 'Weitere Admins ins Team holen'],
@@ -83,7 +90,19 @@ describe('admin tour catalogue', () => {
         const tour = adminTours.find((candidate) => candidate.id === id);
         expect(de[tour?.titleKey ?? '']).toBe(title);
         expect(en[tour?.titleKey ?? '']?.trim()).toBeTruthy();
-        expect(informal[tour?.titleKey ?? ''] ?? de[tour?.titleKey ?? '']).toBe(title);
+        expect(informal[tour?.titleKey ?? '']).toBe(title);
+    });
+
+    it('shows every board text in informal German, which falls back to English, not to formal German', () => {
+        const boardKeys = [
+            ...adminTours
+                .filter(({ id }) => id !== 'registration-journeys')
+                .flatMap((tour) => [tour.titleKey, tour.summaryKey]),
+            ...Object.keys(de).filter(
+                (key) => key.startsWith('productTour.launcher.') || key.startsWith('productTour.overview.'),
+            ),
+        ];
+        expect(boardKeys.filter((key) => !informal[key]?.trim())).toEqual([]);
     });
 
     it('never uses the abbreviation "AVV" in what the tours say', () => {

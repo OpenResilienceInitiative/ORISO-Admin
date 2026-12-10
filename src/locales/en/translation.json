@@ -5566,6 +5566,7 @@
     "productTour.connection.related": "Related tours",
     "productTour.connection.overview": "View all tours",
     "productTour.connection.responsibility-cascade": "Understand who makes which setting and what a lock means.",
+    "productTour.connection.tenant-appearance": "Set how the app looks for your organisation: logo, colours and languages.",
     "productTour.connection.tenant-admins-add": "Give another person access to administration.",
     "productTour.connection.counsellor-accounts": "Invite the people who will handle consultations.",
     "productTour.connection.accounts-edit-delete": "Update the details of an existing account.",
