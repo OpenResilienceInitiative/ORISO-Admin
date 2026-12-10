@@ -296,8 +296,8 @@
                         background: var(--m3-primary-fixed, #ffe2de);
                         color: var(--m3-on-primary-fixed, #410001);
                         border-radius: 50px;
-                        // The pill's air shrinks as the label grows: 32px at 100 %, 16px at 200 %.
-                        padding: ~'calc(32px / var(--admin-personal-text-scale, 1))' 4px;
+                        // The pill's air shrinks as the label grows: 32px at 100 % (16px root), 16px at 200 %.
+                        padding: ~'clamp(16px, calc(48px - 1rem), 32px)' 4px;
                         box-shadow: inset 4px 4px 12px rgb(0 0 0 / 25%);
 
                         > div {

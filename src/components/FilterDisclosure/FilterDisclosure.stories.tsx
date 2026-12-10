@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 import { FilterDisclosure } from '.';
 import { horizontalOverflow } from '../../utils/storybook/horizontalOverflow';
+import { PHONE_TEXT_200_GLOBALS, expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 /**
  * One "Filter" button above a list instead of a row of always-visible dropdowns (Admin#1510).
@@ -84,9 +85,9 @@ export const TextSize200Phone: Story = {
             </div>
         ),
     },
-    globals: { viewport: { value: 'phone', isRotated: false }, textScale: '2' },
+    globals: PHONE_TEXT_200_GLOBALS,
     play: async ({ canvas, canvasElement }) => {
-        await expect(getComputedStyle(document.documentElement).fontSize).toBe('32px');
+        await expectRootTextAt200();
         await expect(canvas.getByRole('button', { name: '+ Neu' })).toBeVisible();
         await expect(horizontalOverflow(canvasElement)).toEqual([]);
     },

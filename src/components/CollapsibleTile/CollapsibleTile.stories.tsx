@@ -4,6 +4,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { CollapsibleTile } from './index';
 import { horizontalOverflow } from '../../utils/storybook/horizontalOverflow';
+import { PHONE_TEXT_200_GLOBALS, expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 const meta = {
     title: 'Molecules/CollapsibleTile',
@@ -180,10 +181,10 @@ export const DocumentTileText200Phone: Story = {
             </div>
         ),
     },
-    globals: { viewport: { value: 'phone', isRotated: false }, textScale: '2' },
+    globals: PHONE_TEXT_200_GLOBALS,
     play: async ({ canvasElement }) => {
         const body = canvasElement.querySelector<HTMLElement>('[data-collapsible-tile-body]')!;
-        await expect(getComputedStyle(document.documentElement).fontSize).toBe('32px');
+        await expectRootTextAt200();
         await expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
         await expect(horizontalOverflow(canvasElement)).toEqual([]);
     },

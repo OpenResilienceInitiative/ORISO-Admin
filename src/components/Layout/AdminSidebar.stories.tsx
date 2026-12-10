@@ -9,6 +9,7 @@ import { AdminSidebar, type AdminSidebarNavItem } from './AdminSidebar';
 import { buildAdminNavItems } from './adminNavItems';
 import { canFor, hasRoleFor } from './adminNavFixtures';
 import { DARK_SCHEME_GLOBALS, textContrast } from '../../utils/storybook/darkSchemeStory';
+import { expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 // Pre-resolved nav items (the wrapper builds these from permissions; the sidebar just renders them).
 const settingsItem: AdminSidebarNavItem = {
@@ -314,7 +315,7 @@ const railText200Args = {
 
 /** No entry is cut off at the window edge or covered, and no label is clipped mid-word. */
 const expectRailIntact = async (canvasElement: HTMLElement) => {
-    await expect(getComputedStyle(document.documentElement).fontSize).toBe('32px');
+    await expectRootTextAt200();
     const rail = canvasElement.querySelector('.ant-layout-sider')!.getBoundingClientRect();
     const lower = canvasElement.querySelector<HTMLElement>('ul.lowerSidebar')!;
     const upper = canvasElement.querySelector<HTMLElement>('ul.upperSidebar')!;
@@ -350,14 +351,17 @@ export const TextSize200Desktop: Story = {
 };
 
 /**
- * 200 % text on a 1280x800 laptop. If the entries need more height than the window has, the
- * upper list scrolls on its own while "Mein Account" and "Verlassen" stay whole at the bottom.
+ * 200 % text on a 1280x800 laptop, the smallest desktop QA measured: the Träger rail still fits
+ * without its own scroll area. Should a longer rail ever outgrow the window, only the upper list
+ * scrolls; "Mein Account" and "Verlassen" stay whole (checked in `expectRailIntact`).
  */
 export const TextSize200Laptop: Story = {
     args: railText200Args,
     parameters: { frameHeight: 800 },
     globals: { viewport: { value: 'laptop', isRotated: false }, textScale: '2' },
-    play: async ({ canvasElement }) => {
-        await expectRailIntact(canvasElement);
+    play: async ({ canvas, canvasElement }) => {
+        const { upper } = await expectRailIntact(canvasElement);
+        await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
+        await expect(canvas.getByRole('link', { name: 'Logs' })).toBeVisible();
     },
 };

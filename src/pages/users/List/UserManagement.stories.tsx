@@ -11,6 +11,7 @@ import { UserRole } from '../../../enums/UserRole';
 import { encodeUsername } from '../../../utils/encryptionHelpers';
 import { setStoryAuth, withSeededAdminProviders } from '../../../utils/storybook/adminStoryDecorators';
 import { horizontalOverflow } from '../../../utils/storybook/horizontalOverflow';
+import { PHONE_TEXT_200_GLOBALS, expectRootTextAt200 } from '../../../utils/storybook/textScaleStory';
 import { TENANT_DATA_KEY } from '../../../hooks/useTenantData.hook';
 import { findPopup, popupsOf } from '../../../test/storyPopups';
 import { UsersList } from './index';
@@ -492,11 +493,11 @@ export const ConsultantsTab: Story = {
 export const ConsultantsTabText200Phone: Story = {
     render: ConsultantsTab.render,
     parameters: ConsultantsTab.parameters,
-    globals: { viewport: { value: 'phone', isRotated: false }, textScale: '2' },
+    globals: PHONE_TEXT_200_GLOBALS,
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(await canvas.findByRole('link', { name: 'Zu Einladungen' })).toBeVisible();
-        await expect(getComputedStyle(document.documentElement).fontSize).toBe('32px');
+        await expectRootTextAt200();
         await expect(horizontalOverflow(canvasElement)).toEqual([]);
     },
 };

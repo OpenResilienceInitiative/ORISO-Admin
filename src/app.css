@@ -241,8 +241,9 @@
        so "Verlassen" still fits one line at 200 % (ORISO-Admin#1742). */
     --admin-sidebar-width: calc(96px + 2rem);
 
-    /* Rail icons give the room back as the labels grow: 40px at 100 %, 24px at 200 %. */
-    --admin-nav-icon-size: max(24px, calc(40px / var(--admin-personal-text-scale, 1)));
+    /* Rail icons give the room back as the labels grow: 40px at 100 % (16px root), 30px at 125 %,
+       24px from 150 %. Written in rem, not with the scale factor, so text is still scaled only once. */
+    --admin-nav-icon-size: clamp(24px, calc(80px - 2.5rem), 40px);
     --admin-page-gutter: 0px;
     --admin-content-inset: 24px;
     --admin-header-pad: 24px;
