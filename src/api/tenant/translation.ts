@@ -34,6 +34,9 @@ export class TranslationApiError extends Error {
  * UI falls back to its generic message.
  */
 const toTranslationApiError = async (rejection: unknown): Promise<TranslationApiError> => {
+    if (rejection instanceof Error && rejection.message === FETCH_ERRORS.TIMEOUT) {
+        return new TranslationApiError('TRANSLATION_TIMEOUT');
+    }
     const maybeResponse = rejection as { json?: () => Promise<any> };
     if (maybeResponse && typeof maybeResponse.json === 'function') {
         try {
@@ -84,9 +87,18 @@ export const testTranslationKey = (provider: TranslationProvider): Promise<Trans
     });
 
 /**
+ * Client deadline of one translate call. The tenant service translates the target languages
+ * of a request one after another, each provider call with a 60 s read timeout, so the shared
+ * 30 s fetch default cut long legal texts off mid-request (#1721, HTTP 499 at the ingress).
+ * Callers send one target language per request; this leaves room for one slow provider call.
+ */
+export const TRANSLATE_TIMEOUT_MS = 90_000;
+
+/**
  * Machine-translates the given texts (fieldKey -> HTML) from the source language into
- * all target languages in one call. Errors are surfaced as TranslationApiError with the
- * backend's errorCode — no toast is shown here so the calling UI controls the message.
+ * the target languages of the request. Errors are surfaced as TranslationApiError with the
+ * backend's errorCode (a client timeout as TRANSLATION_TIMEOUT) — no toast is shown here so
+ * the calling UI controls the message.
  */
 export const translateLegalTexts = (request: TranslateRequest): Promise<TranslateResponse> =>
     (
@@ -95,6 +107,7 @@ export const translateLegalTexts = (request: TranslateRequest): Promise<Translat
             method: FETCH_METHODS.POST,
             skipAuth: false,
             bodyData: JSON.stringify(request),
+            timeout: TRANSLATE_TIMEOUT_MS,
             responseHandling: [FETCH_ERRORS.CATCH_ALL_SILENT, FETCH_SUCCESS.CONTENT],
         }) as Promise<TranslateResponse>
     ).catch(async (rejection) => {

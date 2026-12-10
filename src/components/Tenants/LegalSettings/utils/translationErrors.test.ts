@@ -9,6 +9,7 @@ describe('getTranslationErrorKey', () => {
         ['TRANSLATION_NO_CREDIT', 'legal.translation.error.noCredit'],
         ['TRANSLATION_RATE_LIMITED', 'legal.translation.error.rateLimited'],
         ['TRANSLATION_PROVIDER_UNAVAILABLE', 'legal.translation.error.providerUnavailable'],
+        ['TRANSLATION_TIMEOUT', 'legal.translation.error.timeout'],
     ])('maps %s to its human message key', (code, expectedKey) => {
         expect(getTranslationErrorKey(new TranslationApiError(code))).toBe(expectedKey);
     });

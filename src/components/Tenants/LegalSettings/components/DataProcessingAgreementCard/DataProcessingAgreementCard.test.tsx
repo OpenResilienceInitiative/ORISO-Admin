@@ -394,10 +394,12 @@ const translateResponse = (byLanguage: Record<string, string>): TranslateRespons
 });
 
 describe('DataProcessingAgreementCard — translate on publish', () => {
-    it('translates all selected languages with ONE call and publishes the merged map incl. __meta', async () => {
+    it('translates each selected language with its own request and publishes the merged map incl. __meta (#1721)', async () => {
         const user = userEvent.setup();
         const onPublish = vi.fn();
-        const onTranslate = vi.fn().mockResolvedValue(translateResponse({ en: '<p>EN-MT</p>', fr: '<p>FR-MT</p>' }));
+        const onTranslate = vi.fn(async ({ targetLangs }: { targetLangs: string[] }) =>
+            translateResponse(Object.fromEntries(targetLangs.map((lang) => [lang, `<p>${lang.toUpperCase()}-MT</p>`]))),
+        );
         render(
             <DataProcessingAgreementCard
                 initialContentByLanguage={{ de: '<p>DE</p>' }}
@@ -413,10 +415,16 @@ describe('DataProcessingAgreementCard — translate on publish', () => {
         await user.click(await screen.findByRole('button', { name: confirmButtonName }));
 
         await waitFor(() => expect(onPublish).toHaveBeenCalled());
-        expect(onTranslate).toHaveBeenCalledTimes(1);
+        // No single request carries all languages: one request per target language.
+        expect(onTranslate).toHaveBeenCalledTimes(2);
         expect(onTranslate).toHaveBeenCalledWith({
             sourceLang: 'de',
-            targetLangs: ['en', 'fr'],
+            targetLangs: ['en'],
+            texts: { content: '<p>DE</p>' },
+        });
+        expect(onTranslate).toHaveBeenCalledWith({
+            sourceLang: 'de',
+            targetLangs: ['fr'],
             texts: { content: '<p>DE</p>' },
         });
 
@@ -427,6 +435,138 @@ describe('DataProcessingAgreementCard — translate on publish', () => {
         expect(JSON.parse(published.en__meta)).toMatchObject({ mt: true, src: 'de' });
         expect(JSON.parse(published.fr__meta)).toMatchObject({ mt: true, src: 'de' });
         expect(new Date(JSON.parse(published.en__meta).at).toISOString()).toBe(JSON.parse(published.en__meta).at);
+    });
+
+    it('never sends more than three translate requests at once for six languages (#1721)', async () => {
+        const user = userEvent.setup();
+        const onPublish = vi.fn();
+        let inFlight = 0;
+        let maxInFlight = 0;
+        const onTranslate = vi.fn(async ({ targetLangs }: { targetLangs: string[] }) => {
+            inFlight += 1;
+            maxInFlight = Math.max(maxInFlight, inFlight);
+            await new Promise((resolve) => {
+                setTimeout(resolve, 5);
+            });
+            inFlight -= 1;
+            return translateResponse({ [targetLangs[0]]: `<p>${targetLangs[0]}</p>` });
+        });
+        const sixTargets = ['en', 'ru', 'ti', 'tr', 'fr', 'uk'];
+        render(
+            <DataProcessingAgreementCard
+                initialContentByLanguage={{ de: '<p>DE</p>' }}
+                languages={['de', ...sixTargets]}
+                defaultLanguage="de"
+                versions={[]}
+                onPublish={onPublish}
+                onTranslate={onTranslate}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: publishButtonName }));
+        await user.click(await screen.findByRole('button', { name: confirmButtonName }));
+
+        await waitFor(() => expect(onPublish).toHaveBeenCalled());
+        expect(onTranslate).toHaveBeenCalledTimes(6);
+        onTranslate.mock.calls.forEach(([request]) => expect(request.targetLangs).toHaveLength(1));
+        expect(maxInFlight).toBeLessThanOrEqual(3);
+        const published = onPublish.mock.calls[0][0];
+        sixTargets.forEach((lang) => expect(published[lang]).toBe(`<p>${lang}</p>`));
+    });
+
+    it('publishes NOTHING when one language of the batch fails and names the failed language (#1721)', async () => {
+        const user = userEvent.setup();
+        const onPublish = vi.fn();
+        const onTranslate = vi.fn(async ({ targetLangs }: { targetLangs: string[] }) => {
+            if (targetLangs[0] === 'fr') {
+                throw new TranslationApiError('TRANSLATION_PROVIDER_UNAVAILABLE');
+            }
+            return translateResponse({ [targetLangs[0]]: `<p>${targetLangs[0]}</p>` });
+        });
+        render(
+            <DataProcessingAgreementCard
+                initialContentByLanguage={{ de: '<p>DE</p>' }}
+                languages={['de', 'en', 'fr', 'uk']}
+                defaultLanguage="de"
+                versions={[]}
+                onPublish={onPublish}
+                onTranslate={onTranslate}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: publishButtonName }));
+        await user.click(await screen.findByRole('button', { name: confirmButtonName }));
+
+        expect(await screen.findByText('legal.translation.error.providerUnavailable')).toBeInTheDocument();
+        expect(screen.getByText('legal.translation.error.failedLanguages:fr')).toBeInTheDocument();
+        expect(onPublish).not.toHaveBeenCalled();
+        // The modal stays open: retry and the explicit "publish without translation" remain available.
+        expect(screen.getByRole('button', { name: confirmButtonName })).toBeEnabled();
+        expect(screen.getByRole('button', { name: skipButtonName })).toBeEnabled();
+    });
+
+    it('publishes NOTHING when a language comes back empty and reports it as incomplete (#1721)', async () => {
+        const user = userEvent.setup();
+        const onPublish = vi.fn();
+        const onTranslate = vi.fn(async ({ targetLangs }: { targetLangs: string[] }) =>
+            translateResponse({ [targetLangs[0]]: targetLangs[0] === 'en' ? '<p>EN-MT</p>' : '<p> &nbsp; </p>' }),
+        );
+        render(
+            <DataProcessingAgreementCard
+                initialContentByLanguage={{ de: '<p>DE</p>' }}
+                languages={['de', 'en', 'fr']}
+                defaultLanguage="de"
+                versions={[]}
+                onPublish={onPublish}
+                onTranslate={onTranslate}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: publishButtonName }));
+        await user.click(await screen.findByRole('button', { name: confirmButtonName }));
+
+        expect(await screen.findByText('legal.translation.error.incomplete')).toBeInTheDocument();
+        expect(screen.getByText('legal.translation.error.failedLanguages:fr')).toBeInTheDocument();
+        expect(onPublish).not.toHaveBeenCalled();
+    });
+
+    it('retries only the failed language and then publishes the complete set (#1721)', async () => {
+        const user = userEvent.setup();
+        const onPublish = vi.fn();
+        let frAttempts = 0;
+        const onTranslate = vi.fn(async ({ targetLangs }: { targetLangs: string[] }) => {
+            if (targetLangs[0] === 'fr') {
+                frAttempts += 1;
+                if (frAttempts === 1) {
+                    throw new TranslationApiError('TRANSLATION_TIMEOUT');
+                }
+            }
+            return translateResponse({ [targetLangs[0]]: `<p>${targetLangs[0]}</p>` });
+        });
+        render(
+            <DataProcessingAgreementCard
+                initialContentByLanguage={{ de: '<p>DE</p>' }}
+                languages={['de', 'en', 'fr']}
+                defaultLanguage="de"
+                versions={[]}
+                onPublish={onPublish}
+                onTranslate={onTranslate}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: publishButtonName }));
+        await user.click(await screen.findByRole('button', { name: confirmButtonName }));
+        expect(await screen.findByText('legal.translation.error.timeout')).toBeInTheDocument();
+        expect(onPublish).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole('button', { name: confirmButtonName }));
+
+        await waitFor(() => expect(onPublish).toHaveBeenCalled());
+        // en succeeded in the first attempt and is not requested again.
+        expect(onTranslate.mock.calls.map(([request]) => request.targetLangs[0]).sort()).toEqual(['en', 'fr', 'fr']);
+        const published = onPublish.mock.calls[0][0];
+        expect(published.en).toBe('<p>en</p>');
+        expect(published.fr).toBe('<p>fr</p>');
     });
 
     it('leaves deselected languages untouched (no content, no meta)', async () => {
