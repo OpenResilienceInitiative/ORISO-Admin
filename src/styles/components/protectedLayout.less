@@ -168,6 +168,9 @@
             }
 
             .upperSidebar {
+                // Takes what is left above the account group and scrolls only if even that is too short.
+                min-height: 0;
+                flex: 0 1 auto;
                 overflow-y: auto;
                 gap: 4px;
                 padding: 0;
@@ -176,6 +179,8 @@
             }
 
             .lowerSidebar {
+                // Never squeezed: "Mein Account" and "Verlassen" stay whole at any text size (ORISO-Admin#1742).
+                flex-shrink: 0;
                 gap: 4px;
                 padding: 8px 0 0;
             }
@@ -235,8 +240,8 @@
                         color 800ms ease, transform 800ms cubic-bezier(0.2, 0.78, 0.26, 1);
 
                     > div {
-                        width: 40px;
-                        height: 40px;
+                        width: var(--admin-nav-icon-size, 40px);
+                        height: var(--admin-nav-icon-size, 40px);
                         display: inline-flex;
                         align-items: center;
                         justify-content: center;
@@ -245,8 +250,8 @@
                     }
 
                     svg {
-                        width: 40px;
-                        height: 40px;
+                        width: var(--admin-nav-icon-size, 40px);
+                        height: var(--admin-nav-icon-size, 40px);
                         color: inherit;
                         transition: color 800ms ease, fill 800ms ease;
                     }
@@ -291,7 +296,8 @@
                         background: var(--m3-primary-fixed, #ffe2de);
                         color: var(--m3-on-primary-fixed, #410001);
                         border-radius: 50px;
-                        padding: 32px 4px;
+                        // The pill's air shrinks as the label grows: 32px at 100 %, 16px at 200 %.
+                        padding: ~'calc(32px / var(--admin-personal-text-scale, 1))' 4px;
                         box-shadow: inset 4px 4px 12px rgb(0 0 0 / 25%);
 
                         > div {

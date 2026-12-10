@@ -60,6 +60,9 @@
 
 /* Toolbar variant: sits inline next to search and actions, no band of its own. */
 .compact {
+    // Anchors the visually hidden label: without it the label was positioned against the page, slipped
+    // out of a scrolling toolbar row and made the phone layout scroll sideways (ORISO-Admin#1742).
+    position: relative;
     flex-wrap: nowrap;
     padding: 0;
     gap: mui.$mui-unit;

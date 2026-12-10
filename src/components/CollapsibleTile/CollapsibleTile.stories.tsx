@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { CollapsibleTile } from './index';
+import { horizontalOverflow } from '../../utils/storybook/horizontalOverflow';
 
 const meta = {
     title: 'Molecules/CollapsibleTile',
@@ -153,5 +154,37 @@ export const DocumentTileNarrowCard: Story = {
         const apart = chipBox.left >= titleBox.right || chipBox.top >= titleBox.bottom;
         await expect(apart).toBe(true);
         await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth + 1);
+    },
+};
+
+/**
+ * 200 % text on a 390px phone (ORISO-Admin#1742): an open document tile whose body holds a tool row wider
+ * than the phone. The body takes the tile's width and the row scrolls inside it; before,
+ * the grid track grew to the content and the legal page scrolled sideways.
+ */
+export const DocumentTileText200Phone: Story = {
+    args: {
+        documentMotion: true,
+        defaultOpen: true,
+        title: 'Datenschutzerklärung',
+        children: (
+            <div style={{ padding: 16 }}>
+                <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                    {['Fett', 'Kursiv', 'Liste', 'Link', 'Platzhalter', 'Rückgängig'].map((label) => (
+                        <button key={label} type="button" style={{ flex: '0 0 auto' }}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                <p>Bitte bestätigen Sie die Datenschutzerklärung.</p>
+            </div>
+        ),
+    },
+    globals: { viewport: { value: 'phone', isRotated: false }, textScale: '2' },
+    play: async ({ canvasElement }) => {
+        const body = canvasElement.querySelector<HTMLElement>('[data-collapsible-tile-body]')!;
+        await expect(getComputedStyle(document.documentElement).fontSize).toBe('32px');
+        await expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
+        await expect(horizontalOverflow(canvasElement)).toEqual([]);
     },
 };

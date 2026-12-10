@@ -14,8 +14,10 @@
 
 .toolbarActions {
     display: flex;
+    min-width: 0;
     flex-wrap: wrap;
-    flex-shrink: 0;
+    // May shrink to the toolbar so its two pills wrap at large text (ORISO-Admin#1742).
+    flex-shrink: 1;
     align-items: center;
     gap: 8px;
     padding-block: 4px;
