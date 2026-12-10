@@ -35,7 +35,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'The corner question mark opens a centred tour chooser. Themes show versioned progress for the signed-in audience. Select a theme to start or revisit one of its tours.',
+                    'The corner question mark opens the tour board: one column per theme, one open card per column with purpose, length, step progress and the next step, the other tours as short rows. A wide board scrolls sideways with previous and next buttons. Close sits in the dialog header.',
             },
         },
     },
@@ -101,55 +101,47 @@ export const Closed: Story = {
 export const Open: Story = {
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Rundgänge' });
+        const dialog = await screen.findByRole('dialog', { name: /^Rundgänge/ });
         await waitFor(() => expect(dialog).toBeVisible());
-        const orientation = await screen.findByRole('button', { name: 'Orientierung' });
-        await expect(screen.queryByRole('button', { name: 'Konten' })).not.toBeInTheDocument();
-        await waitFor(() => expect(orientation).toBeVisible());
-        await userEvent.click(orientation);
-        const intro = await screen.findByRole('button', { name: /^Einführung in die Verwaltung/ });
-        await waitFor(() => expect(intro).toHaveAccessibleName(/In Bearbeitung Fortsetzen/));
+        const orientation = await screen.findByRole('region', { name: 'Orientierung' });
+        await expect(screen.queryByRole('region', { name: 'Konten' })).not.toBeInTheDocument();
+        // A Stellen-Admin gets the introduction and the cascade, the interrupted one open.
+        await expect(await within(orientation).findByRole('heading', { name: 'Sich zurechtfinden' })).toBeVisible();
+        await expect(within(orientation).getByText('Hier weitermachen')).toBeVisible();
+        await expect(within(orientation).getByRole('button', { name: /^Wer legt was fest\?/ })).toBeVisible();
         await expect(screen.getByRole('link', { name: 'Rundgänge verwalten' })).toHaveAttribute(
             'href',
             '/admin/profil/',
         );
-        await expect(screen.getByRole('button', { name: 'Rundgänge schließen' })).toBeVisible();
     },
 };
 
-export const ThemeOrbit: Story = {
+export const Board: Story = {
     parameters: fullCatalogue,
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        const accounts = await screen.findByRole('button', { name: 'Konten' });
-        await waitFor(() => expect(accounts).toHaveAccessibleDescription('1 von 3 abgeschlossen'));
-        await expect(screen.getByRole('button', { name: 'Rechtliche Texte' })).toHaveAccessibleDescription(
-            '1 von 3 abgeschlossen',
+        const total = await screen.findByText('1 von 9 Rundgängen abgeschlossen');
+        await waitFor(() => expect(total).toBeVisible());
+        const columns = ['Orientierung', 'Konten', 'Rechtliche Texte', 'Design und Zugriff', 'Beratungsstellen'];
+        await Promise.all(columns.map((name) => expect(screen.getByRole('region', { name })).toBeInTheDocument()));
+        const accounts = within(screen.getByRole('region', { name: 'Konten' }));
+        await expect(accounts.getByText('1 von 3 abgeschlossen')).toBeVisible();
+        const intro = within(screen.getByRole('region', { name: 'Orientierung' }));
+        await expect(intro.getByText(/^Weiter mit:/)).toBeVisible();
+        await expect(intro.getByRole('button', { name: 'Fortsetzen' })).toHaveAccessibleDescription(
+            'Sich zurechtfinden',
         );
-        const themes = screen.getByRole('list', { name: 'Alle Themen' });
-        await waitFor(async () => {
-            await expect(themes.getAnimations({ subtree: true })).toHaveLength(0);
-            await expect(screen.getByRole('button', { name: 'Orientierung' })).toBeVisible();
-            await expect(screen.getByRole('button', { name: 'Design und Zugriff' })).toBeVisible();
-            await expect(screen.getByRole('button', { name: 'Beratungsstellen' })).toBeVisible();
-        });
-        await userEvent.hover(accounts);
-        await expect(
-            screen.getByText('1 von 3 abgeschlossen', { selector: '[aria-hidden="true"] span' }),
-        ).toBeVisible();
-        await userEvent.unhover(accounts);
     },
 };
 
-export const ThemeDetail: Story = {
-    ...ThemeOrbit,
+export const SwitchCard: Story = {
+    parameters: fullCatalogue,
     play: async (context) => {
-        await ThemeOrbit.play?.(context);
-        await context.userEvent.click(screen.getByRole('button', { name: 'Konten' }));
-        await expect(screen.getByRole('heading', { name: 'Konten' })).toHaveFocus();
-        const invite = await screen.findByRole('button', { name: /^Weitere Träger-Admins hinzufügen/ });
-        await expect(invite).toHaveAccessibleName(/Abgeschlossen/);
-        await expect(invite.textContent).toContain('Erneut starten');
+        await Board.play?.(context);
+        const accounts = within(screen.getByRole('region', { name: 'Konten' }));
+        await context.userEvent.click(accounts.getByRole('button', { name: /^Konten ändern oder löschen/ }));
+        await expect(accounts.getByRole('heading', { name: 'Konten ändern oder löschen' })).toHaveFocus();
+        await expect(accounts.getByRole('button', { name: /^Weitere Admins ins Team holen/ })).toBeVisible();
     },
 };
 
@@ -159,29 +151,25 @@ export const Keyboard: Story = {
         const launcher = await canvas.findByRole('button', { name: 'Rundgänge öffnen' });
         launcher.focus();
         await userEvent.keyboard('{Enter}');
-        const dialog = await screen.findByRole('dialog', { name: 'Rundgänge' });
+        const dialog = await screen.findByRole('dialog', { name: /^Rundgänge/ });
         await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
-        await userEvent.tab();
-        await expect(screen.getByRole('button', { name: 'Rundgänge schließen' })).toHaveFocus();
-        await userEvent.tab();
-        const orientation = screen.getByRole('button', { name: 'Orientierung' });
-        await expect(orientation).toHaveFocus();
+        await screen.findByText(/Rundgängen abgeschlossen/);
+        const row = screen.getByRole('button', { name: /^Wer legt was fest\?/ });
+        row.focus();
         await userEvent.keyboard('{Enter}');
-        await expect(screen.getByRole('heading', { name: 'Orientierung' })).toHaveFocus();
-        await userEvent.click(screen.getByRole('button', { name: 'Alle Themen' }));
-        await expect(screen.getByRole('button', { name: 'Orientierung' })).toHaveFocus();
+        await expect(screen.getByRole('heading', { name: 'Wer legt was fest?' })).toHaveFocus();
         // rc-dialog handles Escape using the legacy native keyCode.
-        fireEvent.keyDown(screen.getByRole('button', { name: 'Orientierung' }), { key: 'Escape', keyCode: 27 });
+        fireEvent.keyDown(screen.getByRole('heading', { name: 'Wer legt was fest?' }), { key: 'Escape', keyCode: 27 });
         await waitFor(async () => {
             await expect(launcher).toHaveFocus();
-            await expect(screen.queryByRole('dialog', { name: 'Rundgänge' })).not.toBeInTheDocument();
+            await expect(screen.queryByRole('dialog', { name: /^Rundgänge/ })).not.toBeInTheDocument();
         });
     },
 };
 
-/** The launcher stays above the phone nav; all topic buttons fit and can open a detail. */
+/** The launcher stays above the phone nav; the board scrolls sideways with the arrow buttons. */
 export const Phone390: Story = {
-    ...ThemeOrbit,
+    parameters: fullCatalogue,
     globals: { viewport: { value: 'phone', isRotated: false } },
     decorators: [
         (Story) => (
@@ -204,26 +192,20 @@ export const Phone390: Story = {
         ),
     ],
     play: async (context) => {
-        const { canvas, canvasElement } = context;
+        const { canvas, canvasElement, userEvent } = context;
         const fab = await canvas.findByRole('button', { name: 'Rundgänge öffnen' });
         const nav = canvasElement.ownerDocument.querySelector('[data-admin-mobile-nav] > div') as HTMLElement;
         await waitFor(() =>
             expect(fab.getBoundingClientRect().bottom).toBeLessThanOrEqual(nav.getBoundingClientRect().top),
         );
-        await ThemeOrbit.play?.(context);
-        const bounds = screen.getByRole('dialog', { name: 'Rundgänge' }).getBoundingClientRect();
-        const topics = ['Orientierung', 'Konten', 'Rechtliche Texte', 'Design und Zugriff', 'Beratungsstellen'];
-        await Promise.all(
-            topics.map(async (name) => {
-                const rect = screen.getByRole('button', { name }).getBoundingClientRect();
-                await expect(rect.left).toBeGreaterThanOrEqual(bounds.left);
-                await expect(rect.right).toBeLessThanOrEqual(bounds.right);
-                await expect(rect.width).toBeGreaterThanOrEqual(44);
-            }),
-        );
-        await context.userEvent.click(screen.getByRole('button', { name: 'Konten' }));
-        await waitFor(() => expect(screen.getByRole('heading', { name: 'Konten' })).toBeVisible());
-        await context.userEvent.click(screen.getByRole('button', { name: 'Alle Themen' }));
+        await userEvent.click(fab);
+        await screen.findByText(/Rundgängen abgeschlossen/);
+        const next = await screen.findByRole('button', { name: 'Weitere Themen' });
+        await expect(screen.getByRole('button', { name: 'Vorherige Themen' })).toBeDisabled();
+        await userEvent.click(next);
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Vorherige Themen' })).toBeEnabled());
+        const bounds = screen.getByRole('dialog', { name: /^Rundgänge/ }).getBoundingClientRect();
+        await expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
     },
 };
 
@@ -240,10 +222,9 @@ export const ProgressLoading: Story = {
     },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        await userEvent.click(await screen.findByRole('button', { name: 'Orientierung' }));
-        const dialog = within(screen.getByRole('dialog', { name: 'Rundgänge' }));
+        const dialog = within(await screen.findByRole('dialog', { name: /^Rundgänge/ }));
         await expect(await dialog.findByRole('status')).toHaveTextContent('Fortschritt wird geladen');
-        await expect(screen.queryByRole('button', { name: /^Einführung in die Verwaltung/ })).toBeNull();
+        await expect(screen.queryByRole('heading', { name: 'Sich zurechtfinden' })).toBeNull();
     },
 };
 
@@ -255,14 +236,13 @@ export const ProgressUnavailable: Story = {
     },
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        await userEvent.click(await screen.findByRole('button', { name: 'Orientierung' }));
         await waitFor(() =>
             expect(screen.getByText('Der gespeicherte Fortschritt konnte nicht geladen werden.')).toBeVisible(),
         );
         await expect(screen.getByRole('button', { name: 'Fortschritt erneut laden' })).toBeVisible();
-        await expect(
-            screen.getByRole('button', { name: /Einführung in die Verwaltung Vom Anfang starten/ }),
-        ).toBeVisible();
+        await expect(screen.getByRole('button', { name: 'Vom Anfang starten' })).toHaveAccessibleDescription(
+            'Sich zurechtfinden',
+        );
         await expect(tourLaunchStore.getSnapshot().request).toBeNull();
     },
 };

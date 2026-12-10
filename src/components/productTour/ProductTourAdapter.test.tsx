@@ -522,6 +522,40 @@ describe('resuming a saved exercise', () => {
         },
     );
 
+    it.each([
+        ['agency-adopt', 'legal-proposal-adopt'],
+        ['agency-department', 'legal-department'],
+    ] as const)(
+        'reopens the closed centre imprint and resumes %s in the legal-texts tour',
+        async (stepId, innerTarget) => {
+            const tile = document.createElement('section');
+            tile.setAttribute('data-tour-target', 'agency-legal-imprint');
+            const opener = document.createElement('button');
+            opener.setAttribute('data-tour-target', 'agency-legal-imprint-open');
+            tile.appendChild(opener);
+            const editor = document.createElement('div');
+            const inner = document.createElement('div');
+            inner.setAttribute('data-tour-target', innerTarget);
+            editor.appendChild(inner);
+            opener.addEventListener('click', () => {
+                opener.removeAttribute('data-tour-target');
+                tile.appendChild(editor);
+            });
+            document.body.appendChild(tile);
+            const resolveRoute = async (route: string) => route.replace(FIRST_AGENCY_PARAM, '42');
+            const { paths, onTerminal } = renderAdapter({ tour: tenantLegalTour, resumeStepId: stepId, resolveRoute });
+
+            const openerIndex = tenantLegalTour.steps.findIndex((step) => step.id === 'agency-open-imprint');
+            await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: openerIndex }));
+            expect(paths.at(-1)).toBe(`${routePathNames.agency}/42/legal-settings`);
+
+            act(() => opener.click());
+            const savedIndex = tenantLegalTour.steps.findIndex((step) => step.id === stepId);
+            await waitFor(() => expect(joyrideProps).toMatchObject({ run: true, stepIndex: savedIndex }));
+            expect(onTerminal).not.toHaveBeenCalled();
+        },
+    );
+
     it.each(['unmounted', 'hidden'])('replays the send-menu opener when its saved panel is %s', async (closedState) => {
         const panel = document.createElement('div');
         panel.setAttribute('data-tour-target', 'invite-send');

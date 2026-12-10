@@ -19,8 +19,8 @@ const roles = vi.hoisted((): { isSuperAdmin: boolean; isStatisticsReader: boolea
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, values?: { completed?: number; total?: number }) =>
-            values ? `${key} ${values.completed}/${values.total}` : key,
+        t: (key: string, values?: Record<string, unknown>) =>
+            values ? `${key} ${Object.values(values).join('/')}` : key,
         i18n: { language: 'de', resolvedLanguage: 'de' },
     }),
 }));
@@ -80,22 +80,85 @@ afterEach(() => {
 });
 
 describe('TourLauncher', () => {
-    it('lists the tours of the audience with their status and a manage link', async () => {
+    const column = (theme: string) => screen.getByRole('region', { name: `productTour.launcher.theme.${theme}` });
+
+    it('lays the tours of the audience out as a board with one column per theme and a manage link', async () => {
         renderLauncher();
 
         await userEvent.click(fab()!);
 
-        const menu = screen.getByRole('dialog');
-        const theme = within(menu).getByRole('button', { name: 'productTour.launcher.theme.orientation' });
-        expect(theme).toHaveAccessibleDescription('productTour.launcher.completion 1/1');
-        await userEvent.click(theme);
-        const intro = await within(menu).findByRole('button', { name: /^intro-tour\.title/ });
-        expect(intro).toHaveAccessibleName(/productTour\.overview\.status\.completed/);
-        expect(within(menu).queryByRole('button', { name: /^platform-tour\.title/ })).toBeNull();
-        expect(within(menu).getByRole('link', { name: 'productTour.launcher.manage' })).toHaveAttribute(
+        const dialog = screen.getByRole('dialog');
+        const orientation = column('orientation');
+        expect(within(orientation).getByText('productTour.launcher.completion 1/1')).toBeVisible();
+        expect(within(orientation).getByRole('heading', { name: 'intro-tour.title' })).toBeVisible();
+        expect(within(orientation).getByText('productTour.overview.status.completed')).toBeVisible();
+        expect(within(orientation).getByRole('button', { name: /launcher\.restart/ })).toHaveAccessibleDescription(
+            'intro-tour.title',
+        );
+        expect(within(dialog).queryByText('platform-tour.title')).toBeNull();
+        expect(within(dialog).getByRole('link', { name: 'productTour.launcher.manage' })).toHaveAttribute(
             'href',
             routePathNames.userProfile,
         );
+    });
+
+    it('closes from the dialog header, the same way in every state', async () => {
+        renderLauncher();
+        await userEvent.click(fab()!);
+
+        const header = document.querySelector('.ant-modal-header');
+        const close = document.querySelector<HTMLButtonElement>('.ant-modal-close');
+        expect(header).toHaveTextContent('productTour.launcher.title');
+        expect(close).not.toBeNull();
+        await userEvent.click(close!);
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it("shows each tour's purpose, length, step progress and the next step", async () => {
+        vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([
+            {
+                surface: 'admin',
+                tourId: 'intro-tour',
+                tourVersion: 1,
+                status: 'in_progress',
+                currentStepId: 'resume-step',
+            },
+        ]);
+        renderLauncher();
+        await userEvent.click(fab()!);
+
+        const card = within(column('orientation'));
+        expect(await card.findByText('intro-tour.summary')).toBeVisible();
+        expect(card.getByText('productTour.launcher.minutes 1')).toBeVisible();
+        expect(card.getByText('productTour.launcher.steps 1/2')).toBeVisible();
+        expect(card.getByText('productTour.launcher.nextStep Step')).toBeVisible();
+        expect(card.getByText('productTour.launcher.recommended.continue')).toBeVisible();
+    });
+
+    it('keeps one card open per column and folds the others into short rows', async () => {
+        roles.role = UserRole.TenantAdmin;
+        vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([]);
+        renderLauncher([
+            tour('tenant-admins-add', ['tenant_admin']),
+            tour('counsellor-accounts', ['tenant_admin']),
+            tour('accounts-edit-delete', ['tenant_admin']),
+        ]);
+        await userEvent.click(fab()!);
+        const accounts = within(column('accounts'));
+
+        expect(accounts.getByRole('heading', { name: 'tenant-admins-add.title' })).toBeVisible();
+        const row = accounts.getByRole('button', { name: /^accounts-edit-delete\.title/ });
+        expect(row).toBeVisible();
+        expect(accounts.queryByText('accounts-edit-delete.summary')).toBeNull();
+
+        await userEvent.click(row);
+
+        const opened = accounts.getByRole('heading', { name: 'accounts-edit-delete.title' });
+        expect(opened).toHaveFocus();
+        expect(accounts.getByText('accounts-edit-delete.summary')).toBeVisible();
+        expect(accounts.queryByText('tenant-admins-add.summary')).toBeNull();
+        expect(accounts.getByRole('button', { name: /^tenant-admins-add\.title/ })).toBeVisible();
     });
 
     it.each([
@@ -111,17 +174,54 @@ describe('TourLauncher', () => {
             ]);
 
             await userEvent.click(fab()!);
-            const accounts = screen.getByRole('button', { name: 'productTour.launcher.theme.accounts' });
-            expect(accounts).toHaveAccessibleDescription(
-                `productTour.launcher.completion 0/${1 + expectedInvitations}`,
-            );
-            await userEvent.click(accounts);
-            expect(screen.getByRole('button', { name: /^tenant-admins-add\.title/ })).toBeVisible();
-            expect(screen.queryAllByRole('button', { name: /^counsellor-accounts\.title/ })).toHaveLength(
-                expectedInvitations,
-            );
+            const accounts = column('accounts');
+            expect(
+                await within(accounts).findByText(`productTour.launcher.completion 0/${1 + expectedInvitations}`),
+            ).toBeVisible();
+            expect(within(accounts).queryAllByText(/^counsellor-accounts\.title/)).toHaveLength(expectedInvitations);
         },
     );
+
+    it('sums every tour, whichever column is focused', async () => {
+        roles.role = UserRole.TenantAdmin;
+        vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([
+            { surface: 'admin', tourId: 'tenant-legal-texts', tourVersion: 1, status: 'completed' },
+        ]);
+        renderLauncher([
+            tour('admin-introduction', ['tenant_admin']),
+            tour('tenant-admins-add', ['tenant_admin']),
+            tour('tenant-legal-texts', ['tenant_admin']),
+        ]);
+
+        await userEvent.click(fab()!);
+
+        const summary = await screen.findByTestId('tour-launcher-summary');
+        expect(summary).toHaveTextContent('productTour.launcher.overall 1/3');
+        expect(summary).toHaveTextContent('productTour.launcher.steps 2/6');
+    });
+
+    it('scrolls a board that is wider than the dialog with previous and next buttons', async () => {
+        roles.role = UserRole.TenantAdmin;
+        const widths = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1200);
+        const visible = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+        const scrollBy = vi.fn();
+        const originalScrollTo = HTMLElement.prototype.scrollTo;
+        HTMLElement.prototype.scrollTo = scrollBy;
+        try {
+            renderLauncher([tour('admin-introduction', ['tenant_admin']), tour('tenant-admins-add', ['tenant_admin'])]);
+            await userEvent.click(fab()!);
+
+            const previous = await screen.findByRole('button', { name: 'productTour.launcher.previous' });
+            const next = screen.getByRole('button', { name: 'productTour.launcher.next' });
+            expect(previous).toBeDisabled();
+            await userEvent.click(next);
+            expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: expect.any(Number) }));
+        } finally {
+            widths.mockRestore();
+            visible.mockRestore();
+            HTMLElement.prototype.scrollTo = originalScrollTo;
+        }
+    });
 
     it('loads the progress only when the card opens, not on every page', async () => {
         renderLauncher();
@@ -144,14 +244,12 @@ describe('TourLauncher', () => {
             );
         renderLauncher();
         await userEvent.click(fab()!);
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
         await screen.findByRole('button', { name: /launcher.restart/ });
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.close' }));
+        await userEvent.click(document.querySelector<HTMLButtonElement>('.ant-modal-close')!);
         await userEvent.click(fab()!);
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
 
         expect(screen.getByRole('status')).toHaveTextContent('productTour.launcher.progress.loading');
-        expect(screen.queryByRole('button', { name: /^intro-tour\.title/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'intro-tour.title' })).not.toBeInTheDocument();
         expect(tourLaunchStore.getSnapshot().request).toBeNull();
         await act(async () =>
             resolveProgress([
@@ -182,11 +280,10 @@ describe('TourLauncher', () => {
             ]);
         renderLauncher();
         await userEvent.click(fab()!);
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
-        expect(screen.getByRole('status')).toHaveTextContent('productTour.launcher.progress.failed');
-        expect(screen.getByRole('button', { name: /^intro-tour\.title/ })).toHaveAccessibleName(
-            /productTour\.launcher\.progress\.startFromBeginning/,
-        );
+        expect(await screen.findByRole('status')).toHaveTextContent('productTour.launcher.progress.failed');
+        expect(
+            screen.getByRole('button', { name: /productTour\.launcher\.progress\.startFromBeginning/ }),
+        ).toHaveAccessibleDescription('intro-tour.title');
         expect(tourLaunchStore.getSnapshot().request).toBeNull();
         await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.progress.retry' }));
         expect(screen.getByRole('heading', { name: 'productTour.launcher.theme.orientation' })).toHaveFocus();
@@ -208,11 +305,9 @@ describe('TourLauncher', () => {
             .mockRejectedValueOnce(new Error('Progress unavailable'));
         renderLauncher();
         await userEvent.click(fab()!);
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
         await screen.findByRole('button', { name: /overview.action.continue/ });
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.close' }));
+        await userEvent.click(document.querySelector<HTMLButtonElement>('.ant-modal-close')!);
         await userEvent.click(fab()!);
-        await userEvent.click(screen.getByRole('button', { name: 'productTour.launcher.theme.orientation' }));
 
         expect(screen.queryByRole('button', { name: /overview.action.continue/ })).not.toBeInTheDocument();
         expect(tourLaunchStore.getSnapshot().request).toBeNull();
@@ -221,13 +316,14 @@ describe('TourLauncher', () => {
     });
 
     it('requests the selected tour from the global host', async () => {
+        vi.mocked(versionedTourProgressRepository.getProgress).mockResolvedValue([]);
         renderLauncher();
 
         await userEvent.click(fab()!);
-        await userEvent.click(await screen.findByRole('button', { name: 'productTour.launcher.theme.orientation' }));
-        await userEvent.click(await screen.findByRole('button', { name: /^intro-tour\.title/ }));
+        await userEvent.click(await screen.findByRole('button', { name: /launcher\.start/ }));
 
         expect(tourLaunchStore.getSnapshot().request?.tourId).toBe('intro-tour');
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it.each([
@@ -249,11 +345,7 @@ describe('TourLauncher', () => {
             renderLauncher();
 
             await userEvent.click(fab()!);
-            await userEvent.click(
-                await screen.findByRole('button', { name: 'productTour.launcher.theme.orientation' }),
-            );
-            const intro = await screen.findByRole('button', { name: new RegExp(action) });
-            await userEvent.click(intro);
+            await userEvent.click(await screen.findByRole('button', { name: new RegExp(action) }));
 
             expect(tourLaunchStore.getSnapshot().request).toMatchObject({
                 tourId: 'intro-tour',

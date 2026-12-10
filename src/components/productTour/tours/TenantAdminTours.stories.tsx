@@ -10,7 +10,6 @@ import { TOUR_PREVIEW_IDS, tourPreviewKeys } from '../previews/tourPreviews';
 import type { TourDefinition } from '../types';
 import {
     agencyGoLiveTour,
-    agencyLegalTour,
     appearanceTour,
     counsellorAccountsTour,
     editAccountsTour,
@@ -103,7 +102,6 @@ export const TenantAdmins = story(tenantAdminsTour);
 export const CounsellorAccounts = story(counsellorAccountsTour);
 export const EditAccounts = story(editAccountsTour);
 export const TenantLegalTexts = story(tenantLegalTour);
-export const AgencyLegalTexts = story(agencyLegalTour);
 export const Appearance = story(appearanceTour);
 export const FeatureAccess = story(featureAccessTour);
 export const AgencyGoLive = story(agencyGoLiveTour);

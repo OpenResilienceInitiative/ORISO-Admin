@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
-import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutlineOutlined';
 import ExploreOutlined from '@mui/icons-material/ExploreOutlined';
 import FlagOutlined from '@mui/icons-material/FlagOutlined';
@@ -25,18 +24,16 @@ const icons = new Map(
         'tenant-appearance': PaletteOutlined,
         'feature-access': TuneOutlined,
         'tenant-legal-texts': ArticleOutlined,
-        'agency-legal-texts': BusinessOutlined,
-        'contract-signature': ArticleOutlined,
         'registration-journeys': TuneOutlined,
         'agency-go-live': FlagOutlined,
     }),
 );
 
 const stages = [
-    { key: 'orientation', ids: ['admin-introduction'] },
+    { key: 'orientation', ids: ['admin-introduction', 'responsibility-cascade'] },
     { key: 'team', ids: ['tenant-admins-add', 'counsellor-accounts', 'accounts-edit-delete'] },
     { key: 'setup', ids: ['tenant-appearance', 'feature-access', 'tenant-legal-texts', 'registration-journeys'] },
-    { key: 'release', ids: ['contract-signature', 'agency-legal-texts', 'agency-go-live'] },
+    { key: 'release', ids: ['agency-go-live'] },
 ];
 const stageByTour = new Map(stages.flatMap(({ key, ids }) => ids.map((id) => [id, key] as const)));
 
