@@ -473,6 +473,7 @@
     "sidebar.supervisorLogs": "Supervision",
     "sidebar.inactiveAudit": "Inactive audit",
     "sidebar.deletionAudit": "Deletion log",
+    "caseHandoverLogs.error.forbidden": "You do not have permission to see the case handovers.",
     "caseHandoverLogs.title": "Case handover logs",
     "caseHandoverLogs.subTitle": "Case handover audit entries (who, when, reason, outcome). Policies are managed under Settings → Permissions.",
     "caseHandoverLogs.table.createdAt": "Created at",
