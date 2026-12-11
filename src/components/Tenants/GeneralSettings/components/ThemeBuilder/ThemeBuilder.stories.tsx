@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { ThemeEditorModal } from './index';
 
 /** Stub origin — stories must never fall back to configured `appURL`. */
 const STUB_APP_BASE_URL = 'https://theme-preview.test';
 
 /**
- * Full-screen Farben editor with all three seed pickers (dark accent, light
+ * Farben editor in the shared dialog (`Modal`, 1080 px like the other editor
+ * sheets; ORISO-Frontend#2926) with all three seed pickers (dark accent, light
  * accent, error/signal). Alert/warning row intentionally absent (#905).
  * Preset circles under the dark accent and a purpose line per colour (#1374).
  */
@@ -249,5 +250,47 @@ export const PreviewFitsOverflowBand: Story = {
         const panel = await body.findByRole('region', { name: /^(Colors|Farben)$/ });
 
         expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+    },
+};
+
+/**
+ * ORISO-Frontend#2926: the standard dialog with Abbrechen before Speichern in its footer; Speichern
+ * hands the colours to `onSubmit`.
+ */
+export const StandardDialogActions: Story = {
+    args: { onSubmit: fn(), onCancel: fn() },
+    play: async ({ canvasElement, args }) => {
+        const body = modalBody(canvasElement);
+        const dialog = await body.findByRole('dialog');
+        const labels = within(dialog)
+            .getAllByRole('button')
+            .map((button) => button.textContent?.trim())
+            .filter((text) => text && /^(Abbrechen|Cancel|Speichern|Save)$/.test(text));
+
+        await expect(labels).toHaveLength(2);
+        await expect(labels[0]).toMatch(/^(Abbrechen|Cancel)$/);
+        await userEvent.click(within(dialog).getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
+        await expect(args.onCancel).not.toHaveBeenCalled();
+    },
+};
+
+/**
+ * ORISO-Frontend#2926: a long app host ("staging.caritas-onlineberatung.de") broke over two lines in
+ * the mock-up. The bar shows the domain the way Safari does, on one line, the full host as tooltip.
+ */
+export const LongHostOneLine: Story = {
+    args: { appBaseUrl: 'https://staging.theme-preview-long-example.test' },
+    play: async ({ canvasElement }) => {
+        const bars = await modalBody(canvasElement).findAllByTestId('preview-address');
+
+        await expect(bars).toHaveLength(2);
+        bars.forEach((bar) => {
+            const host = bar.firstElementChild as HTMLElement;
+            expect(host).toHaveTextContent(/^theme-preview-long-example\.test$/);
+            expect(bar).toHaveAttribute('title', 'staging.theme-preview-long-example.test');
+            expect(getComputedStyle(host).whiteSpace).toBe('nowrap');
+            expect(host.getClientRects()).toHaveLength(1);
+        });
     },
 };

@@ -1,25 +1,49 @@
 import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../../../../../utils/themeSeeds';
 
 /**
- * The app has to be a different origin than the admin. `allow-same-origin`
- * keeps the frame on its own origin, so cross-origin is the only thing
- * isolating it from admin cookies and Keycloak tokens. A blank, relative or
- * same-origin base quietly drops that isolation — and `/theme-demo` does not
- * exist on the admin anyway, so the frame would only show its error page.
- * Without a configured app origin there is no preview, which is the point:
- * `runtimeConfig` falls back to the API URL, which is the admin's own origin on a
- * single-domain deployment.
+ * The base must be an absolute http(s) app URL. A blank or relative base is no app at all, and the
+ * Admin's own /admin path would only frame the Admin in itself.
+ *
+ * The app's own origin is allowed (ORISO-Frontend#2926). On a single-domain install (Dev, Staging:
+ * Admin under /admin, app at /) `runtimeConfig` falls back to that origin, and the app only lets its
+ * own origin frame /theme-demo (`frame-ancestors 'self'`). There the app already shares cookies and
+ * storage with the Admin in every normal tab, so embedding our own /theme-demo grants nothing new.
+ * Refusing it left the preview empty on every install.
  */
-const isSeparateOrigin = (appBaseUrl: string): boolean => {
+const isAppBase = (appBaseUrl: string): boolean => {
     const trimmed = appBaseUrl.trim();
     if (!/^https?:\/\/.+/i.test(trimmed)) {
         return false;
     }
     try {
-        return new URL(trimmed).origin !== window.location.origin;
+        const url = new URL(trimmed);
+        const path = url.pathname.replace(/\/+$/, '');
+        return !(url.origin === window.location.origin && (path === '/admin' || path.startsWith('/admin/')));
     } catch {
         return false;
     }
+};
+
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+/**
+ * The host as the framed iPhone's Safari shows it: no `www.`, no subdomains, so it fits one line
+ * (ORISO-Frontend#2926). Local hosts and IP addresses stay as they are; '' when there is no valid URL.
+ */
+export const previewAddress = (appBaseUrl: string): { shown: string; full: string } => {
+    let url: URL;
+    try {
+        url = new URL(appBaseUrl);
+    } catch {
+        return { shown: '', full: '' };
+    }
+    const full = url.host;
+    const { hostname, port } = url;
+    if (!hostname.includes('.') || IPV4.test(hostname) || hostname.startsWith('[')) {
+        return { shown: full, full };
+    }
+    const domain = hostname.split('.').slice(-2).join('.');
+    return { shown: port ? `${domain}:${port}` : domain, full };
 };
 
 /**
@@ -30,7 +54,7 @@ const isSeparateOrigin = (appBaseUrl: string): boolean => {
  * applies colours only).
  */
 export const buildPreviewUrl = (appBaseUrl: string, seeds: TenantSeeds): string | null => {
-    if (!appBaseUrl || !isSeparateOrigin(appBaseUrl)) {
+    if (!appBaseUrl || !isAppBase(appBaseUrl)) {
         return null;
     }
     const bare = (value?: string) => value?.replace(/^#/, '').toLowerCase();

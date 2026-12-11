@@ -10,9 +10,13 @@
  *   forms, no popups, no top navigation, no downloads. allow-same-origin
  *   is required because the app talks to its API same-origin (proxied);
  *   an opaque origin would send Origin: null and every call would fail
- *   CORS (verified against the production app). Admin cookies and Keycloak
- *   tokens stay unreachable either way: the app is cross-origin to the
- *   admin, so the same-origin policy isolates it regardless of sandbox.
+ *   CORS (verified against the production app). The app's module scripts
+ *   also need a real origin: with allow-scripts alone /theme-demo stays
+ *   blank (checked on Dev, 11 Dec). On a single-domain install (Dev,
+ *   Staging: Admin under /admin, app at /) the app is the Admin's own
+ *   origin and only same-origin framing is allowed by the app's
+ *   frame-ancestors; it already shares cookies and storage with the Admin
+ *   in every normal tab, so embedding its own /theme-demo adds no access.
  * - the frame is purely visual: pointer events are blocked.
  * - the URL carries bare hex colour values only.
  *
@@ -54,20 +58,28 @@ describe('buildPreviewUrl', () => {
         expect(buildPreviewUrl(STUB_APP_BASE_URL, {})).toBeNull();
     });
 
-    // A blank, relative or same-origin base leaves the frame on the admin's own
-    // origin. allow-same-origin then gives it admin cookies and Keycloak tokens,
-    // and /theme-demo does not exist there anyway. runtimeConfig falls back to
-    // the admin's origin when no app URL is configured, so this is the default
-    // in local development, not an exotic misconfiguration.
+    // A blank, relative or non-http base is no app at all: refuse it rather than embed a guess.
     it.each([
         ['empty', ''],
         ['root-relative', '/'],
         ['path-relative', 'theme-preview.test'],
         ['protocol-relative', '//theme-preview.test'],
         ['non-http scheme', 'ftp://theme-preview.test'],
-        ["the admin's own origin", window.location.origin],
-    ])('returns null for a %s base URL rather than embedding the admin in itself', (_label, base) => {
+    ])('returns null for a %s base URL', (_label, base) => {
         expect(buildPreviewUrl(base, DRAFT)).toBeNull();
+    });
+
+    // ORISO-Frontend#2926: Dev and Staging serve Admin and app on one domain, and the app may only be
+    // framed by its own origin. Refusing that origin left the Farben preview empty on every install.
+    it('builds the preview on a single-domain install where the app is the Admin origin', () => {
+        expect(buildPreviewUrl(window.location.origin, { accentDark: '#A5000A' })).toBe(
+            `${window.location.origin}/theme-demo?themePreviewPrimary=a5000a`,
+        );
+    });
+
+    it('never points the preview into the Admin itself', () => {
+        expect(buildPreviewUrl(`${window.location.origin}/admin`, DRAFT)).toBeNull();
+        expect(buildPreviewUrl(`${window.location.origin}/admin/`, DRAFT)).toBeNull();
     });
 
     it('accepts a plain http origin (local development)', () => {
@@ -149,11 +161,27 @@ describe('PhoneThemePreview address bar', () => {
             />,
         );
 
-    it('shows the configured app host', () => {
-        renderModal('https://app.example.org/');
+    // Shown the way the framed iPhone's Safari shows it: the site's domain without subdomains, one line
+    // (ORISO-Frontend#2926: "staging.caritas-onlineberatung.de" broke over two lines).
+    it.each([
+        ['https://app.example.org/', 'example.org'],
+        ['https://staging.caritas-onlineberatung.de', 'caritas-onlineberatung.de'],
+        ['https://www.example.org', 'example.org'],
+        ['https://dev.oriso.org', 'oriso.org'],
+        ['http://localhost:9001', 'localhost:9001'],
+        ['http://127.0.0.1:9001', '127.0.0.1:9001'],
+    ])('shows %s as %s', (appBaseUrl, shown) => {
+        renderModal(appBaseUrl);
         const bars = screen.getAllByTestId('preview-address');
         expect(bars).toHaveLength(2);
-        bars.forEach((bar) => expect(bar.textContent).toBe('app.example.org'));
+        bars.forEach((bar) => expect(bar.textContent).toBe(shown));
+    });
+
+    it('keeps the full host available to pointer users', () => {
+        renderModal('https://staging.caritas-onlineberatung.de');
+        screen
+            .getAllByTestId('preview-address')
+            .forEach((bar) => expect(bar).toHaveAttribute('title', 'staging.caritas-onlineberatung.de'));
     });
 
     it('shows no host when no app URL is configured', () => {

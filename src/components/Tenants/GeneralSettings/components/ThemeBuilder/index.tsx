@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Form, FormInstance, Modal } from 'antd';
+import { Form, FormInstance } from 'antd';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
@@ -25,9 +25,10 @@ import {
     TenantSeeds,
 } from '../../../../../utils/themeSeeds';
 import iphoneFrame from '../../../../../resources/img/theme-preview/iphone-14-pro.png';
-import { buildPreviewUrl } from './previewUrl';
+import { buildPreviewUrl, previewAddress } from './previewUrl';
 import styles from './styles.module.scss';
 import { HintText } from '../../../../HintText';
+import { Modal } from '../../../../Modal';
 
 interface ThemeBuilderProps {
     tenantId: string;
@@ -203,16 +204,6 @@ const ThemeBuilderForm = ({ form, storedSeeds, locks, editing, saveRejected = fa
     );
 };
 
-// The configured app host, or nothing: the mock-up must not show a host this environment does not
-// serve (ORISO-Helm#368).
-const previewHost = (appBaseUrl: string): string => {
-    try {
-        return new URL(appBaseUrl).host;
-    } catch {
-        return '';
-    }
-};
-
 const PhoneThemePreview = ({
     labelKey,
     seeds,
@@ -224,6 +215,9 @@ const PhoneThemePreview = ({
 }) => {
     const { t } = useTranslation();
     const url = buildPreviewUrl(appBaseUrl, seeds);
+    // The configured app host, or nothing: the mock-up must not show a host this environment does not
+    // serve (ORISO-Helm#368).
+    const address = previewAddress(appBaseUrl);
 
     return (
         <figure className={styles.phonePreview}>
@@ -251,8 +245,13 @@ const PhoneThemePreview = ({
                     )}
                 </div>
                 <img className={styles.phoneFrameImage} src={iphoneFrame} alt="" aria-hidden="true" />
-                <span className={styles.phoneAddressText} aria-hidden="true" data-testid="preview-address">
-                    {previewHost(appBaseUrl)}
+                <span
+                    className={styles.phoneAddressText}
+                    aria-hidden="true"
+                    data-testid="preview-address"
+                    title={address.full || undefined}
+                >
+                    <span className={styles.phoneAddressHost}>{address.shown}</span>
                 </span>
             </div>
         </figure>
@@ -405,13 +404,17 @@ export const ThemeEditorModal = ({
     return (
         <Modal
             open={open}
-            footer={null}
-            closable={false}
-            destroyOnHidden
-            width="100vw"
-            className={styles.themeFullscreenModal}
-            wrapClassName={styles.themeFullscreenModalWrap}
-            onCancel={onCancel}
+            icon={<PaletteOutlinedIcon />}
+            titleKey="settings.colors"
+            descriptionKey="settings.colors.howto"
+            descriptionFullWidth
+            cancelLabelKey="card.edit.cancel"
+            okLabelKey="card.edit.save"
+            onConfirm={() => form.submit()}
+            onClose={onCancel}
+            width={1080}
+            scrollableBody
+            wrapperTestId="theme-editor-dialog"
         >
             <Form
                 validateTrigger={['onSubmit', 'onChange']}
@@ -423,15 +426,9 @@ export const ThemeEditorModal = ({
                 initialValues={initialValues}
                 onFinish={handleFinish}
                 onFinishFailed={handleFinishFailed}
-                className={styles.themeEditorForm}
             >
                 <div className={styles.themeEditorShell}>
-                    <aside className={styles.themeEditorPanel}>
-                        <div className={styles.themeEditorIntro}>
-                            <PaletteOutlinedIcon />
-                            <h2>{t('settings.colors')}</h2>
-                            <p>{t('settings.colors.howto')}</p>
-                        </div>
+                    <div className={styles.themeEditorPanel}>
                         <ThemeBuilderForm
                             form={form}
                             storedSeeds={storedSeeds}
@@ -439,15 +436,7 @@ export const ThemeEditorModal = ({
                             editing
                             saveRejected={saveRejected}
                         />
-                        <div className={styles.themeEditorActions}>
-                            <button className={styles.themeTextButton} type="button" onClick={onCancel}>
-                                {t('card.edit.cancel')}
-                            </button>
-                            <button className={styles.themeTextButton} type="submit">
-                                {t('card.edit.save')}
-                            </button>
-                        </div>
-                    </aside>
+                    </div>
                     <div className={styles.themePreviewRegion}>
                         {/* Focusable scroll region: keyboard users must reach the panel
                             to pan between phones when it still overflows (axe:

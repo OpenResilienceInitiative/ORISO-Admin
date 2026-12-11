@@ -192,6 +192,52 @@ describe('ThemeEditorModal presets (#1374)', () => {
     });
 });
 
+describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => {
+    const renderStandard = (onSubmit = vi.fn(), onCancel = vi.fn()) => {
+        render(
+            <ThemeEditorModal
+                open
+                appBaseUrl="https://theme-preview.test"
+                initialValues={{ theming: { primaryColor: '#A5000A', accent: '#F2DEDC', signal: '#B3261E' } }}
+                storedSeeds={{ accentDark: '#A5000A', accentLight: '#F2DEDC', signal: '#B3261E' }}
+                locks={{ accentDark: false, accentLight: false, signal: false }}
+                onCancel={onCancel}
+                onSubmit={onSubmit}
+            />,
+        );
+        return { onSubmit, onCancel };
+    };
+
+    it('uses the shared dialog wrapper with title, description and Abbrechen before Speichern', () => {
+        renderStandard();
+        const wrapper = screen.getByTestId('theme-editor-dialog');
+        const dialog = within(wrapper).getByRole('dialog');
+        expect(within(dialog).getByText('settings.colors')).toBeInTheDocument();
+        expect(within(dialog).getByText('settings.colors.howto')).toBeInTheDocument();
+        const actions = within(dialog)
+            .getAllByRole('button')
+            .map((button) => button.textContent)
+            .filter((text) => text === 'card.edit.cancel' || text === 'card.edit.save');
+        expect(actions).toEqual(['card.edit.cancel', 'card.edit.save']);
+    });
+
+    it('saves from the dialog footer', async () => {
+        const user = userEvent.setup();
+        const { onSubmit } = renderStandard();
+        await user.click(screen.getByRole('button', { name: 'card.edit.save' }));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+        expect(onSubmit.mock.calls[0][0].theming.primaryColor.toUpperCase()).toBe('#A5000A');
+    });
+
+    it('cancels from the dialog footer without saving', async () => {
+        const user = userEvent.setup();
+        const { onSubmit, onCancel } = renderStandard();
+        await user.click(screen.getByRole('button', { name: 'card.edit.cancel' }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+});
+
 describe('ThemeEditorModal', () => {
     it('shows a contrast badge next to each colour field and a notice for a weak colour', () => {
         render(
