@@ -34,7 +34,7 @@ const readDay = (value: string | null): string => {
     const [year, month, day] = match.slice(1).map(Number);
     const date = new Date(Date.UTC(year, month - 1, day));
     const real = date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-    return real && year >= 1970 ? (value as string) : '';
+    return real && year >= 1970 ? match[0] : '';
 };
 
 const readId = (value: string | null): number | null => {

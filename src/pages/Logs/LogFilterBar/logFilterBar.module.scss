@@ -1,0 +1,113 @@
+@use '../../../styles/muiSpacing' as mui;
+
+.root {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: mui.$mui-unit * 2;
+}
+
+/* One row (decision 1A): the fields share the width; only the dates keep their natural width. The row folds
+   behind the "Filter" button before it would wrap or overflow (LOG_FILTER_BAR_BANDS). */
+
+.row {
+    display: flex;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: mui.$mui-unit * 1.5;
+
+    > * {
+        min-width: 0;
+        flex: 1 1 0;
+    }
+
+    > .date,
+    > button {
+        flex: 0 0 auto;
+    }
+}
+
+/* Folded: the same fields one under the other in the disclosure panel, full width. */
+.stack {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: mui.$mui-unit;
+    gap: mui.$mui-unit * 1.5;
+
+    > * {
+        width: 100%;
+    }
+}
+
+.select {
+    width: 100%;
+    min-width: 0;
+}
+
+/* MUI date field in the admin field tokens; there is no MUI theme in the app. */
+.date {
+    :global(.MuiInputBase-root) {
+        background: var(--m3-surface, transparent);
+        color: var(--admin-form-field-text, var(--m3-on-surface));
+        font-family: var(--m3-body-font-family);
+    }
+
+    :global(.MuiInputLabel-root),
+    :global(.MuiInputLabel-root.Mui-focused) {
+        color: var(--m3-on-surface-variant);
+        font-family: var(--m3-body-font-family);
+    }
+
+    :global(.Mui-focused .MuiOutlinedInput-notchedOutline) {
+        border-color: var(--m3-primary);
+    }
+}
+
+/* M3Tooltip's wrapper is the flex item; the locked field fills it. */
+.lockedWrap {
+    display: flex;
+    min-width: 0;
+}
+
+/* The Träger a Träger or Beratungsstellen-Admin is held to (decision 2A): shown, not changeable. */
+.locked {
+    display: inline-flex;
+    width: 100%;
+    min-height: 2.5rem;
+    box-sizing: border-box;
+    align-items: center;
+    padding: 0 mui.$mui-unit * 1.5;
+    border: 1px solid var(--m3-outline-variant);
+    background: var(--m3-surface-container-low);
+    border-radius: var(--admin-field-radius, 8px);
+    color: var(--m3-on-surface-variant);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
+    gap: mui.$mui-unit;
+}
+
+.lockIcon {
+    width: 18px !important;
+    height: 18px !important;
+    flex-shrink: 0;
+}
+
+.lockedLabel {
+    flex-shrink: 0;
+}
+
+.lockedValue {
+    overflow: hidden;
+    min-width: 0;
+    color: var(--m3-on-surface);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.disclosure {
+    width: 100%;
+}

@@ -1,159 +1,43 @@
-import { Tag } from 'antd';
-import { ColumnType } from 'antd/lib/table';
-import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { M3Select } from '../../../components/M3Select';
-import { ListingTable } from '../../../components/ListingTable';
 import { useInactiveAccountAuditLogsData } from '../../../hooks/useInactiveAccountAuditLogsData';
-import { InactiveAccountAuditLogEntry } from '../../../types/inactiveAccountAuditLogs';
-import { LogFilterBar } from '../LogFilterBar';
+import { toIntlLocale } from '../../../utils/language';
+import { inactiveAccountRow } from '../common/logRows';
+import { LogTabView } from '../common/LogTabView';
+import { useLogFilters } from '../common/useLogFilters';
 
-const ACCOUNT_ROLES = ['ASKER', 'CONSULTANT', 'ADMIN'] as const;
+const ACCOUNT_ROLES = ['CONSULTANT', 'ASKER', 'ADMIN'];
 
-const roleColorMap: Record<string, string> = {
-    ADMIN: 'purple',
-    CONSULTANT: 'blue',
-    ASKER: 'green',
-};
-
+/**
+ * Inaktivität: accounts that triggered an inactivity notice (Security-06), in the common log pattern
+ * (ORISO-Admin#1368). The platform admin reads every Träger, a Träger admin their own. Accounts appear by
+ * name, never by ID; the recipient's e-mail address is never shown.
+ */
 export const InactiveAccountAuditLogsPage = () => {
-    const { t } = useTranslation();
-    const [page, setPage] = useState(1);
-    const [perPage, setPerPage] = useState(20);
-    const [accountRole, setAccountRole] = useState<string | undefined>(undefined);
-    const [accountIdInput, setAccountIdInput] = useState('');
-    const [accountIdFilter, setAccountIdFilter] = useState('');
-
-    const { data, isLoading } = useInactiveAccountAuditLogsData({
-        page,
-        perPage,
-        accountRole,
-        accountId: accountIdFilter,
+    const { t, i18n } = useTranslation();
+    const filters = useLogFilters();
+    const query = useInactiveAccountAuditLogsData({
+        page: filters.page,
+        perPage: filters.perPage,
+        filters: filters.filters,
     });
-
-    const columns: ColumnType<InactiveAccountAuditLogEntry>[] = useMemo(
-        () => [
-            {
-                title: t('inactiveAudit.table.createdAt'),
-                dataIndex: 'createDate',
-                key: 'createDate',
-                width: 180,
-                render: (value: string) => (value ? new Date(value).toLocaleString() : '-'),
-            },
-            {
-                title: t('inactiveAudit.table.role'),
-                dataIndex: 'accountRole',
-                key: 'accountRole',
-                width: 110,
-                render: (value: string) => (
-                    <Tag color={roleColorMap[value] ?? 'default'}>
-                        {t(`inactiveAudit.role.${value}`, { defaultValue: value })}
-                    </Tag>
-                ),
-            },
-            {
-                title: t('inactiveAudit.table.accountId'),
-                dataIndex: 'accountId',
-                key: 'accountId',
-                width: 240,
-            },
-            {
-                title: t('inactiveAudit.table.accountTenantId'),
-                dataIndex: 'accountTenantId',
-                key: 'accountTenantId',
-                width: 130,
-                render: (value: number | null | undefined) => value ?? '-',
-            },
-            {
-                title: t('inactiveAudit.table.lastActivityAt'),
-                dataIndex: 'lastActivityAt',
-                key: 'lastActivityAt',
-                width: 180,
-                render: (value: string | null | undefined) => (value ? new Date(value).toLocaleString() : '-'),
-            },
-            {
-                title: t('inactiveAudit.table.thresholdDays'),
-                dataIndex: 'thresholdDays',
-                key: 'thresholdDays',
-                width: 130,
-            },
-            {
-                title: t('inactiveAudit.table.recipientEmail'),
-                dataIndex: 'recipientEmail',
-                key: 'recipientEmail',
-                width: 230,
-            },
-            {
-                title: t('inactiveAudit.table.recipientAdminId'),
-                dataIndex: 'recipientAdminId',
-                key: 'recipientAdminId',
-                width: 230,
-            },
-            {
-                title: t('inactiveAudit.table.emailDispatched'),
-                dataIndex: 'emailDispatched',
-                key: 'emailDispatched',
-                width: 130,
-                render: (value: boolean) => (value ? t('yes') : t('no')),
-            },
-        ],
-        [t],
-    );
+    const entries = query.data?.data ?? [];
+    const formatDay = (iso: string) => new Date(iso).toLocaleDateString(toIntlLocale(i18n.language));
 
     return (
-        <>
-            <LogFilterBar
-                search={{
-                    label: t('inactiveAudit.filters.accountId'),
-                    value: accountIdInput,
-                    onChange: setAccountIdInput,
-                    onSearch: (value) => {
-                        setAccountIdFilter(value);
-                        setPage(1);
-                    },
-                }}
-                activeCount={[accountRole, accountIdFilter].filter(Boolean).length}
-                onReset={() => {
-                    setAccountRole(undefined);
-                    setAccountIdInput('');
-                    setAccountIdFilter('');
-                    setPage(1);
-                }}
-            >
-                <M3Select
-                    allowClear
-                    aria-label={t('inactiveAudit.filters.role')}
-                    placeholder={t('inactiveAudit.filters.role')}
-                    style={{ width: 180 }}
-                    value={accountRole}
-                    onChange={(value) => {
-                        setAccountRole(value);
-                        setPage(1);
-                    }}
-                    options={ACCOUNT_ROLES.map((value) => ({ value, label: t(`inactiveAudit.role.${value}`) }))}
-                />
-            </LogFilterBar>
-
-            <ListingTable<InactiveAccountAuditLogEntry>
-                rowKey={(row) => `${row.id}`}
-                loading={isLoading}
-                columns={columns}
-                dataSource={data?.data ?? []}
-                scroll={{ x: 1600 }}
-                pagination={{
-                    current: page,
-                    pageSize: perPage,
-                    total: data?.total ?? 0,
-                    showSizeChanger: true,
-                    onChange: (nextPage, nextPageSize) => {
-                        setPage(nextPage);
-                        if (nextPageSize && nextPageSize !== perPage) {
-                            setPerPage(nextPageSize);
-                            setPage(1);
-                        }
-                    },
-                }}
-            />
-        </>
+        <LogTabView
+            title={t('sidebar.inactiveAudit')}
+            intro={t('logs.intro.inactive')}
+            agencyFilter={false}
+            typeOptions={ACCOUNT_ROLES.map((value) => ({ value, label: t(`inactiveAudit.role.${value}`) }))}
+            filters={filters}
+            query={query}
+            rows={entries.map((entry) => inactiveAccountRow(entry, t, formatDay))}
+            total={query.data?.total ?? 0}
+            tenantLabel={
+                entries.find((entry) => entry.accountTenantId === filters.filters.tenantId)?.accountTenantName ?? null
+            }
+        />
     );
 };
+
+export default InactiveAccountAuditLogsPage;

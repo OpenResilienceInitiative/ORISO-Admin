@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn, waitFor } from 'storybook/test';
+import { EMPTY_LOG_FILTERS, type LogFilters } from '../common/logFilters';
+import {
+    AGENCY_SCOPE,
+    PLATFORM_SCOPE,
+    TRAEGER,
+    TRAEGER_SCOPE,
+    desktop,
+    expectContained,
+    inContainer,
+    phone,
+    pickerHandlers,
+} from '../../../utils/storybook/logStoryFixtures';
+import { LogFilterBar, LOG_FILTER_BAR_BANDS, type LogFilterBarProps } from '.';
+
+const TYPES = [
+    { value: 'GRANTED', label: 'Gewährt' },
+    { value: 'DENIED', label: 'Abgelehnt' },
+    { value: 'WITHDRAWN', label: 'Zurückgezogen' },
+];
+
+/** Holds the filters like `useLogFilters` does with the URL. */
+const Stateful = ({ initial = EMPTY_LOG_FILTERS, ...props }: LogFilterBarProps & { initial?: LogFilters }) => {
+    const [filters, setFilters] = useState(initial);
+    return (
+        <LogFilterBar
+            {...props}
+            filters={filters}
+            onChange={(next) => {
+                props.onChange(next);
+                setFilters((current) => ({ ...current, ...next }));
+            }}
+            onReset={() => {
+                props.onReset();
+                setFilters(EMPTY_LOG_FILTERS);
+            }}
+        />
+    );
+};
+
+const FILTERED: LogFilters = { ...EMPTY_LOG_FILTERS, from: '2026-12-01', to: '2026-12-11', types: ['GRANTED'] };
+
+/**
+ * The one filter bar of every log tab (ORISO-Admin#1368): Von, Bis, Träger, Beratungsstelle, Typ and
+ * Zurücksetzen in one row; folded behind "Filter" where the row does not fit.
+ */
+const meta = {
+    component: LogFilterBar,
+    render: (args) => <Stateful {...args} />,
+    parameters: { layout: 'padded' },
+    globals: desktop,
+    args: {
+        filters: EMPTY_LOG_FILTERS,
+        onChange: fn(),
+        onReset: fn(),
+        typeOptions: TYPES,
+        scope: PLATFORM_SCOPE,
+    },
+    beforeEach({ msw }) {
+        msw.use(...pickerHandlers);
+    },
+} satisfies Meta<typeof LogFilterBar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Platform admin, nothing set: every field in one row, "Zurücksetzen" disabled. */
+export const PlatformNothingSet: Story = {
+    decorators: [inContainer(1200)],
+    play: async ({ canvas, args, userEvent }) => {
+        const group = canvas.getByRole('group', { name: 'Protokoll filtern' });
+        await waitFor(() => expect(group).toBeVisible());
+        await expect(canvas.getByRole('button', { name: 'Zurücksetzen' })).toBeDisabled();
+        await userEvent.type(canvas.getByLabelText('Von'), '2026-12-01');
+        await expect(args.onChange).toHaveBeenCalledWith({ from: '2026-12-01' });
+        await expect(canvas.getByRole('button', { name: 'Zurücksetzen' })).toBeEnabled();
+    },
+};
+
+/** Filters set (e.g. from a link): "Zurücksetzen" clears them all at once. */
+export const PlatformWithFilters: Story = {
+    decorators: [inContainer(1200)],
+    render: (args) => <Stateful {...args} initial={FILTERED} />,
+    play: async ({ canvas, args, userEvent }) => {
+        await expect(canvas.getByLabelText('Von')).toHaveValue('2026-12-01');
+        await userEvent.click(canvas.getByRole('button', { name: 'Zurücksetzen' }));
+        await expect(args.onReset).toHaveBeenCalledTimes(1);
+        await expect(canvas.getByLabelText('Von')).toHaveValue('');
+    },
+};
+
+/** Träger admin: the Träger is shown, locked, with the reason in a tooltip (decision 2A). */
+export const TraegerAdminLocked: Story = {
+    decorators: [inContainer(1200)],
+    args: { scope: TRAEGER_SCOPE },
+    play: async ({ canvas, userEvent }) => {
+        const locked = canvas.getByTestId('log-filter-tenant-locked');
+        await expect(locked).toHaveTextContent(TRAEGER);
+        await expect(canvas.queryByRole('combobox', { name: 'Träger' })).toBeNull();
+        await userEvent.tab();
+        locked.focus();
+        await waitFor(() => expect(canvas.getByText('Durch Ihre Rolle festgelegt')).toBeVisible());
+    },
+};
+
+/** Beratungsstellen-Admin: Träger locked as well, the Beratungsstelle picker offers only their own. */
+export const StellenAdmin: Story = {
+    decorators: [inContainer(1200)],
+    args: { scope: AGENCY_SCOPE },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByTestId('log-filter-tenant-locked')).toHaveTextContent(TRAEGER);
+        await waitFor(() => expect(canvas.getByText('Meine Beratungsstellen')).toBeVisible());
+    },
+};
+
+/** The inactivity log has no Beratungsstelle: five controls. */
+export const WithoutAgencyFilter: Story = {
+    decorators: [inContainer(1200)],
+    args: { agencyFilter: false },
+    play: async ({ canvas }) => {
+        await expect(canvas.queryByRole('combobox', { name: 'Beratungsstelle' })).toBeNull();
+        await expect(canvas.getByRole('combobox', { name: 'Typ' })).toBeInTheDocument();
+    },
+};
+
+/** Exactly at the threshold the six controls fit in one row, in German. */
+export const AtRowThreshold: Story = {
+    decorators: [inContainer(LOG_FILTER_BAR_BANDS.wideFrom)],
+    render: (args) => <Stateful {...args} initial={FILTERED} />,
+    play: async ({ canvasElement, canvas }) => {
+        await waitFor(() => expect(canvasElement.querySelector('[data-layout="row"]')).not.toBeNull());
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Zurücksetzen' })).toBeVisible());
+        await expectContained(canvasElement, '[role="group"] > *');
+    },
+};
+
+/** One pixel below it the row folds behind "Filter", which counts the active filters. */
+export const JustBelowRowThreshold: Story = {
+    decorators: [inContainer(LOG_FILTER_BAR_BANDS.wideFrom - 1)],
+    render: (args) => <Stateful {...args} initial={FILTERED} />,
+    play: async ({ canvasElement, canvas }) => {
+        await waitFor(() => expect(canvasElement.querySelector('[data-layout="folded"]')).not.toBeNull());
+        await expect(canvas.getByRole('button', { name: /^Filter/ })).toHaveTextContent('3');
+        await expectContained(canvasElement, '[role="group"] > *');
+    },
+};
+
+/** Phone 390: folded; opening "Filter" shows the fields one under the other. */
+export const Phone: Story = {
+    globals: phone,
+    decorators: [inContainer(390)],
+    play: async ({ canvasElement, canvas, userEvent }) => {
+        const toggle = canvas.getByRole('button', { name: /^Filter/ });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(toggle);
+        await waitFor(() => expect(canvas.getByLabelText('Von')).toBeVisible());
+        await expect(canvas.getByRole('combobox', { name: 'Typ' })).toBeInTheDocument();
+        await expectContained(canvasElement, '[role="group"] > * > *');
+    },
+};

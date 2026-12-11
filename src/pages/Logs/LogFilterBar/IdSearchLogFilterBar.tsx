@@ -5,7 +5,7 @@ import { FilterDisclosure } from '../../../components/FilterDisclosure';
 import { GlobalSearchBar } from '../../../components/GlobalSearch';
 import styles from './styles.module.scss';
 
-export interface LogFilterBarProps {
+export interface IdSearchLogFilterBarProps {
     /** The ID search, always visible next to the "Filter" button. */
     search: {
         label: string;
@@ -20,8 +20,8 @@ export interface LogFilterBarProps {
     onReset: () => void;
 }
 
-/** The one filter bar of every log page: ID search, a "Filter" button with the selects, one reset (Admin#1510). */
-export const LogFilterBar = ({ search, children, activeCount, onReset }: LogFilterBarProps) => {
+/** The Löschprotokoll filter bar (Admin#1510): ID search, a "Filter" button with the selects, one reset. */
+export const IdSearchLogFilterBar = ({ search, children, activeCount, onReset }: IdSearchLogFilterBarProps) => {
     const { t } = useTranslation();
 
     return (

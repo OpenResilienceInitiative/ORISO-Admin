@@ -2,14 +2,14 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, waitFor } from 'storybook/test';
-import { LogFilterBar } from '.';
+import { IdSearchLogFilterBar } from './IdSearchLogFilterBar';
 
 /** Holds a search and one select, like the deletion and inactive-account logs do. */
 const Stateful = ({ initialRole = '' }: { initialRole?: string }) => {
     const [search, setSearch] = useState('');
     const [role, setRole] = useState(initialRole);
     return (
-        <LogFilterBar
+        <IdSearchLogFilterBar
             search={{ label: 'Nach ID suchen', value: search, onChange: setSearch, onSearch: setSearch }}
             activeCount={(role ? 1 : 0) + (search ? 1 : 0)}
             onReset={() => {
@@ -22,13 +22,13 @@ const Stateful = ({ initialRole = '' }: { initialRole?: string }) => {
                 <option value="ASKER">Ratsuchende</option>
                 <option value="CONSULTANT">Beratende</option>
             </select>
-        </LogFilterBar>
+        </IdSearchLogFilterBar>
     );
 };
 
-/** The one filter bar of every log page (Admin#1510): ID search, a "Filter" button, one reset. */
+/** The Löschprotokoll filter bar (Admin#1510): ID search, a "Filter" button, one reset. */
 const meta = {
-    title: 'Organisms/Pages/Logs/LogFilterBar',
+    title: 'Organisms/Pages/Logs/IdSearchLogFilterBar',
     component: Stateful,
     parameters: { layout: 'padded' },
 } satisfies Meta<typeof Stateful>;

@@ -19,8 +19,11 @@ import {
     type CaseHandoverTagColor,
 } from '../CaseHandoverLogs/caseHandoverLogLabels';
 
+/** Values a log text interpolates: names, IDs, counts, and i18next's `defaultValue`. */
+export type LogTextValues = Record<string, string | number>;
+
 /** The translate function the rows need; `react-i18next`'s `t` fits it. */
-export type LogT = (key: string, options?: Record<string, unknown>) => string;
+export type LogT = (key: string, options?: LogTextValues) => string;
 
 /**
  * One log entry in the six common columns (ORISO-Admin#1368, decision 4A): Zeit · Träger · Beratungsstelle ·
@@ -43,7 +46,7 @@ export interface LogRow {
     detail?: string;
 }
 
-const text = (value: string | null | undefined) => (typeof value === 'string' ? value.trim() : '');
+const text = (value: string | null | undefined) => (value ?? '').trim();
 
 /** A display name, or "Unbekannt". Logins and e-mail addresses are never a fallback. */
 export const shownName = (name: string | null | undefined, t: LogT) => text(name) || t('logs.values.unknown');
@@ -89,11 +92,11 @@ export const caseHandoverRow = (row: CaseHandoverLogEntry, t: LogT): LogRow => {
     };
 };
 
-const SUPERVISION_BADGE: Record<string, { tone: BadgeTone; Icon: typeof CheckIcon }> = {
-    ADDED: { tone: 'active', Icon: AddIcon },
-    REPLACED: { tone: 'pending', Icon: SwapHorizIcon },
-    REMOVED: { tone: 'ended', Icon: RemoveIcon },
-};
+const SUPERVISION_BADGE = new Map<string, { tone: BadgeTone; Icon: typeof CheckIcon }>([
+    ['ADDED', { tone: 'active', Icon: AddIcon }],
+    ['REPLACED', { tone: 'pending', Icon: SwapHorizIcon }],
+    ['REMOVED', { tone: 'ended', Icon: RemoveIcon }],
+]);
 
 export const supervisorRow = (row: SupervisorLogEntry, t: LogT): LogRow => {
     const supervisor = shownName(row.supervisorName, t);
@@ -111,7 +114,8 @@ export const supervisorRow = (row: SupervisorLogEntry, t: LogT): LogRow => {
         actor: shownName(row.actorName, t),
         subject: t('logs.values.case', { id: row.sessionId }),
         badge: {
-            ...(SUPERVISION_BADGE[row.action] ?? SUPERVISION_BADGE.REPLACED),
+            tone: SUPERVISION_BADGE.get(row.action)?.tone ?? 'pending',
+            Icon: SUPERVISION_BADGE.get(row.action)?.Icon ?? SwapHorizIcon,
             label: t(`logs.supervisors.action.${row.action}`, { defaultValue: t('logs.values.unknown') }),
         },
         change,
@@ -119,7 +123,10 @@ export const supervisorRow = (row: SupervisorLogEntry, t: LogT): LogRow => {
     };
 };
 
-const SHARING_TONE: Record<string, BadgeTone> = { AGENCY_SETTINGS: 'active', AGENCY_TYPE: 'pending' };
+const SHARING_TONE = new Map<string, BadgeTone>([
+    ['AGENCY_SETTINGS', 'active'],
+    ['AGENCY_TYPE', 'pending'],
+]);
 
 export const caseSharingRow = (row: CaseSharingChangeEntry, t: LogT): LogRow => {
     const model = (value: string | null | undefined) =>
@@ -133,7 +140,7 @@ export const caseSharingRow = (row: CaseSharingChangeEntry, t: LogT): LogRow => 
         actor: system ? t('logs.values.system') : shownName(row.changedBy, t),
         subject: t('logs.values.none'),
         badge: {
-            tone: SHARING_TONE[row.source] ?? 'ended',
+            tone: SHARING_TONE.get(row.source) ?? 'ended',
             Icon: TuneOutlinedIcon,
             label: t(`caseSharingLogs.source.${row.source}`, { defaultValue: t('logs.values.unknown') }),
         },
@@ -144,7 +151,11 @@ export const caseSharingRow = (row: CaseSharingChangeEntry, t: LogT): LogRow => 
     };
 };
 
-const ROLE_TONE: Record<string, BadgeTone> = { CONSULTANT: 'active', ASKER: 'pending', ADMIN: 'ended' };
+const ROLE_TONE = new Map<string, BadgeTone>([
+    ['CONSULTANT', 'active'],
+    ['ASKER', 'pending'],
+    ['ADMIN', 'ended'],
+]);
 
 export const inactiveAccountRow = (
     row: InactiveAccountAuditLogEntry,
@@ -162,7 +173,7 @@ export const inactiveAccountRow = (
         actor: t('logs.values.system'),
         subject: shownName(row.accountName, t),
         badge: {
-            tone: ROLE_TONE[row.accountRole] ?? 'ended',
+            tone: ROLE_TONE.get(row.accountRole) ?? 'ended',
             Icon: PersonOutlineIcon,
             label: t(`inactiveAudit.role.${row.accountRole}`, { defaultValue: t('logs.values.unknown') }),
         },

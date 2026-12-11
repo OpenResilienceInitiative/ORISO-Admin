@@ -1,10 +1,20 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { http, HttpResponse, delay } from 'msw';
-import { expect, waitFor, within } from 'storybook/test';
-import type { CaseHandoverLogEntry } from '../../../types/caseHandoverLogs';
+import { expect, waitFor } from 'storybook/test';
 import { Page } from '../../../components/Page';
-import { CASE_HANDOVER_LIST_BANDS } from './caseHandoverListBands';
+import type { CaseHandoverLogEntry } from '../../../types/caseHandoverLogs';
+import {
+    AGENCY_SCOPE,
+    PLATFORM_SCOPE,
+    TRAEGER,
+    TRAEGER_SCOPE,
+    desktop,
+    expectTableLayout,
+    inContainer,
+    phone,
+    pickerHandlers,
+    withScope,
+} from '../../../utils/storybook/logStoryFixtures';
 import { CaseHandoverLogsPage } from './index';
 
 // GET .../service/users/case-handover/logs — `*` matches any configured origin.
@@ -14,52 +24,82 @@ const ENTRIES: CaseHandoverLogEntry[] = [
     {
         requestId: 1,
         sessionId: 5012,
+        tenantId: 3,
+        tenantName: TRAEGER,
+        agencyId: 12,
+        agencyName: 'Suchtberatung Springfield',
         status: 'GRANTED',
         auditOutcome: 'ACCESS_GRANTED',
         reasonCode: 'PLANNED_ABSENCE',
         reasonLabel: 'Planned absence',
-        explanation: 'Geplante Abwesenheit',
+        explanation: '',
         clientConsentRequired: false,
-        createdAt: '2026-06-01T09:12:00.000Z',
+        createdAt: '2026-12-11T13:32:00Z',
         requesterConsultantId: 'c-1',
-        requesterName: 'Anna Muster',
-        previousName: 'Ben Beispiel',
+        requesterName: 'Ned Flanders',
+        previousConsultantId: 'c-2',
+        previousName: 'Marge Simpson',
     },
     {
         requestId: 2,
-        sessionId: 5019,
+        sessionId: 4711,
+        tenantId: 3,
+        tenantName: TRAEGER,
+        agencyId: 14,
+        agencyName: 'Schwangerschaftsberatung Springfield',
         status: 'PENDING_CLIENT_CONSENT',
         auditOutcome: 'PENDING_CLIENT_CONSENT',
         reasonCode: 'UNPLANNED_ABSENCE',
         reasonLabel: 'Unplanned absence',
-        explanation: 'Kurzfristiger Ausfall',
+        explanation: '',
         clientConsentRequired: true,
-        createdAt: '2026-06-02T14:40:00.000Z',
-        requesterConsultantId: 'c-2',
-        requesterUsername: 'clara',
-        previousUsername: 'daniel',
+        createdAt: '2026-12-10T15:48:00Z',
+        requesterConsultantId: 'c-3',
+        requesterName: 'Helen Lovejoy',
+        previousConsultantId: 'c-4',
+        previousName: 'Edna Krabappel',
     },
     {
         requestId: 3,
-        sessionId: 5024,
-        status: 'RECIPIENT_DECLINED',
-        auditOutcome: 'RECIPIENT_DECLINED',
+        sessionId: 4802,
+        tenantId: 7,
+        tenantName: 'Diakonie Shelbyville',
+        agencyId: 21,
+        agencyName: 'Erziehungsberatung Shelbyville',
+        status: 'WITHDRAWN',
+        // Was shown as the raw code on Dev; now German text.
+        auditOutcome: 'ACCESS_REQUEST_WITHDRAWN',
         reasonCode: 'ASSIGNMENT_ENDED',
         reasonLabel: 'Assignment ended',
-        explanation: 'Nicht genehmigt',
+        explanation: '',
         clientConsentRequired: false,
-        createdAt: '2026-06-03T08:05:00.000Z',
-        requesterConsultantId: 'c-3',
-        requesterName: 'Erik Endres',
-        previousName: null,
+        createdAt: '2026-12-09T10:20:00Z',
+        requesterConsultantId: 'c-5',
+        // The login is in the payload but never shown; without a name the cell says "Unbekannt".
+        requesterUsername: 'otto_at_oriso.org',
+        requesterName: null,
+        previousConsultantId: 'c-6',
+        previousName: 'Lisa Simpson',
     },
 ];
 
-const logsResponse = (entries: CaseHandoverLogEntry[]) =>
-    HttpResponse.json({ data: entries, total: entries.length, page: 1, perPage: 20 });
+const MANY: CaseHandoverLogEntry[] = Array.from({ length: 45 }, (_, index) => ({
+    ...ENTRIES[index % ENTRIES.length],
+    requestId: 100 + index,
+    sessionId: 6000 + index,
+}));
+
+const LONG: CaseHandoverLogEntry[] = MANY.slice(0, 20).map((entry) => ({
+    ...entry,
+    tenantName: 'Caritas-Verband für die Erzdiözese Springfield-Shelbyville e. V.',
+    agencyName: 'Psychologische Beratungsstelle für Ehe-, Familien- und Lebensfragen Springfield-Nord',
+    requesterName: 'Maria-Theresia von Hohenzollern-Sigmaringen',
+    previousName: 'Hans-Joachim Oberhauser-Lindenberg',
+    status: 'GRANTED_PENDING_CLIENT_OPTOUT',
+}));
 
 /** Pages like the backend: `page` and `perPage` from the query, the total of all entries. */
-const pagedResponse =
+const paged =
     (entries: CaseHandoverLogEntry[]) =>
     ({ request }: { request: Request }) => {
         const query = new URL(request.url).searchParams;
@@ -73,179 +113,176 @@ const pagedResponse =
         });
     };
 
+/**
+ * Fallübergaben in the common log pattern (ORISO-Admin#1368): intro, scope hint, the one filter bar, the
+ * six-column table. HTTP is mocked against the UserService contract of the open backend PR.
+ */
 const meta = {
     title: 'Organisms/Pages/Logs/CaseHandoverLogs',
     component: CaseHandoverLogsPage,
-    parameters: { layout: 'fullscreen' },
-    // Fresh React Query cache per story so the loading story is not served a sibling's cached data.
-    decorators: [
-        (Story) => (
-            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-                <Story />
-            </QueryClientProvider>
-        ),
-    ],
+    parameters: { layout: 'padded', route: '/admin/logs/case-handover' },
+    globals: desktop,
+    decorators: [withScope(PLATFORM_SCOPE)],
+    beforeEach({ msw }) {
+        msw.use(...pickerHandlers, http.get(ENDPOINT, paged(ENTRIES)));
+    },
 } satisfies Meta<typeof CaseHandoverLogsPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Populated audit trail of case-handover requests. */
-export const Filled: Story = {
-    parameters: { msw: { handlers: [http.get(ENDPOINT, () => logsResponse(ENTRIES))] } },
-};
-
-/** No handover requests recorded yet — the table shows its empty state. */
-export const Empty: Story = {
-    parameters: { msw: { handlers: [http.get(ENDPOINT, () => logsResponse([]))] } },
-};
-
-/** Request in flight — the table shows skeleton rows. */
-export const Loading: Story = {
-    parameters: {
-        msw: {
-            handlers: [
-                http.get(ENDPOINT, async () => {
-                    await delay('infinite');
-                    return logsResponse([]);
-                }),
-            ],
-        },
+/** Platform admin: every Träger, names only, raw audit codes in German. */
+export const Platform: Story = {
+    play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Fall 5012')).toBeVisible());
+        await waitFor(() => expect(canvas.getByText('Marge Simpson → Ned Flanders')).toBeVisible());
+        await waitFor(() => expect(canvas.getByText(/Anfrage zurückgezogen/)).toBeVisible());
+        await expect(canvas.queryByText(/ACCESS_REQUEST_WITHDRAWN|_at_oriso/)).toBeNull();
+        await expect(canvas.getAllByText('Unbekannt').length).toBeGreaterThan(0);
+        await expect(canvas.queryByTestId('log-scope-hint')).toBeNull();
     },
 };
 
-/** Backend failure (500) — the page surfaces the error alert above the table. */
-export const Error: Story = {
-    parameters: { msw: { handlers: [http.get(ENDPOINT, () => new HttpResponse(null, { status: 500 }))] } },
-};
-
-const MANY_ENTRIES: CaseHandoverLogEntry[] = Array.from({ length: 45 }, (_, index) => ({
-    ...ENTRIES[index % ENTRIES.length],
-    requestId: 100 + index,
-    sessionId: 6000 + index,
-}));
-
-/** Longest realistic content: long display names and an unbroken username wrap inside their cells. */
-const LONG_ENTRIES: CaseHandoverLogEntry[] = MANY_ENTRIES.slice(0, 20).map((entry, index) => ({
-    ...entry,
-    requesterName: index % 2 ? 'Maria-Theresia von Hohenzollern-Sigmaringen' : null,
-    requesterUsername: 'maximilian.mustermann-schmidt_at_beratung-sued.example.org',
-    previousName: 'Hans-Joachim Oberhauser-Lindenberg',
-}));
-
-const many = { msw: { handlers: [http.get(ENDPOINT, pagedResponse(MANY_ENTRIES))] } };
-
-/**
- * One full page of 20 requests. The header row and the rows are one semantic table, and the header row
- * sticks to the page scroll: it stays on top while the rows pass under it, with no second header box that
- * could slide over them (the former antd split header did, with a dark frame).
- */
-export const ManyRows: Story = {
-    parameters: many,
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await canvas.findByText('6019');
-        await expect(canvas.queryByText('6020')).toBeNull();
-        const tables = canvas.getAllByRole('table');
-        await expect(tables).toHaveLength(1);
-        const headers = within(tables[0]).getAllByRole('columnheader');
-        await expect(headers).toHaveLength(7);
-        await expect(canvasElement.querySelector('.ant-table-header, .ant-table-body')).toBeNull();
-
-        const view = canvasElement.ownerDocument.defaultView!;
-        const headerTop = headers[0].getBoundingClientRect().top;
-        view.scrollTo(0, headerTop + 400);
-        await waitFor(() => expect(Math.abs(headers[0].getBoundingClientRect().top)).toBeLessThanOrEqual(1));
-        view.scrollTo(0, 0);
+/** Träger admin: the Träger filter is locked and the hint names the Träger. */
+export const TraegerAdmin: Story = {
+    decorators: [withScope(TRAEGER_SCOPE)],
+    play: async ({ canvas }) => {
+        await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(`Sie sehen Einträge von ${TRAEGER}.`);
+        await waitFor(() => expect(canvas.getByTestId('log-filter-tenant-locked')).toBeVisible());
+        await waitFor(async () => expect(await canvas.findByText('Fall 5012')).toBeVisible());
     },
 };
-// ---- Responsive presentation (docs/responsive-tables.md): the container decides, not the viewport.
-// Measured fit: see caseHandoverListBands.ts.
 
-const desktop = { viewport: { value: 'desktop', isRotated: false } } as const;
-const TABLE_FROM = CASE_HANDOVER_LIST_BANDS.phoneBelow;
-
-const inContainer =
-    (width: number): Decorator =>
-    (Story) =>
-        (
-            <div data-testid="container" style={{ width, maxWidth: '100%' }}>
-                <Story />
-            </div>
+/** Beratungsstellen-Admin: locked Träger, "Ihrer Beratungsstellen". */
+export const StellenAdmin: Story = {
+    decorators: [withScope(AGENCY_SCOPE)],
+    play: async ({ canvas }) => {
+        await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(
+            'Sie sehen Einträge Ihrer Beratungsstellen.',
         );
-
-/** Waits for the measured layout, then asserts nothing sticks out of the container, the table or the page. */
-const expectLayout = async (canvasElement: HTMLElement, layout: 'wide' | 'phone') => {
-    const list = within(canvasElement).getByTestId('case-handover-log');
-    await waitFor(() => expect(list).toHaveAttribute('data-layout', layout));
-    await within(canvasElement).findByText('6000');
-    const container = within(canvasElement).getByTestId('container').getBoundingClientRect();
-    canvasElement.querySelectorAll('table, tbody td').forEach((cell) => {
-        const rect = cell.getBoundingClientRect();
-        expect(rect.left).toBeGreaterThanOrEqual(container.left - 1);
-        expect(rect.right).toBeLessThanOrEqual(container.right + 1);
-    });
-    const scroller = within(canvasElement).getByRole('table').parentElement!;
-    await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
-    const root = canvasElement.ownerDocument.documentElement;
-    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
-    const row = canvasElement.querySelector('tbody tr') as HTMLElement;
-    await expect(getComputedStyle(row).display).toBe(layout === 'phone' ? 'block' : 'table-row');
-};
-
-const longContent = { msw: { handlers: [http.get(ENDPOINT, pagedResponse(LONG_ENTRIES))] } };
-
-/** Wide reference: the longest content in a roomy container stays a table. */
-export const LongContent: Story = {
-    globals: desktop,
-    parameters: longContent,
-    decorators: [inContainer(1440)],
-    play: async ({ canvasElement }) => {
-        await expectLayout(canvasElement, 'wide');
+        await waitFor(() => expect(canvas.getByText('Meine Beratungsstellen')).toBeVisible());
     },
 };
 
-/** Exactly at the threshold the seven columns still fit in German, the longest locale, with the longest content. */
-export const AtTableThreshold: Story = {
-    globals: desktop,
-    parameters: longContent,
-    decorators: [inContainer(TABLE_FROM)],
-    play: async ({ canvasElement }) => {
-        await expectLayout(canvasElement, 'wide');
+/** A deep link with filters: the request carries plain days and repeated `type`, the bar shows them. */
+export const DeepLinkFiltered: Story = {
+    parameters: { route: '/admin/logs/case-handover?from=2026-12-01&to=2026-12-11&type=GRANTED&type=WITHDRAWN' },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(ENDPOINT, ({ request }) => {
+                const query = new URL(request.url).searchParams;
+                const ok =
+                    query.get('from') === '2026-12-01' &&
+                    query.get('to') === '2026-12-11' &&
+                    query.getAll('type').join(',') === 'GRANTED,WITHDRAWN';
+                return HttpResponse.json({ data: ok ? ENTRIES.slice(0, 1) : [], total: ok ? 1 : 0 });
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Fall 5012')).toBeVisible());
+        await expect(canvas.getByLabelText('Von')).toHaveValue('2026-12-01');
+        await expect(canvas.getByRole('button', { name: 'Zurücksetzen' })).toBeEnabled();
     },
 };
 
-/** One pixel below it every request becomes a card instead of a cramped table. */
-export const JustBelowTableThreshold: Story = {
-    globals: desktop,
-    parameters: longContent,
-    decorators: [inContainer(TABLE_FROM - 1)],
+/** Request in flight: skeleton rows. */
+export const Loading: Story = {
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(ENDPOINT, async () => {
+                await delay('infinite');
+                return HttpResponse.json({ data: [], total: 0 });
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await waitFor(() => expect(canvas.getByText('Protokoll wird geladen …')).toBeVisible());
+    },
+};
+
+/** Nothing in the chosen period. */
+export const Empty: Story = {
+    parameters: { route: '/admin/logs/case-handover?from=2026-12-01' },
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, () => HttpResponse.json({ data: [], total: 0 })));
+    },
+    play: async ({ canvas }) => {
+        await waitFor(async () =>
+            expect(await canvas.findByText('Keine Einträge im gewählten Zeitraum')).toBeVisible(),
+        );
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Filter zurücksetzen' })).toBeVisible());
+    },
+};
+
+/** Backend failure (500): error state with "Erneut versuchen". */
+export const ErrorState: Story = {
+    name: 'Error',
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, () => new HttpResponse(null, { status: 500 })));
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('alert')).toHaveTextContent('Das Protokoll konnte nicht geladen werden');
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible());
+    },
+};
+
+/** 403: "Keine Berechtigung" in place, no redirect and no retry. */
+export const Forbidden: Story = {
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, () => new HttpResponse(null, { status: 403 })));
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('alert')).toHaveTextContent('Keine Berechtigung');
+        await expect(canvas.queryByRole('button', { name: 'Erneut versuchen' })).toBeNull();
+    },
+};
+
+/** Exactly at the table threshold, the longest content still fits as a table. */
+export const LongContentAtThreshold: Story = {
+    decorators: [inContainer(900)],
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, paged(LONG)));
+    },
     play: async ({ canvasElement }) => {
-        await expectLayout(canvasElement, 'phone');
+        await expectTableLayout(canvasElement, 'wide');
+    },
+};
+
+/** Phone 390: the filter bar folds behind "Filter", the entries become cards. */
+export const PhoneCards: Story = {
+    globals: phone,
+    decorators: [inContainer(390)],
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, paged(LONG)));
+    },
+    play: async ({ canvas, canvasElement }) => {
+        await waitFor(() => expect(canvas.getByRole('button', { name: /^Filter/ })).toBeVisible());
+        await expectTableLayout(canvasElement, 'phone');
     },
 };
 
 /**
- * In the Logs page, under its sticky title row (the tab bar). Scrolling the rows keeps the table's header
- * row directly below the tab bar: neither slides under the other, and no frame covers the rows.
+ * In the Logs page, under its sticky title row (the tab bar). Scrolling keeps the table's header row
+ * directly below the tab bar (Admin#1767).
  */
 export const InThePageUnderTheTabBar: Story = {
-    globals: desktop,
-    parameters: many,
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, paged(MANY)));
+    },
     render: () => (
         <Page>
             <Page.Title>
-                <div style={{ height: 48 }}>Fallübergaben · Fallteilung · Inaktivität · Löschprotokoll · Add-ons</div>
+                <div style={{ height: 48 }}>Fallübergaben · Supervision · Fallteilung · Inaktivität</div>
             </Page.Title>
             <CaseHandoverLogsPage />
         </Page>
     ),
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await canvas.findByText('6019');
-        const tabBar = canvasElement.querySelector<HTMLElement>('[data-admin-page-header]')!;
+    play: async ({ canvas, canvasElement }) => {
+        await canvas.findByText('Fall 6019');
+        const tabBar = canvasElement.querySelector<HTMLElement>('[data-admin-page-header]') as HTMLElement;
         const headerCell = canvas.getAllByRole('columnheader')[0];
-        const view = canvasElement.ownerDocument.defaultView!;
+        const view = canvasElement.ownerDocument.defaultView as Window;
         view.scrollTo(0, headerCell.getBoundingClientRect().top + 500);
         await waitFor(() => {
             const barBottom = tabBar.getBoundingClientRect().bottom;
