@@ -35,8 +35,16 @@ vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
     }),
 }));
 
+const publicTenant = vi.hoisted(() => ({ isLoading: false }));
+
+// A stub app origin so the card's phones render frames; never the configured one.
+vi.mock('../../../../../appConfig', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../../../appConfig')>()),
+    appURL: 'https://theme-preview.test',
+}));
+
 vi.mock('../../../../../hooks/usePublicTenantData.hook', () => ({
-    usePublicTenantData: () => ({ data: undefined }),
+    usePublicTenantData: () => ({ data: undefined, isLoading: publicTenant.isLoading }),
 }));
 
 vi.mock('../../../../../context/useAppConfig', () => ({
@@ -89,6 +97,44 @@ describe('ThemeBuilder', () => {
         await user.click(screen.getByRole('button', { name: 'card.edit.cancel' }));
 
         await waitFor(() => expect(edit).toHaveFocus());
+    });
+
+    // Review on Admin#1764: the inherited Träger colours decide the form's start values, so the
+    // editor must not open before they are loaded.
+    it('does not offer editing while the inherited colours are loading', () => {
+        publicTenant.isLoading = true;
+        try {
+            render(<ThemeBuilder tenantId="1" />);
+            expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
+        } finally {
+            publicTenant.isLoading = false;
+        }
+    });
+
+    // Review on Admin#1764: a cancelled draft must not flash in the "new" phone on reopen.
+    it('reopens with the stored colours, not the cancelled draft', async () => {
+        const user = userEvent.setup();
+        render(<ThemeBuilder tenantId="1" />);
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await user.click(await screen.findByRole('radio', { name: 'theme.builder.presets.blue' }));
+        // Let the draft phone settle on the cancelled colour first.
+        await waitFor(() =>
+            expect(
+                (screen.getAllByTestId('preview-frame') as HTMLIFrameElement[]).some((frame) =>
+                    frame.src.includes('themePreviewPrimary=00639b'),
+                ),
+            ).toBe(true),
+        );
+        await user.click(screen.getByRole('button', { name: 'card.edit.cancel' }));
+        await waitFor(() => expect(screen.queryByTestId('theme-editor-dialog')).not.toBeInTheDocument());
+
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await screen.findByTestId('theme-editor-dialog');
+
+        expect(screen.getByRole('radio', { name: 'theme.builder.presets.caritasRed' })).toBeChecked();
+        (screen.queryAllByTestId('preview-frame') as HTMLIFrameElement[]).forEach((frame) =>
+            expect(frame.src).not.toContain('themePreviewPrimary=00639b'),
+        );
     });
 
     it('saves seeds including signal', async () => {

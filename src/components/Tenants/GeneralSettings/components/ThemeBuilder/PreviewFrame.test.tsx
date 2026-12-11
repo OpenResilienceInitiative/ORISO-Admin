@@ -48,6 +48,13 @@ describe('buildPreviewUrl', () => {
         );
     });
 
+    // Review on Admin#1764: the picker saves a 3-digit shorthand as given; the phone must show it.
+    it('expands a 3-digit shorthand like the saved colour', () => {
+        expect(buildPreviewUrl(STUB_APP_BASE_URL, { accentDark: '#006', accentLight: '#fed', signal: '#B00' })).toBe(
+            `${STUB_APP_BASE_URL}/theme-demo?themePreviewPrimary=000066&themePreviewAccent=ffeedd&themePreviewSignal=bb0000`,
+        );
+    });
+
     it('omits absent optional seeds', () => {
         expect(buildPreviewUrl(STUB_APP_BASE_URL, { accentDark: '#A5000A' })).toBe(
             `${STUB_APP_BASE_URL}/theme-demo?themePreviewPrimary=a5000a`,
@@ -242,7 +249,7 @@ describe('draft phone updates', () => {
 
     const draftSrc = () => (screen.getAllByTestId('preview-frame') as HTMLIFrameElement[]).map((frame) => frame.src)[1];
 
-    it('waits for a pause and never loads a partial colour', () => {
+    it('waits for a pause before it reloads the draft phone', () => {
         vi.useFakeTimers();
         render(
             <ThemeEditorModal
@@ -259,20 +266,22 @@ describe('draft phone updates', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
         const hex = screen.getByRole('textbox', { name: 'colorSelector.hexInput' });
-        // A 3-digit shorthand is a complete code for the picker, but no preview colour.
+        // A 3-digit shorthand is a complete colour: it is saved as given and previewed expanded.
         fireEvent.change(hex, { target: { value: '#006' } });
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => vi.advanceTimersByTime(100));
         expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
+        act(() => vi.advanceTimersByTime(400));
+        expect(draftSrc()).toContain('themePreviewPrimary=000066');
 
         fireEvent.change(hex, { target: { value: '#00639B' } });
         act(() => vi.advanceTimersByTime(100));
-        expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
+        expect(draftSrc()).toContain('themePreviewPrimary=000066');
         act(() => vi.advanceTimersByTime(400));
         expect(draftSrc()).toContain('themePreviewPrimary=00639b');
     });
 
     // CodeRabbit on Admin#1764: an edit of another colour while the dark accent is a shorthand
-    // must still reach the phone, with the last full dark accent.
+    // must still reach the phone.
     it('keeps the other colours live while the dark accent is a shorthand', () => {
         vi.useFakeTimers();
         render(
@@ -297,6 +306,6 @@ describe('draft phone updates', () => {
         act(() => vi.advanceTimersByTime(400));
 
         expect(draftSrc()).toContain('themePreviewAccent=123456');
-        expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
+        expect(draftSrc()).toContain('themePreviewPrimary=000066');
     });
 });

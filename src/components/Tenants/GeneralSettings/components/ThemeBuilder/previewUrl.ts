@@ -1,3 +1,4 @@
+import { normalizeHexColor } from '../../../../../utils/colorContrastRating';
 import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../../../../../utils/themeSeeds';
 
 /**
@@ -82,18 +83,20 @@ export const buildPreviewUrl = (
     if (!appBaseUrl || !isAppBase(appBaseUrl, adminBasePath)) {
         return null;
     }
-    const bare = (value?: string) => value?.replace(/^#/, '').toLowerCase();
+    // A 3-digit shorthand is a complete colour (the picker saves it as given): expand it, so the phone
+    // shows what will be saved.
+    const bare = (value?: string) => normalizeHexColor(value)?.slice(1);
     const primary = bare(getAccentDark(seeds));
-    if (!primary || !/^[0-9a-f]{6}$/.test(primary)) {
+    if (!primary) {
         return null;
     }
     const params = new URLSearchParams({ themePreviewPrimary: primary });
     const accent = bare(getAccentLight(seeds));
     const signal = bare(getSignal(seeds));
-    if (accent && /^[0-9a-f]{6}$/.test(accent)) {
+    if (accent) {
         params.set('themePreviewAccent', accent);
     }
-    if (signal && /^[0-9a-f]{6}$/.test(signal)) {
+    if (signal) {
         params.set('themePreviewSignal', signal);
     }
     return `${appBaseUrl.replace(/\/$/, '')}/theme-demo?${params.toString()}`;

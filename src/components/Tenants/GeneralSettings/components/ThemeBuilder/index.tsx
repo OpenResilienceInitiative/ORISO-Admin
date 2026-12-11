@@ -28,6 +28,7 @@ import iphoneFrame from '../../../../../resources/img/theme-preview/iphone-14-pr
 import { buildPreviewUrl, previewAddress } from './previewUrl';
 import styles from './styles.module.scss';
 import { HintText } from '../../../../HintText';
+import { normalizeHexColor } from '../../../../../utils/colorContrastRating';
 import { Modal } from '../../../../Modal';
 
 interface ThemeBuilderProps {
@@ -74,12 +75,10 @@ const SCROLL_EPSILON = 8;
 /** Pause after the last colour change before the draft phone reloads the app. */
 const PREVIEW_DEBOUNCE_MS = 300;
 
-const BARE_HEX6 = /^#?[0-9a-f]{6}$/i;
-
 /**
  * The draft seeds the phone shows: they follow the form only after a pause, and only while the dark
- * accent is a full 6-digit colour, so dragging the picker or typing "#006" does not reload the whole
- * app in the frame each time (review on ORISO-Frontend#2926).
+ * accent is a full colour, so dragging the picker does not reload the whole app in the frame each
+ * time (review on ORISO-Frontend#2926).
  */
 const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
     const [settled, setSettled] = useState(seeds);
@@ -91,7 +90,7 @@ const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
             () =>
                 setSettled((previous) => ({
                     ...seeds,
-                    accentDark: BARE_HEX6.test(getAccentDark(seeds) ?? '')
+                    accentDark: normalizeHexColor(getAccentDark(seeds))
                         ? getAccentDark(seeds)
                         : getAccentDark(previous),
                 })),
@@ -529,7 +528,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const [editorOpen, setEditorOpen] = useState(false);
     const { settings } = useAppConfigContext();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
-    const { data: inheritedData } = usePublicTenantData();
+    const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
 
     const locks = {
         accentDark:
@@ -586,7 +585,9 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                 key={`theme-builder-${effectiveAccentDark}-${effectiveAccentLight}-${effectiveSignal}-${locks.accentDark}-${locks.accentLight}-${locks.signal}`}
                 allowEdit={canEdit}
                 readOnlyAccess={readOnly}
-                isLoading={isLoading}
+                // The inherited Träger colours decide the editor's start values: no editing before
+                // they are loaded (review on Admin#1764).
+                isLoading={isLoading || inheritedLoading}
                 titleKey="settings.colors"
                 subTitle={t<string>('settings.colors.howto')}
                 onEdit={() => setEditorOpen(true)}
@@ -598,9 +599,11 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
             >
                 <ThemeSummary seeds={effectiveSeeds} />
             </CardEditable>
-            {canEdit && (
+            {/* Mounted only while open: every opening starts from the stored colours, and the shared
+                Modal hands focus back to Bearbeiten when it unmounts. */}
+            {canEdit && editorOpen && (
                 <ThemeEditorModal
-                    open={editorOpen}
+                    open
                     initialValues={initialValues}
                     storedSeeds={effectiveSeeds}
                     locks={locks}
