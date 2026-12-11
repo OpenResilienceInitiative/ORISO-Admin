@@ -319,6 +319,9 @@ export const StandardDialogActions: Story = {
 
 const WARMTH_SLIDER = { name: /^(Grautonwärme|Grey warmth)$/ };
 const WARMTH_RESET = { name: /^(Wie Plattform|Same as platform)$/ };
+// The app's own greys for these values (ORISO-Frontend#2981), see orisoScheme.greyWarmth.test.ts.
+const WARM_6_SURFACE = '#fff8f5';
+const COOL_2_SURFACE = '#fbf9fa';
 const withWarmth = (greyWarmth: number | null) => ({
     initialValues: { theming: { primaryColor: '#a5000a', accent: '#ffe2de', signal: '#b1005e', greyWarmth } },
     storedSeeds: {
@@ -339,11 +342,14 @@ export const GreyWarmthOwnValue: Story = {
         const body = modalBody(canvasElement);
         const slider = await body.findByRole('slider', WARMTH_SLIDER);
         await expect(slider).toHaveAttribute('aria-valuetext', '+6');
+        const [, draft] = body.getAllByTestId('theme-preview-mock');
+        await expect(draft.style.getPropertyValue('--m3-surface')).toBe(WARM_6_SURFACE);
 
         await userEvent.click(body.getByRole('button', WARMTH_RESET));
         await expect(slider).toHaveAttribute('aria-valuetext', '\u22122');
         await expect(slider).toHaveFocus();
         await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await waitFor(() => expect(draft.style.getPropertyValue('--m3-surface')).toBe(COOL_2_SURFACE));
         await userEvent.click(body.getByRole('button', { name: /^(Speichern|Save)$/ }));
         await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
         await expect(args.onSubmit).toHaveBeenCalledWith(
@@ -360,6 +366,10 @@ export const GreyWarmthUnset: Story = {
         await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '0');
         await waitFor(() => expect(body.getByText(/^(Nicht gesetzt|Not set)/)).toBeVisible());
         await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        // No warmth: the phones keep today's greys.
+        body.getAllByTestId('theme-preview-mock').forEach((mock) =>
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#fcf9f9'),
+        );
     },
 };
 
@@ -412,5 +422,33 @@ export const GreyWarmthPlatformUnknown: Story = {
         await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
         await expect(body.queryByText(/^(Folgt der Plattform|Follows the platform)$/)).not.toBeInTheDocument();
         await expect(body.getByTestId('grey-warmth-status')).toHaveAttribute('aria-live', 'polite');
+    },
+};
+
+/** Both phones at a warm +8: warm paper surfaces, cool lines, as the app will draw them. */
+export const GreyWarmthWarmPreview: Story = {
+    args: { ...withWarmth(8), platformGreyWarmth: 0, ownGreyWarmth: 8 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+8');
+        body.getAllByTestId('theme-preview-mock').forEach((mock) => {
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#fff8f5');
+            expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#ffeadf');
+            expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#c4c6cd');
+        });
+    },
+};
+
+/** Both phones at a cool −8: blue-grey surfaces, warm lines. */
+export const GreyWarmthCoolPreview: Story = {
+    args: { ...withWarmth(-8), platformGreyWarmth: 0, ownGreyWarmth: -8 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22128');
+        body.getAllByTestId('theme-preview-mock').forEach((mock) => {
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#f7f9ff');
+            expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#eaeef6');
+            expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#d4c3bb');
+        });
     },
 };

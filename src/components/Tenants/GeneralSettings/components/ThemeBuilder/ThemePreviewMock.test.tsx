@@ -160,6 +160,35 @@ describe('ThemeEditorModal phones', () => {
         expect(token(mocks()[1], '--m3-primary')).toBe('#a5000a');
     });
 
+    // Grautonwärme (ORISO-Frontend#2981): the draft phone's greys follow the slider after the pause.
+    it('tints the draft phone with the grey warmth after the pause', () => {
+        vi.useFakeTimers();
+        render(
+            <ThemeEditorModal
+                open
+                initialValues={{ theming: { primaryColor: '#A5000A', greyWarmth: 2 } }}
+                storedSeeds={{ accentDark: '#A5000A', greyWarmth: 2 }}
+                locks={locks}
+                onCancel={() => {}}
+                onSubmit={() => {}}
+            />,
+        );
+        const [stored, draft] = mocks();
+        const warm2 = computeOrisoPalette({ accentDark: '#a5000a', greyWarmth: 2 }).tokens['--m3-surface'];
+        const cool6 = computeOrisoPalette({ accentDark: '#a5000a', greyWarmth: -6 }).tokens['--m3-surface'];
+        expect(warm2).not.toBe(computeOrisoPalette({ accentDark: '#a5000a' }).tokens['--m3-surface']);
+        expect(token(draft, '--m3-surface')).toBe(warm2);
+
+        fireEvent.change(screen.getByRole('slider', { name: 'settings.colors.greyWarmth' }), {
+            target: { value: '-6' },
+        });
+        act(() => vi.advanceTimersByTime(100));
+        expect(token(draft, '--m3-surface')).toBe(warm2);
+        act(() => vi.advanceTimersByTime(400));
+        expect(token(draft, '--m3-surface')).toBe(cool6);
+        expect(token(stored, '--m3-surface')).toBe(warm2);
+    });
+
     it('explains itself when there is no main colour yet', () => {
         render(
             <ThemeEditorModal
