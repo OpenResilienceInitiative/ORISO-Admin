@@ -18,6 +18,10 @@ class FakeResizeObserver {
         this.record.targets.push(target);
     }
 
+    unobserve(target: Element) {
+        this.record.targets = this.record.targets.filter((observed) => observed !== target);
+    }
+
     disconnect() {
         this.record.targets = [];
     }
@@ -82,5 +86,31 @@ describe('useStickyPageHeaderOffset', () => {
             </div>,
         );
         expect(screen.getByTestId('probe')).toHaveAttribute('data-offset', '0');
+    });
+
+    it('picks up a page header that mounts later (phone → desktop width) and drops one that unmounts', async () => {
+        const { container } = render(
+            <div data-testid="page">
+                <Probe />
+            </div>,
+        );
+        expect(screen.getByTestId('probe')).toHaveAttribute('data-offset', '0');
+
+        const page = screen.getByTestId('page');
+        const header = document.createElement('div');
+        header.setAttribute('data-admin-page-header', '');
+        setHeight(header, 120);
+        await act(async () => {
+            page.insertBefore(header, page.firstChild);
+            await Promise.resolve();
+        });
+        expect(screen.getByTestId('probe')).toHaveAttribute('data-offset', '120');
+
+        await act(async () => {
+            header.remove();
+            await Promise.resolve();
+        });
+        expect(screen.getByTestId('probe')).toHaveAttribute('data-offset', '0');
+        expect(container).toBeTruthy();
     });
 });
