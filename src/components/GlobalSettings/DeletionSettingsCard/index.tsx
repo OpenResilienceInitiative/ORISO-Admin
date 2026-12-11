@@ -419,6 +419,31 @@ const PresetBar = ({
 
 /* ------------------------------------------------------------------ card */
 
+/**
+ * Keeps the form on the confirmed values while the card is not being edited. A draft is saved
+ * against the values it was opened on, not against newer ones a refetch brought in meanwhile.
+ */
+const SyncForm = ({
+    signature,
+    editing,
+    onSync,
+    onEditingChange,
+}: {
+    signature: string;
+    editing: boolean;
+    onSync: () => void;
+    onEditingChange: (editing: boolean) => void;
+}) => {
+    const shown = useRef<string | undefined>(undefined);
+    useEffect(() => onEditingChange(editing), [editing, onEditingChange]);
+    useEffect(() => {
+        if (editing || shown.current === signature) return;
+        shown.current = signature;
+        onSync();
+    }, [editing, signature, onSync]);
+    return null;
+};
+
 export interface DeletionSettingsCardProps {
     data: DeletionCardData;
     isLoading: boolean;
@@ -670,31 +695,6 @@ export const DeletionSettingsCard = ({
             )}
         </>
     );
-};
-
-/**
- * Keeps the form on the confirmed values while the card is not being edited. A draft is saved
- * against the values it was opened on, not against newer ones a refetch brought in meanwhile.
- */
-const SyncForm = ({
-    signature,
-    editing,
-    onSync,
-    onEditingChange,
-}: {
-    signature: string;
-    editing: boolean;
-    onSync: () => void;
-    onEditingChange: (editing: boolean) => void;
-}) => {
-    const shown = useRef<string | undefined>(undefined);
-    useEffect(() => onEditingChange(editing), [editing, onEditingChange]);
-    useEffect(() => {
-        if (editing || shown.current === signature) return;
-        shown.current = signature;
-        onSync();
-    }, [editing, signature, onSync]);
-    return null;
 };
 
 /** The card on the global settings page; only the platform admin may change it (ADR-049 D4). */

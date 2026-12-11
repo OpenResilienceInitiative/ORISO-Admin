@@ -234,8 +234,7 @@ export const detectProfile = (values: DeletionCardValues): DeletionProfile | und
 /** The preset's values for the stores that are loaded; the "stay signed in" maximum stays where the preset turns it off. */
 export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset): DeletionCardValues => {
     const target = DELETION_PRESET_VALUES[preset];
-    const deletion = values.deletion;
-    const sessionPolicy = values.sessionPolicy;
+    const { deletion, sessionPolicy } = values;
     return {
         accountInactivity: values.accountInactivity && { ...target.accountInactivity },
         temporaryAccounts: values.temporaryAccounts && { ...target.temporaryAccounts },
