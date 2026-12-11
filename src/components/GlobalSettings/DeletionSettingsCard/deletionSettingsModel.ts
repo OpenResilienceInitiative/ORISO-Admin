@@ -266,6 +266,19 @@ export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset)
     };
 };
 
+/**
+ * The first deletion value of `target` that the range the UserService sent for it does not allow.
+ * A preset is checked against it before any store is written, as a manual edit is.
+ */
+export const firstOutOfRange = (data: DeletionCardData, target: DeletionCardValues): DeletionSetting | undefined =>
+    data.deletion?.settings.find((setting) => {
+        const minutes = target.deletion?.[setting.key];
+        if (minutes === undefined) return false;
+        const min = isoToMinutes(setting.min) ?? 1;
+        const max = isoToMinutes(setting.max) ?? Number.MAX_SAFE_INTEGER;
+        return minutes < min || minutes > max;
+    });
+
 /* ------------------------------------------------------------------ save plan */
 
 /** One request per store whose values change, in the order they are sent. */

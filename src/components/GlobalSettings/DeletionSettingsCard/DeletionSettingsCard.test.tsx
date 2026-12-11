@@ -284,6 +284,53 @@ describe('saving', () => {
         await waitFor(async () => expect(await profile()).toBe('Aktuell: KDG-Defaults'));
     });
 
+    it('checks a preset against the loaded limits before it writes any store', async () => {
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        data.deletion!.settings = data.deletion!.settings.map((setting) =>
+            setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, max: 'P6D' } : setting,
+        );
+        const sent: string[] = [];
+        server.use(
+            ...serve(data),
+            ...Object.entries(URL).map(([store, url]) =>
+                http.put(url, () => {
+                    sent.push(store);
+                    return HttpResponse.json({});
+                }),
+            ),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(
+            await screen.findByText(
+                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur 1 Minuten bis 6 Tage. Es wurde nichts gespeichert.',
+            ),
+        ).toBeVisible();
+        expect(sent).toEqual([]);
+    });
+
+    it('sends nothing and reports no save when the preset is already in place', async () => {
+        const sent: string[] = [];
+        server.use(
+            ...serve(deletionFixture('KDG_DEFAULTS')),
+            ...Object.entries(URL).map(([store, url]) =>
+                http.put(url, () => {
+                    sent.push(store);
+                    return HttpResponse.json({});
+                }),
+            ),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(
+            await screen.findByText('Die Werte entsprechen bereits KDG-Defaults. Es wurde nichts geändert.'),
+        ).toBeVisible();
+        expect(screen.queryByText('Löschregeln gespeichert.')).toBeNull();
+        expect(sent).toEqual([]);
+    });
+
     it.each([
         [409, 'Jemand hat die Löschregeln gerade geändert. Bitte laden Sie neu und versuchen Sie es erneut.'],
         [400, 'Ein Wert liegt außerhalb des erlaubten Bereichs. Bitte prüfen Sie die Eingaben.'],

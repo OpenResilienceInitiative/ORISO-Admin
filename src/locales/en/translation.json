@@ -5613,6 +5613,8 @@
     "globalSettings.deletion.preset.confirm.content": "Every value of this card is set to {{profile}} and saved at once. For advice seekers it applies only to what starts from now on, for counsellors at once.",
     "globalSettings.deletion.preset.confirm.ok": "Apply",
     "globalSettings.deletion.preset.confirm.cancel": "Cancel",
+    "globalSettings.deletion.preset.outOfRange": "{{profile}} cannot be applied: “{{setting}}” only allows {{min}} to {{max}}. Nothing was saved.",
+    "globalSettings.deletion.preset.alreadyApplied": "The values already match {{profile}}. Nothing was changed.",
     "globalSettings.deletion.validity.since": "Applies since {{date}}",
     "globalSettings.deletion.validity.default": "Default since introduction",
     "globalSettings.deletion.validity.unknown": "Since when: see the log",

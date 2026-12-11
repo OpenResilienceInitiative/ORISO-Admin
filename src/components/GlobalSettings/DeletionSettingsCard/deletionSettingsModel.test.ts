@@ -4,6 +4,7 @@ import {
     DELETION_PRESET_VALUES,
     configurationLogKey,
     detectProfile,
+    firstOutOfRange,
     isoToMinutes,
     minutesToIso,
     planSave,
@@ -175,6 +176,20 @@ describe('save plan', () => {
     it('plans nothing when a preset is already in place', () => {
         const base = deletionFixture('KDG_DEFAULTS');
         expect(isEmptyPlan(planSave(base, presetTarget(valuesOf(base), 'KDG_DEFAULTS'), 'KDG_DEFAULTS'))).toBe(true);
+    });
+});
+
+describe('preset limits', () => {
+    it('names the first value a preset would set outside the range the server sent', () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        base.deletion!.settings = base.deletion!.settings.map((setting) =>
+            setting.key === 'deletion.chatType.GROUP_CHAT.readWindow' ? { ...setting, max: 'P6D' } : setting,
+        );
+        expect(firstOutOfRange(base, presetTarget(valuesOf(base), 'KDG_DEFAULTS'))?.key).toBe(
+            'deletion.chatType.GROUP_CHAT.readWindow',
+        );
+        const open = deletionFixture('DSGVO_DEFAULTS');
+        expect(firstOutOfRange(open, presetTarget(valuesOf(open), 'KDG_DEFAULTS'))).toBeUndefined();
     });
 });
 

@@ -33,6 +33,7 @@ import { MuiNumberFormField, useMuiFieldValue } from '../../mui/MuiFormField';
 import { MuiSelectField } from '../../mui/MuiSelectField';
 import { MuiSwitchField } from '../../mui/MuiSwitchField';
 import { Notify } from '../../Notify';
+import { snackbar } from '../../Snackbar';
 import { TileSections } from '../../TileSections';
 import {
     ACCOUNT_INACTIVITY_FIELDS,
@@ -47,6 +48,7 @@ import {
     deletionSettingOf,
     detectProfile,
     durationUnitOf,
+    firstOutOfRange,
     isEmptyPlan,
     isoToMinutes,
     planSave,
@@ -162,6 +164,12 @@ const formatDate = (dateTime: string, language: string) => {
     if (Number.isNaN(date.getTime())) return dateTime;
     return new Intl.DateTimeFormat(toIntlLocale(language), { dateStyle: 'long' }).format(date);
 };
+
+/** The heading of the panel that holds a deletion value. */
+const areaTitleKey = (key: DeletionSettingKey) =>
+    key === 'deletion.deletedAdviceSeekerNotice'
+        ? `${PREFIX}.notice.title`
+        : `${PREFIX}.chat.${key.split('.')[2]}.title`;
 
 /** Where the configuration log shows the history of one value (the log tab is built in ORISO-Admin#1367). */
 export const configurationLogHref = (settingKey: string) =>
@@ -488,10 +496,30 @@ export const DeletionSettingsCard = ({
 
     const applyPreset = useCallback(() => {
         if (!pendingPreset) return;
-        const plan = planSave(data, presetTarget(values, pendingPreset), pendingPreset);
+        const target = presetTarget(values, pendingPreset);
+        const profileName = t(`${PREFIX}.preset.${pendingPreset}`);
         setPendingPreset(undefined);
+        // Checked before the first request, so a refused value leaves every store as it was.
+        const blocked = firstOutOfRange(data, target);
+        if (blocked) {
+            snackbar.error({
+                content: t(`${PREFIX}.preset.outOfRange`, {
+                    profile: profileName,
+                    setting: `${t(areaTitleKey(blocked.key))} · ${t(`${PREFIX}.key.${blocked.key}`)}`,
+                    min: formatDuration(isoToMinutes(blocked.min) ?? 1, t),
+                    max: formatDuration(isoToMinutes(blocked.max) ?? Number.MAX_SAFE_INTEGER, t),
+                }),
+            });
+            return;
+        }
+        const plan = planSave(data, target, pendingPreset);
+        // As the manual save: nothing to send, nothing to report as saved.
+        if (isEmptyPlan(plan)) {
+            snackbar.info({ content: t(`${PREFIX}.preset.alreadyApplied`, { profile: profileName }), duration: 3 });
+            return;
+        }
         onSave(plan);
-    }, [data, onSave, pendingPreset, values]);
+    }, [data, onSave, pendingPreset, t, values]);
 
     return (
         <>
