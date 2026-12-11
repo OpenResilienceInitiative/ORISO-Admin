@@ -284,16 +284,20 @@ export const LongHostOneLine: Story = {
     args: { appBaseUrl: 'https://staging.beratung-online-example.test' },
     play: async ({ canvasElement }) => {
         const bars = await modalBody(canvasElement).findAllByTestId('preview-address');
+        // Geometry depends on the web font; measure once it is in.
+        await canvasElement.ownerDocument.fonts.ready;
 
         await expect(bars).toHaveLength(2);
-        bars.forEach((bar) => {
-            const host = bar.firstElementChild as HTMLElement;
-            expect(host).toHaveTextContent(/^beratung-online-example\.test$/);
-            expect(bar).toHaveAttribute('title', 'staging.beratung-online-example.test');
-            expect(getComputedStyle(host).whiteSpace).toBe('nowrap');
-            expect(host.getClientRects()).toHaveLength(1);
-            // Fits without the ellipsis: the guard is for exotic domains, not for this one.
-            expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
-        });
+        await Promise.all(
+            bars.map(async (bar) => {
+                const host = bar.firstElementChild as HTMLElement;
+                await expect(host).toHaveTextContent(/^beratung-online-example\.test$/);
+                await expect(bar).toHaveAttribute('title', 'staging.beratung-online-example.test');
+                await expect(getComputedStyle(host).whiteSpace).toBe('nowrap');
+                await expect(host.getClientRects()).toHaveLength(1);
+                // Fits without the ellipsis: the guard is for exotic domains, not for this one.
+                await expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+            }),
+        );
     },
 };

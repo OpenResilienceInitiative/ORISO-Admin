@@ -78,6 +78,19 @@ describe('ThemeBuilder', () => {
         expect(within(dialog).queryByText('theme.builder.summary.alertLabel')).not.toBeInTheDocument();
     });
 
+    // CodeRabbit on Admin#1764: closing the dialog must hand focus back to Bearbeiten.
+    it('returns focus to the edit button when the dialog closes', async () => {
+        const user = userEvent.setup();
+        render(<ThemeBuilder tenantId="1" />);
+        const edit = screen.getByRole('button', { name: 'edit' });
+        await user.click(edit);
+        await screen.findByTestId('theme-editor-dialog');
+
+        await user.click(screen.getByRole('button', { name: 'card.edit.cancel' }));
+
+        await waitFor(() => expect(edit).toHaveFocus());
+    });
+
     it('saves seeds including signal', async () => {
         mutateSpy.mockClear();
         render(<ThemeBuilder tenantId="1" />);
@@ -268,6 +281,13 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
         rerender(<ThemeEditorModal {...props} initialValues={{ theming: { primaryColor: '#A5000A' } }} />);
 
         expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
+    });
+
+    it('still closes with Escape', () => {
+        const { onCancel } = renderStandard();
+        // rc-dialog listens for Escape on its wrapper (as in Modal.test.tsx).
+        fireEvent.keyDown(screen.getByTestId('theme-editor-dialog'), { key: 'Escape', keyCode: 27 });
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
     it('cancels from the dialog footer without saving', async () => {

@@ -91,6 +91,20 @@ describe('buildPreviewUrl', () => {
         );
     });
 
+    // CodeRabbit on Admin#1764: the component calls without the third argument, so the build's own
+    // base path (import.meta.env.BASE_URL) must decide.
+    it('takes the Admin base path from the build when none is passed', () => {
+        vi.stubEnv('BASE_URL', '/admin/');
+        try {
+            expect(buildPreviewUrl(window.location.origin, { accentDark: '#A5000A' })).toBe(
+                `${window.location.origin}/theme-demo?themePreviewPrimary=a5000a`,
+            );
+            expect(buildPreviewUrl(`${window.location.origin}/admin`, DRAFT)).toBeNull();
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
     it('ignores whitespace around the configured app URL', () => {
         expect(buildPreviewUrl(' https://theme-preview.test/ ', { accentDark: '#A5000A' })).toBe(
             'https://theme-preview.test/theme-demo?themePreviewPrimary=a5000a',
@@ -255,5 +269,34 @@ describe('draft phone updates', () => {
         expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
         act(() => vi.advanceTimersByTime(400));
         expect(draftSrc()).toContain('themePreviewPrimary=00639b');
+    });
+
+    // CodeRabbit on Admin#1764: an edit of another colour while the dark accent is a shorthand
+    // must still reach the phone, with the last full dark accent.
+    it('keeps the other colours live while the dark accent is a shorthand', () => {
+        vi.useFakeTimers();
+        render(
+            <ThemeEditorModal
+                open
+                appBaseUrl={STUB_APP_BASE_URL}
+                initialValues={{ theming: { primaryColor: '#A5000A', accent: '#FFE2DE' } }}
+                storedSeeds={{ accentDark: '#A5000A', accentLight: '#FFE2DE' }}
+                locks={{ accentDark: false, accentLight: false, signal: false }}
+                onCancel={() => {}}
+                onSubmit={() => {}}
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'colorSelector.hexInput' }), {
+            target: { value: '#006' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'theme.builder.accentLightColor' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'colorSelector.hexInput' }), {
+            target: { value: '#123456' },
+        });
+        act(() => vi.advanceTimersByTime(400));
+
+        expect(draftSrc()).toContain('themePreviewAccent=123456');
+        expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
     });
 });

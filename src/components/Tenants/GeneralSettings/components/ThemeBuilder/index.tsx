@@ -85,10 +85,18 @@ const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
     const [settled, setSettled] = useState(seeds);
     const key = [getAccentDark(seeds), getAccentLight(seeds), getSignal(seeds)].join('|');
     useEffect(() => {
-        if (!BARE_HEX6.test(getAccentDark(seeds) ?? '')) {
-            return undefined;
-        }
-        const timer = window.setTimeout(() => setSettled(seeds), PREVIEW_DEBOUNCE_MS);
+        // Every change settles after the pause; a dark accent that is not a full colour yet keeps the
+        // last full one, so edits of the other two colours are never dropped.
+        const timer = window.setTimeout(
+            () =>
+                setSettled((previous) => ({
+                    ...seeds,
+                    accentDark: BARE_HEX6.test(getAccentDark(seeds) ?? '')
+                        ? getAccentDark(seeds)
+                        : getAccentDark(previous),
+                })),
+            PREVIEW_DEBOUNCE_MS,
+        );
         return () => window.clearTimeout(timer);
         // `key` stands for the three colours; `seeds` is a new object on every render.
         // eslint-disable-next-line react-hooks/exhaustive-deps
