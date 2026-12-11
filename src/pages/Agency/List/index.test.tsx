@@ -1,6 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Resource } from '../../../enums/Resource';
 import { AgencyList } from './index';
 
 const mocks = vi.hoisted(() => ({
@@ -247,6 +248,28 @@ describe('AgencyList in the accounts-table design (#1184)', () => {
         render(<AgencyList />);
 
         expect(screen.getByText('No topics assigned')).toBeInTheDocument();
+    });
+
+    it('marks a centre without a topic for an admin without topic rights, in the row and its details', () => {
+        // Träger and Beratungsstellen admins must see it too: a centre without a topic cannot go active.
+        mocks.can = (_action, resource) => String(resource) !== String(Resource.Topic);
+        mocks.agencies = [buildAgency([])];
+
+        render(<AgencyList />);
+        fireEvent.click(screen.getByRole('button', { name: 'Show details of Agency One' }));
+
+        expect(screen.getAllByText('No topics assigned')).toHaveLength(2);
+    });
+
+    it('marks a centre without a topic on its phone card', () => {
+        setWidth(390);
+        mocks.agencies = [buildAgency([], { id: 1, name: 'North centre' })];
+
+        render(<AgencyList />);
+        const card = screen.getByRole('article', { name: 'North centre' });
+        fireEvent.click(within(card).getByRole('button', { name: 'Details zu North centre' }));
+
+        expect(within(card).getByText('No topics assigned')).toBeInTheDocument();
     });
 
     it('opens contact and every topic in the expanded row', () => {

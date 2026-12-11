@@ -435,6 +435,18 @@ describe('summariseOwnTenant / isAgencyComplete', () => {
         expect(agencyPageComplete([], undefined)).toBeNull();
         expect(agencyPageComplete([complete, complete])).toBeNull();
     });
+
+    it('leaves a centre marked for deletion out, but keeps the step open for a paused centre', () => {
+        const complete = { postcode: '10115', topics: [{ id: 1 }], offline: false };
+        const beingDeleted = { postcode: '', topics: [], offline: true, status: 'IN_DELETION' };
+        const paused = { ...complete, offline: true, ownActive: false };
+
+        expect(agencyPageComplete([complete, beingDeleted], 2)).toBe(true);
+        // Only centres marked for deletion: nothing left to complete, so the step is open.
+        expect(agencyPageComplete([beingDeleted], 1)).toBe(false);
+        // A deliberately paused centre is not found by advice seekers: the step stays open.
+        expect(agencyPageComplete([complete, paused], 2)).toBe(false);
+    });
 });
 
 describe('groupSettingsTabs', () => {

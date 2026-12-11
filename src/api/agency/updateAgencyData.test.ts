@@ -91,6 +91,22 @@ describe('updateAgencyData — ADR-014 multi-topic departments', () => {
         await updateAgencyData(agencyModel, withoutTopics);
         expect(sentBody()).not.toHaveProperty('topicIds');
     });
+
+    it('clears the topic when the single-select was cleared, instead of resending the stored one', async () => {
+        // The cleared select leaves `topicIds: undefined` in the merged snapshot, next to the stored
+        // `topics`. The key being there is the user's choice: an empty topic, not "keep the old one".
+        await updateAgencyData(agencyModel, {
+            ...agencyModel,
+            topics: [{ id: 7, name: 'Debt counselling' }],
+            topicIds: undefined,
+        } as any);
+        expect(sentBody().topicIds).toEqual([]);
+    });
+
+    it('falls back to the stored topics only when the patch has no topicIds key', async () => {
+        await updateAgencyData(agencyModel, { ...agencyModel, topics: [{ id: 7, name: 'Debt counselling' }] } as any);
+        expect(sentBody().topicIds).toEqual(['7']);
+    });
 });
 
 describe('updateAgencyData — validation errors', () => {

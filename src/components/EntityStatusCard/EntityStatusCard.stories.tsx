@@ -659,9 +659,7 @@ export const CentreDetailsMobile: Story = {
             (client) => {
                 client.setQueryData(['AGENCY', '7'], centreFixture);
                 client.setQueryData(['AGENCY_POST_CODES', '7'], []);
-                SUPPORTED_LANGUAGES.forEach((language) =>
-                    client.setQueryData(['ALL_TOPICS', true, language, 'fail-closed'], []),
-                );
+                SUPPORTED_LANGUAGES.forEach((language) => client.setQueryData(['ALL_TOPICS', true, language], []));
                 client.setQueryData(['TRAEGER_DPO', 1], null);
             },
         ),
@@ -855,7 +853,7 @@ const renderTopiclessCentre = () =>
             client.setQueryData(['AGENCY', '7'], topiclessCentre);
             client.setQueryData(['AGENCY_POST_CODES', '7'], []);
             SUPPORTED_LANGUAGES.forEach((language) =>
-                client.setQueryData(['ALL_TOPICS', true, language, 'fail-closed'], [offeredTopic]),
+                client.setQueryData(['ALL_TOPICS', true, language], [offeredTopic]),
             );
             client.setQueryData(['TRAEGER_DPO', 1], null);
         },

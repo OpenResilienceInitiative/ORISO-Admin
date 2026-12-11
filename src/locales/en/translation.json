@@ -4420,7 +4420,7 @@
     "home.checklist.complete-agency.hint": "Add postcodes and at least one topic and switch the counselling centre active, so advice seekers can find you.",
     "home.checklist.create-tenant.hint": "An organisation is created together with the invitation of its admin.",
     "home.checklist.invite-tenant-admins.hint": "Done as soon as an organisation invitation has been accepted.",
-    "home.checklist.create-agency.hint": "At least one counselling centre with postcodes and, where used, topics.",
+    "home.checklist.create-agency.hint": "At least one counselling centre with postcodes and at least one topic.",
     "home.checklist.invite-counsellors.hint": "Only then can advice seekers be counselled.",
     "home.video.title": "Welcome video",
     "home.video.language": "Video language",

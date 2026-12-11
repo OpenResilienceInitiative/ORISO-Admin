@@ -109,13 +109,16 @@ export const isAgencyComplete = (agency: any): boolean => {
 /**
  * Complete only when every centre was inspected: with more centres than one
  * page holds, or no total to compare with, the state stays unknown instead of
- * claiming "done" or "open".
+ * claiming "done" or "open". A centre marked for deletion is left out (an older
+ * AgencyService ignores `excludeDeleted`); a paused centre still counts and keeps
+ * the step open, since advice seekers do not find it.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- list payload, only a few fields read
 export const agencyPageComplete = (agencies: any[], total?: number): boolean | null => {
     // Without a numeric total the page cannot prove it holds every centre.
     if (typeof total !== 'number' || total > agencies.length) return null;
-    return agencies.length > 0 && agencies.every((agency) => isAgencyComplete(agency));
+    const kept = agencies.filter((agency) => agency?.status !== 'IN_DELETION');
+    return kept.length > 0 && kept.every((agency) => isAgencyComplete(agency));
 };
 
 /** Page size of the centre list behind the contact-person tip; the list endpoint returns the admin's own scope. */
@@ -224,7 +227,7 @@ export const useHomeFacts = (access: HomeFactAccess): HomeFacts => {
         access.role === 'agency' && access.canReadAgencies,
         async () => {
             const result = await fetchData({
-                url: `${agencyEndpointBase}?q=*&page=1&perPage=20&order=ASC&field=NAME`,
+                url: `${agencyEndpointBase}?q=*&page=1&perPage=20&order=ASC&field=NAME&excludeDeleted=true`,
                 method: FETCH_METHODS.GET,
                 skipAuth: false,
                 responseHandling: [FETCH_ERRORS.CATCH_ALL_SILENT],

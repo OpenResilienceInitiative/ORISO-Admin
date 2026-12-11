@@ -85,7 +85,8 @@ export const getSettingsTabs = ({
     // Tenant / Träger tab order per Figma Admin.ORISO node 465-27854, level 2:
     // Stammdaten & Mehr · Erscheinungsbild · Rechtliches · Email Server · Funktionszugriff.
     // `app-settings` ("Weitere", ORISO-Admin#1577: same name on every level and domain) is not in
-    // the design but holds topics and counsellor statistics, so it trails the designed set (#58).
+    // the design but holds counsellor statistics and the agency-link label, so it trails the designed set
+    // (#58). Topics are always on and have no switch there (ORISO-Frontend#2926).
     return compactTabs([
         shouldShowThemeSettings &&
             can(PermissionAction.Update, Resource.Tenant) && {

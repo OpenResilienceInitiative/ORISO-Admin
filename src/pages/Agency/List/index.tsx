@@ -156,7 +156,9 @@ export const AgencyList = () => {
                     tenantNameOf={(row) =>
                         row.tenantName || tenantNameById.get(Number(row.tenantId)) || String(row.tenantId ?? '')
                     }
-                    showTopics={can(PermissionAction.Read, Resource.Topic)}
+                    // Topics are always on (ORISO-Frontend#2926): every admin of the list needs to see a
+                    // centre without a topic, since it cannot go active.
+                    showTopics
                     onEdit={
                         can(PermissionAction.Update, Resource.Agency)
                             ? (row) => navigate(`${routePathNames.agency}/${row.id}`)

@@ -758,6 +758,23 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
         expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
     });
 
+    it('does not block a new centre when the Träger offers no topic, so no topic field is shown', async () => {
+        // AgencyService creates new centres offline anyway; without a topic field there is nothing to fix here.
+        const user = setupUser();
+        mocks.tenantTopics = [];
+        mocks.consultants = [CONSULTANT];
+        renderWithClient(<AgencyPageEdit />);
+        await fillRequiredCreateFields(user);
+        await assignConsultant(user);
+        await user.click(screen.getByRole('switch', { name: 'Sichtbar stellen' }));
+        expect(screen.queryByRole('combobox', { name: /^Themen$/ })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+        await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
+        expect(screen.queryByText(NO_TOPIC)).not.toBeInTheDocument();
+    });
+
     it('saves a new centre that goes live with a topic selected', async () => {
         const user = setupUser();
         await goLiveWithTopicsAvailable(user);
@@ -868,8 +885,9 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
         expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: true });
     });
 
-    it('names the missing topic when the service refuses to save an active centre without one', async () => {
+    it('puts the refusal on the topic field when the last topic of an active centre is cleared', async () => {
         const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
+        const user = setupUser();
         mocks.routeId = '282';
         mocks.tenantTopics = [TOPIC];
         mocks.hasConsultants = true;
@@ -879,24 +897,35 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
             postcode: '10115',
             city: 'Berlin',
             offline: false,
-            topics: [],
+            topics: [TOPIC],
             tenantId: 7,
         };
-        mocks.mutate.mockImplementation((_data, options) =>
+        const sentTopics: unknown[] = [];
+        mocks.mutate.mockImplementation((data, options) => {
+            sentTopics.push(data.topicIds);
             options?.onError?.(
                 new Response(JSON.stringify({ field: 'offline', reason: 'AGENCY_CONTAINS_NO_TOPICS' }), {
                     status: 400,
                     headers: { 'Content-Type': 'application/json', 'X-Reason': 'AGENCY_CONTAINS_NO_TOPICS' },
                 }),
-            ),
-        );
+            );
+        });
         renderWithClient(<AgencyPageEdit />);
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Allgemeine Informationen save' }));
+        const topicField = await screen.findByRole('combobox', { name: /^Themen$/ });
+        const topicSelect = topicField.closest('.MuiAutocomplete-root') as HTMLElement;
+        await waitFor(() => expect(within(topicSelect).getByText('Debt counselling')).toBeInTheDocument());
+        // MUI's clear button of the topic select removes the last topic.
+        await user.click(within(topicSelect).getByTitle('Clear'));
+        expect(within(topicSelect).queryByText('Debt counselling')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Allgemeine Informationen save' }));
 
+        await waitFor(() => expect(sentTopics).toHaveLength(1));
+        expect(sentTopics[0] ?? []).toEqual([]);
         // The topic field sits on this card: the message lands on it, not in a generic error.
-        expect(await screen.findByText(NO_TOPIC)).toBeInTheDocument();
-        expect(notificationSpy).not.toHaveBeenCalledWith({ message: 'message.error.default' });
+        await waitFor(() => expect(topicField).toHaveAccessibleDescription(NO_TOPIC));
+        expect(topicField).toHaveAttribute('aria-invalid', 'true');
+        expect(notificationSpy).not.toHaveBeenCalled();
         expect(mocks.cardSaveOnError).toHaveBeenCalledTimes(1);
         notificationSpy.mockRestore();
     });

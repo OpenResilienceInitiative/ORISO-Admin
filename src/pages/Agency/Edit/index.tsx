@@ -151,7 +151,7 @@ const AgencyPageEditForm = ({
     } = useDpaGate(tenantId ?? 0, !isEditing && isTenantScopedAdmin);
     const [form] = Form.useForm();
     const { mutate, mutateAsync, isPending: isAgencySaving } = useAgencyUpdate(id);
-    const { data: tenantTopics } = useTenantTopics(true, true, { failClosed: true });
+    const { data: tenantTopics } = useTenantTopics(true);
     const legalDataMissing = useAgencyLegalDataMissing(agencyData);
     const hasNewLegalTemplate = useHasUnreadLegalProposals('agency', id, isEditing && !isAgencyInaccessible);
     let legalTabIcon: ReactElement | null = null;
@@ -384,7 +384,10 @@ const AgencyPageEditForm = ({
             }
 
             // ORISO-Frontend#2926: a centre that is online needs at least one topic. Say so on the topic field.
-            if (formData.online === true && normalizeTopicIds(formData.topicIds).length === 0) {
+            // Only where that field is shown (the Träger offers topics); otherwise the service creates the
+            // centre offline anyway.
+            const topicFieldShown = (tenantTopics?.length ?? 0) > 0;
+            if (topicFieldShown && formData.online === true && normalizeTopicIds(formData.topicIds).length === 0) {
                 showNoTopicError(form);
                 setSubmitted(false);
                 return;
@@ -392,7 +395,7 @@ const AgencyPageEditForm = ({
 
             persistAgency(formData);
         },
-        [form, isSuperAdmin, persistAgency, showNoTopicError, t],
+        [form, isSuperAdmin, persistAgency, showNoTopicError, t, tenantTopics?.length],
     );
 
     const persistCard = useCallback(
@@ -455,23 +458,6 @@ const AgencyPageEditForm = ({
     // says so and keeps its save closed. The service refuses the same (AGENCY_CONTAINS_NO_TOPICS).
     const activationBlockedReason = normalizeTopicIds(initialValues.topicIds).length === 0 ? NO_TOPIC_KEY : undefined;
 
-    const onSaveCard = useCallback(
-        (formData, options?: { onError?: () => void; form?: ReturnType<typeof Form.useForm>[0] }) => {
-            const isActivatingCounselling = formData.online === true && initialValues.online === false;
-            if (
-                isActivatingCounselling &&
-                normalizeTopicIds(formData.topicIds ?? initialValues.topicIds).length === 0
-            ) {
-                options?.onError?.();
-                showNoTopicError(options?.form);
-                return;
-            }
-
-            persistCard(formData, options);
-        },
-        [initialValues.online, initialValues.topicIds, persistCard, showNoTopicError],
-    );
-
     const onCancel = useCallback(() => {
         if (isEditing) {
             form.resetFields();
@@ -491,7 +477,7 @@ const AgencyPageEditForm = ({
                     node: (
                         <AgencyMasterDataTile
                             initialValues={initialValues}
-                            onSave={onSaveCard}
+                            onSave={persistCard}
                             departmentFieldRequest={departmentFieldRequest}
                             status={
                                 <ManagedEntityStatus
@@ -614,7 +600,7 @@ const AgencyPageEditForm = ({
                     'agency.edit.settings.legal.responsible.title',
                     responsibleTileStatus(agencyData),
                 ),
-                node: <ResponsibleSettings initialValues={initialValues} onSave={onSaveCard} />,
+                node: <ResponsibleSettings initialValues={initialValues} onSave={persistCard} />,
             },
             {
                 id: 'data-protection-contact',
@@ -623,7 +609,7 @@ const AgencyPageEditForm = ({
                     'agency.edit.settings.legal.contact.title',
                     dataProtectionContactTileStatus(agencyData, traegerDpo),
                 ),
-                node: <ContactSettings initialValues={initialValues} onSave={onSaveCard} traegerDpo={traegerDpo} />,
+                node: <ContactSettings initialValues={initialValues} onSave={persistCard} traegerDpo={traegerDpo} />,
             },
             {
                 id: 'contract-documents',

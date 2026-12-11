@@ -254,6 +254,10 @@ export const AgencyDataTable = ({
             <ScopeChip kind="tenant" id={String(row.tenantId)} name={tenantNameOf(row) ?? ''} />
         ) : null;
 
+    // Topics are always on (ORISO-Frontend#2926): a centre without one says so here too.
+    const topicsFact = (names: string[]) =>
+        names.length ? names.join(', ') : <span className={styles.muted}>{t('agency.noTopics')}</span>;
+
     /** Everything that does not fit the row: shown in the expansion row and in the phone card. */
     const details = (row: AgencyData, { withSummary }: { withSummary: boolean }) => {
         const contact = [row.phone, row.email].filter(Boolean);
@@ -279,7 +283,7 @@ export const AgencyDataTable = ({
                     </span>
                 ) : null,
             ],
-            [t('topics.title'), showTopics && names.length ? names.join(', ') : null],
+            [t('topics.title'), showTopics ? topicsFact(names) : null],
             [t('agency.description'), row.description?.trim() || null],
             [
                 t('users.table.lastUpdated'),
