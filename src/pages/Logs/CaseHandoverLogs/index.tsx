@@ -130,6 +130,8 @@ export const CaseHandoverLogsPage = () => {
     };
 
     const rows = data?.data ?? [];
+    // SAFETY: CSSProperties has no index signature for custom properties; the one key is a CSS variable.
+    const stickyStyle = { '--case-handover-sticky-top': `${stickyTop}px` } as CSSProperties;
 
     return (
         <div
@@ -138,7 +140,7 @@ export const CaseHandoverLogsPage = () => {
             className={styles.list}
             data-testid="case-handover-log"
             data-layout={layout}
-            style={{ '--case-handover-sticky-top': `${stickyTop}px` } as CSSProperties}
+            style={stickyStyle}
         >
             {isError && (
                 <Notify
