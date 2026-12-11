@@ -12,7 +12,7 @@ type FieldName = string | Array<string | number>;
 type RangeValue = [number, number];
 type SliderValue = RangeValue | number;
 
-/** A labelled point on the track; the label is shown as given (translate it before). */
+/** A labelled point on the track; the label is an i18n key, translated by the field. */
 export interface SliderMark {
     value: number;
     label: string;

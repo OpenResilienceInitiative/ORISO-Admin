@@ -17,6 +17,7 @@ type Read = { theming: Record<string, unknown> } | undefined;
 
 const state = vi.hoisted(() => ({
     mutate: vi.fn(),
+    refetchOwn: vi.fn(),
     /** GET /tenantadmin/{id}: raw stored values; undefined = not readable. */
     own: undefined as Read,
     /** The appearance form data (may be the effective public read of the signed-in tenant). */
@@ -45,6 +46,7 @@ vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
         isLoading: false,
         isError: options?.ownOverrides ? state.own === undefined : false,
         mutate: state.mutate,
+        refetch: options?.ownOverrides ? state.refetchOwn : vi.fn(),
     }),
 }));
 
@@ -72,9 +74,10 @@ const platformWarmth = (greyWarmth?: number) => {
 };
 
 const openDialog = async (tenantId = '1') => {
-    render(<ThemeBuilder tenantId={tenantId} />);
+    const view = render(<ThemeBuilder tenantId={tenantId} />);
     fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-    return screen.findByRole('slider', SLIDER);
+    const slider = await screen.findByRole('slider', SLIDER);
+    return Object.assign(slider, { rerenderBuilder: () => view.rerender(<ThemeBuilder tenantId={tenantId} />) });
 };
 
 const save = async () => {
@@ -85,6 +88,7 @@ const save = async () => {
 
 afterEach(() => {
     state.mutate.mockReset();
+    state.refetchOwn.mockReset();
     state.own = undefined;
     state.form = undefined;
     state.domain = { id: 77, theming: {} };
@@ -174,6 +178,54 @@ describe('ThemeBuilder Grautonwärme', () => {
         const status = screen.getByTestId('grey-warmth-status');
         expect(status).toHaveAttribute('aria-live', 'polite');
         expect(status).toHaveTextContent('');
+    });
+});
+
+describe('ThemeBuilder Grautonwärme: saving', () => {
+    it('compares with the value the dialog opened with, not with a refetch in between', async () => {
+        ownWarmth(null);
+        platformWarmth(-3);
+        const slider = await openDialog();
+        expect(slider).toHaveValue('-3');
+        // A background refetch while the dialog is open: the platform moved to -2.
+        platformWarmth(-2);
+        slider.rerenderBuilder();
+        expect(await save()).not.toHaveProperty('greyWarmth');
+    });
+
+    it('leaves locked colours out when only the warmth can change', async () => {
+        ownWarmth(null);
+        platformWarmth(-3);
+        state.meta = {
+            'theming.primaryColor': { readOnly: true },
+            'theming.accent': { readOnly: true },
+            'theming.signal': { readOnly: true },
+        };
+        const slider = await openDialog();
+        fireEvent.change(slider, { target: { value: '4' } });
+        const sent = await save();
+        expect(sent).toEqual({ greyWarmth: 4 });
+    });
+
+    it('reads the stored value again after a warmth save, so a reset shows as following the platform', async () => {
+        ownWarmth(5);
+        platformWarmth(3);
+        await openDialog();
+        await userEvent.click(screen.getByRole('button', RESET));
+        await save();
+        const options = state.mutate.mock.calls[0][1] as { onSuccess?: () => void } | undefined;
+        options?.onSuccess?.();
+        expect(state.refetchOwn).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not read again when the warmth was not sent', async () => {
+        ownWarmth(5);
+        platformWarmth(3);
+        await openDialog();
+        await save();
+        const options = state.mutate.mock.calls[0][1] as { onSuccess?: () => void } | undefined;
+        options?.onSuccess?.();
+        expect(state.refetchOwn).not.toHaveBeenCalled();
     });
 });
 

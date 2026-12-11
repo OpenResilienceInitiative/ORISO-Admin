@@ -678,7 +678,11 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
     // Grautonwärme needs the raw stored value (null = follows the platform) and the platform's own
     // value; the current domain's tenant above may be another Träger.
-    const { data: ownData, isLoading: ownLoading } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
+    const {
+        data: ownData,
+        isLoading: ownLoading,
+        refetch: refetchOwn,
+    } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
     const { data: platformBranding, isLoading: platformLoading } = usePublicPlatformBranding();
 
     const locks = {
@@ -733,18 +737,39 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
             greyWarmth: effectiveGreyWarmth ?? null,
         },
     };
+    // The warmth the dialog opened with: the form loads only then, so a refetch while it is open
+    // must not change what counts as "untouched".
+    const openedGreyWarmth = useRef<number | null>(null);
+    const openEditor = () => {
+        openedGreyWarmth.current = initialValues.theming.greyWarmth;
+        setEditorOpen(true);
+    };
     const onSubmit = (values) => {
         const submittedGreyWarmth = values.theming?.greyWarmth;
-        mutate({
-            theming: buildSeedUpdate({
-                accentDark: values.theming?.primaryColor,
-                accentLight: values.theming?.accent,
-                signal: values.theming?.signal,
-                // Only a moved slider or a reset is sent: an untouched inherited value sent back would
-                // count as a change of a locked field, and an unset 0 would become a choice.
-                greyWarmth: submittedGreyWarmth === initialValues.theming.greyWarmth ? undefined : submittedGreyWarmth,
-            }),
-        });
+        // Only a moved slider or a reset is sent: an untouched inherited value sent back would count
+        // as a change of a locked field, and an unset 0 would become a choice.
+        const sendGreyWarmth = isGreyWarmth(submittedGreyWarmth) && submittedGreyWarmth !== openedGreyWarmth.current;
+        mutate(
+            {
+                theming: buildSeedUpdate({
+                    // A locked colour cannot change here, and sending its inherited or default value
+                    // back could pin it or count as a change of a locked field.
+                    accentDark: locks.accentDark ? undefined : values.theming?.primaryColor,
+                    accentLight: locks.accentLight ? undefined : values.theming?.accent,
+                    signal: locks.signal ? undefined : values.theming?.signal,
+                    greyWarmth: sendGreyWarmth ? submittedGreyWarmth : undefined,
+                }),
+            },
+            {
+                // A reset is stored as null ("follows the platform"), not as the number sent, which
+                // is what the cache now holds: read the stored value again.
+                onSuccess: () => {
+                    if (sendGreyWarmth) {
+                        refetchOwn?.();
+                    }
+                },
+            },
+        );
         setEditorOpen(false);
     };
     const canEdit = !(locks.accentDark && locks.accentLight && locks.signal && locks.greyWarmth);
@@ -760,7 +785,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                 isLoading={isLoading || inheritedLoading || ownLoading || platformLoading}
                 titleKey="settings.colors"
                 subTitle={t<string>('settings.colors.howto')}
-                onEdit={() => setEditorOpen(true)}
+                onEdit={openEditor}
                 onSave={() => undefined}
                 variant="dialog"
                 editButtonPlacement="footer"
