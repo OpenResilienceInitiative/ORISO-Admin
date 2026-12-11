@@ -56,6 +56,8 @@ export const invalidateInviteEmailPreviews = (
     // A fetch still running may carry the old branding. Invalidating keeps a running first fetch (a
     // query without data), so it is cancelled first and the preview on screen asks again.
     const invalidate = () => {
+        // Marked stale at once, so callers see it right after the save; the refetch follows.
+        queryClient.invalidateQueries({ ...filters, refetchType: 'none' }).catch(() => undefined);
         queryClient
             .cancelQueries(filters)
             .then(() => queryClient.invalidateQueries(filters))
