@@ -27,7 +27,10 @@ export const EMPTY_LOG_FILTERS: LogFilters = { from: '', to: '', tenantId: null,
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** A real calendar day as `YYYY-MM-DD`, else ''. */
+/**
+ * A complete, real calendar day from 1970 on as `YYYY-MM-DD`, else ''. Chrome reports partial years while the
+ * admin types (`0002-12-15`), so a date field commits only what passes here.
+ */
 const readDay = (value: string | null): string => {
     const match = value ? DAY.exec(value) : null;
     if (!match) return '';
@@ -36,6 +39,8 @@ const readDay = (value: string | null): string => {
     const real = date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
     return real && year >= 1970 ? match[0] : '';
 };
+
+export const isLogDay = (value: string): boolean => readDay(value) !== '';
 
 const readId = (value: string | null): number | null => {
     if (!value || !/^\d+$/.test(value)) return null;
@@ -88,3 +93,24 @@ export const activeFilterCount = (filters: LogFilters): number =>
     [filters.from, filters.to, filters.tenantId, filters.agencyId, filters.types.length > 0].filter(
         (value) => value !== '' && value !== null && value !== false,
     ).length;
+
+/** What a tab and the signed-in admin can filter by (ORISO-Admin#1368). */
+export interface LogFilterSupport {
+    /** False for Träger and Beratungsstellen-Admins: the server holds them to their own Träger. */
+    tenant: boolean;
+    /** False for a log without Beratungsstelle (the inactivity log). */
+    agency: boolean;
+    /** The types this log knows. */
+    types: readonly string[];
+}
+
+/**
+ * Drops what does not apply here: a Träger from a link a platform admin shared, a Beratungsstelle on a log
+ * without one, a type of another tab. Neither the request nor the count on the "Filter" button sees them.
+ */
+export const scopeLogFilters = (filters: LogFilters, support: LogFilterSupport): LogFilters => ({
+    ...filters,
+    tenantId: support.tenant ? filters.tenantId : null,
+    agencyId: support.agency ? filters.agencyId : null,
+    types: filters.types.filter((type) => support.types.includes(type)),
+});

@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useCaseHandoverLogsData } from '../../../hooks/useCaseHandoverLogsData';
 import { caseHandoverRow } from '../common/logRows';
 import { LogTabView } from '../common/LogTabView';
-import { placeLabels } from '../common/placeLabels';
 import { useLogFilters } from '../common/useLogFilters';
 import { CASE_HANDOVER_STATUSES, statusTranslationKey } from './caseHandoverLogLabels';
 
@@ -13,7 +12,7 @@ import { CASE_HANDOVER_STATUSES, statusTranslationKey } from './caseHandoverLogL
  */
 export const CaseHandoverLogsPage = () => {
     const { t } = useTranslation();
-    const filters = useLogFilters();
+    const filters = useLogFilters({ types: CASE_HANDOVER_STATUSES });
     const query = useCaseHandoverLogsData({ page: filters.page, perPage: filters.perPage, filters: filters.filters });
     const entries = query.data?.data ?? [];
 
@@ -26,7 +25,6 @@ export const CaseHandoverLogsPage = () => {
             query={query}
             rows={entries.map((entry) => caseHandoverRow(entry, t))}
             total={query.data?.total ?? 0}
-            {...placeLabels(entries, filters.filters)}
         />
     );
 };

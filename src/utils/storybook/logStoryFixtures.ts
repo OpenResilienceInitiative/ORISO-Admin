@@ -7,9 +7,11 @@ import { LogScopeContext, type LogScope } from '../../pages/Logs/common/LogScope
 
 export const TRAEGER = 'Caritas Springfield';
 
-export const PLATFORM_SCOPE: LogScope = { kind: 'platform' };
-export const TRAEGER_SCOPE: LogScope = { kind: 'traeger', tenantName: TRAEGER };
-export const AGENCY_SCOPE: LogScope = { kind: 'agency', tenantName: TRAEGER };
+export const PLATFORM_SCOPE: LogScope = { kind: 'platform', agencyPicker: true };
+export const TRAEGER_SCOPE: LogScope = { kind: 'traeger', tenantId: 3, tenantName: TRAEGER, agencyPicker: true };
+/** A Träger admin without `Agency.read` (tenant-admin + user-admin, no agency-admin): no Beratungsstelle picker. */
+export const TRAEGER_WITHOUT_AGENCIES_SCOPE: LogScope = { ...TRAEGER_SCOPE, agencyPicker: false };
+export const AGENCY_SCOPE: LogScope = { kind: 'agency', tenantId: 3, tenantName: TRAEGER, agencyPicker: true };
 
 /** The Träger and Beratungsstelle pickers search the services; these answer them. */
 export const pickerHandlers = [

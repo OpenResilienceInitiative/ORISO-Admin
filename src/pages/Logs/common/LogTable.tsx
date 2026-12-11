@@ -1,4 +1,5 @@
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import classNames from 'classnames';
@@ -32,13 +33,29 @@ import styles from './logTable.module.scss';
  */
 export const LOG_TABLE_BANDS: ListBands = { phoneBelow: 900, wideFrom: 900 };
 
-/** Why a log could not be shown: no permission (403, no retry) is not the same as a failed request. */
-export type LogErrorKind = 'forbidden' | 'failed' | null;
+/**
+ * Why a log could not be shown (CLAUDE.md: tell the causes apart): no permission (403, no retry), a filter the
+ * server refused (400, reset the filters), an expired session (401) and anything else (retry).
+ */
+export type LogErrorKind = 'forbidden' | 'refused' | 'session' | 'failed' | null;
+
+const ERROR_KINDS = new Map<string, LogErrorKind>([
+    [FETCH_ERRORS.FORBIDDEN, 'forbidden'],
+    [FETCH_ERRORS.BAD_REQUEST, 'refused'],
+    [FETCH_ERRORS.UNAUTHORIZED, 'session'],
+]);
 
 export const logErrorKind = (isError: boolean, error: Error | null): LogErrorKind => {
     if (!isError) return null;
-    return error?.message === FETCH_ERRORS.FORBIDDEN ? 'forbidden' : 'failed';
+    return ERROR_KINDS.get(error?.message ?? '') ?? 'failed';
 };
+
+const ERROR_STATES = {
+    forbidden: { title: 'logs.denied.title', hint: 'logs.denied.hint', Icon: LockOutlinedIcon },
+    refused: { title: 'logs.refused.title', hint: 'logs.refused.hint', Icon: FilterAltOffOutlinedIcon },
+    session: { title: 'logs.session.title', hint: 'logs.session.hint', Icon: LockOutlinedIcon },
+    failed: { title: 'logs.error.title', hint: 'logs.error.hint', Icon: ErrorOutlineIcon },
+} as const;
 
 export interface LogTableProps {
     ariaLabel: string;
@@ -50,6 +67,8 @@ export interface LogTableProps {
     /** Shown as the empty state's action when filters are set. */
     onResetFilters: () => void;
     hasFilters: boolean;
+    /** Von or Bis is set: only then does the empty state speak of "the chosen period". */
+    hasPeriod?: boolean;
     /** 1-based. */
     page: number;
     perPage: number;
@@ -74,6 +93,7 @@ export const LogTable = ({
     onRetry,
     onResetFilters,
     hasFilters,
+    hasPeriod = false,
     page,
     perPage,
     onPageChange,
@@ -122,16 +142,20 @@ export const LogTable = ({
     const stickyStyle = { '--log-table-sticky-top': `${stickyTop}px` } as CSSProperties;
 
     if (error) {
-        const forbidden = error === 'forbidden';
+        const { title, hint, Icon } = ERROR_STATES[error];
+        // Asking again brings back neither a permission nor a session; a refused filter needs other filters.
+        const actions = {
+            failed: { label: t('logs.error.retry'), onClick: onRetry },
+            refused: { label: t('logs.empty.reset'), onClick: onResetFilters },
+        } as const;
         return (
             <div ref={containerRef} className={styles.list} data-testid="log-table" data-state={error}>
                 <div role="alert" className={styles.state}>
                     <DashboardEmptyState
-                        icon={forbidden ? <LockOutlinedIcon /> : <ErrorOutlineIcon />}
-                        title={t(forbidden ? 'logs.denied.title' : 'logs.error.title')}
-                        description={t(forbidden ? 'logs.denied.hint' : 'logs.error.hint')}
-                        // A missing permission does not come back by asking again.
-                        action={forbidden ? undefined : { label: t('logs.error.retry'), onClick: onRetry }}
+                        icon={<Icon />}
+                        title={t(title)}
+                        description={t(hint)}
+                        action={error === 'failed' || error === 'refused' ? actions[error] : undefined}
                     />
                 </div>
             </div>
@@ -162,7 +186,7 @@ export const LogTable = ({
                 empty={
                     <DashboardEmptyState
                         icon={<InboxOutlinedIcon />}
-                        title={t('logs.empty.title')}
+                        title={t(hasPeriod ? 'logs.empty.title' : 'logs.empty.titleAny')}
                         description={t('logs.empty.hint')}
                         action={hasFilters ? { label: t('logs.empty.reset'), onClick: onResetFilters } : undefined}
                     />

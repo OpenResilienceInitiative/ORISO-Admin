@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HintText } from '../../../components/HintText';
 import { LogFilterBar, type LogFilterOption } from '../LogFilterBar';
@@ -18,8 +19,6 @@ export interface LogTabViewProps {
     query: { isLoading: boolean; isError: boolean; error: Error | null; refetch: () => void };
     rows: LogRow[];
     total: number;
-    tenantLabel?: string | null;
-    agencyLabel?: string | null;
 }
 
 /**
@@ -35,11 +34,16 @@ export const LogTabView = ({
     query,
     rows,
     total,
-    tenantLabel,
-    agencyLabel,
 }: LogTabViewProps) => {
     const { t } = useTranslation();
     const scope = useLogScope();
+
+    // A link or a narrower filter can point past the last page: go to the last one, without a history entry.
+    const lastPage = Math.max(1, Math.ceil(total / filters.perPage));
+    const pastTheEnd = !query.isLoading && !query.isError && total > 0 && filters.page > lastPage;
+    useEffect(() => {
+        if (pastTheEnd) filters.replacePage(lastPage);
+    }, [pastTheEnd, lastPage, filters]);
 
     let scopeHint: string | null = null;
     if (scope.kind === 'traeger') {
@@ -65,8 +69,6 @@ export const LogTabView = ({
                 typeOptions={typeOptions}
                 scope={scope}
                 agencyFilter={agencyFilter}
-                tenantLabel={tenantLabel}
-                agencyLabel={agencyLabel}
             />
             <LogTable
                 ariaLabel={title}
@@ -79,6 +81,7 @@ export const LogTabView = ({
                 }}
                 onResetFilters={filters.reset}
                 hasFilters={filters.activeCount > 0}
+                hasPeriod={Boolean(filters.filters.from || filters.filters.to)}
                 page={filters.page}
                 perPage={filters.perPage}
                 onPageChange={filters.setPage}

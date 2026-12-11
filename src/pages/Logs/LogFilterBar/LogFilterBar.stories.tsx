@@ -7,13 +7,14 @@ import {
     PLATFORM_SCOPE,
     TRAEGER,
     TRAEGER_SCOPE,
+    TRAEGER_WITHOUT_AGENCIES_SCOPE,
     desktop,
     expectContained,
     inContainer,
     phone,
     pickerHandlers,
 } from '../../../utils/storybook/logStoryFixtures';
-import { LogFilterBar, LOG_FILTER_BAR_BANDS, type LogFilterBarProps } from '.';
+import { LogFilterBar, LOG_FILTER_BAR_BANDS, LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY, type LogFilterBarProps } from '.';
 
 const TYPES = [
     { value: 'GRANTED', label: 'Gewährt' },
@@ -91,17 +92,65 @@ export const PlatformWithFilters: Story = {
     },
 };
 
-/** Träger admin: the Träger is shown, locked, with the reason in a tooltip (decision 2A). */
+/** Träger admin: the Träger is shown as the user lists' chip, locked, the lock says why (decision 2A). */
 export const TraegerAdminLocked: Story = {
     decorators: [inContainer(1200)],
     args: { scope: TRAEGER_SCOPE },
-    play: async ({ canvas, userEvent }) => {
+    play: async ({ canvas }) => {
         const locked = canvas.getByTestId('log-filter-tenant-locked');
         await expect(locked).toHaveTextContent(TRAEGER);
         await expect(canvas.queryByRole('combobox', { name: 'Träger' })).toBeNull();
-        await userEvent.tab();
-        locked.focus();
-        await waitFor(() => expect(canvas.getByText('Durch Ihre Rolle festgelegt')).toBeVisible());
+        canvas.getByTestId('log-filter-tenant-lock').focus();
+        await waitFor(() => expect(canvas.getByRole('tooltip')).toHaveTextContent('Durch Ihre Rolle festgelegt'));
+    },
+};
+
+/** Träger admin without `Agency.read`: no Beratungsstelle picker, so its list is never asked for (403). */
+export const TraegerAdminWithoutAgencyList: Story = {
+    decorators: [inContainer(1200)],
+    args: { scope: TRAEGER_WITHOUT_AGENCIES_SCOPE },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByTestId('log-filter-tenant-locked')).toBeVisible();
+        await expect(canvas.queryByRole('combobox', { name: 'Beratungsstelle' })).toBeNull();
+    },
+};
+
+/** A Träger and a Beratungsstelle from a link: both named from the lists, not shown as bare IDs. */
+export const PlatformDeepLinkNames: Story = {
+    decorators: [inContainer(1200)],
+    render: (args) => <Stateful {...args} initial={{ ...EMPTY_LOG_FILTERS, tenantId: 3, agencyId: 12 }} />,
+    play: async ({ canvas }) => {
+        await waitFor(() => expect(canvas.getByRole('combobox', { name: 'Träger' })).toHaveValue(TRAEGER));
+        await waitFor(() =>
+            expect(canvas.getByRole('combobox', { name: 'Beratungsstelle' })).toHaveValue('Suchtberatung Springfield'),
+        );
+    },
+};
+
+/** The values Chrome (de-DE) reports while the year of 15.12.2026 is typed digit by digit. */
+const TYPED_YEAR = ['0002-12-15', '0020-12-15', '0202-12-15', '2026-12-15'];
+
+/** Sets the value the way the browser does on each keystroke, so React sees one input event per value. */
+const typeAsChrome = (input: HTMLInputElement, value: string) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+/**
+ * Typing a date by keyboard: the partial years Chrome reports stay in the field and never reach the URL;
+ * the bar commits once, with the complete day.
+ */
+export const TypingADate: Story = {
+    decorators: [inContainer(1200)],
+    play: async ({ canvas, args }) => {
+        const from = canvas.getByLabelText('Von');
+        if (!(from instanceof HTMLInputElement)) throw new Error('Von is no input');
+        TYPED_YEAR.slice(0, 3).forEach((value) => typeAsChrome(from, value));
+        await expect(args.onChange).not.toHaveBeenCalled();
+        await expect(from).toHaveValue('0202-12-15');
+        typeAsChrome(from, TYPED_YEAR[3]);
+        await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ from: '2026-12-15' }));
+        await expect(args.onChange).toHaveBeenCalledTimes(1);
     },
 };
 
@@ -111,7 +160,12 @@ export const StellenAdmin: Story = {
     args: { scope: AGENCY_SCOPE },
     play: async ({ canvas }) => {
         await expect(canvas.getByTestId('log-filter-tenant-locked')).toHaveTextContent(TRAEGER);
-        await waitFor(() => expect(canvas.getByText('Meine Beratungsstellen')).toBeVisible());
+        await waitFor(() =>
+            expect(canvas.getByRole('combobox', { name: 'Beratungsstelle' })).toHaveAttribute(
+                'placeholder',
+                'Meine Beratungsstellen',
+            ),
+        );
     },
 };
 
@@ -143,6 +197,17 @@ export const JustBelowRowThreshold: Story = {
     play: async ({ canvasElement, canvas }) => {
         await waitFor(() => expect(canvasElement.querySelector('[data-layout="folded"]')).not.toBeNull());
         await expect(canvas.getByRole('button', { name: /^Filter/ })).toHaveTextContent('3');
+        await expectContained(canvasElement, '[role="group"] > *');
+    },
+};
+
+/** The inactivity log's five controls at their own threshold, still in one row. */
+export const WithoutAgencyAtRowThreshold: Story = {
+    decorators: [inContainer(LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY.wideFrom)],
+    args: { agencyFilter: false },
+    render: (args) => <Stateful {...args} initial={FILTERED} />,
+    play: async ({ canvasElement }) => {
+        await waitFor(() => expect(canvasElement.querySelector('[data-layout="row"]')).not.toBeNull());
         await expectContained(canvasElement, '[role="group"] > *');
     },
 };

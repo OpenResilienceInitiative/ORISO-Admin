@@ -35,7 +35,7 @@ export const useCaseSharingLogsData = ({ page, perPage, filters = EMPTY_LOG_FILT
                 url: caseSharingLogsUrl({ page, perPage, filters }),
                 method: FETCH_METHODS.GET,
                 skipAuth: false,
-                responseHandling: [FETCH_ERRORS.FORBIDDEN],
+                responseHandling: [FETCH_ERRORS.FORBIDDEN, FETCH_ERRORS.BAD_REQUEST],
             })
                 .then(withUtcInstants)
                 .then(toCaseSharingChanges),

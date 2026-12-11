@@ -32,7 +32,7 @@ interface LogsTabsLayoutProps {
     scope?: LogScope;
 }
 
-const PLATFORM_SCOPE: LogScope = { kind: 'platform' };
+const PLATFORM_SCOPE: LogScope = { kind: 'platform', agencyPicker: true };
 
 /**
  * The single "Logs" section: one page, URL-driven tabs, and only the tabs the current admin may

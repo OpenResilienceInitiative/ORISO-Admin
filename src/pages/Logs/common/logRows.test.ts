@@ -7,7 +7,7 @@ import { caseHandoverRow, caseSharingRow, inactiveAccountRow, supervisorRow, typ
 
 /** Echoes the key with its values, so the test sees which text and which names were chosen. */
 const t: LogT = (key, options) => {
-    const values = { ...(options ?? {}) } as Record<string, unknown>;
+    const values: Record<string, unknown> = { ...(options ?? {}) };
     delete values.defaultValue;
     const shown = Object.entries(values)
         .map(([name, value]) => `${name}=${String(value)}`)
@@ -63,6 +63,23 @@ describe('caseHandoverRow', () => {
         expect(row.change).toBe('logs.change.fromTo(from=logs.values.unknown,to=logs.values.unknown)');
         expect(row.tenant).toBe('logs.values.unknown');
         expect(shownText(row)).not.toMatch(LOGINS);
+    });
+
+    it('shows "–" for a previous counsellor the request has none of, "Unbekannt" only for a known one without name', () => {
+        expect(caseHandoverRow({ ...HANDOVER, previousConsultantId: null, previousName: null }, t).change).toBe(
+            'logs.change.fromTo(from=logs.values.none,to=Marge Simpson)',
+        );
+    });
+
+    it('keeps a status the Admin does not know yet visible as "Unbekannt (CODE)"', () => {
+        // Like i18next: a key it has no text for falls back to the given defaultValue.
+        const missing: LogT = (key, options) =>
+            key.includes('NEW_') && options?.defaultValue !== undefined
+                ? String(options.defaultValue)
+                : t(key, options);
+        const row = caseHandoverRow({ ...HANDOVER, status: 'NEW_STATUS', auditOutcome: 'NEW_OUTCOME' }, missing);
+        expect(row.badge.label).toBe('logs.values.unknownCode(code=NEW_STATUS)');
+        expect(row.detail).toContain('logs.values.unknownCode(code=NEW_OUTCOME)');
     });
 
     it('shows "–" for a Beratungsstelle the entry has none of', () => {
@@ -185,14 +202,22 @@ describe('inactiveAccountRow', () => {
         expect(shownText(row)).not.toMatch(/example\.org|uuid-1/);
     });
 
-    it('reads an advice seeker without name as "Unbekannt", never by ID', () => {
+    it('reads an advice seeker, who has no name by contract, by the role, never by ID', () => {
         const row = inactiveAccountRow(
             { ...INACTIVE, accountRole: 'ASKER', accountName: null, emailDispatched: false, lastActivityAt: null },
             t,
             (iso) => iso,
         );
-        expect(row.subject).toBe('logs.values.unknown');
+        expect(row.subject).toBe('logs.values.asker');
         expect(row.change).toBe('logs.change.inactiveNoActivity(days=180)');
         expect(row.detail).toBe('logs.change.inactiveNotSent(name=Spider Pig)');
+    });
+
+    it('says neither "sent" nor "not sent" when the dispatch is unknown', () => {
+        const row = inactiveAccountRow({ ...INACTIVE, emailDispatched: null }, t, (iso) => iso);
+        expect(row.detail).toBe('logs.change.inactiveUnknown(name=Spider Pig)');
+        expect(inactiveAccountRow({ ...INACTIVE, accountName: null }, t, (iso) => iso).subject).toBe(
+            'logs.values.unknown',
+        );
     });
 });

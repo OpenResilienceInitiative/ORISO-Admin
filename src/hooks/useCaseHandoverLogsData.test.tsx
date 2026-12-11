@@ -30,3 +30,21 @@ describe('useCaseHandoverLogsData', () => {
         expect(window.location.href).toBe(before);
     });
 });
+
+describe('log hooks: a refused filter', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    // ORISO-Admin#1368: a 400 means the server refused a filter, which the tab says apart from a failure.
+    it('reports a 400 as BAD_REQUEST to the page', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response(null, { status: 400 })),
+        );
+        const { result } = renderHook(() => useCaseHandoverLogsData({ page: 1, perPage: 20 }), { wrapper });
+
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        expect((result.current.error as Error).message).toBe(FETCH_ERRORS.BAD_REQUEST);
+    });
+});

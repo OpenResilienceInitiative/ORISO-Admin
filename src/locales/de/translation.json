@@ -5639,5 +5639,14 @@
     "logs.change.inactiveNoActivity": "Keine Aktivität erfasst, Schwelle {{days}} Tage",
     "logs.change.inactiveSent": "Hinweis an {{name}} per E-Mail versendet",
     "logs.change.inactiveNotSent": "Hinweis an {{name}} nicht versendet",
-    "caseHandoverLogs.auditOutcome.ACCESS_REQUEST_WITHDRAWN": "Anfrage zurückgezogen"
+    "caseHandoverLogs.auditOutcome.ACCESS_REQUEST_WITHDRAWN": "Anfrage zurückgezogen",
+    "logs.values.unknownCode": "Unbekannt ({{code}})",
+    "logs.values.asker": "Ratsuchende:r",
+    "logs.change.inactiveUnknown": "Hinweis an {{name}}: –",
+    "logs.empty.titleAny": "Keine Einträge",
+    "logs.refused.title": "Dieser Filter wird nicht unterstützt",
+    "logs.refused.hint": "Der Server hat die Filter abgelehnt. Setzen Sie die Filter zurück und versuchen Sie es mit anderen Werten.",
+    "logs.session.title": "Ihre Sitzung ist abgelaufen",
+    "logs.session.hint": "Bitte melden Sie sich neu an. Ihre Filter bleiben im Link erhalten.",
+    "logs.filters.lockedLabel": "Träger, durch Ihre Rolle festgelegt"
 }

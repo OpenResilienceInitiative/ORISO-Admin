@@ -16,11 +16,8 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
-// The pickers search the services; this page test is about the wiring, not the pickers.
-vi.mock('../../Addons/RemoteSearchSelect', () => ({
-    TenantSelect: () => null,
-    AgencySelect: () => null,
-}));
+// The pickers load the Träger and Beratungsstellen; this page test is about the wiring, not the pickers.
+vi.mock('../LogFilterBar', () => ({ LogFilterBar: () => null }));
 
 const mocks = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }));
 
@@ -74,7 +71,8 @@ describe('CaseHandoverLogsPage', () => {
 
     it('loads with the filters of a deep link', () => {
         open('/admin/logs/case-handover?from=2026-12-01&type=GRANTED&page=2');
-        expect(mocks.calls.at(-1)).toEqual({
+        // The first request carries the link as it is (the mock then has only one page, see below).
+        expect(mocks.calls[0]).toEqual({
             page: 2,
             perPage: 20,
             filters: { from: '2026-12-01', to: '', tenantId: null, agencyId: null, types: ['GRANTED'] },
@@ -93,5 +91,10 @@ describe('CaseHandoverLogsPage', () => {
         open('/admin/logs/case-handover?page=3');
         await userEvent.selectOptions(screen.getByRole('combobox', { name: /dataTable.pagination.rowsPerPage/ }), '50');
         expect(mocks.calls.at(-1)).toMatchObject({ page: 1, perPage: 50 });
+    });
+
+    it('goes back to the last page when a link points past the end', () => {
+        open('/admin/logs/case-handover?page=9');
+        expect(mocks.calls.at(-1)).toMatchObject({ page: 1 });
     });
 });

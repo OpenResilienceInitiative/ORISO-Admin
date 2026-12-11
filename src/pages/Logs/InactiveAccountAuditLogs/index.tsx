@@ -14,7 +14,7 @@ const ACCOUNT_ROLES = ['CONSULTANT', 'ASKER', 'ADMIN'];
  */
 export const InactiveAccountAuditLogsPage = () => {
     const { t, i18n } = useTranslation();
-    const filters = useLogFilters();
+    const filters = useLogFilters({ types: ACCOUNT_ROLES, agencyFilter: false });
     const query = useInactiveAccountAuditLogsData({
         page: filters.page,
         perPage: filters.perPage,
@@ -33,9 +33,6 @@ export const InactiveAccountAuditLogsPage = () => {
             query={query}
             rows={entries.map((entry) => inactiveAccountRow(entry, t, formatDay))}
             total={query.data?.total ?? 0}
-            tenantLabel={
-                entries.find((entry) => entry.accountTenantId === filters.filters.tenantId)?.accountTenantName ?? null
-            }
         />
     );
 };

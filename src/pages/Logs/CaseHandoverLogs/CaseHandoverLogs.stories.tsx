@@ -160,7 +160,12 @@ export const StellenAdmin: Story = {
         await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(
             'Sie sehen Einträge Ihrer Beratungsstellen.',
         );
-        await waitFor(() => expect(canvas.getByText('Meine Beratungsstellen')).toBeVisible());
+        await waitFor(() =>
+            expect(canvas.getByRole('combobox', { name: 'Beratungsstelle' })).toHaveAttribute(
+                'placeholder',
+                'Meine Beratungsstellen',
+            ),
+        );
     },
 };
 

@@ -3,7 +3,9 @@ import {
     EMPTY_LOG_FILTERS,
     activeFilterCount,
     appendLogFilters,
+    isLogDay,
     readLogListState,
+    scopeLogFilters,
     writeLogListState,
 } from './logFilters';
 
@@ -85,5 +87,37 @@ describe('activeFilterCount', () => {
         expect(activeFilterCount({ from: '2026-12-01', to: '', tenantId: 3, agencyId: null, types: ['A', 'B'] })).toBe(
             3,
         );
+    });
+});
+
+describe('isLogDay', () => {
+    // Chrome reports partial years while typing (de-DE): 0002-12-15, 0020-12-15, 0202-12-15, 2026-12-15.
+    it('accepts only a complete, real day from 1970 on', () => {
+        expect(['0002-12-15', '0202-12-15', '2026-02-30', '', '15.12.2026'].map(isLogDay)).toEqual([
+            false,
+            false,
+            false,
+            false,
+            false,
+        ]);
+        expect(isLogDay('2026-12-15')).toBe(true);
+    });
+});
+
+describe('scopeLogFilters', () => {
+    const shared = { from: '', to: '', tenantId: 7, agencyId: 12, types: ['GRANTED', 'BOGUS'] };
+
+    // ORISO-Admin#1368: a link shared by a platform admin must not narrow a Träger admin's list to nothing.
+    it('drops a Träger for admins held to their own, and a Beratungsstelle on logs without one', () => {
+        expect(scopeLogFilters(shared, { tenant: false, agency: false, types: ['GRANTED'] })).toEqual({
+            ...shared,
+            tenantId: null,
+            agencyId: null,
+            types: ['GRANTED'],
+        });
+    });
+
+    it('keeps every filter the log and the admin support', () => {
+        expect(scopeLogFilters(shared, { tenant: true, agency: true, types: ['GRANTED', 'BOGUS'] })).toEqual(shared);
     });
 });

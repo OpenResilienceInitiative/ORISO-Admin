@@ -22,15 +22,26 @@ export interface ScopeFilterProps {
     multiple?: boolean;
     disabled?: boolean;
     loading?: boolean;
+    /** Overrides "Alle Träger" / "Alle Beratungsstellen", e.g. "Meine Beratungsstellen" for a centre admin. */
+    placeholder?: string;
 }
 
 const LABEL_FALLBACKS = { tenant: 'Träger', agency: 'Beratungsstelle' } as const;
 
 /** Searchable Träger or BST picker for the users toolbar. */
-export const ScopeFilter = ({ kind, options, value, onChange, multiple, disabled, loading }: ScopeFilterProps) => {
+export const ScopeFilter = ({
+    kind,
+    options,
+    value,
+    onChange,
+    multiple,
+    disabled,
+    loading,
+    placeholder: placeholderOverride,
+}: ScopeFilterProps) => {
     const { t } = useTranslation();
     const label = t(`userTable.filter.${kind}`, LABEL_FALLBACKS[kind]);
-    const placeholder = t(`userTable.filter.all.${kind}`);
+    const placeholder = placeholderOverride ?? t(`userTable.filter.all.${kind}`);
     // An id the options do not know (yet) keeps a placeholder, so the selection never silently drops.
     const selected = value.map((id) => options.find((option) => option.id === id) ?? { id, name: id });
 

@@ -113,7 +113,7 @@ export const Loading: Story = {
 
 /** Nothing in the chosen period, filters set: the empty state offers to reset them. */
 export const EmptyWithFilters: Story = {
-    args: { rows: [], total: 0, hasFilters: true },
+    args: { rows: [], total: 0, hasFilters: true, hasPeriod: true },
     play: async ({ canvas, args, userEvent }) => {
         await waitFor(() => expect(canvas.getByText('Keine Einträge im gewählten Zeitraum')).toBeVisible());
         await userEvent.click(canvas.getByRole('button', { name: 'Filter zurücksetzen' }));
@@ -125,7 +125,7 @@ export const EmptyWithFilters: Story = {
 export const Empty: Story = {
     args: { rows: [], total: 0 },
     play: async ({ canvas }) => {
-        await waitFor(() => expect(canvas.getByText('Keine Einträge im gewählten Zeitraum')).toBeVisible());
+        await waitFor(() => expect(canvas.getByText('Keine Einträge')).toBeVisible());
         await expect(canvas.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
     },
 };
@@ -138,6 +138,25 @@ export const ErrorState: Story = {
         await expect(canvas.getByRole('alert')).toHaveTextContent('Das Protokoll konnte nicht geladen werden');
         await userEvent.click(canvas.getByRole('button', { name: 'Erneut versuchen' }));
         await expect(args.onRetry).toHaveBeenCalledTimes(1);
+    },
+};
+
+/** 400: the server refused a filter; said as such, with the reset instead of a retry. */
+export const Refused: Story = {
+    args: { rows: [], total: 0, error: 'refused' },
+    play: async ({ canvas, args, userEvent }) => {
+        await expect(canvas.getByRole('alert')).toHaveTextContent('Dieser Filter wird nicht unterstützt');
+        await userEvent.click(canvas.getByRole('button', { name: 'Filter zurücksetzen' }));
+        await expect(args.onResetFilters).toHaveBeenCalledTimes(1);
+    },
+};
+
+/** 401 after the token refresh failed: the session expired; no retry (the app signs out). */
+export const SessionExpired: Story = {
+    args: { rows: [], total: 0, error: 'session' },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('alert')).toHaveTextContent('Ihre Sitzung ist abgelaufen');
+        await expect(canvas.queryByRole('button')).toBeNull();
     },
 };
 

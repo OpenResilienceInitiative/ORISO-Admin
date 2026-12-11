@@ -110,8 +110,7 @@ type TenantSelectProps = Omit<RemoteSearchSelectProps, 'search'>;
 
 export const TenantSelect = (props: TenantSelectProps) => <RemoteSearchSelect {...props} search={searchTenants} />;
 
-/** Without `tenantId` the search covers every Beratungsstelle the caller may read (the server scopes it). */
-type AgencySelectProps = Omit<RemoteSearchSelectProps, 'search'> & { tenantId?: number };
+type AgencySelectProps = Omit<RemoteSearchSelectProps, 'search'> & { tenantId: number };
 
 export const AgencySelect = ({ tenantId, ...props }: AgencySelectProps) => {
     const search = useMemo(

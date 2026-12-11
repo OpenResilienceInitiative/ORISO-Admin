@@ -73,10 +73,29 @@ describe('LogTable', () => {
     });
 
     it('offers "Filter zurücksetzen" on an empty, filtered result', async () => {
-        const { onResetFilters } = renderTable({ rows: [], total: 0, hasFilters: true });
+        const { onResetFilters } = renderTable({ rows: [], total: 0, hasFilters: true, hasPeriod: true });
         expect(screen.getByText('logs.empty.title')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'logs.empty.reset' }));
         expect(onResetFilters).toHaveBeenCalledTimes(1);
+    });
+
+    it('speaks of "the chosen period" only when a period is set', () => {
+        renderTable({ rows: [], total: 0, hasFilters: true });
+        expect(screen.getByText('logs.empty.titleAny')).toBeInTheDocument();
+        expect(screen.queryByText('logs.empty.title')).toBeNull();
+    });
+
+    it('says a refused filter (400) apart from a failure, and offers the reset', async () => {
+        const { onResetFilters } = renderTable({ error: 'refused' });
+        expect(screen.getByRole('alert')).toHaveTextContent('logs.refused.title');
+        await userEvent.click(screen.getByRole('button', { name: 'logs.empty.reset' }));
+        expect(onResetFilters).toHaveBeenCalledTimes(1);
+    });
+
+    it('says an expired session (401) apart from a failure, without retry', () => {
+        renderTable({ error: 'session' });
+        expect(screen.getByRole('alert')).toHaveTextContent('logs.session.title');
+        expect(screen.queryByRole('button')).toBeNull();
     });
 
     it('offers a retry when loading failed', async () => {
@@ -99,6 +118,8 @@ describe('logErrorKind', () => {
         expect(logErrorKind(false, null)).toBeNull();
         expect(logErrorKind(true, new Error(FETCH_ERRORS.FORBIDDEN))).toBe('forbidden');
         expect(logErrorKind(true, new Error(FETCH_ERRORS.CATCH_ALL))).toBe('failed');
+        expect(logErrorKind(true, new Error(FETCH_ERRORS.BAD_REQUEST))).toBe('refused');
+        expect(logErrorKind(true, new Error(FETCH_ERRORS.UNAUTHORIZED))).toBe('session');
         expect(logErrorKind(true, null)).toBe('failed');
     });
 });

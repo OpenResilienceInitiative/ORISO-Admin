@@ -51,6 +51,16 @@ const text = (value: string | null | undefined) => (value ?? '').trim();
 /** A display name, or "Unbekannt". Logins and e-mail addresses are never a fallback. */
 export const shownName = (name: string | null | undefined, t: LogT) => text(name) || t('logs.values.unknown');
 
+/** A person who may be missing: "–" when there is none, "Unbekannt" when only the ID is known. */
+const shownPerson = (name: string | null | undefined, id: string | null | undefined, t: LogT) => {
+    if (text(name)) return text(name);
+    return id ? t('logs.values.unknown') : t('logs.values.none');
+};
+
+/** The text for a backend code; a code the Admin has no text for yet stays visible: "Unbekannt (CODE)". */
+const codeLabel = (key: string, code: string, t: LogT) =>
+    t(key, { defaultValue: t('logs.values.unknownCode', { code }) });
+
 /** A Träger or Beratungsstelle: its name, "Unbekannt" when only the ID is known, "–" when there is none. */
 const shownPlace = (name: string | null | undefined, id: number | null | undefined, t: LogT) => {
     if (text(name)) return text(name);
@@ -71,7 +81,7 @@ export const caseHandoverRow = (row: CaseHandoverLogEntry, t: LogT): LogRow => {
         : '';
     // Raw audit codes (ACCESS_REQUEST_WITHDRAWN …) always go through the locale.
     const outcome = row.auditOutcome
-        ? t(auditOutcomeTranslationKey(row.auditOutcome), { defaultValue: t('logs.values.unknown') })
+        ? codeLabel(auditOutcomeTranslationKey(row.auditOutcome), row.auditOutcome, t)
         : '';
     return {
         id: String(row.requestId),
@@ -82,10 +92,10 @@ export const caseHandoverRow = (row: CaseHandoverLogEntry, t: LogT): LogRow => {
         subject: t('logs.values.case', { id: row.sessionId }),
         badge: {
             ...HANDOVER_BADGE[statusColor(row.status)],
-            label: t(statusTranslationKey(row.status), { defaultValue: t('logs.values.unknown') }),
+            label: codeLabel(statusTranslationKey(row.status), row.status, t),
         },
         change: t('logs.change.fromTo', {
-            from: shownName(row.previousName, t),
+            from: shownPerson(row.previousName, row.previousConsultantId, t),
             to: shownName(row.requesterName, t),
         }),
         detail: reason && outcome ? t('logs.change.detail', { first: reason, second: outcome }) : reason || outcome,
@@ -102,7 +112,10 @@ export const supervisorRow = (row: SupervisorLogEntry, t: LogT): LogRow => {
     const supervisor = shownName(row.supervisorName, t);
     let change = t('logs.change.supervisionAdded', { name: supervisor });
     if (row.action === 'REPLACED') {
-        change = t('logs.change.fromTo', { from: shownName(row.previousSupervisorName, t), to: supervisor });
+        change = t('logs.change.fromTo', {
+            from: shownPerson(row.previousSupervisorName, row.previousSupervisorConsultantId, t),
+            to: supervisor,
+        });
     } else if (row.action === 'REMOVED') {
         change = t('logs.change.supervisionRemoved', { name: supervisor });
     }
@@ -116,7 +129,7 @@ export const supervisorRow = (row: SupervisorLogEntry, t: LogT): LogRow => {
         badge: {
             tone: SUPERVISION_BADGE.get(row.action)?.tone ?? 'pending',
             Icon: SUPERVISION_BADGE.get(row.action)?.Icon ?? SwapHorizIcon,
-            label: t(`logs.supervisors.action.${row.action}`, { defaultValue: t('logs.values.unknown') }),
+            label: codeLabel(`logs.supervisors.action.${row.action}`, row.action, t),
         },
         change,
         detail: text(row.notes) || undefined,
@@ -130,7 +143,7 @@ const SHARING_TONE = new Map<string, BadgeTone>([
 
 export const caseSharingRow = (row: CaseSharingChangeEntry, t: LogT): LogRow => {
     const model = (value: string | null | undefined) =>
-        value ? t(`caseSharingLogs.model.${value}`, { defaultValue: t('logs.values.unknown') }) : t('logs.values.none');
+        value ? codeLabel(`caseSharingLogs.model.${value}`, value, t) : t('logs.values.none');
     const system = row.changedByKind === 'SYSTEM' && !text(row.changedBy);
     return {
         id: String(row.id),
@@ -142,7 +155,7 @@ export const caseSharingRow = (row: CaseSharingChangeEntry, t: LogT): LogRow => 
         badge: {
             tone: SHARING_TONE.get(row.source) ?? 'ended',
             Icon: TuneOutlinedIcon,
-            label: t(`caseSharingLogs.source.${row.source}`, { defaultValue: t('logs.values.unknown') }),
+            label: codeLabel(`caseSharingLogs.source.${row.source}`, row.source, t),
         },
         change:
             row.previousModel == null
@@ -156,6 +169,12 @@ const ROLE_TONE = new Map<string, BadgeTone>([
     ['ASKER', 'pending'],
     ['ADMIN', 'ended'],
 ]);
+
+const dispatchText = (dispatched: boolean | null | undefined, recipient: string, t: LogT) => {
+    if (dispatched === true) return t('logs.change.inactiveSent', { name: recipient });
+    if (dispatched === false) return t('logs.change.inactiveNotSent', { name: recipient });
+    return t('logs.change.inactiveUnknown', { name: recipient });
+};
 
 export const inactiveAccountRow = (
     row: InactiveAccountAuditLogEntry,
@@ -171,17 +190,19 @@ export const inactiveAccountRow = (
         agency: t('logs.values.none'),
         // The notice is sent by the nightly job.
         actor: t('logs.values.system'),
-        subject: shownName(row.accountName, t),
+        // Advice seekers have no name by contract: their role says who it was.
+        subject:
+            row.accountRole === 'ASKER' && !text(row.accountName)
+                ? t('logs.values.asker')
+                : shownName(row.accountName, t),
         badge: {
             tone: ROLE_TONE.get(row.accountRole) ?? 'ended',
             Icon: PersonOutlineIcon,
-            label: t(`inactiveAudit.role.${row.accountRole}`, { defaultValue: t('logs.values.unknown') }),
+            label: codeLabel(`inactiveAudit.role.${row.accountRole}`, row.accountRole, t),
         },
         change: row.lastActivityAt
             ? t('logs.change.inactive', { date: formatDay(row.lastActivityAt), days: row.thresholdDays })
             : t('logs.change.inactiveNoActivity', { days: row.thresholdDays }),
-        detail: row.emailDispatched
-            ? t('logs.change.inactiveSent', { name: recipient })
-            : t('logs.change.inactiveNotSent', { name: recipient }),
+        detail: dispatchText(row.emailDispatched, recipient, t),
     };
 };

@@ -34,11 +34,11 @@
         }
 
         thead th:first-child {
-            border-start-start-radius: 16px;
+            border-start-start-radius: var(--admin-table-radius, var(--data-table-radius));
         }
 
         thead th:last-child {
-            border-start-end-radius: 16px;
+            border-start-end-radius: var(--admin-table-radius, var(--data-table-radius));
         }
     }
 
@@ -64,7 +64,7 @@
         height: auto;
         min-height: 1.75rem;
         padding-block: 4px;
-        border-radius: 14px;
+        border-radius: var(--admin-table-radius, var(--data-table-radius));
         white-space: normal;
     }
 }

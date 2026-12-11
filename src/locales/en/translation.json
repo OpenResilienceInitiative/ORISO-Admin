@@ -5639,5 +5639,14 @@
     "logs.change.inactiveNoActivity": "No activity recorded, threshold {{days}} days",
     "logs.change.inactiveSent": "Notice e-mailed to {{name}}",
     "logs.change.inactiveNotSent": "Notice to {{name}} not sent",
-    "caseHandoverLogs.auditOutcome.ACCESS_REQUEST_WITHDRAWN": "Request withdrawn"
+    "caseHandoverLogs.auditOutcome.ACCESS_REQUEST_WITHDRAWN": "Request withdrawn",
+    "logs.values.unknownCode": "Unknown ({{code}})",
+    "logs.values.asker": "Advice seeker",
+    "logs.change.inactiveUnknown": "Notice to {{name}}: –",
+    "logs.empty.titleAny": "No entries",
+    "logs.refused.title": "This filter is not supported",
+    "logs.refused.hint": "The server refused the filters. Reset them and try other values.",
+    "logs.session.title": "Your session has expired",
+    "logs.session.hint": "Please sign in again. Your filters stay in the link.",
+    "logs.filters.lockedLabel": "Provider, set by your role"
 }

@@ -182,7 +182,7 @@ describe('LogsTabsLayout', () => {
             showInactive: true,
             showDeletion: false,
             showAddons: true,
-            scope: { kind: 'traeger', tenantName: 'Caritas Springfield' },
+            scope: { kind: 'traeger', tenantName: 'Caritas Springfield', agencyPicker: true },
         });
 
         expect(tabTargets()).toEqual([
@@ -206,7 +206,7 @@ describe('LogsTabsLayout', () => {
                                 showCaseHandover
                                 showInactive={false}
                                 showDeletion={false}
-                                scope={{ kind: 'agency', tenantName: 'Caritas Springfield' }}
+                                scope={{ kind: 'agency', tenantName: 'Caritas Springfield', agencyPicker: true }}
                             />
                         }
                     >

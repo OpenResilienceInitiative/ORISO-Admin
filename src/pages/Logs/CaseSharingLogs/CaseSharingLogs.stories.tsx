@@ -112,9 +112,7 @@ export const Empty: Story = {
         msw.use(http.get(ENDPOINT, json([])));
     },
     play: async ({ canvas }) => {
-        await waitFor(async () =>
-            expect(await canvas.findByText('Keine Einträge im gewählten Zeitraum')).toBeVisible(),
-        );
+        await waitFor(async () => expect(await canvas.findByText('Keine Einträge')).toBeVisible());
     },
 };
 

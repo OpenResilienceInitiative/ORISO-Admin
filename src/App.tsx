@@ -111,7 +111,8 @@ export const App = () => {
     const { settings } = useAppConfigContext();
     const navigate = useNavigate();
     const location = useLocation();
-    const { hasRole, isSuperAdmin, isStatisticsReader, roles, isTechnicalAccount, tokenUnreadable } = useUserRoles();
+    const { hasRole, isSuperAdmin, isStatisticsReader, roles, isTechnicalAccount, tokenUnreadable, tenantId } =
+        useUserRoles();
 
     /**
      * Accounts that have to prove a second factor before any admin screen
@@ -216,7 +217,10 @@ export const App = () => {
     // Whose entries the logs show; the Träger name comes from the tenant the admin signed in to (#1368).
     const logScope = {
         kind: logScopeKindFor(isSuperAdmin, can),
+        tenantId: isSuperAdmin ? null : tenantId,
         tenantName: !isSuperAdmin && data?.name ? decodeHTML(data.name) : null,
+        // Without Agency.read the Beratungsstellen list answers 403 and would leave the page.
+        agencyPicker: can(PermissionAction.Read, Resource.Agency),
     };
     // Platform admins only — the backend answers 403 to every other role.
     const canSeeDeletionAuditLogs = canSeeDeletionAuditLogsFor(isSuperAdmin, can);

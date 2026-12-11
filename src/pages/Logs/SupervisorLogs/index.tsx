@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useSupervisorLogsData } from '../../../hooks/useSupervisorLogsData';
 import { supervisorRow } from '../common/logRows';
 import { LogTabView } from '../common/LogTabView';
-import { placeLabels } from '../common/placeLabels';
 import { useLogFilters } from '../common/useLogFilters';
 
 const SUPERVISION_TYPES = ['ADDED', 'REPLACED', 'REMOVED'];
@@ -13,7 +12,7 @@ const SUPERVISION_TYPES = ['ADDED', 'REPLACED', 'REMOVED'];
  */
 export const SupervisorLogsPage = () => {
     const { t } = useTranslation();
-    const filters = useLogFilters();
+    const filters = useLogFilters({ types: SUPERVISION_TYPES });
     const query = useSupervisorLogsData({ page: filters.page, perPage: filters.perPage, filters: filters.filters });
     const entries = query.data?.data ?? [];
 
@@ -26,7 +25,6 @@ export const SupervisorLogsPage = () => {
             query={query}
             rows={entries.map((entry) => supervisorRow(entry, t))}
             total={query.data?.total ?? 0}
-            {...placeLabels(entries, filters.filters)}
         />
     );
 };
