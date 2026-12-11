@@ -152,6 +152,26 @@ const fromFormValues = (form: FormValues, base: DeletionCardValues): DeletionCar
         ),
 });
 
+/**
+ * The fields of a draft that follow a new base: where the draft still holds what the old base had,
+ * the user did not touch the field, so it takes the newly confirmed value. A duration's amount and
+ * unit count as one field. What the user changed stays as typed.
+ */
+export const rebaseDraft = (draft: FormValues, oldBase: FormValues, newBase: FormValues): FormValues => {
+    const durationFields = new Set(DELETION_SETTING_KEYS.flatMap((key) => [amountName(key), unitName(key)]));
+    const groups = [
+        ...DELETION_SETTING_KEYS.map((key) => [amountName(key), unitName(key)]),
+        ...Object.keys(newBase)
+            .filter((name) => !durationFields.has(name))
+            .map((name) => [name]),
+    ];
+    return Object.fromEntries(
+        groups.flatMap((names) =>
+            names.every((name) => draft[name] === oldBase[name]) ? names.map((name) => [name, newBase[name]]) : [],
+        ),
+    );
+};
+
 /* ------------------------------------------------------------------ small parts */
 
 const formatDuration = (minutes: number, t: TFunction) => {
@@ -589,6 +609,14 @@ export const DeletionSettingsCard = ({
                                 // was saved is now confirmed: a retry sends only the rest.
                                 if (!rebaseAfterFailure.current) return;
                                 rebaseAfterFailure.current = false;
+                                // Fields the user left alone take what another admin may have saved meanwhile.
+                                form.setFieldsValue(
+                                    rebaseDraft(
+                                        form.getFieldsValue(true),
+                                        toFormValues(valuesOf(synced.current)),
+                                        toFormValues(values),
+                                    ),
+                                );
                                 synced.current = data;
                             }}
                             onEditingChange={setEditing}

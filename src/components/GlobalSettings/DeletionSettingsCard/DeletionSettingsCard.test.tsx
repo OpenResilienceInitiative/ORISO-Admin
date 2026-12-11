@@ -11,7 +11,7 @@ import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSes
 import type { DeletionPreset } from '../../../types/DeletionSettings';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
-import { DeletionSettingsCard, DeletionSettingsCardContainer } from '.';
+import { DeletionSettingsCard, DeletionSettingsCardContainer, rebaseDraft } from '.';
 
 const URL = {
     deletion: '*/service/useradmin/deletion-settings',
@@ -424,6 +424,37 @@ describe('saving', () => {
         // The read window was saved the first time; the retry does not send it again.
         expect(deletionPuts).toHaveLength(1);
     });
+    it("lets untouched fields take another admin's change before a retry", async () => {
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        // Meanwhile another admin set the consultants to 6 months.
+        const theirs = { ...dsgvo.accountInactivity!, consultantMonths: 6, revision: 4 };
+        const bodies: unknown[] = [];
+        server.use(
+            http.get(URL.accountInactivity, () => HttpResponse.json(bodies.length ? theirs : dsgvo.accountInactivity)),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                bodies.push(await request.json());
+                if (bodies.length === 1) return new HttpResponse(null, { status: 409 });
+                return HttpResponse.json({ ...theirs, askerMonths: 9, revision: 5 });
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText(/Jemand hat die Löschregeln gerade geändert/)).toBeVisible();
+
+        expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
+        await waitFor(() =>
+            expect(panel('Inaktive Konten · Beratende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(6),
+        );
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+        expect(bodies[1]).toEqual({ askerMonths: 9, consultantMonths: 6, otherMonths: 12, revision: 4 });
+    });
 });
 
 describe('save base', () => {
@@ -452,6 +483,25 @@ describe('save base', () => {
             hidePasswordField: true,
             revision: 6,
         });
+    });
+});
+
+describe('rebaseDraft', () => {
+    it('moves untouched fields to the new base and keeps what the user changed', () => {
+        const oldBase = { accountInactivity_askerMonths: 12, accountInactivity_consultantMonths: 12 };
+        const newBase = { accountInactivity_askerMonths: 12, accountInactivity_consultantMonths: 6 };
+        const draft = { accountInactivity_askerMonths: 9, accountInactivity_consultantMonths: 12 };
+        expect(rebaseDraft(draft, oldBase, newBase)).toEqual({ accountInactivity_consultantMonths: 6 });
+    });
+
+    it('treats amount and unit of a duration as one field', () => {
+        const amount = 'deletion_chatType_MAIL_readWindow_amount';
+        const unit = 'deletion_chatType_MAIL_readWindow_unit';
+        const oldBase = { [amount]: 14, [unit]: 'days' as const };
+        const newBase = { [amount]: 12, [unit]: 'hours' as const };
+        // Only the amount was typed: the unit must not jump to the new base's unit.
+        expect(rebaseDraft({ [amount]: 7, [unit]: 'days' }, oldBase, newBase)).toEqual({});
+        expect(rebaseDraft({ ...oldBase }, oldBase, newBase)).toEqual(newBase);
     });
 });
 
