@@ -282,6 +282,23 @@ const AgencyPageEditForm = ({
         };
     }, []);
 
+    /**
+     * ORISO-Frontend#2926: a Beratungsstelle cannot be active without a topic. The message lands on the
+     * topic field when the form shows one, otherwise it is said in a notification.
+     */
+    const showNoTopicError = useCallback(
+        (cardForm?: ReturnType<typeof Form.useForm>[0]) => {
+            const message = t(NO_TOPIC_KEY);
+            if (cardForm && isFieldMounted(cardForm, 'topicIds')) {
+                cardForm.setFields([{ name: 'topicIds', errors: [message] }]);
+                cardForm.scrollToField('topicIds', { focus: true });
+                return;
+            }
+            snackbar.error({ message });
+        },
+        [t],
+    );
+
     const persistAgency = useCallback(
         (formData) => {
             if (!isEditing && !canCreateAgency) return;
@@ -319,12 +336,30 @@ const AgencyPageEditForm = ({
                     setSubmitted(false);
                     setReadOnly(true);
                 },
-                () => {
-                    if (isMounted.current) setSubmitted(false);
+                (error) => {
+                    if (!isMounted.current) return;
+                    setSubmitted(false);
+                    if (
+                        error instanceof Response &&
+                        error.status === 400 &&
+                        error.headers.get('X-Reason') === AGENCY_CONTAINS_NO_TOPICS
+                    ) {
+                        showNoTopicError(form);
+                    }
                 },
             );
         },
-        [buildAgencyUpdateData, canCreateAgency, isEditing, isSuperAdmin, mutateAsync, navigate, t],
+        [
+            buildAgencyUpdateData,
+            canCreateAgency,
+            form,
+            isEditing,
+            isSuperAdmin,
+            mutateAsync,
+            navigate,
+            showNoTopicError,
+            t,
+        ],
     );
 
     /**
@@ -342,23 +377,6 @@ const AgencyPageEditForm = ({
                 message: t('agency.edit.form.validationFailed'),
                 description: fields || t('form.errors.required'),
             });
-        },
-        [t],
-    );
-
-    /**
-     * ORISO-Frontend#2926: a Beratungsstelle cannot be active without a topic. The message lands on the
-     * topic field when the form shows one, otherwise it is said in a notification.
-     */
-    const showNoTopicError = useCallback(
-        (cardForm?: ReturnType<typeof Form.useForm>[0]) => {
-            const message = t(NO_TOPIC_KEY);
-            if (cardForm && isFieldMounted(cardForm, 'topicIds')) {
-                cardForm.setFields([{ name: 'topicIds', errors: [message] }]);
-                cardForm.scrollToField('topicIds', { focus: true });
-                return;
-            }
-            snackbar.error({ message });
         },
         [t],
     );

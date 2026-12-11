@@ -775,6 +775,28 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
         expect(screen.queryByText(NO_TOPIC)).not.toBeInTheDocument();
     });
 
+    it('says a topic is missing when the service refuses the full-form save for that reason', async () => {
+        const user = setupUser();
+        mocks.tenantTopics = [];
+        mocks.consultants = [CONSULTANT];
+        mocks.mutateAsync.mockRejectedValue(
+            new Response(JSON.stringify({ field: 'offline', reason: 'AGENCY_CONTAINS_NO_TOPICS' }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json', 'X-Reason': 'AGENCY_CONTAINS_NO_TOPICS' },
+            }),
+        );
+        renderWithClient(<AgencyPageEdit />);
+        await fillRequiredCreateFields(user);
+        await assignConsultant(user);
+        await user.click(screen.getByRole('switch', { name: 'Sichtbar stellen' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+        await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText(NO_TOPIC)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+    });
+
     it('saves a new centre that goes live with a topic selected', async () => {
         const user = setupUser();
         await goLiveWithTopicsAvailable(user);
