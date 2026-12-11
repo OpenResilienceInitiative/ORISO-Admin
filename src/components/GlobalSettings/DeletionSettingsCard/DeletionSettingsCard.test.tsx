@@ -1,0 +1,297 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { MemoryRouter } from 'react-router-dom';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { SnackbarHost } from '../../Snackbar';
+import i18n from '../../../i18n';
+import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSessionStore';
+import type { DeletionPreset } from '../../../types/DeletionSettings';
+import type { DeletionCardData } from './deletionSettingsModel';
+import { deletionFixture } from './fixtures';
+import { DeletionSettingsCardContainer } from '.';
+
+const URL = {
+    deletion: '*/service/useradmin/deletion-settings',
+    accountInactivity: '*/controls/account-inactivity',
+    temporaryAccounts: '*/service/users/admin/temporary-account-settings',
+    sessionPolicy: '*/controls/session-policy',
+};
+
+const serve = (data: DeletionCardData) => [
+    http.get(URL.deletion, () => HttpResponse.json(data.deletion)),
+    http.get(URL.accountInactivity, () => HttpResponse.json(data.accountInactivity)),
+    http.get(URL.temporaryAccounts, () => HttpResponse.json(data.temporaryAccounts)),
+    http.get(URL.sessionPolicy, () => HttpResponse.json(data.sessionPolicy)),
+];
+
+const server = setupServer(...serve(deletionFixture('DSGVO_DEFAULTS')));
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterAll(() => server.close());
+afterEach(() => {
+    server.resetHandlers();
+    clearSessionTokens();
+});
+
+const signIn = (platformAdmin: boolean) =>
+    setSessionTokens(
+        `header.${btoa(
+            JSON.stringify(
+                platformAdmin
+                    ? { realm_access: { roles: ['agency-admin', 'tenant-admin'] }, tenantId: 0 }
+                    : { realm_access: { roles: ['tenant-admin'] }, tenantId: 4 },
+            ),
+        )}.signature`,
+        null,
+    );
+
+beforeEach(async () => {
+    render(<SnackbarHost />);
+    signIn(true);
+    await i18n.changeLanguage('de');
+});
+
+const showCard = () =>
+    render(
+        <MemoryRouter>
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <DeletionSettingsCardContainer />
+            </QueryClientProvider>
+        </MemoryRouter>,
+    );
+
+const panel = (name: string) => within(screen.getByRole('group', { name }));
+const profile = async () => (await screen.findByTestId('deletion-profile')).textContent;
+
+describe('preset detection', () => {
+    it.each<[DeletionPreset, string]>([
+        ['DSGVO_DEFAULTS', 'Aktuell: DSGVO-Defaults'],
+        ['KDG_DEFAULTS', 'Aktuell: KDG-Defaults'],
+    ])('names %s when every value follows it', async (preset, text) => {
+        server.use(...serve(deletionFixture(preset)));
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe(text));
+    });
+
+    it('says "Individuell" as soon as one value differs', async () => {
+        const data = deletionFixture('KDG_DEFAULTS');
+        data.accountInactivity = { ...data.accountInactivity!, otherMonths: 7 };
+        server.use(...serve(data));
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
+    });
+
+    it('speaks English', async () => {
+        await i18n.changeLanguage('en');
+        server.use(...serve(deletionFixture('DSGVO_DEFAULTS')));
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe('Current: GDPR defaults'));
+        expect(screen.getByRole('button', { name: 'Apply KDG defaults' })).toBeEnabled();
+    });
+});
+
+describe('each value', () => {
+    it('shows since when it applies and whom it affects (D2), linking to the configuration log', async () => {
+        showCard();
+        const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+        expect(mail).toHaveTextContent('Gilt seit 11. Dezember 2026 · für neue Ratsuchende');
+        expect(mail).toHaveAttribute('href', '/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow');
+        expect(screen.getByTestId('validity-deletion.chatType.INTERNAL_GROUP_CHAT.retention')).toHaveTextContent(
+            '· sofort für Beratende',
+        );
+        expect(screen.getByTestId('validity-accountInactivity.consultantMonths')).toHaveTextContent(
+            'sofort für Beratende',
+        );
+        expect(screen.getByTestId('validity-sessionPolicy.asker')).toHaveAttribute(
+            'href',
+            '/admin/logs/configuration?settingKey=sessionPolicy.asker',
+        );
+    });
+
+    it('names the default while no one changed it', async () => {
+        showCard();
+        expect(await screen.findByTestId('validity-deletion.chatType.MAIL.retention')).toHaveTextContent(
+            'Standardwert seit Einführung · für neue Ratsuchende',
+        );
+    });
+
+    it('says which values no deletion job uses yet', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(6);
+    });
+
+    it('shows a duration in its largest whole unit', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        expect(panel('Live Chat').getByLabelText('Nach dem Ende löschen nach')).toHaveValue(2);
+        expect(panel('Mail Beratung').getByLabelText('Archivierte Beratung löschen nach')).toHaveValue(365);
+    });
+
+    it('shows the admins row only when the sign-in settings carry it', async () => {
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        delete data.sessionPolicy!.admin;
+        server.use(...serve(data));
+        showCard();
+        await screen.findByRole('group', { name: 'Beratende' });
+        expect(screen.queryByRole('group', { name: 'Admins' })).toBeNull();
+    });
+
+    it('shows the archive rules that cannot be set as text', async () => {
+        showCard();
+        expect(await screen.findByText('Erst ins Archiv, dann löschen')).toBeVisible();
+        expect(screen.queryByRole('group', { name: 'Erst ins Archiv, dann löschen' })).toBeNull();
+    });
+});
+
+describe('read only (ADR-049 D4)', () => {
+    it.each([
+        ['global-support-admin', { realm_access: { roles: ['global-support-admin', 'user-admin'] }, tenantId: 0 }],
+        ['restricted-consultant-admin', { realm_access: { roles: ['restricted-consultant-admin'] }, tenantId: 4 }],
+    ])('shows the rules read-only to a %s, who may read but not save them', async (_role, claims) => {
+        setSessionTokens(`header.${btoa(JSON.stringify(claims))}.signature`, null);
+        showCard();
+        expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
+        expect(screen.getByTestId('deletion-profile')).toHaveTextContent('Aktuell: DSGVO-Defaults');
+        expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('lets Träger and Beratungsstelle admins read but not change the rules', async () => {
+        signIn(false);
+        server.use(
+            http.get(URL.accountInactivity, () => new HttpResponse(null, { status: 403 })),
+            http.get(URL.temporaryAccounts, () => new HttpResponse(null, { status: 403 })),
+            http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })),
+        );
+        showCard();
+        expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
+        expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
+        expect(screen.getAllByText('Diese Werte sieht nur der Plattform-Admin.').length).toBeGreaterThan(0);
+        expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+    });
+});
+
+describe('saving', () => {
+    it('sends a changed duration as ISO-8601 without a preset, and nothing to the other stores', async () => {
+        let body: unknown;
+        const others: string[] = [];
+        server.use(
+            http.put(URL.deletion, async ({ request }) => {
+                body = await request.json();
+                return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+            }),
+            http.put(URL.accountInactivity, () => {
+                others.push('accountInactivity');
+                return HttpResponse.json({});
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '7');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() =>
+            expect(body).toEqual({
+                changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' }],
+                preset: null,
+            }),
+        );
+        expect(others).toEqual([]);
+        expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+    });
+
+    it('rejects a read window beyond 30 days before sending it', async () => {
+        let sent = false;
+        server.use(
+            http.put(URL.deletion, () => {
+                sent = true;
+                return HttpResponse.json({});
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '31');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText('Erlaubt: 1 Minuten bis 30 Tage.')).toBeVisible();
+        expect(sent).toBe(false);
+    });
+
+    it('applies a preset to every store and names it in the deletion request', async () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const sent: Record<string, unknown> = {};
+        const answer = (store: keyof typeof URL, reply: unknown) =>
+            http.put(URL[store], async ({ request }) => {
+                sent[store] = await request.json();
+                return HttpResponse.json(reply);
+            });
+        const kdg = deletionFixture('KDG_DEFAULTS');
+        server.use(
+            answer('deletion', kdg.deletion),
+            answer('accountInactivity', kdg.accountInactivity),
+            answer('temporaryAccounts', kdg.temporaryAccounts),
+            answer('sessionPolicy', kdg.sessionPolicy),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(Object.keys(sent)).toHaveLength(4));
+        expect(sent.deletion).toMatchObject({ preset: 'KDG_DEFAULTS' });
+        expect((sent.deletion as { changes: unknown[] }).changes).toContainEqual({
+            key: 'deletion.chatType.MAIL.readWindow',
+            value: 'P7D',
+        });
+        expect(sent.accountInactivity).toEqual({ askerMonths: 6, consultantMonths: 6, otherMonths: 6, revision: 3 });
+        expect(sent.temporaryAccounts).toMatchObject({ callDeleteAfterMinutes: 5, revision: 5 });
+        expect(sent.sessionPolicy).toMatchObject({
+            asker: { inactivityMinutes: 15, staySignedInEnabled: true, staySignedInMaxDays: 7 },
+            consultant: {
+                staySignedInEnabled: false,
+                staySignedInMaxDays: base.sessionPolicy!.consultant.staySignedInMaxDays,
+            },
+            revision: 7,
+        });
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: KDG-Defaults'));
+    });
+
+    it.each([
+        [409, 'Jemand hat die Löschregeln gerade geändert. Bitte laden Sie neu und versuchen Sie es erneut.'],
+        [400, 'Ein Wert liegt außerhalb des erlaubten Bereichs. Bitte prüfen Sie die Eingaben.'],
+        [403, 'Nur Plattform-Admins dürfen die Löschregeln ändern.'],
+        [500, 'Die Löschregeln konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.'],
+    ])('explains a %s answer without the server text', async (status, message) => {
+        server.use(http.put(URL.deletion, () => new HttpResponse('plain server text', { status })));
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(await screen.findByText(message)).toBeVisible();
+        expect(screen.queryByText('plain server text')).toBeNull();
+    });
+
+    it('says when only part of a save went through', async () => {
+        server.use(
+            http.put(URL.deletion, () => HttpResponse.json(deletionFixture('KDG_DEFAULTS').deletion)),
+            http.put(URL.accountInactivity, () => new HttpResponse(null, { status: 409 })),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\. Jemand hat/)).toBeVisible();
+    });
+});
+
+describe('loading', () => {
+    it('reports a failed load of the deletion settings', async () => {
+        server.use(http.get(URL.deletion, () => new HttpResponse(null, { status: 500 })));
+        showCard();
+        expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
+        expect(screen.queryByTestId('deletion-profile')).toBeNull();
+    });
+});

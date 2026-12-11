@@ -12,6 +12,10 @@ const server = setupServer(
         inactivityReads += 1;
         return HttpResponse.json({ askerMonths: 24, consultantMonths: 24, otherMonths: 24, revision: 0 });
     }),
+    // The other stores of the "Löschen" card, which now shows the account inactivity (ADR-049 D8).
+    http.get('*/service/useradmin/deletion-settings', () => HttpResponse.json({ settings: [] })),
+    http.get('*/service/users/admin/temporary-account-settings', () => new HttpResponse(null, { status: 404 })),
+    http.get('*/controls/session-policy', () => new HttpResponse(null, { status: 404 })),
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterAll(() => server.close());

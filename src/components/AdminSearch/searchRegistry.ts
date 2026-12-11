@@ -193,17 +193,22 @@ export const SEARCH_TILES: RegistryTile[] = [
             fieldKeys: ['legal.translation.settings.newKey'],
         },
     ),
+    // ORISO-Admin#1367 (ADR-049 D8): one "Löschen" tile holds account inactivity and the sign-in rules.
     tile(
-        'global:inactivity',
-        'globalSettings.accountInactivity.title',
+        'global:deletion',
+        'globalSettings.deletion.title',
         ['settings:global-config'],
-        'src/components/GlobalSettings/AccountInactivitySettingsCard/index.tsx',
-    ),
-    tile(
-        'global:session-policy',
-        'globalSettings.sessionPolicy.title',
-        ['settings:global-config'],
-        'src/components/GlobalSettings/SessionPolicySettingsCard/index.tsx',
+        'src/components/GlobalSettings/DeletionSettingsCard/index.tsx',
+        {
+            fieldKeys: [
+                'globalSettings.deletion.section.accounts.title',
+                'globalSettings.deletion.section.chats.title',
+                'globalSettings.deletion.section.archive.title',
+                'globalSettings.deletion.section.signIn.title',
+                'globalSettings.deletion.preset.KDG_DEFAULTS',
+                'globalSettings.deletion.preset.DSGVO_DEFAULTS',
+            ],
+        },
     ),
     tile(
         'global:guest-accounts',

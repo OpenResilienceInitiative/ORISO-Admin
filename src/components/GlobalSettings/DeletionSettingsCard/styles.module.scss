@@ -1,0 +1,100 @@
+@use '../../../styles/muiSpacing' as mui;
+
+.card {
+    width: 100%;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: mui.$mui-unit * 3;
+}
+
+.readOnly {
+    margin-bottom: mui.$mui-unit * 2;
+}
+
+/* One area of ADR-049 D8: heading, one sentence, then its panels. */
+.area {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: mui.$mui-unit * 1.5;
+}
+
+.areaTitle {
+    margin: 0;
+    color: var(--m3-on-surface);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+}
+
+.areaNote {
+    margin: 0;
+    color: var(--m3-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.hints {
+    display: grid;
+    gap: mui.$mui-unit * 1.5;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.setting {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: mui.$mui-unit;
+}
+
+/* Amount and unit side by side; the unit needs less room. */
+.duration {
+    display: grid;
+    gap: mui.$mui-unit;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.notInEffect {
+    color: var(--m3-on-surface-variant);
+    font-size: 0.75rem;
+    font-style: italic;
+    line-height: 1rem;
+}
+
+/* ADR-049 D2 under each value, a link to its history in the configuration log. */
+.validity {
+    align-self: flex-start;
+    color: var(--oriso-primary-text);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+        color: var(--oriso-primary-text);
+        text-decoration-thickness: 2px;
+    }
+
+    &:focus-visible {
+        border-radius: 4px;
+        outline: 2px solid var(--admin-focus-ring-color);
+        outline-offset: 2px;
+    }
+}
+
+.profile {
+    margin: 0;
+    color: var(--m3-on-surface);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+}
+
+.presetActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: mui.$mui-unit;
+}

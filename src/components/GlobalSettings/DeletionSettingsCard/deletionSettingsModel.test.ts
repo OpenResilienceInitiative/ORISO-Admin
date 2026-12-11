@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { DELETION_SETTING_KEYS, type DeletionSetting } from '../../../types/DeletionSettings';
+import {
+    DELETION_PRESET_VALUES,
+    configurationLogKey,
+    detectProfile,
+    isoToMinutes,
+    minutesToIso,
+    planSave,
+    isEmptyPlan,
+    presetTarget,
+    splitMinutes,
+    valuesOf,
+    type DeletionCardData,
+} from './deletionSettingsModel';
+import { deletionFixture } from './fixtures';
+
+describe('ISO-8601 durations (java.time.Duration shapes)', () => {
+    it.each([
+        ['P14D', 14 * 1440],
+        ['P365D', 365 * 1440],
+        ['PT48H', 48 * 60],
+        ['PT1M', 1],
+        ['P1DT2H3M', 1440 + 120 + 3],
+    ])('reads %s', (iso, minutes) => {
+        expect(isoToMinutes(iso)).toBe(minutes);
+    });
+
+    it.each(['P12M', 'P', 'PT', '', 'garbage'])('rejects %s', (iso) => {
+        expect(isoToMinutes(iso)).toBeUndefined();
+    });
+
+    it('writes the largest unit that divides the value', () => {
+        expect(minutesToIso(7 * 1440)).toBe('P7D');
+        expect(minutesToIso(48 * 60)).toBe('P2D');
+        expect(minutesToIso(36 * 60)).toBe('PT36H');
+        expect(minutesToIso(90)).toBe('PT90M');
+        expect(splitMinutes(36 * 60)).toEqual({ amount: 36, unit: 'hours' });
+        expect(splitMinutes(14 * 1440)).toEqual({ amount: 14, unit: 'days' });
+    });
+
+    it('encodes every preset duration without months', () => {
+        Object.values(DELETION_PRESET_VALUES).forEach((preset) =>
+            DELETION_SETTING_KEYS.forEach((key) => expect(isoToMinutes(preset.deletion[key])).toBeGreaterThan(0)),
+        );
+    });
+});
+
+describe('preset detection', () => {
+    it('recognises the GDPR defaults', () => {
+        expect(detectProfile(valuesOf(deletionFixture('DSGVO_DEFAULTS')))).toBe('DSGVO_DEFAULTS');
+    });
+
+    it('recognises the KDG defaults', () => {
+        expect(detectProfile(valuesOf(deletionFixture('KDG_DEFAULTS')))).toBe('KDG_DEFAULTS');
+    });
+
+    it('says custom as soon as one value differs', () => {
+        const data = deletionFixture('KDG_DEFAULTS');
+        data.accountInactivity = { ...data.accountInactivity!, otherMonths: 7 };
+        expect(detectProfile(valuesOf(data))).toBe('CUSTOM');
+    });
+
+    it('says custom when a deletion duration differs', () => {
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        data.deletion!.settings[0] = { ...data.deletion!.settings[0], value: 'P13D' };
+        expect(detectProfile(valuesOf(data))).toBe('CUSTOM');
+    });
+
+    it('compares the durations the server normalises by value, not as text', () => {
+        // The server sends whole days as P<n>D: 48 hours come back as P2D, 12 months as P365D.
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        data.deletion!.settings = data.deletion!.settings.map((setting) =>
+            setting.key === 'deletion.chatType.LIVE_CHAT.retention' ? { ...setting, value: 'P2D' } : setting,
+        );
+        expect(detectProfile(valuesOf(data))).toBe('DSGVO_DEFAULTS');
+    });
+
+    it('treats the same duration in another unit as equal', () => {
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        data.deletion!.settings = data.deletion!.settings.map((setting: DeletionSetting) =>
+            setting.key === 'deletion.chatType.LIVE_CHAT.retention' ? { ...setting, value: 'P2D' } : setting,
+        );
+        expect(detectProfile(valuesOf(data))).toBe('DSGVO_DEFAULTS');
+    });
+
+    it('ignores the "stay signed in" maximum while the option is off', () => {
+        const data = deletionFixture('KDG_DEFAULTS');
+        data.sessionPolicy = {
+            ...data.sessionPolicy!,
+            consultant: { ...data.sessionPolicy!.consultant, staySignedInMaxDays: 3 },
+        };
+        expect(detectProfile(valuesOf(data))).toBe('KDG_DEFAULTS');
+    });
+
+    it('leaves out stores that did not load and the admins row the payload lacks', () => {
+        const data: DeletionCardData = { deletion: deletionFixture('KDG_DEFAULTS').deletion };
+        expect(detectProfile(valuesOf(data))).toBe('KDG_DEFAULTS');
+        const noAdmins = deletionFixture('DSGVO_DEFAULTS');
+        delete noAdmins.sessionPolicy!.admin;
+        expect(detectProfile(valuesOf(noAdmins))).toBe('DSGVO_DEFAULTS');
+    });
+
+    it('has no profile while nothing loaded', () => {
+        expect(detectProfile(valuesOf({}))).toBeUndefined();
+    });
+});
+
+describe('save plan', () => {
+    it('sends only the stores that change, with their revision', () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const target = valuesOf(base);
+        target.accountInactivity = { ...target.accountInactivity!, askerMonths: 9 };
+        const plan = planSave(base, target, null);
+        expect(plan.accountInactivity).toEqual({ ...base.accountInactivity, askerMonths: 9 });
+        expect(plan.temporaryAccounts).toBeUndefined();
+        expect(plan.sessionPolicy).toBeUndefined();
+        expect(plan.deletion).toBeUndefined();
+    });
+
+    it('sends changed durations as ISO-8601 without a preset', () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const target = valuesOf(base);
+        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
+        expect(planSave(base, target, null).deletion).toEqual({
+            changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' }],
+            preset: null,
+        });
+    });
+
+    it('applies a preset to every loaded store and names it in the deletion request', () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const plan = planSave(base, presetTarget(valuesOf(base), 'KDG_DEFAULTS'), 'KDG_DEFAULTS');
+        expect(plan.accountInactivity).toMatchObject({ askerMonths: 6, consultantMonths: 6, otherMonths: 6 });
+        expect(plan.temporaryAccounts).toMatchObject({
+            callDeleteAfterMinutes: 5,
+            callMaxLifetimeHours: 12,
+            chatInactivityDays: 14,
+            hidePasswordField: base.temporaryAccounts!.hidePasswordField,
+        });
+        expect(plan.sessionPolicy?.asker).toEqual({
+            inactivityMinutes: 15,
+            staySignedInEnabled: true,
+            staySignedInMaxDays: 7,
+        });
+        // Off in the preset: the maximum keeps its stored value.
+        expect(plan.sessionPolicy?.consultant).toEqual({
+            inactivityMinutes: 15,
+            staySignedInEnabled: false,
+            staySignedInMaxDays: base.sessionPolicy!.consultant.staySignedInMaxDays,
+        });
+        expect(plan.deletion?.preset).toBe('KDG_DEFAULTS');
+        expect(plan.deletion?.changes).toContainEqual({ key: 'deletion.chatType.MAIL.retention', value: 'P180D' });
+    });
+
+    it('sends no deletion request when a preset changes no deletion value', () => {
+        // The UserService refuses an empty list of changes (400), which would stop the other stores' saves.
+        const base = deletionFixture('KDG_DEFAULTS');
+        base.accountInactivity = { ...base.accountInactivity!, otherMonths: 7 };
+        const plan = planSave(base, presetTarget(valuesOf(base), 'KDG_DEFAULTS'), 'KDG_DEFAULTS');
+        expect(plan.deletion).toBeUndefined();
+        expect(plan.accountInactivity?.otherMonths).toBe(6);
+    });
+
+    it('plans nothing when a preset is already in place', () => {
+        const base = deletionFixture('KDG_DEFAULTS');
+        expect(isEmptyPlan(planSave(base, presetTarget(valuesOf(base), 'KDG_DEFAULTS'), 'KDG_DEFAULTS'))).toBe(true);
+    });
+});
+
+describe('configuration log keys', () => {
+    it('uses the deletion key itself', () => {
+        expect(configurationLogKey.deletion('deletion.chatType.MAIL.readWindow')).toBe(
+            'deletion.chatType.MAIL.readWindow',
+        );
+    });
+});

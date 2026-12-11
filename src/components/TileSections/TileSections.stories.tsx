@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, userEvent, within } from 'storybook/test';
+import MailOutlineIcon from '@mui/icons-material/MailOutlineOutlined';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import { TileSections } from './index';
 
 /** The tile body of the Beratungsstelle and Träger edit pages at 1440px: 1264px minus the tile's own padding. */
@@ -169,5 +171,31 @@ export const FoldableSections: Story = {
         await expect(icon.right).toBeLessThanOrEqual(label.left);
         await userEvent.click(journeys);
         await expect(canvas.getByText('Reisen und Ziele')).toBeVisible();
+    },
+};
+
+/** ADR-049 D8: panels that stand for one topic each carry a small icon before their heading. */
+export const SectionsWithIcons: Story = {
+    args: { children: null },
+    render: () => (
+        <Frame width={800}>
+            <TileSections>
+                <TileSections.Section id="mail" title="Mail Beratung" icon={<MailOutlineIcon />}>
+                    Lesefrist nach Löschung: 14 Tage
+                </TileSections.Section>
+                <TileSections.Section id="live" title="Live Chat" icon={<ForumOutlinedIcon />}>
+                    Nach dem Ende löschen nach: 48 Stunden
+                </TileSections.Section>
+            </TileSections>
+        </Frame>
+    ),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const group = canvas.getByRole('group', { name: 'Mail Beratung' });
+        const icon = group.querySelector('svg')!;
+        const heading = canvas.getByRole('heading', { name: 'Mail Beratung' });
+        // The icon is decoration and sits left of the heading.
+        await expect(icon.closest('[aria-hidden]')).not.toBeNull();
+        await expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(heading.getBoundingClientRect().left);
     },
 };

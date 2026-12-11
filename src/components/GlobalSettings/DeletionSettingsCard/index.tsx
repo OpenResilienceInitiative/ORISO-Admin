@@ -1,0 +1,715 @@
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import AutoDeleteOutlinedIcon from '@mui/icons-material/AutoDeleteOutlined';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
+import CommentsDisabledOutlinedIcon from '@mui/icons-material/CommentsDisabledOutlined';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import GppGoodOutlinedIcon from '@mui/icons-material/GppGoodOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import GroupWorkOutlinedIcon from '@mui/icons-material/GroupWorkOutlined';
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
+import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import type { TFunction } from 'i18next';
+import routePathNames from '../../../appConfig';
+import { useDeletionSettings, type UnavailableReason } from '../../../hooks/useDeletionSettings.hook';
+import { useUserRoles } from '../../../hooks/useUserRoles.hook';
+import {
+    DELETION_SETTING_KEYS,
+    type DeletionAppliesTo,
+    type DeletionPreset,
+    type DeletionSettingKey,
+} from '../../../types/DeletionSettings';
+import { TEMPORARY_ACCOUNT_LIMITS } from '../../../types/TemporaryAccountSettings';
+import { toIntlLocale } from '../../../utils/language';
+import { CardEditable } from '../../CardEditable';
+import { HintText } from '../../HintText';
+import { M3Button } from '../../M3Button';
+import { Modal } from '../../Modal';
+import { MuiNumberFormField, useMuiFieldValue } from '../../mui/MuiFormField';
+import { MuiSelectField } from '../../mui/MuiSelectField';
+import { MuiSwitchField } from '../../mui/MuiSwitchField';
+import { Notify } from '../../Notify';
+import { TileSections } from '../../TileSections';
+import {
+    ACCOUNT_INACTIVITY_FIELDS,
+    APPLIES_TO,
+    DURATION_UNITS,
+    SESSION_GROUPS,
+    SIGN_OUT_MAX_MINUTES,
+    SIGN_OUT_STEP_MINUTES,
+    STAY_SIGNED_IN_LIMIT_DAYS,
+    TEMPORARY_ACCOUNT_FIELDS,
+    configurationLogKey,
+    deletionSettingOf,
+    detectProfile,
+    durationUnitOf,
+    isEmptyPlan,
+    isoToMinutes,
+    planSave,
+    presetTarget,
+    sessionGroupsOf,
+    splitMinutes,
+    toMinutes,
+    valuesOf,
+    type DeletionCardData,
+    type DeletionCardValues,
+    type DeletionSavePlan,
+    type DurationUnit,
+    type SessionGroup,
+} from './deletionSettingsModel';
+import { deletionHelp } from './help';
+import styles from './styles.module.scss';
+
+const PREFIX = 'globalSettings.deletion';
+
+/* ------------------------------------------------------------------ form values */
+
+type FormValues = Record<string, number | boolean | DurationUnit | undefined>;
+
+const fieldId = (key: DeletionSettingKey) => key.replace(/\./g, '_');
+const amountName = (key: DeletionSettingKey) => `${fieldId(key)}_amount`;
+const unitName = (key: DeletionSettingKey) => `${fieldId(key)}_unit`;
+const inactivityName = (field: string) => `accountInactivity_${field}`;
+const temporaryName = (field: string) => `temporaryAccounts_${field}`;
+const sessionName = (group: SessionGroup, field: string) => `sessionPolicy_${group}_${field}`;
+
+const toFormValues = (values: DeletionCardValues) => {
+    const form: FormValues = {};
+    ACCOUNT_INACTIVITY_FIELDS.forEach((field) => {
+        form[inactivityName(field)] = values.accountInactivity?.[field];
+    });
+    TEMPORARY_ACCOUNT_FIELDS.forEach((field) => {
+        form[temporaryName(field)] = values.temporaryAccounts?.[field];
+    });
+    DELETION_SETTING_KEYS.forEach((key) => {
+        const minutes = values.deletion?.[key];
+        if (minutes === undefined) return;
+        const { amount, unit } = splitMinutes(minutes);
+        form[amountName(key)] = amount;
+        form[unitName(key)] = unit;
+    });
+    SESSION_GROUPS.forEach((group) => {
+        const policy = values.sessionPolicy?.[group];
+        if (!policy) return;
+        form[sessionName(group, 'inactivityMinutes')] = policy.inactivityMinutes;
+        form[sessionName(group, 'staySignedInEnabled')] = policy.staySignedInEnabled;
+        form[sessionName(group, 'staySignedInMaxDays')] = policy.staySignedInMaxDays;
+    });
+    return form;
+};
+
+/** A number field's value; an emptied field counts as 0 and fails the range check of its field. */
+const num = (value: FormValues[string]) => Number(value ?? 0);
+
+/** The values the form shows, for the stores of `base` that are loaded. */
+const fromFormValues = (form: FormValues, base: DeletionCardValues): DeletionCardValues => ({
+    accountInactivity: base.accountInactivity && {
+        askerMonths: num(form[inactivityName('askerMonths')]),
+        consultantMonths: num(form[inactivityName('consultantMonths')]),
+        otherMonths: num(form[inactivityName('otherMonths')]),
+    },
+    temporaryAccounts: base.temporaryAccounts && {
+        callDeleteAfterMinutes: num(form[temporaryName('callDeleteAfterMinutes')]),
+        callMaxLifetimeHours: num(form[temporaryName('callMaxLifetimeHours')]),
+        chatInactivityDays: num(form[temporaryName('chatInactivityDays')]),
+    },
+    deletion:
+        base.deletion &&
+        Object.fromEntries(
+            DELETION_SETTING_KEYS.flatMap((key) =>
+                base.deletion?.[key] === undefined
+                    ? []
+                    : [[key, toMinutes(num(form[amountName(key)]), durationUnitOf(form[unitName(key)]))]],
+            ),
+        ),
+    sessionPolicy:
+        base.sessionPolicy &&
+        Object.fromEntries(
+            SESSION_GROUPS.flatMap((group) =>
+                base.sessionPolicy?.[group]
+                    ? [
+                          [
+                              group,
+                              {
+                                  inactivityMinutes: num(form[sessionName(group, 'inactivityMinutes')]),
+                                  staySignedInEnabled: form[sessionName(group, 'staySignedInEnabled')] === true,
+                                  staySignedInMaxDays: num(form[sessionName(group, 'staySignedInMaxDays')]),
+                              },
+                          ],
+                      ]
+                    : [],
+            ),
+        ),
+});
+
+/* ------------------------------------------------------------------ small parts */
+
+const formatDuration = (minutes: number, t: TFunction) => {
+    const { amount, unit } = splitMinutes(minutes);
+    return t(`${PREFIX}.duration.${unit}`, { count: amount });
+};
+
+const formatDate = (dateTime: string, language: string) => {
+    const date = new Date(dateTime);
+    if (Number.isNaN(date.getTime())) return dateTime;
+    return new Intl.DateTimeFormat(toIntlLocale(language), { dateStyle: 'long' }).format(date);
+};
+
+/** Where the configuration log shows the history of one value (the log tab is built in ORISO-Admin#1367). */
+export const configurationLogHref = (settingKey: string) =>
+    `${routePathNames.logs}/configuration?settingKey=${encodeURIComponent(settingKey)}`;
+
+/**
+ * ADR-049 D2 under each value: since when it applies and whom a change affects. It links to the
+ * value's history in the configuration log. `since`: a date, null for the default, undefined when
+ * the store does not report it.
+ */
+const Validity = ({
+    settingKey,
+    since,
+    appliesTo,
+}: {
+    settingKey: string;
+    since?: string | null;
+    appliesTo: DeletionAppliesTo;
+}) => {
+    const { t, i18n } = useTranslation();
+    let start = t(`${PREFIX}.validity.unknown`);
+    if (since === null) start = t(`${PREFIX}.validity.default`);
+    else if (since) start = t(`${PREFIX}.validity.since`, { date: formatDate(since, i18n.language) });
+    const text = `${start} · ${t(`${PREFIX}.validity.${appliesTo}`)}`;
+    return (
+        <Link className={styles.validity} to={configurationLogHref(settingKey)} data-testid={`validity-${settingKey}`}>
+            {text}
+        </Link>
+    );
+};
+
+const Unavailable = ({ reason }: { reason: Exclude<UnavailableReason, undefined> }) => {
+    const { t } = useTranslation();
+    return <HintText>{t(`${PREFIX}.unavailable.${reason}`)}</HintText>;
+};
+
+/** A duration of the deletion settings: amount and unit, checked against the range the server sends. */
+const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; data: DeletionCardData }) => {
+    const { t } = useTranslation();
+    const setting = deletionSettingOf(data.deletion, settingKey);
+    if (!setting) return null;
+    const min = isoToMinutes(setting.min) ?? 1;
+    const max = isoToMinutes(setting.max) ?? Number.MAX_SAFE_INTEGER;
+    const rangeMessage = t(`${PREFIX}.validation.range`, { min: formatDuration(min, t), max: formatDuration(max, t) });
+    return (
+        <div className={styles.setting}>
+            <div className={styles.duration}>
+                <MuiNumberFormField
+                    name={amountName(settingKey)}
+                    label={t(`${PREFIX}.key.${settingKey}`)}
+                    required
+                    min={1}
+                    inputProps={{ step: 1 }}
+                    dependencies={[unitName(settingKey)]}
+                    rules={[
+                        ({ getFieldValue }) => ({
+                            validator: (_rule, value) => {
+                                if (!Number.isInteger(value) || value < 1)
+                                    return Promise.reject(new Error(t(`${PREFIX}.validation.whole`)));
+                                const minutes = toMinutes(value, getFieldValue(unitName(settingKey)));
+                                return minutes >= min && minutes <= max
+                                    ? Promise.resolve()
+                                    : Promise.reject(new Error(rangeMessage));
+                            },
+                        }),
+                    ]}
+                />
+                <MuiSelectField
+                    name={unitName(settingKey)}
+                    label={`${PREFIX}.unit.label`}
+                    required
+                    options={DURATION_UNITS.map((unit) => ({ value: unit, label: t(`${PREFIX}.unit.${unit}`) }))}
+                />
+            </div>
+            {!setting.inEffect && <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>}
+            <Validity settingKey={setting.key} since={setting.validSince} appliesTo={setting.appliesTo} />
+        </div>
+    );
+};
+
+const WholeNumberField = ({
+    name,
+    label,
+    min = 1,
+    max,
+}: {
+    name: string;
+    label: string;
+    min?: number;
+    max: number;
+}) => {
+    const { t } = useTranslation();
+    return (
+        <MuiNumberFormField
+            name={name}
+            label={label}
+            required
+            min={min}
+            inputProps={{ step: 1, max }}
+            rules={[
+                {
+                    required: true,
+                    type: 'integer',
+                    min,
+                    max,
+                    message: t(`${PREFIX}.validation.range`, { min, max }),
+                },
+            ]}
+        />
+    );
+};
+
+const SessionGroupFields = ({ group }: { group: SessionGroup }) => {
+    const { t } = useTranslation();
+    const staySignedIn = useMuiFieldValue<boolean>(sessionName(group, 'staySignedInEnabled'));
+    const maxDays = STAY_SIGNED_IN_LIMIT_DAYS[group];
+    return (
+        <div className={styles.setting}>
+            <MuiNumberFormField
+                name={sessionName(group, 'inactivityMinutes')}
+                label={t(`${PREFIX}.signIn.inactivityMinutes`)}
+                required
+                min={SIGN_OUT_STEP_MINUTES}
+                inputProps={{ step: SIGN_OUT_STEP_MINUTES, max: SIGN_OUT_MAX_MINUTES }}
+                rules={[
+                    {
+                        validator: (_rule, value) =>
+                            Number.isInteger(value) &&
+                            value >= SIGN_OUT_STEP_MINUTES &&
+                            value <= SIGN_OUT_MAX_MINUTES &&
+                            value % SIGN_OUT_STEP_MINUTES === 0
+                                ? Promise.resolve()
+                                : Promise.reject(
+                                      new Error(
+                                          t(`${PREFIX}.validation.signOut`, {
+                                              step: SIGN_OUT_STEP_MINUTES,
+                                              max: SIGN_OUT_MAX_MINUTES,
+                                          }),
+                                      ),
+                                  ),
+                    },
+                ]}
+            />
+            <MuiSwitchField
+                name={sessionName(group, 'staySignedInEnabled')}
+                label={t(`${PREFIX}.signIn.staySignedIn`)}
+            />
+            {/* The days only mean something while the option is offered; the stored value stays. */}
+            {staySignedIn && (
+                <MuiNumberFormField
+                    name={sessionName(group, 'staySignedInMaxDays')}
+                    label={t(`${PREFIX}.signIn.maxDays`)}
+                    required
+                    min={1}
+                    inputProps={{ step: 1, max: maxDays }}
+                    rules={[
+                        {
+                            required: true,
+                            type: 'integer',
+                            min: 1,
+                            max: maxDays,
+                            message: t(`${PREFIX}.validation.maxDays`, { max: maxDays }),
+                        },
+                    ]}
+                />
+            )}
+            <Validity
+                settingKey={configurationLogKey.sessionPolicy(group)}
+                appliesTo={APPLIES_TO.sessionPolicy[group]}
+            />
+        </div>
+    );
+};
+
+/** One area of ADR-049 D8 (Konten, Chats nach Art, Archiv, Anmeldung): a heading, one sentence, its panels. */
+const Area = ({ id, children, before }: { id: string; children: ReactNode; before?: ReactNode }) => {
+    const { t } = useTranslation();
+    const headingId = `deletion-area-${id}`;
+    return (
+        <section className={styles.area} aria-labelledby={headingId}>
+            <h3 id={headingId} className={styles.areaTitle}>
+                {t(`${PREFIX}.section.${id}.title`)}
+            </h3>
+            <p className={styles.areaNote}>{t(`${PREFIX}.section.${id}.note`)}</p>
+            {before}
+            <TileSections>{children}</TileSections>
+        </section>
+    );
+};
+
+const CHAT_PANELS: { id: string; icon: ReactNode; keys: DeletionSettingKey[] }[] = [
+    {
+        id: 'MAIL',
+        icon: <MailOutlineOutlinedIcon />,
+        keys: ['deletion.chatType.MAIL.readWindow', 'deletion.chatType.MAIL.retention'],
+    },
+    { id: 'LIVE_CHAT', icon: <ForumOutlinedIcon />, keys: ['deletion.chatType.LIVE_CHAT.retention'] },
+    {
+        id: 'GROUP_CHAT',
+        icon: <GroupsOutlinedIcon />,
+        keys: ['deletion.chatType.GROUP_CHAT.retention', 'deletion.chatType.GROUP_CHAT.readWindow'],
+    },
+    {
+        id: 'INTERNAL_GROUP_CHAT',
+        icon: <GroupWorkOutlinedIcon />,
+        keys: ['deletion.chatType.INTERNAL_GROUP_CHAT.retention'],
+    },
+];
+
+const INACTIVITY_ICONS: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], ReactNode> = {
+    askerMonths: <PersonOutlineOutlinedIcon />,
+    consultantMonths: <SupportAgentOutlinedIcon />,
+    otherMonths: <BadgeOutlinedIcon />,
+};
+const SESSION_ICONS: Record<SessionGroup, ReactNode> = {
+    asker: <PersonOutlineOutlinedIcon />,
+    consultant: <SupportAgentOutlinedIcon />,
+    admin: <AdminPanelSettingsOutlinedIcon />,
+};
+
+/* ------------------------------------------------------------------ preset bar */
+
+const PresetBar = ({
+    profile,
+    readOnly,
+    disabled,
+    onApply,
+}: {
+    profile?: ReturnType<typeof detectProfile>;
+    readOnly: boolean;
+    disabled: boolean;
+    onApply: (preset: DeletionPreset) => void;
+}) => {
+    const { t } = useTranslation();
+    return (
+        <TileSections.Section
+            wide
+            id="deletion-presets"
+            title={t(`${PREFIX}.preset.title`)}
+            note={t(`${PREFIX}.preset.note`)}
+        >
+            {profile && (
+                <p className={styles.profile} data-testid="deletion-profile" aria-live="polite">
+                    {t(`${PREFIX}.preset.status`, { profile: t(`${PREFIX}.preset.${profile}`) })}
+                </p>
+            )}
+            {!readOnly && (
+                <div className={styles.presetActions}>
+                    {(['KDG_DEFAULTS', 'DSGVO_DEFAULTS'] as const).map((preset) => (
+                        <M3Button key={preset} variant="tonal" disabled={disabled} onClick={() => onApply(preset)}>
+                            {t(`${PREFIX}.preset.apply`, { profile: t(`${PREFIX}.preset.${preset}`) })}
+                        </M3Button>
+                    ))}
+                </div>
+            )}
+        </TileSections.Section>
+    );
+};
+
+/* ------------------------------------------------------------------ card */
+
+export interface DeletionSettingsCardProps {
+    data: DeletionCardData;
+    isLoading: boolean;
+    isSaving: boolean;
+    /** The deletion settings could not be loaded. */
+    error?: unknown;
+    /** Older stores that could not be loaded; their values are left out. */
+    unavailable?: Partial<Record<'accountInactivity' | 'temporaryAccounts' | 'sessionPolicy', UnavailableReason>>;
+    /** ADR-049 D4: Träger and Beratungsstelle admins see the rules but cannot change them. */
+    readOnly: boolean;
+    onSave: (plan: DeletionSavePlan, options?: { onError?: () => void }) => void;
+}
+
+/**
+ * ORISO-Admin#1367 (ADR-049 D8): one tile for every deletion period and the sign-in rules, in the
+ * pattern of the Funktionszugriff page. Each value names since when it applies and whom a change
+ * affects (D2) and links to its history in the configuration log. Two presets set every value at once (D7).
+ */
+export const DeletionSettingsCard = ({
+    data,
+    isLoading,
+    isSaving,
+    error,
+    unavailable = {},
+    readOnly,
+    onSave,
+}: DeletionSettingsCardProps) => {
+    const { t } = useTranslation();
+    const values = useMemo(() => valuesOf(data), [data]);
+    const profile = detectProfile(values);
+    const [pendingPreset, setPendingPreset] = useState<DeletionPreset>();
+    const [editing, setEditing] = useState(false);
+    /** The values the form was last filled from: the base of the draft being edited. */
+    const synced = useRef<DeletionCardData>(data);
+    const signature = JSON.stringify(values);
+    const loaded = Boolean(data.deletion);
+    const policyGroups = sessionGroupsOf(data.sessionPolicy);
+
+    const applyPreset = useCallback(() => {
+        if (!pendingPreset) return;
+        const plan = planSave(data, presetTarget(values, pendingPreset), pendingPreset);
+        setPendingPreset(undefined);
+        onSave(plan);
+    }, [data, onSave, pendingPreset, values]);
+
+    return (
+        <>
+            <CardEditable
+                className={styles.card}
+                variant="dialog"
+                autoHeight
+                headerIcon={<AutoDeleteOutlinedIcon />}
+                help={deletionHelp}
+                titleKey="globalSettings.deletion.title"
+                subTitleKey={`${PREFIX}.description`}
+                initialValues={toFormValues(values)}
+                isLoading={isLoading || isSaving}
+                allowEdit={loaded && !isLoading && !isSaving && !error}
+                readOnlyAccess={readOnly}
+                readOnlyHint={t(`${PREFIX}.readOnlyTooltip`)}
+                editButtonPlacement="footer"
+                onSave={(_submitted, options) => {
+                    // All the form holds, also the fields of areas that are folded away.
+                    const formValues: FormValues = options?.form?.getFieldsValue(true) ?? {};
+                    const base = synced.current;
+                    const baseValues = valuesOf(base);
+                    const target = fromFormValues({ ...toFormValues(baseValues), ...formValues }, baseValues);
+                    const plan = planSave(base, target, null);
+                    if (isEmptyPlan(plan)) return;
+                    onSave(plan, options);
+                }}
+            >
+                {({ editing: isEditing, form }) => (
+                    <>
+                        <SyncForm
+                            signature={signature}
+                            editing={isEditing}
+                            onSync={() => {
+                                form.setFieldsValue(toFormValues(values));
+                                synced.current = data;
+                            }}
+                            onEditingChange={setEditing}
+                        />
+                        {readOnly && <HintText className={styles.readOnly}>{t(`${PREFIX}.readOnlyHint`)}</HintText>}
+                        {Boolean(error) && (
+                            <Notify
+                                retry
+                                quietText={t('notify.tile.notLoaded')}
+                                causeKey="globalSettings:load"
+                                title={t('notify.title.globalSettings')}
+                                severity="error"
+                            >
+                                {t(`${PREFIX}.error.load`)}
+                            </Notify>
+                        )}
+                        {loaded && (
+                            <div className={styles.body}>
+                                <TileSections>
+                                    <PresetBar
+                                        profile={profile}
+                                        readOnly={readOnly}
+                                        disabled={isEditing || isSaving || isLoading}
+                                        onApply={setPendingPreset}
+                                    />
+                                </TileSections>
+
+                                <Area id="accounts">
+                                    {ACCOUNT_INACTIVITY_FIELDS.map((field) => (
+                                        <TileSections.Section
+                                            key={field}
+                                            id={`deletion-inactive-${field}`}
+                                            icon={INACTIVITY_ICONS[field]}
+                                            title={t(`${PREFIX}.inactive.${field}.title`)}
+                                            note={t(`${PREFIX}.inactive.${field}.description`)}
+                                        >
+                                            {data.accountInactivity ? (
+                                                <div className={styles.setting}>
+                                                    <WholeNumberField
+                                                        name={inactivityName(field)}
+                                                        label={t(`${PREFIX}.inactive.field`)}
+                                                        max={2147483647}
+                                                    />
+                                                    <Validity
+                                                        settingKey={configurationLogKey.accountInactivity(field)}
+                                                        appliesTo={APPLIES_TO.accountInactivity[field]}
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <Unavailable reason={unavailable.accountInactivity ?? 'failed'} />
+                                            )}
+                                        </TileSections.Section>
+                                    ))}
+                                    <TileSections.Section
+                                        id="deletion-never-wrote"
+                                        icon={<HowToRegOutlinedIcon />}
+                                        title={t(`${PREFIX}.neverWrote.title`)}
+                                        note={t(`${PREFIX}.neverWrote.description`)}
+                                    >
+                                        <HintText>{t(`${PREFIX}.neverWrote.notYet`)}</HintText>
+                                    </TileSections.Section>
+                                    <TileSections.Section
+                                        id="deletion-temporary"
+                                        icon={<GppGoodOutlinedIcon />}
+                                        title={t(`${PREFIX}.temporary.title`)}
+                                        note={t(`${PREFIX}.temporary.description`)}
+                                    >
+                                        {data.temporaryAccounts ? (
+                                            <div className={styles.setting}>
+                                                {TEMPORARY_ACCOUNT_FIELDS.map((field) => (
+                                                    <div key={field} className={styles.setting}>
+                                                        <WholeNumberField
+                                                            name={temporaryName(field)}
+                                                            label={t(`${PREFIX}.temporary.${field}`)}
+                                                            max={TEMPORARY_ACCOUNT_LIMITS[field].max}
+                                                        />
+                                                        <Validity
+                                                            settingKey={configurationLogKey.temporaryAccounts(field)}
+                                                            appliesTo={APPLIES_TO.temporaryAccounts}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <Unavailable reason={unavailable.temporaryAccounts ?? 'failed'} />
+                                        )}
+                                    </TileSections.Section>
+                                </Area>
+
+                                <Area id="chats">
+                                    {CHAT_PANELS.map((panel) => (
+                                        <TileSections.Section
+                                            key={panel.id}
+                                            id={`deletion-chat-${panel.id}`}
+                                            icon={panel.icon}
+                                            title={t(`${PREFIX}.chat.${panel.id}.title`)}
+                                            note={t(`${PREFIX}.chat.${panel.id}.description`)}
+                                        >
+                                            {panel.keys.map((key) => (
+                                                <DurationField key={key} settingKey={key} data={data} />
+                                            ))}
+                                        </TileSections.Section>
+                                    ))}
+                                </Area>
+
+                                <Area
+                                    id="archive"
+                                    before={
+                                        <div className={styles.hints}>
+                                            <HintText title={t(`${PREFIX}.archive.first.title`)}>
+                                                {t(`${PREFIX}.archive.first.description`)}
+                                            </HintText>
+                                            <HintText title={t(`${PREFIX}.archive.restore.title`)}>
+                                                {t(`${PREFIX}.archive.restore.description`)}
+                                            </HintText>
+                                        </div>
+                                    }
+                                >
+                                    <TileSections.Section
+                                        id="deletion-notice"
+                                        icon={<CommentsDisabledOutlinedIcon />}
+                                        title={t(`${PREFIX}.notice.title`)}
+                                        note={t(`${PREFIX}.notice.description`)}
+                                    >
+                                        <DurationField settingKey="deletion.deletedAdviceSeekerNotice" data={data} />
+                                    </TileSections.Section>
+                                </Area>
+
+                                <Area id="signIn">
+                                    {data.sessionPolicy ? (
+                                        policyGroups.map((group) => (
+                                            <TileSections.Section
+                                                key={group}
+                                                id={`deletion-sign-in-${group}`}
+                                                icon={SESSION_ICONS[group]}
+                                                title={t(`${PREFIX}.signIn.${group}.title`)}
+                                                note={t(`${PREFIX}.signIn.${group}.description`)}
+                                            >
+                                                <SessionGroupFields group={group} />
+                                            </TileSections.Section>
+                                        ))
+                                    ) : (
+                                        <TileSections.Section
+                                            wide
+                                            id="deletion-sign-in-unavailable"
+                                            title={t(`${PREFIX}.section.signIn.title`)}
+                                        >
+                                            <Unavailable reason={unavailable.sessionPolicy ?? 'failed'} />
+                                        </TileSections.Section>
+                                    )}
+                                </Area>
+                            </div>
+                        )}
+                    </>
+                )}
+            </CardEditable>
+            {pendingPreset && !editing && (
+                <Modal
+                    open
+                    titleKey={`${PREFIX}.preset.confirm.title`}
+                    titleKeyOptions={{ profile: t(`${PREFIX}.preset.${pendingPreset}`) }}
+                    contentKey={`${PREFIX}.preset.confirm.content`}
+                    contentKeyOptions={{ profile: t(`${PREFIX}.preset.${pendingPreset}`) }}
+                    okLabelKey={`${PREFIX}.preset.confirm.ok`}
+                    cancelLabelKey={`${PREFIX}.preset.confirm.cancel`}
+                    icon={<AutoDeleteOutlinedIcon fontSize="inherit" />}
+                    onConfirm={applyPreset}
+                    onClose={() => setPendingPreset(undefined)}
+                />
+            )}
+        </>
+    );
+};
+
+/**
+ * Keeps the form on the confirmed values while the card is not being edited. A draft is saved
+ * against the values it was opened on, not against newer ones a refetch brought in meanwhile.
+ */
+const SyncForm = ({
+    signature,
+    editing,
+    onSync,
+    onEditingChange,
+}: {
+    signature: string;
+    editing: boolean;
+    onSync: () => void;
+    onEditingChange: (editing: boolean) => void;
+}) => {
+    const shown = useRef<string | undefined>(undefined);
+    useEffect(() => onEditingChange(editing), [editing, onEditingChange]);
+    useEffect(() => {
+        if (editing || shown.current === signature) return;
+        shown.current = signature;
+        onSync();
+    }, [editing, signature, onSync]);
+    return null;
+};
+
+/** The card on the global settings page; only the platform admin may change it (ADR-049 D4). */
+export const DeletionSettingsCardContainer = () => {
+    const { isSuperAdmin } = useUserRoles();
+    const settings = useDeletionSettings();
+    return (
+        <DeletionSettingsCard
+            data={settings.data}
+            isLoading={settings.isLoading}
+            isSaving={settings.isSaving}
+            error={settings.error}
+            unavailable={settings.unavailable}
+            readOnly={!isSuperAdmin}
+            onSave={(plan, options) => settings.save(plan, { onError: () => options?.onError?.() })}
+        />
+    );
+};
