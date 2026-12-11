@@ -51,7 +51,7 @@
 
     /* min 0 so the two phones shrink inside the preview region instead of
        forcing a horizontal overflow band between the 1100px / 760px steps. */
-    grid-template-columns: repeat(2, minmax(0, 300px));
+    grid-template-columns: repeat(2, minmax(0, 280px));
     scroll-padding: 0;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -139,19 +139,21 @@
 .phoneAddressText {
     position: absolute;
     z-index: 3;
-    right: 24%;
+    // The whole grey pill of the frame image up to its share icon, so a usual domain fits.
+    right: 15%;
     bottom: 11.6%;
-    left: 24%;
+    left: 8%;
     display: flex;
     height: 3.2%;
     align-items: center;
     justify-content: center;
-    padding: 0 4%;
+    padding: 0 2%;
     background: #e8eaed;
     // stylelint-disable-next-line oriso/scheme-ink -- part of the fixed device mock in the theme preview (a picture of the phone, not Admin UI)
     color: #000000;
     font-family: Arial, sans-serif;
-    font-size: clamp(0.5625rem, 1vw, 0.875rem);
+    // Scales with the phone (.phoneFrame is the size container), not with the window.
+    font-size: clamp(0.5625rem, 4.2cqi, 0.875rem);
     line-height: 1;
 }
 
@@ -461,7 +463,7 @@
     }
 
     .themePreviewPanel {
-        grid-template-columns: repeat(2, minmax(240px, 300px));
+        grid-template-columns: repeat(2, minmax(240px, 280px));
     }
 
     .themePreviewScrollerFooter {

@@ -280,17 +280,20 @@ export const StandardDialogActions: Story = {
  * the mock-up. The bar shows the domain the way Safari does, on one line, the full host as tooltip.
  */
 export const LongHostOneLine: Story = {
-    args: { appBaseUrl: 'https://staging.theme-preview-long-example.test' },
+    // As long as the reported "caritas-onlineberatung.de" (25 characters) and more; never a real host.
+    args: { appBaseUrl: 'https://staging.beratung-online-example.test' },
     play: async ({ canvasElement }) => {
         const bars = await modalBody(canvasElement).findAllByTestId('preview-address');
 
         await expect(bars).toHaveLength(2);
         bars.forEach((bar) => {
             const host = bar.firstElementChild as HTMLElement;
-            expect(host).toHaveTextContent(/^theme-preview-long-example\.test$/);
-            expect(bar).toHaveAttribute('title', 'staging.theme-preview-long-example.test');
+            expect(host).toHaveTextContent(/^beratung-online-example\.test$/);
+            expect(bar).toHaveAttribute('title', 'staging.beratung-online-example.test');
             expect(getComputedStyle(host).whiteSpace).toBe('nowrap');
             expect(host.getClientRects()).toHaveLength(1);
+            // Fits without the ellipsis: the guard is for exotic domains, not for this one.
+            expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
         });
     },
 };
