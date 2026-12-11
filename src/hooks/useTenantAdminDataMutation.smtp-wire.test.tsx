@@ -47,7 +47,6 @@ const savedTenant = (): TenantAdminData => ({
             username: 'synthetic-smtp-user',
             passwordSet: true,
             from: 'sender@example.test',
-            emailThemeColor: '#145080',
         },
         featureAnonymousChatEnabled: true,
         activeLanguages: ['de', 'en'],
@@ -142,11 +141,11 @@ const saveThroughHttp = async (patch: Partial<TenantAdminData>) => {
 describe('tenant SMTP mode through the real mutation, serializer and HTTP request', () => {
     it('sends only the editor platform projection instead of restoring stored OWN fields', async () => {
         const body = await saveThroughHttp({
-            settings: { smtpMode: 'PLATFORM', smtp: { enabled: false, emailThemeColor: '#236090' } },
+            settings: { smtpMode: 'PLATFORM', smtp: { enabled: false } },
         });
 
         expect(body.settings.smtpMode).toBe('PLATFORM');
-        expect(body.settings.smtp).toEqual({ enabled: false, emailThemeColor: '#236090' });
+        expect(body.settings.smtp).toEqual({ enabled: false });
         expect(body.name).toBe('Synthetic tenant');
         expect(body.settings.featureAnonymousChatEnabled).toBe(true);
         expect(body.settings.activeLanguages).toEqual(['de', 'en']);

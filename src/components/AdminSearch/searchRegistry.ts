@@ -401,7 +401,6 @@ export const SEARCH_TILES: RegistryTile[] = [
                 'tenants.appSettings.smtp.systemEmailToggle.title',
                 'tenants.appSettings.smtp.platformMode',
                 'tenants.appSettings.smtp.ownMode',
-                'tenants.appSettings.smtp.emailThemeColor',
                 'tenants.appSettings.smtp.host',
                 'tenants.appSettings.smtp.port',
                 'tenants.appSettings.smtp.from',
