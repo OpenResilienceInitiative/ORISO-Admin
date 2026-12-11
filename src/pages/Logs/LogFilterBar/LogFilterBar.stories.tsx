@@ -192,7 +192,7 @@ export const AtRowThreshold: Story = {
     play: async ({ canvasElement, canvas }) => {
         await waitFor(() => expect(canvasElement.querySelector('[data-layout="row"]')).not.toBeNull());
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Zurücksetzen' })).toBeVisible());
-        await expectContained(canvasElement, '[role="group"] > *');
+        await expectContained(canvasElement, 'fieldset > *');
     },
 };
 
@@ -214,7 +214,7 @@ export const WithoutAgencyAtRowThreshold: Story = {
     render: (args) => <Stateful {...args} initial={FILTERED} />,
     play: async ({ canvasElement }) => {
         await waitFor(() => expect(canvasElement.querySelector('[data-layout="row"]')).not.toBeNull());
-        await expectContained(canvasElement, '[role="group"] > *');
+        await expectContained(canvasElement, 'fieldset > *');
     },
 };
 

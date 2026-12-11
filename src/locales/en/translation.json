@@ -5648,5 +5648,9 @@
     "logs.refused.hint": "The server refused the filters. Reset them and try other values.",
     "logs.session.title": "Your session has expired",
     "logs.session.hint": "Please sign in again. Your filters stay in the link.",
-    "logs.filters.lockedLabel": "Provider, set by your role"
+    "logs.filters.lockedLabel": "Provider, set by your role",
+    "logs.filters.optionLoading": "Loading …",
+    "logs.filters.optionUnknown": "Unknown",
+    "logs.filters.fromAfterTo": "After “To” – not applied",
+    "logs.filters.toBeforeFrom": "Before “From” – not applied"
 }

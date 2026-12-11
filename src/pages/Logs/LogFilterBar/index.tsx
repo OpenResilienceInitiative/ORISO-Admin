@@ -113,6 +113,7 @@ export const LogFilterBar = ({
                     label={t('logs.filters.from')}
                     value={filters.from}
                     max={filters.to}
+                    rangeError={t('logs.filters.fromAfterTo')}
                     onCommit={(from) => onChange({ from })}
                 />
             </div>
@@ -121,6 +122,7 @@ export const LogFilterBar = ({
                     label={t('logs.filters.to')}
                     value={filters.to}
                     min={filters.from}
+                    rangeError={t('logs.filters.toBeforeFrom')}
                     onCommit={(to) => onChange({ to })}
                 />
             </div>
@@ -130,6 +132,10 @@ export const LogFilterBar = ({
                         kind="tenant"
                         options={tenantOptions}
                         loading={tenantsQuery.isLoading}
+                        // A linked ID without a name in the list is labelled, never shown as the number.
+                        unknownLabel={t(
+                            tenantsQuery.isLoading ? 'logs.filters.optionLoading' : 'logs.filters.optionUnknown',
+                        )}
                         value={optionId(filters.tenantId)}
                         // A Beratungsstelle belongs to one Träger: a new Träger drops it.
                         onChange={(ids) => onChange({ tenantId: pickedId(ids), agencyId: null })}
@@ -144,6 +150,10 @@ export const LogFilterBar = ({
                         kind="agency"
                         options={agencyOptions}
                         loading={agenciesQuery.isLoading}
+                        // A linked ID without a name in the list is labelled, never shown as the number.
+                        unknownLabel={t(
+                            agenciesQuery.isLoading ? 'logs.filters.optionLoading' : 'logs.filters.optionUnknown',
+                        )}
                         placeholder={scope.kind === 'agency' ? t('logs.filters.agencyMine') : undefined}
                         value={optionId(filters.agencyId)}
                         onChange={(ids) => onChange({ agencyId: pickedId(ids) })}

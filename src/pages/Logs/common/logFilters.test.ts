@@ -36,6 +36,13 @@ describe('readLogListState', () => {
         ).toEqual({ filters: EMPTY_LOG_FILTERS, page: 1, perPage: 20 });
     });
 
+    it('drops IDs that are not safe positive integers (309 digits read as Infinity)', () => {
+        const huge = '9'.repeat(309);
+        const state = readLogListState(params(`tenantId=${huge}&agencyId=9007199254740993`));
+        expect(state.filters.tenantId).toBeNull();
+        expect(state.filters.agencyId).toBeNull();
+    });
+
     it('drops a "to" that lies before "from", which the server would answer with 400', () => {
         expect(readLogListState(params('from=2026-12-10&to=2026-12-01')).filters).toEqual({
             ...EMPTY_LOG_FILTERS,

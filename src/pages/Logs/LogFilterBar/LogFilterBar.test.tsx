@@ -80,4 +80,30 @@ describe('LogFilterBar', () => {
         renderBar({ kind: 'platform', agencyPicker: true }, { ...EMPTY_LOG_FILTERS, tenantId: 7 });
         expect(screen.getByRole('combobox', { name: 'Träger' })).toHaveValue('Diakonie Shelbyville');
     });
+
+    // ORISO-Admin#1771 review: a Von after Bis used to be written to the URL, where Bis was then dropped silently.
+    it('does not apply a Von after Bis or a Bis before Von, keeps the applied dates and says why', () => {
+        const { onChange } = renderBar(
+            { kind: 'platform', agencyPicker: true },
+            { ...EMPTY_LOG_FILTERS, from: '2026-12-01', to: '2026-12-11' },
+        );
+        fireEvent.change(screen.getByLabelText('logs.filters.from'), { target: { value: '2026-12-15' } });
+        fireEvent.change(screen.getByLabelText('logs.filters.to'), { target: { value: '2026-11-30' } });
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByText('logs.filters.fromAfterTo')).toBeInTheDocument();
+        expect(screen.getByText('logs.filters.toBeforeFrom')).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText('logs.filters.from'), { target: { value: '2026-12-11' } });
+        expect(onChange).toHaveBeenCalledWith({ from: '2026-12-11' });
+        expect(screen.queryByText('logs.filters.fromAfterTo')).toBeNull();
+        fireEvent.change(screen.getByLabelText('logs.filters.to'), { target: { value: '' } });
+        expect(onChange).toHaveBeenCalledWith({ to: '' });
+    });
+
+    // A link can name a Träger or Beratungsstelle the lists do not (or not yet) contain.
+    it('labels a linked Träger or Beratungsstelle without a known name instead of showing its ID', () => {
+        renderBar({ kind: 'platform', agencyPicker: true }, { ...EMPTY_LOG_FILTERS, tenantId: 99, agencyId: 98 });
+        expect(screen.getByRole('combobox', { name: 'Träger' })).toHaveValue('logs.filters.optionUnknown');
+        expect(screen.getByRole('combobox', { name: 'Beratungsstelle' })).toHaveValue('logs.filters.optionUnknown');
+    });
 });

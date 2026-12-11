@@ -45,7 +45,8 @@ export const isLogDay = (value: string): boolean => readDay(value) !== '';
 const readId = (value: string | null): number | null => {
     if (!value || !/^\d+$/.test(value)) return null;
     const id = Number(value);
-    return id > 0 ? id : null;
+    // 309 digits read as Infinity, 17 lose precision: neither names a real Träger or Beratungsstelle.
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 
 export const readLogListState = (params: URLSearchParams): LogListState => {

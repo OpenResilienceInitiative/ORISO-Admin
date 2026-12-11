@@ -75,7 +75,7 @@ describe('useStickyPageHeaderOffset', () => {
     });
 
     it('ignores a page header that belongs to another page section', () => {
-        render(
+        const { container } = render(
             <div>
                 <section>
                     <div data-admin-page-header>someone else</div>
@@ -85,6 +85,9 @@ describe('useStickyPageHeaderOffset', () => {
                 </section>
             </div>,
         );
+        // A real height, delivered the way a resize would: a hook that read this header would report 132.
+        setHeight(container.querySelector('[data-admin-page-header]')!, 132);
+        act(() => observers.forEach(({ callback, targets }) => callback(targets.map((target) => ({ target })))));
         expect(screen.getByTestId('probe')).toHaveAttribute('data-offset', '0');
     });
 

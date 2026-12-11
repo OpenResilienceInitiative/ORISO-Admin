@@ -5648,5 +5648,9 @@
     "logs.refused.hint": "Der Server hat die Filter abgelehnt. Setzen Sie die Filter zurück und versuchen Sie es mit anderen Werten.",
     "logs.session.title": "Ihre Sitzung ist abgelaufen",
     "logs.session.hint": "Bitte melden Sie sich neu an. Ihre Filter bleiben im Link erhalten.",
-    "logs.filters.lockedLabel": "Träger, durch Ihre Rolle festgelegt"
+    "logs.filters.lockedLabel": "Träger, durch Ihre Rolle festgelegt",
+    "logs.filters.optionLoading": "Wird geladen …",
+    "logs.filters.optionUnknown": "Unbekannt",
+    "logs.filters.fromAfterTo": "Liegt nach „Bis“ – nicht übernommen",
+    "logs.filters.toBeforeFrom": "Liegt vor „Von“ – nicht übernommen"
 }
