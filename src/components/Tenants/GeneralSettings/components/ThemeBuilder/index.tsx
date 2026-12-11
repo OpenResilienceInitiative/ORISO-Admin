@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Form, FormInstance } from 'antd';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
-import { appURL } from '../../../../../appConfig';
 import { CardEditable } from '../../../../CardEditable';
 import { coloursHelp } from './help';
 import { ColorPresets } from './ColorPresets';
@@ -31,7 +30,7 @@ import {
     TenantSeeds,
 } from '../../../../../utils/themeSeeds';
 import iphoneFrame from '../../../../../resources/img/theme-preview/iphone-14-pro.png';
-import { buildPreviewUrl, previewAddress } from './previewUrl';
+import { ThemePreviewMock } from './ThemePreviewMock';
 import styles from './styles.module.scss';
 import { HintText } from '../../../../HintText';
 import { normalizeHexColor } from '../../../../../utils/colorContrastRating';
@@ -80,11 +79,6 @@ interface ThemeEditorModalProps {
     ownGreyWarmth?: number | null;
     onCancel: () => void;
     onSubmit: (values: any) => void;
-    /**
-     * Origin serving the end-user app. Defaults to configured `appURL`.
-     * Stories and unit tests MUST pass a stub so they never hit the network.
-     */
-    appBaseUrl?: string;
 }
 
 const seedIsTooPale = (seeds: TenantSeeds): boolean => {
@@ -197,13 +191,13 @@ const GreyWarmthField = ({
     );
 };
 
-/** Pause after the last colour change before the draft phone reloads the app. */
+/** Pause after the last colour change before the draft phone takes the new colours. */
 const PREVIEW_DEBOUNCE_MS = 300;
 
 /**
  * The draft seeds the phone shows: they follow the form only after a pause, and only while the dark
- * accent is a full colour, so dragging the picker does not reload the whole app in the frame each
- * time (review on ORISO-Frontend#2926).
+ * accent is a full colour, so dragging the picker does not recolour the phone on every step and a
+ * partial value never shows (review on ORISO-Frontend#2926).
  */
 const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
     const [settled, setSettled] = useState(seeds);
@@ -379,54 +373,38 @@ const ThemeBuilderForm = ({
 
 const PhoneThemePreview = ({
     labelKey,
+    mockLabelKey,
     seeds,
-    appBaseUrl = appURL,
 }: {
     labelKey: string;
+    mockLabelKey: string;
     seeds: TenantSeeds;
-    appBaseUrl?: string;
 }) => {
     const { t } = useTranslation();
-    const url = buildPreviewUrl(appBaseUrl, seeds);
-    // The configured app host, or nothing: the mock-up must not show a host this environment does not
-    // serve (ORISO-Helm#368).
-    const address = previewAddress(appBaseUrl);
+    const captionId = useId();
+    const descriptionId = useId();
+    // Nothing to show before there is a full dark accent: the palette would fall back to Caritas red.
+    const hasAccentDark = Boolean(normalizeHexColor(getAccentDark(seeds)));
 
+    // A picture, not a page (product owner, 11 Dec): no iframe, no app URL. Screen readers get the
+    // caption as name and one sentence as description; the fake chat inside is hidden and inert.
     return (
-        <figure className={styles.phonePreview}>
-            <figcaption className={styles.phonePreviewLabel}>{t(labelKey)}</figcaption>
+        <figure className={styles.phonePreview} aria-labelledby={captionId} aria-describedby={descriptionId}>
+            <figcaption id={captionId} className={styles.phonePreviewLabel}>
+                {t(labelKey)}
+            </figcaption>
+            <span id={descriptionId} hidden>
+                {t(mockLabelKey)}
+            </span>
             <div className={styles.phoneFrame}>
                 <div className={styles.phoneScreen}>
-                    {url ? (
-                        <div className={styles.frameWrap}>
-                            {/* The app answers /theme-demo with frame-ancestors 'self' plus
-                                FRONTEND_THEME_PREVIEW_ORIGINS (ORISO-Frontend
-                                proxy/lib/securityHeaders.js); see previewUrl.ts for why
-                                the app's own origin is allowed here. */}
-                            <iframe
-                                key={url}
-                                className={styles.frame}
-                                src={url}
-                                title={t('theme.builder.preview.frameTitle')}
-                                data-testid="preview-frame"
-                                sandbox="allow-scripts allow-same-origin"
-                                tabIndex={-1}
-                            />
-                            <div className={styles.frameShield} data-testid="preview-frame-shield" />
-                        </div>
+                    {hasAccentDark ? (
+                        <ThemePreviewMock seeds={seeds} />
                     ) : (
-                        <div className={styles.frameEmpty}>{t('theme.builder.preview.empty')}</div>
+                        <div className={styles.screenEmpty}>{t('theme.builder.preview.empty')}</div>
                     )}
                 </div>
                 <img className={styles.phoneFrameImage} src={iphoneFrame} alt="" aria-hidden="true" />
-                <span
-                    className={styles.phoneAddressText}
-                    aria-hidden="true"
-                    data-testid="preview-address"
-                    title={address.full || undefined}
-                >
-                    <span className={styles.phoneAddressHost}>{address.shown}</span>
-                </span>
             </div>
         </figure>
     );
@@ -441,7 +419,6 @@ export const ThemeEditorModal = ({
     ownGreyWarmth,
     onCancel,
     onSubmit,
-    appBaseUrl = appURL,
 }: ThemeEditorModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
@@ -639,13 +616,13 @@ export const ThemeEditorModal = ({
                         >
                             <PhoneThemePreview
                                 labelKey="theme.builder.preview.current"
+                                mockLabelKey="theme.builder.preview.mockCurrent"
                                 seeds={storedSeeds}
-                                appBaseUrl={appBaseUrl}
                             />
                             <PhoneThemePreview
                                 labelKey="theme.builder.preview.new"
+                                mockLabelKey="theme.builder.preview.mockNew"
                                 seeds={previewSeeds}
-                                appBaseUrl={appBaseUrl}
                             />
                         </section>
                         {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}

@@ -95,7 +95,6 @@
 }
 
 .phoneFrame {
-    container-type: inline-size;
     position: relative;
     width: min(100%, 350px);
     aspect-ratio: 500 / 1056;
@@ -136,56 +135,7 @@
     pointer-events: none;
 }
 
-.phoneAddressText {
-    position: absolute;
-    z-index: 3;
-    // The whole grey pill of the frame image up to its share icon, so a usual domain fits.
-    right: 15%;
-    bottom: 11.6%;
-    left: 8%;
-    display: flex;
-    height: 3.2%;
-    align-items: center;
-    justify-content: center;
-    padding: 0 2%;
-    background: #e8eaed;
-    // stylelint-disable-next-line oriso/scheme-ink -- part of the fixed device mock in the theme preview (a picture of the phone, not Admin UI)
-    color: #000000;
-    font-family: Arial, sans-serif;
-    // Scales with the phone (.phoneFrame is the size container), not with the window.
-    font-size: clamp(0.5625rem, 4.2cqi, 0.875rem);
-    line-height: 1;
-}
-
-// One line, like a real address bar (ORISO-Frontend#2926); the host is already shortened, the
-// ellipsis only guards a long second-level domain.
-.phoneAddressHost {
-    overflow: hidden;
-    min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.frameWrap {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-}
-
-.frame {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    pointer-events: none;
-}
-
-.frameShield {
-    position: absolute;
-    inset: 0;
-}
-
-.frameEmpty {
+.screenEmpty {
     display: flex;
     width: 100%;
     height: 100%;

@@ -32,11 +32,6 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('../../../../../appConfig', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../../../../../appConfig')>()),
-    appURL: 'https://theme-preview.test',
-}));
-
 const COLOURS = { primaryColor: '#a5000a', accent: '#ffe2de', signal: '#b1005e' };
 
 vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
