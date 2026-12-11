@@ -90,27 +90,30 @@ export const useDeletionSettings = () => {
     const mutation = useMutation({
         mutationFn: async (plan: DeletionSavePlan) => {
             let saved = 0;
+            /** A read still in flight must not replace the saved answer when it lands later. */
+            const keep = async (queryKey: readonly string[], answer: DeletionCardData[keyof DeletionCardData]) => {
+                await queryClient.cancelQueries({ queryKey, exact: true });
+                queryClient.setQueryData(queryKey, answer);
+                saved += 1;
+            };
             try {
                 if (plan.deletion) {
-                    queryClient.setQueryData(DELETION_SETTINGS_QUERY_KEY, await updateDeletionSettings(plan.deletion));
-                    saved += 1;
+                    await keep(DELETION_SETTINGS_QUERY_KEY, await updateDeletionSettings(plan.deletion));
                 }
                 if (plan.accountInactivity) {
-                    queryClient.setQueryData(
+                    await keep(
                         ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY,
                         await updateAccountInactivitySettings(plan.accountInactivity),
                     );
-                    saved += 1;
                 }
                 if (plan.temporaryAccounts) {
-                    queryClient.setQueryData(
+                    await keep(
                         TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY,
                         await updateTemporaryAccountSettings(plan.temporaryAccounts),
                     );
-                    saved += 1;
                 }
                 if (plan.sessionPolicy) {
-                    queryClient.setQueryData(
+                    await keep(
                         SESSION_POLICY_SETTINGS_QUERY_KEY,
                         await updateSessionPolicySettings(plan.sessionPolicy),
                     );
