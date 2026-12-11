@@ -102,7 +102,7 @@ export const summariseOwnTenant = (tenant: any): OwnTenantFacts | undefined => {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- list payload, only a few fields read
 export const isAgencyComplete = (agency: any): boolean => {
-    const active = typeof agency?.ownActive === 'boolean' ? agency.ownActive : agency?.offline === false;
+    const active = agency?.ownActive === true || (agency?.ownActive !== false && agency?.offline === false);
     return hasText(agency?.postcode) && Array.isArray(agency?.topics) && agency.topics.length > 0 && active;
 };
 
