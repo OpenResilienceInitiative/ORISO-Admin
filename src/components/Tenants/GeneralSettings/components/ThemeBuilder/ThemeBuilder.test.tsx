@@ -8,6 +8,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
+import { Modal } from '../../../../Modal';
 import { ThemeBuilder, ThemeEditorModal } from './index';
 
 const mutateSpy = vi.fn();
@@ -296,6 +297,22 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
         fireEvent.mouseUp(wrap);
         fireEvent.click(wrap);
         expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    // Positive control for the test above: the same clicks do close a shared Modal that keeps the
+    // default maskClosable, so the test above fails if the dialog stops ignoring them.
+    it('the same backdrop clicks close a dialog that allows it', () => {
+        const onClose = vi.fn();
+        render(
+            <Modal open titleKey="settings.colors" onClose={onClose} wrapperTestId="closable-dialog">
+                <p>content</p>
+            </Modal>,
+        );
+        const wrap = screen.getByTestId('closable-dialog');
+        fireEvent.mouseDown(wrap);
+        fireEvent.mouseUp(wrap);
+        fireEvent.click(wrap);
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it('still saves with Enter in a colour field', async () => {

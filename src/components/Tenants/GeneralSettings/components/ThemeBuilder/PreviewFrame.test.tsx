@@ -107,6 +107,9 @@ describe('buildPreviewUrl', () => {
                 `${window.location.origin}/theme-demo?themePreviewPrimary=a5000a`,
             );
             expect(buildPreviewUrl(`${window.location.origin}/admin`, DRAFT)).toBeNull();
+            // An Admin served from the root cannot tell its own pages from the app's.
+            vi.stubEnv('BASE_URL', '/');
+            expect(buildPreviewUrl(window.location.origin, { accentDark: '#A5000A' })).toBeNull();
         } finally {
             vi.unstubAllEnvs();
         }
