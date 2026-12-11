@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { snackbar } from '../components/Snackbar';
 import { fetchData } from '../api/fetchData';
 import { TENANT_QUERY_KEY } from './useSingleTenantData';
-import { INVITE_EMAIL_PREVIEW_KEY } from './useInviteEmailPreview.hook';
+import { INVITE_EMAIL_PREVIEW_KEY } from './inviteEmailPreviewCache';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
@@ -164,6 +164,38 @@ describe('useTenantAdminDataMutation', () => {
         expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'])?.isInvalidated).toBe(true);
         // Another Träger's preview did not change.
         expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 2, 'de'])?.isInvalidated).toBe(false);
+    });
+
+    // UserService keeps a Träger's branding up to 10 s (email.branding.cache-ttl-seconds, capped at
+    // 10). A refetch inside that window can bring back the old branding, so the preview is marked
+    // stale once more after it.
+    it('refreshes the preview again after the backend branding cache window', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            vi.mocked(fetchData).mockResolvedValue(seedTenantAdminData);
+            getSingleTenantDataMock.mockResolvedValue(seedTenantAdminData);
+            const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+            const { result } = renderHook(
+                () => useTenantAdminDataMutation({ id: '1', seedTenantAdminData, prefetchTenantAdminData: false }),
+                {
+                    wrapper: ({ children }: { children: React.ReactNode }) => (
+                        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+                    ),
+                },
+            );
+            await result.current.mutateAsync({
+                theming: { ...seedTenantAdminData.theming, primaryColor: '#00639b' },
+            });
+
+            // A refetch inside the window lands fresh in the cache ...
+            client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'], { subject: 'refetched in window' });
+            expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'])?.isInvalidated).toBe(false);
+            // ... and is marked stale again once the backend cache has expired.
+            await vi.advanceTimersByTimeAsync(11_000);
+            expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'])?.isInvalidated).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     // The platform's theming is every Träger's fallback, so a platform save refreshes every preview.

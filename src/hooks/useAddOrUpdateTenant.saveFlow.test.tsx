@@ -21,7 +21,7 @@ vi.mock('./useSingleTenantData', () => ({ useSingleTenantData: () => ({ data: st
 
 // eslint-disable-next-line import/first
 import { useAddOrUpdateTenant } from './useAddOrUpdateTenant.hook';
-import { INVITE_EMAIL_PREVIEW_KEY } from './useInviteEmailPreview.hook';
+import { INVITE_EMAIL_PREVIEW_KEY } from './inviteEmailPreviewCache';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>

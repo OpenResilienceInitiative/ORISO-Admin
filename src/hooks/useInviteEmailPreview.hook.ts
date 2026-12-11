@@ -4,7 +4,7 @@ import {
     type InviteEmailPreviewDTO,
     type InviteEmailPreviewParams,
 } from '../api/accountInvites/accountInvites';
-import { INVITE_EMAIL_PREVIEW_KEY } from './inviteEmailPreviewCache';
+import { inviteEmailPreviewKey } from './inviteEmailPreviewCache';
 
 export { INVITE_EMAIL_PREVIEW_KEY, invalidateInviteEmailPreviews } from './inviteEmailPreviewCache';
 
@@ -17,13 +17,7 @@ export { INVITE_EMAIL_PREVIEW_KEY, invalidateInviteEmailPreviews } from './invit
  */
 export const useInviteEmailPreview = (params: InviteEmailPreviewParams = {}, enabled = true) =>
     useQuery<InviteEmailPreviewDTO>({
-        queryKey: [
-            INVITE_EMAIL_PREVIEW_KEY,
-            params.templateId ?? null,
-            params.kind ?? null,
-            params.tenantId ?? null,
-            params.language ?? null,
-        ],
+        queryKey: inviteEmailPreviewKey(params),
         queryFn: () => getInviteEmailPreview(params),
         enabled,
         retry: false,

@@ -5,9 +5,33 @@ import type { QueryClient } from '@tanstack/react-query';
 
 export const INVITE_EMAIL_PREVIEW_KEY = 'invite-email-preview';
 
-/** Position of the tenant id in the preview query key below. */
+export interface InviteEmailPreviewKeyParams {
+    templateId?: number | null;
+    kind?: string | null;
+    tenantId?: number | null;
+    language?: string | null;
+}
+
+/** The one place the preview query key is built; the invalidation below reads the tenant from it. */
+export const inviteEmailPreviewKey = (params: InviteEmailPreviewKeyParams) =>
+    [
+        INVITE_EMAIL_PREVIEW_KEY,
+        params.templateId ?? null,
+        params.kind ?? null,
+        params.tenantId ?? null,
+        params.language ?? null,
+    ] as const;
+
 const TENANT_ID_KEY_INDEX = 3;
 const PLATFORM_TENANT_ID = 0;
+
+/**
+ * UserService keeps a Träger's mail branding up to 10 s (`email.branding.cache-ttl-seconds`, capped
+ * at 10 by EmailBrandingResolver). A preview refetched inside that window can bring the old branding
+ * back, so the previews are marked stale once more after it.
+ */
+const BACKEND_BRANDING_CACHE_MS = 10_000;
+const AFTER_BACKEND_CACHE_MS = BACKEND_BRANDING_CACHE_MS + 500;
 
 /**
  * Marks the cached invite-mail previews of one Träger stale after its name, logo or colours were
@@ -22,11 +46,14 @@ export const invalidateInviteEmailPreviews = (
     if (tenantId == null || tenantId === '' || Number.isNaN(savedTenantId)) {
         return;
     }
-    queryClient.invalidateQueries({
-        queryKey: [INVITE_EMAIL_PREVIEW_KEY],
-        predicate:
-            savedTenantId === PLATFORM_TENANT_ID
-                ? undefined
-                : (query) => query.queryKey[TENANT_ID_KEY_INDEX] === savedTenantId,
-    });
+    const invalidate = () =>
+        queryClient.invalidateQueries({
+            queryKey: [INVITE_EMAIL_PREVIEW_KEY],
+            predicate:
+                savedTenantId === PLATFORM_TENANT_ID
+                    ? undefined
+                    : (query) => query.queryKey[TENANT_ID_KEY_INDEX] === savedTenantId,
+        });
+    invalidate();
+    window.setTimeout(invalidate, AFTER_BACKEND_CACHE_MS);
 };
