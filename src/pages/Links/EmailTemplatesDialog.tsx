@@ -160,8 +160,9 @@ export const EmailTemplatesDialog = ({
         [lockReasonFor, t],
     );
     const [editingTemplate, setEditingTemplate] = useState<InviteEmailTemplateDTO | null>(null);
-    // The preview uses the design the mail is sent in: a Träger's own template in that Träger's
-    // design (also for the platform admin, ORISO-Frontend#2926), otherwise the current account's.
+    // A Träger's own template is previewed in that Träger's design, also for the platform admin
+    // (ORISO-Frontend#2926). Shared and built-in templates are previewed in the current account's
+    // design: the platform's for the platform admin, though each Träger sends them in its own.
     const ownerTenantId = editingTemplate?.tenantId;
     const accountTenantId = !isSuperAdmin && activeTenantId && activeTenantId > 0 ? activeTenantId : undefined;
     const previewTenantId = ownerTenantId && ownerTenantId > 0 ? ownerTenantId : accountTenantId;

@@ -149,6 +149,7 @@ describe('useTenantAdminDataMutation', () => {
         getSingleTenantDataMock.mockResolvedValue(seedTenantAdminData);
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'], { subject: 'old', html: 'old' });
+        client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 2, 'de'], { subject: 'other', html: 'other' });
         const { result } = renderHook(
             () => useTenantAdminDataMutation({ id: '1', seedTenantAdminData, prefetchTenantAdminData: false }),
             {
@@ -161,6 +162,35 @@ describe('useTenantAdminDataMutation', () => {
         await result.current.mutateAsync({ theming: { ...seedTenantAdminData.theming, primaryColor: '#00639b' } });
 
         expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'])?.isInvalidated).toBe(true);
+        // Another Träger's preview did not change.
+        expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 2, 'de'])?.isInvalidated).toBe(false);
+    });
+
+    // The platform's theming is every Träger's fallback, so a platform save refreshes every preview.
+    it('refreshes every invite-mail preview after a platform save', async () => {
+        vi.mocked(fetchData).mockResolvedValue({ ...seedTenantAdminData, id: 0 });
+        getSingleTenantDataMock.mockResolvedValue({ ...seedTenantAdminData, id: 0 });
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 2, 'de'], { subject: 'other', html: 'other' });
+        client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, null, 'de'], { subject: 'pf', html: 'pf' });
+        const { result } = renderHook(
+            () =>
+                useTenantAdminDataMutation({
+                    id: '0',
+                    seedTenantAdminData: { ...seedTenantAdminData, id: 0 },
+                    prefetchTenantAdminData: false,
+                }),
+            {
+                wrapper: ({ children }: { children: React.ReactNode }) => (
+                    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+                ),
+            },
+        );
+
+        await result.current.mutateAsync({ theming: { ...seedTenantAdminData.theming, primaryColor: '#00639b' } });
+
+        expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 2, 'de'])?.isInvalidated).toBe(true);
+        expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, null, 'de'])?.isInvalidated).toBe(true);
     });
 
     it('announces a generic success by default', async () => {
