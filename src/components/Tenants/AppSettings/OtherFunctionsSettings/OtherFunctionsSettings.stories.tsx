@@ -7,8 +7,9 @@ import { setStoryAuth, withAdminProviders } from '../../../../utils/storybook/ad
 import { OtherFunctionsSettings } from './index';
 
 /**
- * The tile of the Träger tab "Weitere" (ORISO-Admin#1577): topics and counsellor statistics in one
- * folding section. Calls, group chats, Team-Chat and supervision live in Funktionszugriff.
+ * The tile of the Träger tab "Weitere" (ORISO-Admin#1577): counsellor statistics and the agency-link
+ * label in one folding section. Calls, group chats, Team-Chat and supervision live in Funktionszugriff.
+ * Topics have no switch here: they are always on (ORISO-Frontend#2926, Frank 2026-12-11).
  */
 
 // All authenticated calls must be mocked: an unmocked one 401s and fetchData force-logs-out,
@@ -44,14 +45,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Träger admin view: topics on, statistics off, each with what it does. */
+/** Träger admin view: statistics off, agency-link label on, each with what it does. No topics switch. */
 export const TenantView: Story = {
-    parameters: { msw: { handlers: handlers({ featureTopicsEnabled: true, featureStatisticsEnabled: false }) } },
+    parameters: {
+        msw: { handlers: handlers({ featureStatisticsEnabled: false, featureAgencyLinkLabelEnabled: true }) },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(
+            await canvas.findByRole('switch', { name: /statistik|statistics/i }, { timeout: 8000 }),
+        ).not.toBeChecked();
+        await expect(canvas.getAllByRole('switch')).toHaveLength(2);
+        await expect(canvas.queryByText(/themen nutzen|use topics/i)).toBeNull();
+    },
 };
 
 export const HelpSlideshow: Story = {
     ...TenantView,
-    // One slide (topics and statistics): the explanation opens without steps.
+    // One slide (statistics and the agency-link label): the explanation opens without steps.
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await userEvent.click(
@@ -67,7 +78,6 @@ export const AgencyLinkLabelOff: Story = {
     parameters: {
         msw: {
             handlers: handlers({
-                featureTopicsEnabled: true,
                 featureStatisticsEnabled: true,
                 featureAgencyLinkLabelEnabled: false,
             }),

@@ -540,8 +540,8 @@ export const SEARCH_TILES: RegistryTile[] = [
         {
             fieldKeys: [
                 'tileHelp.otherFunctions.general.title',
-                'tenants.appSettings.otherFunctions.allowTopicCreation.title',
                 'tenants.appSettings.otherFunctions.statistics.title',
+                'tenants.appSettings.otherFunctions.agencyLinkLabel.title',
             ],
         },
     ),

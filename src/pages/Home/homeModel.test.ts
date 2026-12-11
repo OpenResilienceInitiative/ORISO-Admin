@@ -409,17 +409,24 @@ describe('summariseOwnTenant / isAgencyComplete', () => {
         expect(without({ port: 70000 })).toBe(false);
     });
 
-    it('counts a centre complete with postcode and topics', () => {
-        expect(isAgencyComplete({ postcode: '10115', topics: [{ id: 1 }] }, true)).toBe(true);
-        expect(isAgencyComplete({ postcode: '10115', topics: [] }, true)).toBe(false);
-        // Topics switched off ("topicsInRegistration"): the editor offers none, so none are required.
-        expect(isAgencyComplete({ postcode: '10115', topics: [] })).toBe(true);
-        expect(isAgencyComplete({ postcode: '', topics: [{ id: 1 }] })).toBe(false);
-        expect(isAgencyComplete({ postcode: '10115' })).toBe(true);
+    // ORISO-Frontend#2926: topics are always on, and only an active centre is found by advice seekers.
+    it('counts a centre complete with a postcode, at least one topic and an active status', () => {
+        const complete = { postcode: '10115', topics: [{ id: 1 }], offline: false };
+
+        expect(isAgencyComplete(complete)).toBe(true);
+        expect(isAgencyComplete({ ...complete, topics: [] })).toBe(false);
+        expect(isAgencyComplete({ postcode: '10115', offline: false })).toBe(false);
+        expect(isAgencyComplete({ ...complete, postcode: '' })).toBe(false);
+        expect(isAgencyComplete({ ...complete, offline: true })).toBe(false);
+        // The list's own status wins where it sends one.
+        expect(isAgencyComplete({ postcode: '10115', topics: [{ id: 1 }], ownActive: true })).toBe(true);
+        expect(isAgencyComplete({ ...complete, ownActive: false })).toBe(false);
+        // Without any status the centre cannot be shown as active.
+        expect(isAgencyComplete({ postcode: '10115', topics: [{ id: 1 }] })).toBe(false);
     });
 
     it('stays unknown when more centres exist than one page shows', () => {
-        const complete = { postcode: '10115', topics: [{ id: 1 }] };
+        const complete = { postcode: '10115', topics: [{ id: 1 }], offline: false };
 
         expect(agencyPageComplete([complete, complete], 2)).toBe(true);
         expect(agencyPageComplete([complete, complete], 25)).toBeNull();

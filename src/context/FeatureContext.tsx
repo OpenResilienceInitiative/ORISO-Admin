@@ -32,16 +32,6 @@ const FeatureProvider = ({ children, tenantData, publicTenantData }: FeatureProv
             active: !!safeTenantData?.settings?.featureDemographicsEnabled,
         },
         {
-            name: FeatureFlag.Topics,
-            active:
-                !!safePublicTenantData?.settings?.featureTopicsEnabled ||
-                !!safeTenantData?.settings?.featureTopicsEnabled,
-        },
-        {
-            name: FeatureFlag.TopicsInRegistration,
-            active: !!safeTenantData?.settings?.topicsInRegistrationEnabled,
-        },
-        {
             name: FeatureFlag.GroupChatV2,
             active: !!safePublicTenantData?.settings?.featureGroupChatV2Enabled,
         },

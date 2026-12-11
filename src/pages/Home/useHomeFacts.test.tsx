@@ -102,7 +102,10 @@ describe('useHomeFacts', () => {
             <QueryClientProvider client={client}>{children}</QueryClientProvider>
         );
         const AGENCY_ADMIN: HomeFactAccess = { ...TENANT_ADMIN, role: 'agency', canReadAgencies: true };
-        const page = (postcode: string) => ({ _embedded: [{ _embedded: { id: 1, postcode } }], total: 1 });
+        const page = (postcode: string) => ({
+            _embedded: [{ _embedded: { id: 1, postcode, topics: [{ id: 4 }], offline: false } }],
+            total: 1,
+        });
 
         // First visit: no postcode yet, so "complete your centre" is open.
         fetchDataMock.mockResolvedValue(page('') as never);

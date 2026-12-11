@@ -2,8 +2,6 @@ export interface TenantSettings {
     activeLanguages?: string[];
     featureAppointmentsEnabled?: boolean | null;
     featureDemographicsEnabled?: boolean | null;
-    featureTopicsEnabled?: boolean | null;
-    topicsInRegistrationEnabled?: boolean | null;
     featureStatisticsEnabled?: boolean | null;
     /** ORISO-Frontend#1870: label on Erstanfragen from the agency link; default on. */
     featureAgencyLinkLabelEnabled?: boolean | null;

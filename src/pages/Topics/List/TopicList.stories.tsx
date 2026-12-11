@@ -12,7 +12,8 @@ const tenant = {
     id: 1,
     name: 'Demo-Mandant',
     subdomain: 'demo',
-    settings: { featureTopicsEnabled: true, topicsInRegistrationEnabled: true },
+    // Topics are always on (ORISO-Frontend#2926): the Träger carries no topic switch any more.
+    settings: {},
     licensing: {},
 };
 
@@ -43,7 +44,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** What the service really delivers today: one flat list. The catalogue shows it as one group, with no edit mode. */
+/**
+ * What the service really delivers today: one flat list. The catalogue shows it as one group, with no edit mode.
+ * Topics are always on, so the page has no "Themen in der Registrierung" switch (ORISO-Frontend#2926).
+ */
 export const FlatListFromService: Story = {
     parameters: {
         msw: {
@@ -55,6 +59,7 @@ export const FlatListFromService: Story = {
         await expect(await canvas.findByRole('heading', { name: 'Alle Themen' })).toBeInTheDocument();
         await expect(canvas.queryByRole('button', { name: 'Bearbeiten' })).toBeNull();
         await expect(canvas.getAllByRole('switch').length).toBeGreaterThan(5);
+        await expect(canvas.queryByText('Themen in der Registrierung')).toBeNull();
     },
 };
 

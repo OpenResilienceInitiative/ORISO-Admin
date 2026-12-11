@@ -120,12 +120,6 @@ vi.mock('../../../hooks/useDpaGate.hook', () => ({
     useDpaGate: () => ({ data: mocks.dpaGate, isLoading: false, isError: false }),
 }));
 
-vi.mock('../../../context/FeatureContext', () => ({
-    useFeatureContext: () => ({
-        isEnabled: () => true,
-    }),
-}));
-
 vi.mock('./AgencyDeletionModal', () => ({
     AgencyDeletionModal: ({ agencyModel }: { agencyModel: { name: string } }) => (
         <div data-testid="agency-deletion-modal">{agencyModel.name}</div>
@@ -246,7 +240,8 @@ describe('AgencyList in the accounts-table design (#1184)', () => {
         expect(within(row).queryByText('Topic B')).not.toBeInTheDocument();
     });
 
-    it('says so when topics are enabled but none are assigned', () => {
+    // Topics are always on (ORISO-Frontend#2926): no topic flag decides this any more.
+    it('says so when a centre has no topic', () => {
         mocks.agencies = [buildAgency([])];
 
         render(<AgencyList />);
