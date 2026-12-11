@@ -277,8 +277,10 @@ export interface DeletionSavePlan {
 }
 
 /**
- * The requests that bring `base` to `target`. A store without a change gets no request; the
- * deletion settings get one for a preset even without a change, so the log records the click.
+ * The requests that bring `base` to `target`. A store without a change gets no request. The
+ * deletion request carries `preset` only when at least one deletion value changes: the UserService
+ * refuses an empty list of changes, so a preset that changes only the older stores is not logged
+ * as a preset.
  */
 export const planSave = (
     base: DeletionCardData,

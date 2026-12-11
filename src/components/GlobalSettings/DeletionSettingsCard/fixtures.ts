@@ -18,7 +18,12 @@ export const deletionFixture = (preset: DeletionPreset, validSince: string | nul
         key,
         value: values.deletion[key],
         defaultValue: DELETION_PRESET_VALUES.DSGVO_DEFAULTS.deletion[key],
-        validSince: key === 'deletion.chatType.MAIL.retention' ? null : validSince,
+        // Mail retention shows the "default" label while it is on its default; a changed value has a date.
+        validSince:
+            key === 'deletion.chatType.MAIL.retention' &&
+            values.deletion[key] === DELETION_PRESET_VALUES.DSGVO_DEFAULTS.deletion[key]
+                ? null
+                : validSince,
         appliesTo: STAFF.has(key) ? 'STAFF_IMMEDIATELY' : 'NEW_ADVICE_SEEKERS',
         inEffect: IN_EFFECT.has(key),
         min: LIMITS.get(key)?.min ?? 'PT1M',

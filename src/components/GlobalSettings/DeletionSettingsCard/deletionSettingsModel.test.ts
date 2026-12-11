@@ -149,8 +149,18 @@ describe('save plan', () => {
             staySignedInEnabled: false,
             staySignedInMaxDays: base.sessionPolicy!.consultant.staySignedInMaxDays,
         });
-        expect(plan.deletion?.preset).toBe('KDG_DEFAULTS');
-        expect(plan.deletion?.changes).toContainEqual({ key: 'deletion.chatType.MAIL.retention', value: 'P180D' });
+        expect(plan.deletion).toEqual({
+            changes: [
+                { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' },
+                { key: 'deletion.chatType.MAIL.retention', value: 'P180D' },
+                { key: 'deletion.chatType.LIVE_CHAT.retention', value: 'P1D' },
+                { key: 'deletion.chatType.GROUP_CHAT.readWindow', value: 'P7D' },
+                { key: 'deletion.chatType.GROUP_CHAT.retention', value: 'P14D' },
+                { key: 'deletion.chatType.INTERNAL_GROUP_CHAT.retention', value: 'P30D' },
+                { key: 'deletion.deletedAdviceSeekerNotice', value: 'P14D' },
+            ],
+            preset: 'KDG_DEFAULTS',
+        });
     });
 
     it('sends no deletion request when a preset changes no deletion value', () => {
