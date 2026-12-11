@@ -12,6 +12,7 @@ import { runtimeConfig } from './config/runtimeConfig';
 import { canOpenTenantLegalSettings } from './constants/agencyAdminLanding';
 import { Initialization } from './components/Layout/Initialization';
 import { useTenantData } from './hooks/useTenantData.hook';
+import decodeHTML from './utils/decodeHTML';
 import { FeatureProvider } from './context/FeatureContext';
 import { useUserPermissions } from './hooks/useUserPermission';
 import { PermissionAction } from './enums/PermissionAction';
@@ -29,7 +30,9 @@ import {
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
     canSeeDeletionAuditLogsFor,
+    canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
+    logScopeKindFor,
 } from './constants/caseHandoverAccess';
 import { useAppConfigContext } from './context/useAppConfig';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -209,6 +212,12 @@ export const App = () => {
     const showCaseSharingLogs = canSeeCaseSharingLogsFor(can);
     const visibleLinksTabs = resolveVisibleLinksTabs({ isSuperAdmin, hasRole });
     const showSupervisorLogs = canSeeSupervisorLogs(isSuperAdmin, can);
+    const showInactiveAuditLogs = canSeeInactiveAuditLogsFor(isSuperAdmin, can);
+    // Whose entries the logs show; the Träger name comes from the tenant the admin signed in to (#1368).
+    const logScope = {
+        kind: logScopeKindFor(isSuperAdmin, can),
+        tenantName: !isSuperAdmin && data?.name ? decodeHTML(data.name) : null,
+    };
     // Platform admins only — the backend answers 403 to every other role.
     const canSeeDeletionAuditLogs = canSeeDeletionAuditLogsFor(isSuperAdmin, can);
     const showAddons = canSeeAddonsSection({ isSuperAdmin, can });
@@ -386,9 +395,10 @@ export const App = () => {
                                             showSupervisor={showSupervisorLogs}
                                             showCaseHandover={showCaseHandoverLogs}
                                             showCaseSharing={showCaseSharingLogs}
-                                            showInactive={isSuperAdmin}
+                                            showInactive={showInactiveAuditLogs}
                                             showDeletion={canSeeDeletionAuditLogs}
                                             showAddons={showAddons}
+                                            scope={logScope}
                                         />
                                     }
                                 >
@@ -404,7 +414,10 @@ export const App = () => {
                                     />
                                     <Route
                                         path={routePathNames.inactiveAccountAuditLogs}
-                                        element={requireRouteAccess(isSuperAdmin, <LazyInactiveAccountAuditLogsPage />)}
+                                        element={requireRouteAccess(
+                                            showInactiveAuditLogs,
+                                            <LazyInactiveAccountAuditLogsPage />,
+                                        )}
                                     />
                                     <Route
                                         path={routePathNames.deletionAuditLogs}
