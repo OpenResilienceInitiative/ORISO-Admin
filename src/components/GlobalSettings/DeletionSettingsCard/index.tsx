@@ -129,20 +129,24 @@ const fromFormValues = (form: FormValues, base: DeletionCardValues): DeletionCar
     sessionPolicy:
         base.sessionPolicy &&
         Object.fromEntries(
-            SESSION_GROUPS.flatMap((group) =>
-                base.sessionPolicy?.[group]
-                    ? [
-                          [
-                              group,
-                              {
-                                  inactivityMinutes: num(form[sessionName(group, 'inactivityMinutes')]),
-                                  staySignedInEnabled: form[sessionName(group, 'staySignedInEnabled')] === true,
-                                  staySignedInMaxDays: num(form[sessionName(group, 'staySignedInMaxDays')]),
-                              },
-                          ],
-                      ]
-                    : [],
-            ),
+            SESSION_GROUPS.flatMap((group) => {
+                const stored = base.sessionPolicy?.[group];
+                if (!stored) return [];
+                const staySignedInEnabled = form[sessionName(group, 'staySignedInEnabled')] === true;
+                return [
+                    [
+                        group,
+                        {
+                            inactivityMinutes: num(form[sessionName(group, 'inactivityMinutes')]),
+                            staySignedInEnabled,
+                            // The field is hidden while the option is off; a value typed before keeps out of the save.
+                            staySignedInMaxDays: staySignedInEnabled
+                                ? num(form[sessionName(group, 'staySignedInMaxDays')])
+                                : stored.staySignedInMaxDays,
+                        },
+                    ],
+                ];
+            }),
         ),
 });
 

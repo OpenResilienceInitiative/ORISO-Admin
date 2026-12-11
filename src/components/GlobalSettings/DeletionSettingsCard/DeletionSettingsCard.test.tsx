@@ -206,6 +206,29 @@ describe('saving', () => {
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
     });
 
+    it('keeps the stored "stay signed in" maximum when the option is turned off', async () => {
+        let body: unknown;
+        server.use(
+            http.put(URL.sessionPolicy, async ({ request }) => {
+                body = await request.json();
+                return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').sessionPolicy);
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const consultant = panel('Beratende');
+        const maxDays = consultant.getByLabelText('Höchstens (Tage)');
+        await userEvent.clear(maxDays);
+        await userEvent.type(maxDays, '10');
+        await userEvent.click(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() =>
+            expect(body).toMatchObject({
+                consultant: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
+            }),
+        );
+    });
+
     it('rejects a read window beyond 30 days before sending it', async () => {
         let sent = false;
         server.use(
