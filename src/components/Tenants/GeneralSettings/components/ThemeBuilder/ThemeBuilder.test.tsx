@@ -1,7 +1,7 @@
 // @vitest-environment oriso-jsdom
 /**
  * ThemeBuilder — three seed inputs (accent dark/light + signal) and seed-only save.
- * Colour-picker half lifted from closed PR #125; iframe preview belongs to #907.
+ * Colour-picker half lifted from closed PR #125; the phone mock-ups are covered in ThemePreviewMock.test.tsx.
  * Also covers save-time rejection when the brand seed cannot yield a palette (#1256).
  */
 import React from 'react';
@@ -37,12 +37,6 @@ vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
 }));
 
 const publicTenant = vi.hoisted(() => ({ isLoading: false }));
-
-// A stub app origin so the card's phones render frames; never the configured one.
-vi.mock('../../../../../appConfig', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../../../../../appConfig')>()),
-    appURL: 'https://theme-preview.test',
-}));
 
 vi.mock('../../../../../hooks/usePublicTenantData.hook', () => ({
     usePublicTenantData: () => ({ data: undefined, isLoading: publicTenant.isLoading }),
@@ -120,11 +114,9 @@ describe('ThemeBuilder', () => {
         await user.click(await screen.findByRole('radio', { name: 'theme.builder.presets.blue' }));
         // Let the draft phone settle on the cancelled colour first.
         await waitFor(() =>
-            expect(
-                (screen.getAllByTestId('preview-frame') as HTMLIFrameElement[]).some((frame) =>
-                    frame.src.includes('themePreviewPrimary=00639b'),
-                ),
-            ).toBe(true),
+            expect(screen.getAllByTestId('theme-preview-mock')[1].style.getPropertyValue('--m3-primary')).toBe(
+                '#00639b',
+            ),
         );
         await user.click(screen.getByRole('button', { name: 'card.edit.cancel' }));
         await waitFor(() => expect(screen.queryByTestId('theme-editor-dialog')).not.toBeInTheDocument());
@@ -133,9 +125,9 @@ describe('ThemeBuilder', () => {
         await screen.findByTestId('theme-editor-dialog');
 
         expect(screen.getByRole('radio', { name: 'theme.builder.presets.caritasRed' })).toBeChecked();
-        (screen.queryAllByTestId('preview-frame') as HTMLIFrameElement[]).forEach((frame) =>
-            expect(frame.src).not.toContain('themePreviewPrimary=00639b'),
-        );
+        screen
+            .getAllByTestId('theme-preview-mock')
+            .forEach((mock) => expect(mock.style.getPropertyValue('--m3-primary')).not.toBe('#00639b'));
     });
 
     it('saves seeds including signal', async () => {
@@ -257,7 +249,6 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
         render(
             <ThemeEditorModal
                 open
-                appBaseUrl="https://theme-preview.test"
                 initialValues={{ theming: { primaryColor: '#A5000A', accent: '#F2DEDC', signal: '#B3261E' } }}
                 storedSeeds={{ accentDark: '#A5000A', accentLight: '#F2DEDC', signal: '#B3261E' }}
                 locks={{ accentDark: false, accentLight: false, signal: false }}
@@ -328,7 +319,6 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
     it('keeps the draft when the parent re-renders with equal initial values', async () => {
         const props = {
             open: true,
-            appBaseUrl: 'https://theme-preview.test',
             storedSeeds: { accentDark: '#A5000A' },
             locks: { accentDark: false, accentLight: false, signal: false },
             onCancel: vi.fn(),

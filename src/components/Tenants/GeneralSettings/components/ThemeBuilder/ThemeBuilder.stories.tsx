@@ -3,14 +3,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { ThemeEditorModal } from './index';
 
-/** Stub origin — stories must never fall back to configured `appURL`. */
-const STUB_APP_BASE_URL = 'https://theme-preview.test';
-
 /**
  * Farben editor in the shared dialog (`Modal`, 1080 px like the other editor
  * sheets; ORISO-Frontend#2926) with all three seed pickers (dark accent, light
  * accent, error/signal). Alert/warning row intentionally absent (#905).
  * Preset circles under the dark accent and a purpose line per colour (#1374).
+ * The two phones are a static mock-up of the chat in the stored and the draft colours (product
+ * owner, 11 Dec): no iframe, nothing loaded from the app.
  */
 const meta = {
     title: 'Settings/Einstellungen/Erscheinungsbild/ThemeBuilder',
@@ -19,7 +18,6 @@ const meta = {
     parameters: { layout: 'fullscreen' },
     args: {
         open: true,
-        appBaseUrl: STUB_APP_BASE_URL,
         initialValues: {
             theming: {
                 primaryColor: '#a5000a',
@@ -41,26 +39,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ThreePickers: Story = {
-    play: async ({ canvasElement }) => {
-        const doc = canvasElement.ownerDocument;
-        const body = within(doc.body);
-
-        const frames = (await body.findAllByTestId('preview-frame')) as HTMLIFrameElement[];
-        expect(frames.length).toBeGreaterThanOrEqual(1);
-
-        frames.forEach((frame) => {
-            expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
-            expect(frame.getAttribute('src')).toContain(`${STUB_APP_BASE_URL}/theme-demo?`);
-            expect(frame.getAttribute('src')).toContain('themePreviewPrimary=');
-            expect(frame.getAttribute('src')).toContain('themePreviewAccent=');
-            expect(frame.getAttribute('src')).toContain('themePreviewSignal=');
-        });
-
-        expect(body.getAllByTestId('preview-frame-shield').length).toBe(frames.length);
-        expect(doc.querySelectorAll('img[aria-hidden="true"]').length).toBeGreaterThanOrEqual(2);
-    },
-};
+const PHONE_CURRENT = /^(Aktuelle Farbgebung|Current colors)$/;
+const PHONE_NEW = /^(Veränderte Farbansicht|Changed color view)$/;
+const MOCK_CURRENT =
+    /^(Vorschau der Chat-Ansicht mit den aktuellen Farben|Preview of the chat view in the current colours)$/;
+const MOCK_NEW =
+    /^(Vorschau der Chat-Ansicht mit den geänderten Farben|Preview of the chat view in the changed colours)$/;
 
 const PRESET_NAME = {
     caritasRed: /^(Caritas-Rot|Caritas red)$/,
@@ -72,6 +56,52 @@ const SIGNAL_TOO_CLOSE = /(liegt sehr nah an der Markenfarbe|very close to the b
 
 /** Body of the open modal: antd renders it in a portal outside the story root. */
 const modalBody = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
+
+/** Both phones draw the chat mock-up in the stored colours; no iframe, each phone has one name. */
+export const ThreePickers: Story = {
+    play: async ({ canvasElement }) => {
+        const doc = canvasElement.ownerDocument;
+        const body = within(doc.body);
+
+        // The modal zooms in: wait until the phones are drawn before checking visibility.
+        await waitFor(() =>
+            expect(body.getByRole('figure', { name: PHONE_CURRENT, description: MOCK_CURRENT })).toBeVisible(),
+        );
+        await expect(body.getByRole('figure', { name: PHONE_NEW, description: MOCK_NEW })).toBeVisible();
+        const mocks = body.getAllByTestId('theme-preview-mock');
+        await expect(mocks).toHaveLength(2);
+        mocks.forEach((mock) => {
+            expect(mock).toHaveAttribute('aria-hidden', 'true');
+            expect(mock.style.getPropertyValue('--m3-primary')).toBe('#a5000a');
+            expect(mock.style.getPropertyValue('--m3-error')).toBe('#b1005e');
+        });
+        await expect(doc.querySelector('iframe')).toBeNull();
+    },
+};
+
+/** Picking another preset recolours only the "changed" phone, after a short pause. */
+export const DraftPhoneFollowsPreset: Story = {
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+
+        await userEvent.click(await body.findByRole('radio', { name: PRESET_NAME.blue }));
+        const [stored, draft] = body.getAllByTestId('theme-preview-mock');
+        await waitFor(() => expect(draft.style.getPropertyValue('--m3-primary')).toBe('#00639b'));
+        await expect(stored.style.getPropertyValue('--m3-primary')).toBe('#a5000a');
+    },
+};
+
+/** Admin in dark mode: the phones still show the app's light chat in the Träger colours. */
+export const DarkAdmin: Story = {
+    globals: { scheme: 'dark' },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        const [stored] = await body.findAllByTestId('theme-preview-mock');
+
+        await expect(stored.style.getPropertyValue('--m3-surface')).toBe('#fcf9f9');
+        await expect(getComputedStyle(stored).backgroundColor).toBe('rgb(252, 249, 249)');
+    },
+};
 
 /** Untouched Caritas colours: Caritas-Rot is the selected circle and nothing warns. */
 export const CaritasDefaults: Story = {
@@ -226,6 +256,18 @@ export const EmptyPreview: Story = {
             signal: '#b1005e',
         },
     },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+
+        await waitFor(() =>
+            expect(
+                body.getAllByText(
+                    /^(Wählen Sie eine Hauptfarbe, um die Vorschau zu sehen\.|Pick a main colour to see the preview\.)$/,
+                ),
+            ).toHaveLength(2),
+        );
+        await expect(body.queryByTestId('theme-preview-mock')).toBeNull();
+    },
 };
 
 /**
@@ -272,32 +314,5 @@ export const StandardDialogActions: Story = {
         await userEvent.click(within(dialog).getByRole('button', { name: /^(Speichern|Save)$/ }));
         await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
         await expect(args.onCancel).not.toHaveBeenCalled();
-    },
-};
-
-/**
- * ORISO-Frontend#2926: a long app host ("staging.caritas-onlineberatung.de") broke over two lines in
- * the mock-up. The bar shows the domain the way Safari does, on one line, the full host as tooltip.
- */
-export const LongHostOneLine: Story = {
-    // As long as the reported "caritas-onlineberatung.de" (25 characters) and more; never a real host.
-    args: { appBaseUrl: 'https://staging.beratung-online-example.test' },
-    play: async ({ canvasElement }) => {
-        const bars = await modalBody(canvasElement).findAllByTestId('preview-address');
-        // Geometry depends on the web font; measure once it is in.
-        await canvasElement.ownerDocument.fonts.ready;
-
-        await expect(bars).toHaveLength(2);
-        await Promise.all(
-            bars.map(async (bar) => {
-                const host = bar.firstElementChild as HTMLElement;
-                await expect(host).toHaveTextContent(/^beratung-online-example\.test$/);
-                await expect(bar).toHaveAttribute('title', 'staging.beratung-online-example.test');
-                await expect(getComputedStyle(host).whiteSpace).toBe('nowrap');
-                await expect(host.getClientRects()).toHaveLength(1);
-                // Fits without the ellipsis: the guard is for exotic domains, not for this one.
-                await expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
-            }),
-        );
     },
 };
