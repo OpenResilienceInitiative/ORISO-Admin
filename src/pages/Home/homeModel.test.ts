@@ -447,6 +447,14 @@ describe('summariseOwnTenant / isAgencyComplete', () => {
         // A deliberately paused centre is not found by advice seekers: the step stays open.
         expect(agencyPageComplete([complete, paused], 2)).toBe(false);
     });
+
+    it('leaves out a centre that carries only a deletion date, as the raw list record does', () => {
+        const complete = { postcode: '10115', topics: [{ id: 1 }], offline: false };
+        const deletedByDate = { postcode: '', topics: [], offline: true, deleteDate: '2026-12-01T10:00:00Z' };
+
+        expect(agencyPageComplete([complete, deletedByDate], 2)).toBe(true);
+        expect(agencyPageComplete([complete, { ...complete, deleteDate: null }], 2)).toBe(true);
+    });
 });
 
 describe('groupSettingsTabs', () => {

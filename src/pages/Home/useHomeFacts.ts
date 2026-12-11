@@ -14,6 +14,7 @@ import { useAppConfigContext } from '../../context/useAppConfig';
 import { useDpaStatus } from '../../hooks/useDpaStatus.hook';
 import { fetchPublicTenantBySlug } from '../../hooks/publicTenantQuery';
 import removeEmbedded from '../../utils/removeEmbedded';
+import { isActiveDeleteDate } from '../../utils/deleteDate';
 import { mapTenantDataToTenantAdminData } from '../../utils/mapTenantDataToTenantAdminData';
 import { isOwnSmtpServerComplete } from '../../utils/smtpCompleteness';
 import type { DpaStatusFact, HomeFacts, HomeRole, OwnTenantFacts } from './homeModel';
@@ -117,7 +118,10 @@ export const isAgencyComplete = (agency: any): boolean => {
 export const agencyPageComplete = (agencies: any[], total?: number): boolean | null => {
     // Without a numeric total the page cannot prove it holds every centre.
     if (typeof total !== 'number' || total > agencies.length) return null;
-    const kept = agencies.filter((agency) => agency?.status !== 'IN_DELETION');
+    // The raw list record carries `deleteDate`; a derived `status` may be missing.
+    const kept = agencies.filter(
+        (agency) => agency?.status !== 'IN_DELETION' && isActiveDeleteDate(agency?.deleteDate),
+    );
     return kept.length > 0 && kept.every((agency) => isAgencyComplete(agency));
 };
 

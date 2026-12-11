@@ -6,10 +6,10 @@ import { keywordsFor } from './searchKeywords';
  * pages no longer have a registration switch, so search must not send anyone there for one.
  */
 describe('search keywords after the topic switches left (ORISO-Frontend#2926)', () => {
-    it('does not lead topic searches to the "Weitere" tile', () => {
-        const words = keywordsFor('app:other').join(' | ');
+    it.each(['app:other', 'settings:app-settings'])('does not lead topic searches to "Weitere" (%s)', (id) => {
+        const words = keywordsFor(id).join(' | ');
         ['themen', 'topics', 'fachbereiche', 'themen aktivieren', 'use topics'].forEach((word) =>
-            expect(keywordsFor('app:other'), `${word} in ${words}`).not.toContain(word),
+            expect(keywordsFor(id), `${word} in ${words}`).not.toContain(word),
         );
     });
 
