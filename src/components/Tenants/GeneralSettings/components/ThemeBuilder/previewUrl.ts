@@ -24,13 +24,19 @@ const isAppBase = (appBaseUrl: string): boolean => {
     }
 };
 
+/** What the mock-up address bar shows, and the full host for its tooltip. */
+export interface PreviewAddress {
+    shown: string;
+    full: string;
+}
+
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 /**
  * The host as the framed iPhone's Safari shows it: no `www.`, no subdomains, so it fits one line
  * (ORISO-Frontend#2926). Local hosts and IP addresses stay as they are; '' when there is no valid URL.
  */
-export const previewAddress = (appBaseUrl: string): { shown: string; full: string } => {
+export const previewAddress = (appBaseUrl: string): PreviewAddress => {
     let url: URL;
     try {
         url = new URL(appBaseUrl);
