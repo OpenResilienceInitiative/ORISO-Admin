@@ -7,7 +7,7 @@ import { getSingleTenantData } from '../api/tenant/getSingleTenantData';
 import { tenantAdminEndpoint } from '../appConfig';
 import { TenantAdminData } from '../types/TenantAdminData';
 import { mergeTenantAdminData, serializeTenantAdminDataUpdate } from '../utils/mergeTenantAdminData';
-import { invalidateInviteEmailPreviews } from './useInviteEmailPreview.hook';
+import { invalidateInviteEmailPreviews } from './inviteEmailPreviewCache';
 import { useSingleTenantData, TENANT_QUERY_KEY } from './useSingleTenantData';
 import { TENANT_ADMIN_DATA_KEY } from './useTenantAdminData.hook';
 import { PUBLIC_TENANT_DATA_KEY } from './usePublicTenantData.hook';

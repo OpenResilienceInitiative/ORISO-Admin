@@ -1,5 +1,5 @@
 import { useMutation, UseMutationOptions, useQueryClient } from '@tanstack/react-query';
-import { invalidateInviteEmailPreviews } from './useInviteEmailPreview.hook';
+import { invalidateInviteEmailPreviews } from './inviteEmailPreviewCache';
 import { fetchData, FETCH_ERRORS, FETCH_METHODS, FETCH_SUCCESS } from '../api/fetchData';
 import { tenantAdminEndpoint } from '../appConfig';
 import { buildInternalSubdomain } from '../utils/buildInternalSubdomain';
