@@ -1,7 +1,7 @@
 .settings {
     display: grid;
     color: var(--m3-on-surface);
-    font-size: calc(0.875rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.875rem;
     gap: var(--spacing-sm);
     min-inline-size: 0;
 }

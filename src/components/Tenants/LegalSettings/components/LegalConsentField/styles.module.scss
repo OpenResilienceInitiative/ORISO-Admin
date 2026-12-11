@@ -6,14 +6,14 @@
     flex-shrink: 0;
     gap: 4px;
     align-items: center;
-    height: 36px;
+    height: 2.25rem;
     padding: 0 12px;
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     border-radius: 18px;
     background: transparent;
     color: var(--m3-on-surface-variant, #444748);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     cursor: pointer;
@@ -67,12 +67,12 @@
 
 .addendumText {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.5;
 }
 
 .addendumCaption {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-style: italic;
 }

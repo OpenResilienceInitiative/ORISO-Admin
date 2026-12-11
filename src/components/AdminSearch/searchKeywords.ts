@@ -1,5 +1,14 @@
 import { NAV_KEYWORDS } from './navKeywords';
 
+const LEGAL_SETTINGS_KEYWORDS = [
+    'rechtstexte ändern',
+    'einzelne träger',
+    'rechtliche inhalte',
+    'legal content',
+    'who may change legal',
+    'single tenant admins',
+];
+
 /**
  * THE synonym table of the admin search. One file, German and English side by
  * side, because admins mix both ("SMTP Einstellungen", "group chat aktivieren").
@@ -147,6 +156,20 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'auto delete',
         'months',
         'retention',
+    ],
+    'global:session-policy': [
+        'abmeldung',
+        'abmelden',
+        'automatisch abmelden',
+        'angemeldet bleiben',
+        'sitzung',
+        'timeout',
+        'sign out',
+        'logout',
+        'stay signed in',
+        'remember me',
+        'session',
+        'idle',
     ],
     'global:guest-accounts': [
         'gast',
@@ -358,14 +381,8 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
     ],
 
     // ── Legal ────────────────────────────────────────────────────────────────
-    'legal:settings': [
-        'rechtstexte ändern',
-        'einzelne träger',
-        'rechtliche inhalte',
-        'legal content',
-        'who may change legal',
-        'single tenant admins',
-    ],
+    'global:legal-settings': LEGAL_SETTINGS_KEYWORDS,
+    'legal:settings': LEGAL_SETTINGS_KEYWORDS,
     'legal:contracts': [
         'vertrag',
         'verträge',

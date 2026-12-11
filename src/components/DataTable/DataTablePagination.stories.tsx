@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+// eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
+import { expect } from 'storybook/test';
 import { DataTablePagination } from './DataTablePagination';
 
 /**
@@ -54,3 +56,28 @@ export const EmptyResult: Story = { args: { total: 0, onPageSizeChange: () => {}
 
 /** Toolbar variant (invite board): 32px controls, no footer band, the rows-per-page label stays for screen readers only. */
 export const Compact: Story = { args: { page: 1, total: 57, pageSize: 20, compact: true, onPageSizeChange: () => {} } };
+
+/**
+ * Compact pagination at the end of a toolbar row that scrolls sideways (the Einladen board on a
+ * phone at 200 % text, ORISO-Admin#1742). The visually hidden "Zeilen pro Seite" label stays inside
+ * the scroller; before, it was positioned against the page and made the page itself scroll sideways.
+ */
+export const CompactInNarrowScroller: Story = {
+    args: { page: 1, total: 57, pageSize: 20, compact: true, onPageSizeChange: () => {} },
+    decorators: [
+        (Story) => (
+            <div data-testid="frame" style={{ position: 'relative', width: 200 }}>
+                <div style={{ display: 'flex', overflowX: 'auto' }}>
+                    <span style={{ flex: '0 0 auto', paddingRight: 8 }}>Suche und Filter</span>
+                    <Story />
+                </div>
+            </div>
+        ),
+    ],
+    globals: { textScale: '2' },
+    play: async ({ canvas }) => {
+        const frame = canvas.getByTestId('frame');
+        await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
+        await expect(canvas.getByText(/Zeilen pro Seite|Rows per page/)).toBeInTheDocument();
+    },
+};

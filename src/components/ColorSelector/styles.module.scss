@@ -12,7 +12,9 @@
 .hexField {
     display: flex;
     box-sizing: border-box;
-    width: 200px;
+    width: 12.5rem;
+    max-width: 100%;
+    flex-wrap: wrap;
     align-items: center;
     padding: 8px;
     border-radius: 8px;
@@ -25,7 +27,7 @@
 .hexLabel {
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
 }
@@ -34,14 +36,14 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: 32px;
+    height: 2rem;
     padding: 0 8px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 4px;
     background-color: var(--m3-surface-container-lowest, #ffffff);
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     text-transform: uppercase;
 
     &:focus-visible {
@@ -57,15 +59,16 @@
 
 .hexError {
     box-sizing: border-box;
-    width: 200px;
+    width: 12.5rem;
+    max-width: 100%;
     padding: 4px 8px 8px;
     border-radius: 8px;
     margin: 2px 0 0;
     background-color: var(--m3-surface-container-lowest, #ffffff);
     color: var(--m3-error, #b1005e);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 // What the colour is used for, one line under the label (#1374).
@@ -73,7 +76,7 @@
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }

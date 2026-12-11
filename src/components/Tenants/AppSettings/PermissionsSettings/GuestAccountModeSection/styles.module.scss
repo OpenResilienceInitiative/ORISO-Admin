@@ -18,20 +18,20 @@
     align-items: center;
     gap: mui.$mui-unit;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
-    line-height: 18px;
+    line-height: 1.125rem;
     letter-spacing: 0.3px;
 }
 
 .mediumIcon {
-    font-size: 18px;
+    font-size: 1.125rem;
 }
 
 .note {
     margin: 0;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     letter-spacing: 0.3px;
 }

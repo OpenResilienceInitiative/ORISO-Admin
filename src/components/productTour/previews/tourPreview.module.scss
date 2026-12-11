@@ -22,13 +22,13 @@
 .note,
 .status {
     margin: 0;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     color: var(--m3-on-surface-variant, #444748);
 }
 
 .label {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.4px;
     color: var(--m3-on-surface-variant, #444748);
@@ -43,8 +43,8 @@
     background: var(--m3-surface-container, #f0eded);
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family, Inter, Arial, sans-serif);
-    font-size: 14px;
-    line-height: 22px;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
     white-space: pre-wrap;
 }
 
@@ -55,8 +55,8 @@
 
     p {
         margin: 4px 0 0;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 }
 
@@ -69,8 +69,8 @@
     background: transparent;
     color: var(--m3-on-surface, #1b1b1c);
     font: inherit;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     resize: vertical;
 }
 
@@ -95,8 +95,8 @@
     padding: 12px 16px;
     border-radius: 12px;
     background: var(--m3-surface-container-low, #f6f3f3);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .rung {
@@ -116,16 +116,16 @@
 .choices li {
     display: flex;
     flex-direction: column;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .checklist li {
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 
     label {
         cursor: pointer;
@@ -146,8 +146,8 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 
     svg {
         flex: none;
@@ -169,4 +169,38 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+}
+
+.practiceHeading {
+    margin: 0;
+    color: var(--m3-on-surface);
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+.practiceDetails {
+    display: grid;
+    padding: 12px 16px;
+    margin: 0;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    border: 1px solid var(--m3-outline-variant);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+
+    dt {
+        color: var(--m3-on-surface-variant);
+    }
+
+    dd {
+        margin: 0;
+        color: var(--m3-on-surface);
+        font-weight: 600;
+    }
+}
+
+.dpaPracticeConsent {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
 }

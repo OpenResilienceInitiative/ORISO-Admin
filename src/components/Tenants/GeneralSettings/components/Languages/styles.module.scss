@@ -9,17 +9,17 @@
 
 .languageChip {
     display: inline-flex;
-    min-height: 32px;
+    min-height: 2rem;
     align-items: center;
     justify-content: center;
     padding: 6px 12px;
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     border-radius: 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
     white-space: nowrap;
 }
 
@@ -51,8 +51,8 @@
         .ant-form-item-explain-error {
             margin-top: 8px;
             color: var(--form-error);
-            font-size: 12px;
-            line-height: 16px;
+            font-size: 0.75rem;
+            line-height: 1rem;
         }
     }
 }
@@ -76,7 +76,7 @@
 
     > span:last-child {
         display: inline-flex;
-        min-height: 32px;
+        min-height: 2rem;
         align-items: center;
         justify-content: center;
         padding: 6px 12px;
@@ -86,10 +86,10 @@
         color: var(--m3-on-surface, #1b1b1c);
         cursor: pointer;
         gap: 4px;
-        font-size: 14px;
+        font-size: 0.875rem;
         font-weight: 500;
         letter-spacing: 0;
-        line-height: 20px;
+        line-height: 1.25rem;
         white-space: nowrap;
     }
 

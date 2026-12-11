@@ -41,30 +41,30 @@
     margin: 0;
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
     overflow-wrap: anywhere;
 }
 
 .groupCount {
     margin: 0 0 4px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .groupInput {
     min-width: 0;
     flex: 1 1 160px;
-    height: 40px;
+    height: 2.5rem;
     padding: 0 12px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 8px;
     background: transparent;
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
 
     &:focus-visible {
@@ -123,8 +123,8 @@
 .nameButton {
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
     overflow-wrap: anywhere;
 }
 
@@ -148,8 +148,8 @@
 .description {
     overflow: hidden;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -165,8 +165,8 @@
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     border-radius: 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .handle {
@@ -234,13 +234,13 @@
 
 .groupSelect {
     min-width: 0;
-    height: 36px;
+    height: 2.25rem;
     padding: 0 8px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 8px;
     background: var(--m3-surface-container-lowest, #ffffff);
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
 }
 
 /* Zero height, so showing the drop position never shifts the rows. */
@@ -274,20 +274,20 @@
 .emptyGroup {
     position: relative;
     display: flex;
-    min-height: 56px;
+    min-height: 3.5rem;
     align-items: center;
     justify-content: center;
     padding: 8px;
     border: 1px dashed var(--m3-outline, #747878);
     border-radius: 12px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     text-align: center;
 }
 
 .addGroup {
     display: flex;
-    min-height: 120px;
+    min-height: 7.5rem;
     align-items: center;
     justify-content: center;
     gap: 8px;
@@ -297,7 +297,7 @@
     color: var(--m3-secondary, #4c555f);
     cursor: pointer;
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 
     &:hover:not(:disabled) {
@@ -339,8 +339,8 @@
     flex: 1 1 auto;
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 
     [role='alert'] {
         color: var(--m3-error, #ba1a1a);
@@ -461,7 +461,7 @@
 
 .langChip {
     display: inline-flex;
-    min-height: 32px;
+    min-height: 2rem;
     align-items: center;
     gap: 8px;
     padding: 0 12px;
@@ -471,7 +471,7 @@
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 
     &:hover {
@@ -490,7 +490,7 @@
     align-items: center;
     gap: 2px;
     color: var(--warning-text, #8a5100);
-    font-size: 12px;
+    font-size: 0.75rem;
 
     svg {
         width: 16px;
@@ -530,14 +530,14 @@
 .nameInput {
     width: 100%;
     min-width: 0;
-    height: 36px;
+    height: 2.25rem;
     padding: 0 10px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 8px;
     background: transparent;
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 16px;
+    font-size: 1rem;
 
     &:focus-visible {
         border-color: var(--oriso-primary-text, #a5000a);
@@ -569,16 +569,16 @@
     margin: 0 16px;
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .columnHint {
     margin: 0 16px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .categories {
@@ -599,8 +599,8 @@
 
 .usage {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .groupDropActive {

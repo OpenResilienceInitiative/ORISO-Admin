@@ -1,18 +1,21 @@
-import { useCallback, useId } from 'react';
+import { useCallback, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Card } from '../Card';
 import { M3Switch } from '../M3Switch';
-import { TilePicture } from '../TileFill';
-import tutorialsPicture from '../../resources/img/tile-help/tutorials.webp';
+import { resolveVisibleLinksTabs } from '../../constants/linksAccess';
+import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { ReactComponent as TopicIcon } from '../../resources/img/svg/topic.svg';
 import { TourOverviewCarousel } from './TourOverviewCarousel';
-import { adminTours } from './tourDefinitions';
+import { adminTours, isAdminTourAvailable } from './tourDefinitions';
 import { tourLaunchStore, useTourLaunchState } from './tourLaunchStore';
 import { useTourAudience } from './tourAudience';
 import { useTourLauncherVisible } from './tourLauncherPreference';
 import { versionedTourProgressRepository } from './versionedTourProgressRepository';
-import type { TourDefinition } from './types';
+import type { LaunchOverviewTour } from './tourOverviewProgress';
 import styles from './tourOverviewSection.module.scss';
+
+const LEARNING_OVERVIEW_HASH = '#rundgaenge';
 
 /**
  * Profile card wiring the tutorial carousel to the versioned progress API.
@@ -23,7 +26,19 @@ import styles from './tourOverviewSection.module.scss';
 export const TourOverviewSection = () => {
     const { t } = useTranslation();
     const switchId = useId();
+    const location = useLocation();
+    const navigate = useNavigate();
     const audience = useTourAudience();
+    const { isSuperAdmin, isTenantScopedAdmin, hasRole } = useUserRoles();
+    const hasJourneySettingsScope = isSuperAdmin || isTenantScopedAdmin;
+    const allowsCounsellorInvites = resolveVisibleLinksTabs({ isSuperAdmin, hasRole }).includes('counsellor');
+    const availableTours = useMemo(
+        () =>
+            adminTours.filter((tour) =>
+                isAdminTourAvailable(tour, hasJourneySettingsScope, undefined, allowsCounsellorInvites),
+            ),
+        [hasJourneySettingsScope, allowsCounsellorInvites],
+    );
     const [launcherVisible, setLauncherVisible] = useTourLauncherVisible();
     const { progressRevision } = useTourLaunchState();
 
@@ -35,27 +50,46 @@ export const TourOverviewSection = () => {
         [progressRevision],
     );
 
-    const handleStartTour = useCallback((tour: TourDefinition) => {
-        tourLaunchStore.requestLaunch(tour.id);
+    const handleStartTour = useCallback<LaunchOverviewTour>((tour, mode, currentStepId) => {
+        tourLaunchStore.requestLaunch(tour.id, mode === 'continue' ? currentStepId : undefined);
     }, []);
+
+    const overviewOpen = location.hash === LEARNING_OVERVIEW_HASH;
+    const setOverviewOpen = (open: boolean) => {
+        navigate(
+            { pathname: location.pathname, search: location.search, hash: open ? LEARNING_OVERVIEW_HASH : '' },
+            { replace: true },
+        );
+    };
 
     return (
         <Card
             titleKey="productTour.overview.title"
             subTitleKey="productTour.overview.subtitle"
             headerIcon={<TopicIcon />}
-            picture={<TilePicture src={tutorialsPicture} />}
+            cardTitleClassName={styles.cardHeading}
+            dataTestId="profile-tours-card"
         >
             <TourOverviewCarousel
-                tours={adminTours}
+                tours={availableTours}
                 audience={audience}
                 loadProgress={loadProgress}
                 onStartTour={handleStartTour}
+                overview={{
+                    open: overviewOpen,
+                    show: () => setOverviewOpen(true),
+                    close: () => setOverviewOpen(false),
+                }}
             />
             <div className={styles.launcherSwitch}>
-                <label htmlFor={switchId} className="m3-body-large">
-                    {t('productTour.launcher.switch')}
-                </label>
+                <div>
+                    <label htmlFor={switchId} className="m3-body-large">
+                        {t('productTour.launcher.switch')}
+                    </label>
+                    <p className={`${styles.launcherSwitchHint} m3-body-medium`}>
+                        {t('productTour.launcher.switchHelp')}
+                    </p>
+                </div>
                 <M3Switch
                     id={switchId}
                     label={t('productTour.launcher.switch')}
@@ -64,7 +98,6 @@ export const TourOverviewSection = () => {
                     showStateLabel
                 />
             </div>
-            <p className={`${styles.launcherSwitchHint} m3-body-medium`}>{t('productTour.launcher.switchHelp')}</p>
         </Card>
     );
 };

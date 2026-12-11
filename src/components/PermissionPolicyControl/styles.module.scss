@@ -21,10 +21,10 @@
 
 .label {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .meta {
@@ -33,9 +33,9 @@
     max-width: 100%;
     align-items: center;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     gap: 4px;
-    line-height: 16px;
+    line-height: 1rem;
 
     svg {
         width: 18px;
@@ -46,8 +46,8 @@
 
 .supportingText {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .readOnlyButton {
@@ -119,8 +119,8 @@
 
 .compact {
     .label {
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
         overflow-wrap: anywhere;
     }
 

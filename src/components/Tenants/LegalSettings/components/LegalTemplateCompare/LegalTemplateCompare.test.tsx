@@ -28,7 +28,11 @@ const pending: LegalTemplateProposal = {
     content: { de: '<p>Muster-Impressum der Plattform</p><script>alert(1)</script>' },
 };
 
-const MockEditor = ({ comparison, snackbarSlot }: Pick<M3RichTextEditorProps, 'comparison' | 'snackbarSlot'>) => (
+const MockEditor = ({
+    comparison,
+    snackbarSlot,
+    editorLanguage = 'de',
+}: Pick<M3RichTextEditorProps, 'comparison' | 'snackbarSlot'> & { editorLanguage?: string }) => (
     <div>
         <div id="test-proposal-editor" data-testid="own-draft-editor">
             Eigener Entwurf
@@ -40,7 +44,11 @@ const MockEditor = ({ comparison, snackbarSlot }: Pick<M3RichTextEditorProps, 'c
         )}
         {comparison?.open && (
             <aside aria-label={comparison.title}>
-                <div data-testid="legal-template-reader">{comparison.html.replace(/<[^>]+>/g, '')}</div>
+                <div data-testid="legal-template-reader">
+                    {(comparison.htmlByLanguage?.[editorLanguage] ?? comparison.html).replace(/<[^>]+>/g, '')}
+                </div>
+                {comparison.htmlByLanguage?.[editorLanguage] === undefined &&
+                    comparison.fallbackNote?.(comparison.language ?? '')}
                 {comparison.detail}
                 {comparison.actions}
             </aside>
@@ -49,7 +57,7 @@ const MockEditor = ({ comparison, snackbarSlot }: Pick<M3RichTextEditorProps, 'c
     </div>
 );
 
-const renderCompare = (props: Partial<LegalTemplateCompareProps> = {}) => {
+const renderCompare = (props: Partial<LegalTemplateCompareProps> = {}, editorLanguage = 'de') => {
     const onAdopt = vi.fn().mockResolvedValue(undefined);
     const onDismiss = vi.fn().mockResolvedValue(undefined);
     const view = render(
@@ -63,7 +71,7 @@ const renderCompare = (props: Partial<LegalTemplateCompareProps> = {}) => {
             onDismiss={onDismiss}
             {...props}
         >
-            <MockEditor />
+            <MockEditor editorLanguage={editorLanguage} />
         </LegalTemplateCompare>,
     );
     return { ...view, onAdopt, onDismiss };
@@ -97,6 +105,59 @@ describe('LegalTemplateCompare', () => {
         expect(onAdopt).not.toHaveBeenCalled();
         await userEvent.click(within(dialog).getByRole('button', { name: 'legal.proposal.replace.confirm' }));
         await waitFor(() => expect(onAdopt).toHaveBeenCalledWith('ARCHIVE_AND_REPLACE'));
+    });
+
+    it('says in the adopt view that the adopted text becomes their own (owner decision 2026-09-20)', async () => {
+        renderCompare();
+        await userEvent.click(screen.getByRole('button', { name: 'Vorlage vergleichen' }));
+        expect(screen.getByText('legal.proposal.ownership.short')).toBeInTheDocument();
+    });
+
+    it('repeats the ownership sentence in the replace confirmation', async () => {
+        renderCompare({ hasDraft: true, source: 'traeger' });
+        await userEvent.click(screen.getByRole('button', { name: 'Vorlage vergleichen' }));
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('legal.proposal.ownership.traeger')).toBeInTheDocument();
+    });
+
+    it('lists every received template with state, date and sender, and reads one (#1024)', async () => {
+        const history: LegalTemplateProposal[] = [
+            { ...pending, id: 33, revision: '33:0', createdAt: '2026-10-02T08:00:00', content: { de: '<p>Neu</p>' } },
+            {
+                ...pending,
+                id: 32,
+                status: 'ADOPTED',
+                revision: '32:1',
+                createdAt: '2026-09-28T08:00:00',
+                decidedAt: '2026-09-29T08:00:00',
+                content: { de: '<p>Übernommen</p>' },
+            },
+            { ...pending, id: 31, status: 'SUPERSEDED', revision: '31:1', content: { de: '<p>Alt</p>' } },
+        ];
+        renderCompare({ proposal: history[0], history });
+        await userEvent.click(screen.getByRole('button', { name: /legal.proposal.history.open/ }));
+        const dialog = await screen.findByRole('dialog');
+        const rows = within(dialog).getAllByRole('listitem');
+        expect(rows).toHaveLength(3);
+        expect(rows[0]).toHaveTextContent('legal.proposal.history.status.PENDING');
+        expect(rows[0]).toHaveTextContent('legal.proposal.source.platform');
+        expect(rows[0]).toHaveTextContent('02.10.2026, 10:00');
+        expect(rows[1]).toHaveTextContent('legal.proposal.history.status.ADOPTED');
+        expect(rows[1]).toHaveTextContent('29.09.2026, 10:00');
+        expect(rows[2]).toHaveTextContent('legal.proposal.history.status.SUPERSEDED');
+        expect(within(dialog).getByText('legal.proposal.history.beside')).toBeInTheDocument();
+        expect(within(rows[1]).getByRole('button')).toHaveAccessibleDescription(
+            /legal\.proposal\.source\.platform.*legal\.proposal\.history\.status\.ADOPTED/,
+        );
+        await userEvent.click(within(rows[1]).getByRole('button'));
+        expect(within(dialog).getByTestId('legal-proposal-history-reader')).toHaveTextContent('Übernommen');
+    });
+
+    it('keeps the history reachable when nothing is adoptable any more', async () => {
+        const adopted: LegalTemplateProposal = { ...pending, status: 'ADOPTED' };
+        renderCompare({ proposal: undefined, history: [adopted] });
+        expect(screen.getByRole('button', { name: /legal.proposal.history.open/ })).toBeInTheDocument();
     });
 
     it('X hides only this visit; dismiss calls the publication-specific handler', async () => {
@@ -200,10 +261,52 @@ describe('LegalTemplateCompare', () => {
         );
         expect(await screen.findByRole('button', { name: 'legal.proposal.preview' })).toBeInTheDocument();
     });
-    it('names the fallback language when the requested language has no template', async () => {
-        renderCompare({ language: 'en' });
+    it('names the fallback language when the edited language has no template', async () => {
+        renderCompare({ language: 'en' }, 'en');
         await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.preview' }));
         expect(screen.getByText(/legal.proposal.otherLanguage/)).toHaveTextContent('"language":"de"');
+    });
+
+    it('follows the language being edited instead of the first one (#1724)', async () => {
+        renderCompare(
+            { proposal: { ...pending, content: { de: '<p>Vorlage DE</p>', en: '<p>Template EN</p>' } } },
+            'en',
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.preview' }));
+        expect(screen.getByTestId('legal-template-reader')).toHaveTextContent('Template EN');
+        expect(screen.queryByText(/legal.proposal.otherLanguage/)).toBeNull();
+    });
+
+    it('lets the admin choose whether the template replaces own Fachbereich texts (#1724)', async () => {
+        const { onAdopt } = renderCompare({ ownTexts: { count: 2, ask: true } });
+        await userEvent.click(screen.getByRole('button', { name: 'Vorlage vergleichen' }));
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        const dialog = await screen.findByRole('dialog');
+        const confirm = within(dialog).getByRole('button', { name: 'legal.proposal.scope.confirm' });
+        // A deliberate decision: nothing is preselected.
+        expect(confirm).toBeDisabled();
+        await userEvent.click(within(dialog).getByLabelText(/legal.proposal.scope.all/));
+        await userEvent.click(confirm);
+        await waitFor(() => expect(onAdopt).toHaveBeenCalledWith('CREATE_IF_EMPTY', true));
+    });
+
+    it('keeps own Fachbereich texts when the admin chooses so, and archives an existing draft', async () => {
+        const { onAdopt } = renderCompare({ hasDraft: true, ownTexts: { count: 2, ask: true } });
+        await userEvent.click(screen.getByRole('button', { name: 'Vorlage vergleichen' }));
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('legal.proposal.scope.replacesDraft')).toBeInTheDocument();
+        await userEvent.click(within(dialog).getByLabelText('legal.proposal.scope.withoutOwnText'));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'legal.proposal.scope.confirm' }));
+        await waitFor(() => expect(onAdopt).toHaveBeenCalledWith('ARCHIVE_AND_REPLACE', false));
+    });
+
+    it('one Fachbereich with its own text: adopting replaces it without asking, and says so', async () => {
+        const { onAdopt } = renderCompare({ ownTexts: { count: 1, ask: false } });
+        await userEvent.click(screen.getByRole('button', { name: 'Vorlage vergleichen' }));
+        expect(screen.getByText('legal.proposal.scope.single')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        expect(onAdopt).toHaveBeenCalledWith('CREATE_IF_EMPTY', true);
     });
 });
 

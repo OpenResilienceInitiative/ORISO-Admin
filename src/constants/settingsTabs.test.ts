@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { PermissionAction } from '../enums/PermissionAction';
 import { Resource } from '../enums/Resource';
+import { runtimeConfig } from '../config/runtimeConfig';
 import { getDefaultSettingsPath, getSettingsTabs } from './settingsTabs';
 
 vi.mock('../appConfig', () => ({
@@ -10,6 +11,8 @@ vi.mock('../appConfig', () => ({
     },
 }));
 
+vi.mock('../config/runtimeConfig', () => ({ runtimeConfig: { journeysEnabled: false } }));
+
 const baseContext = {
     isSuperAdmin: false,
     shouldShowThemeSettings: true,
@@ -18,6 +21,21 @@ const baseContext = {
 };
 
 describe('settings tabs', () => {
+    it.each([true, false])(
+        'uses Funktionszugriff for greeting when journeys are enabled (super admin: %s)',
+        (isSuperAdmin) => {
+            runtimeConfig.journeysEnabled = true;
+            try {
+                const paths = getSettingsTabs({ ...baseContext, isSuperAdmin }).map((tab) => tab.to);
+                expect(paths).toContain('/settings/permissions');
+                expect(paths).not.toContain('/settings/greeting');
+                expect(paths).not.toContain('/settings/erstantwort');
+            } finally {
+                runtimeConfig.journeysEnabled = false;
+            }
+        },
+    );
+
     it('exposes service notices only with the explicit platform-operator capability', () => {
         expect(getSettingsTabs({ ...baseContext, isSuperAdmin: true, canManageServiceNotices: true })).toContainEqual({
             to: '/settings/service-notices',

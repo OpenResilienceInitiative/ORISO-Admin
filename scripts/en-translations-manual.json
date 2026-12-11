@@ -831,7 +831,7 @@
     "termsAndConditions.confirmation.confirm": "Yes",
     "termsAndConditions.confirmation.content": "Should users be asked to accept the new terms and conditions? If you only corrected typos in the text, users do not need to accept the terms again.",
     "termsAndConditions.confirmation.title": "Ask advice seekers for consent?",
-    "termsAndConditions.subTitle": "keep",
+    "termsAndConditions.subTitle": "Insert the terms and conditions here.",
     "termsAndConditions.title": "Terms and conditions",
     "toHomePage": "Back to homepage",
     "topic": "Topic",

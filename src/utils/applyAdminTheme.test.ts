@@ -59,7 +59,7 @@ describe('applyAdminTheme', () => {
         const theming = { primaryColor: seed };
         const inverted = computeOrisoPalette({ primary: seed }, 'inverted').tokens;
         expect(applyAdminTheme(theming, root, 'dark')).toBe(true);
-        expect(text('--admin-workspace-background')).toBe('#131314');
+        expect(text('--admin-workspace-background')).toBe('#1f1f20');
         expect(text('--admin-form-card-surface')).not.toBe(inverted['--admin-form-card-surface']);
         expect(text('--admin-stage-surface')).toBe(inverted['--admin-stage-surface']);
         // Brand-coloured text reaches the root and reads on the dark cards (ORISO-Frontend#2618).

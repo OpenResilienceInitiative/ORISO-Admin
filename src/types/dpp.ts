@@ -21,6 +21,15 @@ export interface DepartmentDataProtectionContent {
      * serialisation detail of the service and must not decide what the editor offers.
      */
     consentText?: string | null;
+    /**
+     * #1724: `content` (and `consentText`) is an unpublished draft stored BESIDE the published
+     * text. `publicationStatus` keeps describing what the public is served, so a published
+     * Fachbereich with a pending draft still reads `PUBLISHED`. Absent on a backend that predates
+     * department drafts, which is the same as "no draft".
+     */
+    hasDraft?: boolean;
+    /** When the pending draft was saved (`yyyy-MM-ddTHH:mm:ss`, server local time); null without one. */
+    draftSavedAt?: string | null;
 }
 
 /**

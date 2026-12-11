@@ -114,7 +114,8 @@ export const buildAdminAntdTheme = ({
             fontFamily: M3_FONT_FAMILY,
             fontSize: 14 * textScale,
             // M3 sizing (+ WCAG 2.2 target size headroom).
-            controlHeight: M3_CONTROL_HEIGHT,
+            // Controls grow with the personal text size (ORISO-Admin#1742), so a 200 % label still fits.
+            controlHeight: Math.round(M3_CONTROL_HEIGHT * textScale),
         },
         components: {
             // A brand fill carries its own ink. Dark primary is the pale accent, so antd's fixed white label sank

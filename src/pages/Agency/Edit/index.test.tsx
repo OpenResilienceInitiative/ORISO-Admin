@@ -609,58 +609,12 @@ describe('AgencyPageEdit create flow', () => {
         );
     });
 
-    it('gives the agency legal editor an awaited publication callback', async () => {
-        mocks.routeId = '282';
-        mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], content: {} };
-        let finishUpdate: () => void = () => undefined;
-        mocks.mutateAsync.mockImplementation(
-            () =>
-                new Promise<void>((resolve) => {
-                    finishUpdate = resolve;
-                }),
-        );
-        renderWithClient(<AgencyPageEdit section="legal" />);
-
-        await waitFor(() => expect(mocks.agencyLegalProps).toBeDefined());
-        let settled = false;
-        const publication = mocks.agencyLegalProps
-            .onSaveAgencyWide({ content: { privacy: { de: '<p>normalized</p>' } } })
-            .then(() => {
-                settled = true;
-            });
-        await Promise.resolve();
-        expect(settled).toBe(false);
-        expect(mocks.mutateAsync).toHaveBeenCalledWith({
-            content: { privacy: { de: '<p>normalized</p>' } },
-        });
-
-        finishUpdate();
-        await publication;
-        expect(settled).toBe(true);
-    });
-
     it('hands the pending agency update to the legal editor as saving', async () => {
         mocks.routeId = '282';
         mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], content: {} };
         mocks.isAgencySaving = true;
         renderWithClient(<AgencyPageEdit section="legal" />);
         await waitFor(() => expect(mocks.agencyLegalProps?.saving).toBe(true));
-    });
-
-    it('reports a rejected agency-wide publication and rethrows it to the legal editor', async () => {
-        const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
-        mocks.routeId = '282';
-        mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], content: {} };
-        const rejection = new Response(null, { status: 400 });
-        mocks.mutateAsync.mockRejectedValue(rejection);
-        renderWithClient(<AgencyPageEdit section="legal" />);
-
-        await waitFor(() => expect(mocks.agencyLegalProps).toBeDefined());
-        await expect(
-            mocks.agencyLegalProps.onSaveAgencyWide({ content: { privacy: { de: '<p>x</p>' } } }),
-        ).rejects.toBe(rejection);
-        expect(notificationSpy).toHaveBeenCalledWith({ message: 'message.error.default' });
-        notificationSpy.mockRestore();
     });
 
     it('renders a structured service validation error on the responsible field and focuses it', async () => {

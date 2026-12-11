@@ -273,6 +273,25 @@ export const AdminSegmentedTabs = ({ activeId, ariaLabel, className, items, onCh
         return () => fonts.removeEventListener('loadingdone', remeasure);
     }, []);
 
+    // The personal text size (ORISO-Admin#1742) is a style on <html>: when it changes, every tab
+    // width changes too, so all tabs, the hidden ones included, are measured again.
+    useEffect(() => {
+        if (typeof MutationObserver === 'undefined') {
+            return undefined;
+        }
+        const root = document.documentElement;
+        let scale = root.style.getPropertyValue('--admin-personal-text-scale');
+        const observer = new MutationObserver(() => {
+            const next = root.style.getPropertyValue('--admin-personal-text-scale');
+            if (next !== scale) {
+                scale = next;
+                setMeasuredFor(null);
+            }
+        });
+        observer.observe(root, { attributes: true, attributeFilter: ['style'] });
+        return () => observer.disconnect();
+    }, []);
+
     const isHidden = (id: string) => !measuring && hiddenIds.includes(id);
     const overflow = measuring ? [] : items.filter((item) => hiddenIds.includes(item.id));
     const showMore = measuring || overflow.length > 0;

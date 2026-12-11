@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ProductTourTooltip } from './ProductTourTooltip';
 
@@ -6,17 +6,24 @@ const translations: Record<string, string> = {
     't.title': 'Mandanten verwalten',
     't.content': 'Hier verwalten Sie <br /> Ihre Mandanten.',
     'productTour.next': 'Weiter',
+    'productTour.skipStep': 'Schritt überspringen',
     'productTour.back': 'Zurück',
     'productTour.done': 'Fertig',
     'productTour.step': 'Schritt',
     'productTour.of': 'von',
     'productTour.close': 'Tour schließen',
+    'productTour.speech.read': 'Schritt vorlesen',
+    'productTour.speech.stop': 'Vorlesen stoppen',
 };
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string) => translations[key] ?? key,
-        i18n: { language: 'de', resolvedLanguage: 'de' },
+        i18n: {
+            language: 'de',
+            getResource: (language: string, _namespace: string, key: string) =>
+                language === 'de' ? translations[key] : undefined,
+        },
     }),
 }));
 
@@ -46,9 +53,83 @@ const baseProps = (over: Record<string, any> = {}) => ({
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
 });
 
+const testVoice = (lang: string, localService = true): SpeechSynthesisVoice => ({
+    default: false,
+    lang,
+    localService,
+    name: lang,
+    voiceURI: lang,
+});
+
+class TestUtterance {
+    constructor(public text: string) {}
+}
+
+const installSpeech = (initialVoices: SpeechSynthesisVoice[]) => {
+    const synth = new EventTarget();
+    const getVoices = vi.fn(() => initialVoices);
+    const speak = vi.fn<(utterance: SpeechSynthesisUtterance) => void>();
+    const cancel = vi.fn();
+    vi.stubGlobal('SpeechSynthesisUtterance', TestUtterance);
+    vi.stubGlobal('speechSynthesis', Object.assign(synth, { getVoices, speak, cancel }));
+    return { synth, getVoices, speak, cancel };
+};
+
 describe('ProductTourTooltip (admin)', () => {
+    it('speaks only the translated step copy in a matching local voice and toggles off', () => {
+        const german = testVoice('de-DE');
+        const { speak, cancel } = installSpeech([testVoice('en-US'), testVoice('de-AT', false), german]);
+        render(<ProductTourTooltip {...(baseProps() as any)} />);
+
+        expect(speak).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Schritt vorlesen' }));
+        expect(speak).toHaveBeenCalledWith(
+            expect.objectContaining({
+                lang: 'de-DE',
+                voice: german,
+                text: 'Mandanten verwalten. Hier verwalten Sie Ihre Mandanten.',
+            }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Vorlesen stoppen' }));
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(screen.getByRole('button', { name: 'Schritt vorlesen' })).toBeVisible();
+    });
+
+    it('waits for new local voices and never reads untranslated steps', () => {
+        const { synth, getVoices, speak } = installSpeech([testVoice('en-US'), testVoice('de-DE', false)]);
+        const { rerender } = render(<ProductTourTooltip {...(baseProps() as any)} />);
+        expect(screen.queryByRole('button', { name: 'Schritt vorlesen' })).toBeNull();
+        getVoices.mockReturnValue([testVoice('de-DE')]);
+        act(() => synth.dispatchEvent(new Event('voiceschanged')));
+        expect(screen.getByRole('button', { name: 'Schritt vorlesen' })).toBeVisible();
+
+        rerender(
+            <ProductTourTooltip {...(baseProps({ step: { title: 't.title', content: 't.untranslated' } }) as any)} />,
+        );
+        expect(screen.queryByRole('button', { name: 'Schritt vorlesen' })).toBeNull();
+        expect(speak).not.toHaveBeenCalled();
+    });
+
+    it('cancels its own speech on automatic step change, close and unmount', () => {
+        const { cancel } = installSpeech([testVoice('de-DE')]);
+        const props = baseProps();
+        const { rerender, unmount } = render(<ProductTourTooltip {...(props as any)} />);
+        const read = () => fireEvent.click(screen.getByRole('button', { name: 'Schritt vorlesen' }));
+        read();
+        rerender(<ProductTourTooltip {...({ ...props, index: 2 } as any)} />);
+        expect(cancel).toHaveBeenCalledTimes(1);
+        read();
+        fireEvent.click(screen.getByRole('button', { name: 'Tour schließen' }));
+        expect(cancel).toHaveBeenCalledTimes(2);
+        expect(props.controls.skip).toHaveBeenCalledWith('button_close');
+        read();
+        unmount();
+        expect(cancel).toHaveBeenCalledTimes(3);
+    });
+
     it('renders translated title and html content as a dialog', () => {
         render(<ProductTourTooltip {...(baseProps() as any)} />);
 
@@ -121,17 +202,34 @@ describe('ProductTourTooltip (admin)', () => {
         expect(props.controls.skip).toHaveBeenCalled();
     });
 
-    it('hides Next on a click step and tells the admin to click the highlight', () => {
+    it('offers a focusable Skip on an action step without activating the highlighted control', () => {
+        const activate = vi.fn();
+        const props = baseProps({
+            step: {
+                title: 't.title',
+                content: 't.content',
+                target: '[data-tour-target="action"]',
+                data: { advanceOn: { type: 'click' } },
+            },
+        });
         render(
-            <ProductTourTooltip
-                {...(baseProps({
-                    step: { title: 't.title', content: 't.content', data: { advanceOn: { type: 'click' } } },
-                }) as any)}
-            />,
+            <>
+                <button type="button" data-tour-target="action" onClick={activate}>
+                    Speichern
+                </button>
+                <ProductTourTooltip {...(props as any)} />
+            </>,
         );
 
         expect(screen.queryByText('Weiter')).toBeNull();
         expect(screen.getByText('productTour.clickToContinue')).toBeTruthy();
+        const skipStep = screen.getByRole('button', { name: 'Schritt überspringen' });
+        skipStep.focus();
+        expect(document.activeElement).toBe(skipStep);
+        fireEvent.click(skipStep);
+        expect(activate).not.toHaveBeenCalled();
+        expect(props.controls.next).toHaveBeenCalledOnce();
+        expect(props.controls.skip).not.toHaveBeenCalled();
     });
 
     it('falls back to Next when the click target is disabled (e.g. licence limit)', () => {
@@ -152,6 +250,7 @@ describe('ProductTourTooltip (admin)', () => {
         );
 
         expect(screen.getByText('Weiter')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Schritt überspringen' })).toBeNull();
         expect(screen.getByText('productTour.clickUnavailable')).toBeTruthy();
         host.remove();
     });

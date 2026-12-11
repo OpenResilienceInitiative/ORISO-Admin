@@ -97,6 +97,19 @@ describe('buildSearchIndex: single and multi-tenant domain gates', () => {
         expect(has(ids({ role: 'tenant', singleDomain: true }), 'legal:settings@')).toBe(true);
         expect(has(ids({ role: 'tenant', singleDomain: false }), 'legal:settings@')).toBe(false);
     });
+
+    it('sends platform admins to Configuration and other eligible admins to the read-only legal setting', () => {
+        const platform = buildFixtureIndex({ role: 'platform', singleDomain: true });
+        const tenant = buildFixtureIndex({ role: 'tenant', singleDomain: true });
+
+        expect(platform.filter((entry) => entry.tileKey === 'tenants.legal.singleTenantsManageLegal.title')).toEqual([
+            expect.objectContaining({ to: '/admin/theme-settings/global-config' }),
+        ]);
+        expect(tenant.find((entry) => entry.id.startsWith('legal:settings@'))).toMatchObject({
+            to: '/admin/theme-settings/legal',
+            readOnly: true,
+        });
+    });
 });
 
 describe('buildSearchIndex: entity tabs need an entity', () => {
