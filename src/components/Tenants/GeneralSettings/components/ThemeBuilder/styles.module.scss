@@ -473,3 +473,17 @@
         bottom: 16px;
     }
 }
+
+// Grautonwärme under the three colours: the slider's own padding keeps its marks inside the panel.
+.greyWarmth {
+    padding: 8px 0 4px;
+}
+
+.greyWarmthStatus {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    gap: 4px 12px;
+}

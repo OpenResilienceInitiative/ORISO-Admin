@@ -9,8 +9,8 @@ const meta = {
     component: MuiSliderField,
     parameters: { layout: 'padded' },
     decorators: [
-        (Story) => (
-            <Form style={{ maxWidth: 360 }} initialValues={{ ageRange: [18, 65] }}>
+        (Story, { parameters }) => (
+            <Form style={{ maxWidth: 360 }} initialValues={parameters.formInitialValues ?? { ageRange: [18, 65] }}>
                 <Story />
             </Form>
         ),
@@ -43,4 +43,71 @@ export const Default: Story = {
 /** With an optional help text below the label. */
 export const WithHelp: Story = {
     args: { help: 'Wählen Sie die Zielgruppe für dieses Angebot.' },
+};
+
+const formatWarmth = (value: number) => {
+    if (value > 0) return `+${value}`;
+    return value < 0 ? `\u2212${Math.abs(value)}` : '0';
+};
+
+const singleValueArgs = {
+    name: 'greyWarmth',
+    label: 'Grautonwärme',
+    min: -12,
+    max: 12,
+    step: 1,
+    range: false,
+    emptyValue: 0,
+    marks: [
+        { value: -12, label: 'Kühl' },
+        { value: 0, label: 'Neutral' },
+        { value: 12, label: 'Warm' },
+    ],
+    valueLabelFormat: formatWarmth,
+};
+
+/** One thumb and a number value (`range={false}`), with labelled marks and a signed value label. */
+export const SingleValue: Story = {
+    args: singleValueArgs,
+    parameters: { formInitialValues: { greyWarmth: 4 } },
+    play: async ({ canvas, userEvent: user }) => {
+        const thumb = canvas.getByRole('slider', { name: 'Grautonwärme' });
+        await expect(canvas.getAllByRole('slider')).toHaveLength(1);
+        await expect(thumb).toHaveAttribute('aria-valuetext', '+4');
+        await user.tab();
+        await expect(thumb).toHaveFocus();
+        await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+        await expect(thumb).toHaveAttribute('aria-valuetext', '\u22121');
+        thumb.blur();
+    },
+};
+
+/** An empty single value sits at `emptyValue` (here neutral 0) until it is moved. */
+export const SingleValueEmpty: Story = {
+    args: singleValueArgs,
+    parameters: { formInitialValues: { greyWarmth: null } },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('slider', { name: 'Grautonwärme' })).toHaveAttribute('aria-valuetext', '0');
+    },
+};
+
+export const SingleValueDisabled: Story = {
+    args: { ...singleValueArgs, disabled: true },
+    parameters: { formInitialValues: { greyWarmth: -6 } },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('slider', { name: 'Grautonwärme' })).toBeDisabled();
+    },
+};
+
+export const SingleValueDark: Story = {
+    args: singleValueArgs,
+    globals: { scheme: 'dark' },
+    parameters: { formInitialValues: { greyWarmth: -8 } },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('slider', { name: 'Grautonwärme' })).toHaveAttribute('aria-valuetext', '\u22128');
+    },
+};
+
+export const RangeDark: Story = {
+    globals: { scheme: 'dark' },
 };

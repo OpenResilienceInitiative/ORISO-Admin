@@ -61,6 +61,24 @@ describe('buildPreviewUrl', () => {
         );
     });
 
+    // TenantService feat/grey-warmth-theming + ORISO-Frontend#2981: /theme-demo reads themePreviewWarmth.
+    it.each([
+        [-4, '-4'],
+        [0, '0'],
+        [12, '12'],
+        [-12, '-12'],
+    ])('carries the grey warmth %s as themePreviewWarmth', (greyWarmth, shown) => {
+        expect(buildPreviewUrl(STUB_APP_BASE_URL, { accentDark: '#A5000A', greyWarmth })).toBe(
+            `${STUB_APP_BASE_URL}/theme-demo?themePreviewPrimary=a5000a&themePreviewWarmth=${shown}`,
+        );
+    });
+
+    it.each([undefined, null, 13, -13, 2.5, Number.NaN])('omits the grey warmth %s', (greyWarmth) => {
+        expect(buildPreviewUrl(STUB_APP_BASE_URL, { accentDark: '#A5000A', greyWarmth: greyWarmth as number })).toBe(
+            `${STUB_APP_BASE_URL}/theme-demo?themePreviewPrimary=a5000a`,
+        );
+    });
+
     it('returns null without a primary seed (nothing to preview)', () => {
         expect(buildPreviewUrl(STUB_APP_BASE_URL, {})).toBeNull();
     });
@@ -310,5 +328,29 @@ describe('draft phone updates', () => {
 
         expect(draftSrc()).toContain('themePreviewAccent=123456');
         expect(draftSrc()).toContain('themePreviewPrimary=000066');
+    });
+
+    it('sends the grey warmth to the draft phone after the pause', () => {
+        vi.useFakeTimers();
+        render(
+            <ThemeEditorModal
+                open
+                appBaseUrl={STUB_APP_BASE_URL}
+                initialValues={{ theming: { primaryColor: '#A5000A', greyWarmth: 2 } }}
+                storedSeeds={{ accentDark: '#A5000A', greyWarmth: 2 }}
+                locks={{ accentDark: false, accentLight: false, signal: false }}
+                onCancel={() => {}}
+                onSubmit={() => {}}
+            />,
+        );
+        expect(draftSrc()).toContain('themePreviewWarmth=2');
+
+        fireEvent.change(screen.getByRole('slider', { name: 'settings.colors.greyWarmth' }), {
+            target: { value: '-6' },
+        });
+        act(() => vi.advanceTimersByTime(100));
+        expect(draftSrc()).toContain('themePreviewWarmth=2');
+        act(() => vi.advanceTimersByTime(400));
+        expect(draftSrc()).toContain('themePreviewWarmth=-6');
     });
 });

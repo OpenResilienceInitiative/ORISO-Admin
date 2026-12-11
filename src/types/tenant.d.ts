@@ -188,6 +188,8 @@ export interface TenantData extends BasicTenantData {
         secondaryColor: string | null;
         accent?: string | null;
         signal?: string | null;
+        /** Grautonwärme −12 … +12, 0 neutral. Null: not set here, the platform's value applies. */
+        greyWarmth?: number | null;
         /** ORISO-Admin#1527. The effective set in a public read; null or absent reads as animals. */
         avatarSetAskers?: 'animals' | 'geometry' | 'persons' | null;
         avatarSetCounsellors?: 'animals' | 'geometry' | 'persons' | 'initials' | null;

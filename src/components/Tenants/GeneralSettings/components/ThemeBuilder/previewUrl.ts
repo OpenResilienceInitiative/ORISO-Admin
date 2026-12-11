@@ -1,5 +1,5 @@
 import { normalizeHexColor } from '../../../../../utils/colorContrastRating';
-import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../../../../../utils/themeSeeds';
+import { getAccentDark, getAccentLight, getSignal, isGreyWarmth, TenantSeeds } from '../../../../../utils/themeSeeds';
 
 /**
  * The base must be an absolute http(s) app URL. A blank or relative base is no app at all, and the
@@ -70,9 +70,9 @@ export const previewAddress = (appBaseUrl: string): PreviewAddress => {
 /**
  * Builds the preview URL for the sandboxed app iframe: the auth-free
  * /theme-demo route (real session list + chat room with mock content)
- * plus the draft seeds as bare 6-digit hex params (mirrored by
- * readPreviewSeeds in ORISO-Frontend, which validates strictly and
- * applies colours only).
+ * plus the draft seeds as bare 6-digit hex params and the grey warmth
+ * as an integer (mirrored by readPreviewSeeds in ORISO-Frontend, which
+ * validates strictly).
  */
 export const buildPreviewUrl = (
     rawAppBaseUrl: string,
@@ -98,6 +98,10 @@ export const buildPreviewUrl = (
     }
     if (signal) {
         params.set('themePreviewSignal', signal);
+    }
+    // ORISO-Frontend#2981 reads it strictly (^-?\d{1,2}$, −12 … +12); unset keeps today's palette.
+    if (isGreyWarmth(seeds.greyWarmth)) {
+        params.set('themePreviewWarmth', String(seeds.greyWarmth));
     }
     return `${appBaseUrl.replace(/\/$/, '')}/theme-demo?${params.toString()}`;
 };

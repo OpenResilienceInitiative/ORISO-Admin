@@ -301,3 +301,94 @@ export const LongHostOneLine: Story = {
         );
     },
 };
+
+const WARMTH_SLIDER = { name: /^(Grautonwärme|Grey warmth)$/ };
+const WARMTH_RESET = { name: /^(Wie Plattform|Same as platform)$/ };
+const withWarmth = (greyWarmth: number | null) => ({
+    initialValues: { theming: { primaryColor: '#a5000a', accent: '#ffe2de', signal: '#b1005e', greyWarmth } },
+    storedSeeds: {
+        accentDark: '#a5000a',
+        accentLight: '#ffe2de',
+        signal: '#b1005e',
+        ...(greyWarmth === null ? {} : { greyWarmth }),
+    },
+});
+
+/**
+ * Grautonwärme: a Träger with its own warm +6 under a platform at −2. „Wie Plattform“ puts the slider
+ * on the platform's value (saved, the server stores „follow the platform“) and the draft phone follows.
+ */
+export const GreyWarmthOwnValue: Story = {
+    args: { ...withWarmth(6), platformGreyWarmth: -2, onSubmit: fn() },
+    play: async ({ canvasElement, args }) => {
+        const body = modalBody(canvasElement);
+        const slider = await body.findByRole('slider', WARMTH_SLIDER);
+        await expect(slider).toHaveAttribute('aria-valuetext', '+6');
+        const frames = (await body.findAllByTestId('preview-frame')) as HTMLIFrameElement[];
+        await expect(frames[1].getAttribute('src')).toContain('themePreviewWarmth=6');
+
+        await userEvent.click(body.getByRole('button', WARMTH_RESET));
+        await expect(slider).toHaveAttribute('aria-valuetext', '\u22122');
+        await expect(slider).toHaveFocus();
+        await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await waitFor(() =>
+            expect((body.getAllByTestId('preview-frame') as HTMLIFrameElement[])[1].getAttribute('src')).toContain(
+                'themePreviewWarmth=-2',
+            ),
+        );
+        await userEvent.click(body.getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
+        await expect(args.onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ theming: expect.objectContaining({ greyWarmth: -2 }) }),
+        );
+    },
+};
+
+/** Nothing set anywhere: the slider rests on neutral 0, says „nicht gesetzt“, and the phone gets no warmth. */
+export const GreyWarmthUnset: Story = {
+    args: withWarmth(null),
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '0');
+        await waitFor(() => expect(body.getByText(/^(Nicht gesetzt|Not set)/)).toBeVisible());
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        const frames = (await body.findAllByTestId('preview-frame')) as HTMLIFrameElement[];
+        frames.forEach((frame) => expect(frame.getAttribute('src')).not.toContain('themePreviewWarmth'));
+    },
+};
+
+/** The Träger has no own value and shows the platform's cool −4; there is nothing to reset. */
+export const GreyWarmthFollowsPlatform: Story = {
+    args: { ...withWarmth(-4), platformGreyWarmth: -4 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22124');
+        await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+    },
+};
+
+/** Locked by the platform (`theming.greyWarmth` read-only): the slider is disabled and offers no reset. */
+export const GreyWarmthLocked: Story = {
+    args: {
+        ...withWarmth(6),
+        platformGreyWarmth: -2,
+        locks: { accentDark: false, accentLight: false, signal: false, greyWarmth: true },
+    },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toBeDisabled();
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+    },
+};
+
+export const GreyWarmthDark: Story = {
+    args: { ...withWarmth(6), platformGreyWarmth: -2 },
+    globals: { scheme: 'dark' },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
+        await waitFor(() => expect(body.getByText(/^(Grautonwärme|Grey warmth)$/)).toBeVisible());
+        await expect(body.getByRole('button', WARMTH_RESET)).toBeVisible();
+    },
+};
