@@ -35,6 +35,19 @@ export const pickerHandlers = [
     ),
 ];
 
+/** What `GET /agencyadmin/agencies` returns to a Beratungsstellen-Admin of Suchtberatung Springfield only. */
+export const ownAgencyPickerHandlers = [
+    http.get('*/service/agencyadmin/agencies', () =>
+        HttpResponse.json({
+            total: 1,
+            _embedded: [{ _embedded: { id: 12, name: 'Suchtberatung Springfield', tenantId: 3 } }],
+        }),
+    ),
+];
+
+/** The Beratungsstelle the Beratungsstellen-Admin of the stories administers. */
+export const OWN_AGENCY_ID = 12;
+
 /** Signs the story in as the given admin level, as `LogsTabsLayout` does in the app. */
 export const withScope =
     (scope: LogScope): Decorator =>

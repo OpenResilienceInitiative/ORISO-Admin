@@ -5,8 +5,6 @@ import { FilterDisclosure } from '../../../components/FilterDisclosure';
 import { FloatingLabelSelect } from '../../../components/FloatingLabelSelect';
 import { M3Button } from '../../../components/M3Button';
 import { M3Tooltip } from '../../../components/M3Tooltip';
-import { ScopeChip } from '../../../components/UserTable/ScopeChip';
-import { ScopeContextBar } from '../../../components/UserTable/ScopeContextBar';
 import { ScopeFilter, type ScopeFilterOption } from '../../../components/UserTable/ScopeFilter';
 import { useAgenciesData } from '../../../hooks/useAgencysData';
 import { useMeasuredListLayout, type ListBands } from '../../../hooks/useMeasuredListLayout';
@@ -53,9 +51,10 @@ const pickedId = ([id]: string[]) => (id ? Number(id) : null);
 /**
  * The one filter bar of every log tab (ORISO-Admin#1368, decision 1A): Von, Bis, Träger, Beratungsstelle,
  * Typ and Zurücksetzen in one always visible row. Where the row does not fit its container (phone, narrow
- * panel), it folds behind the "Filter" button, which counts the active filters, and the chosen Träger and
- * Beratungsstelle stay visible as context bars. The Träger and Beratungsstelle pickers are the user lists'
- * `ScopeFilter`; a Träger or Beratungsstellen-Admin sees their Träger as a locked `ScopeChip` (decision 2A).
+ * panel), it folds behind the "Filter" button, which counts the active filters and opens by itself when a
+ * filter is set. The Träger and Beratungsstelle pickers are the user lists' `ScopeFilter`; a Träger or
+ * Beratungsstellen-Admin sees their Träger by name, locked (decision 2A). No internal ID is ever shown, so the
+ * ID-led `ScopeChip` and `ScopeContextBar` are not used here.
  */
 export const LogFilterBar = ({
     filters,
@@ -91,8 +90,6 @@ export const LogFilterBar = ({
             name: agency.name,
             detail: [agency.postcode, agency.city].filter(Boolean).join(' '),
         }));
-    const tenant = tenantOptions.find((option) => option.id === String(filters.tenantId));
-    const agency = agencyOptions.find((option) => option.id === String(filters.agencyId));
 
     const lockedTenant = (
         <div className={styles.locked} data-testid="log-filter-tenant-locked">
@@ -104,11 +101,8 @@ export const LogFilterBar = ({
                     {t('logs.filters.traeger')}
                 </span>
             </M3Tooltip>
-            <ScopeChip
-                kind="tenant"
-                id={scope.tenantId ?? t('logs.values.none')}
-                name={scope.tenantName || t('logs.filters.traegerOwn')}
-            />
+            {/* The name only: the chip of the user lists leads with the internal ID, which the logs never show. */}
+            <span className={styles.lockedName}>{scope.tenantName || t('logs.filters.traegerOwn')}</span>
         </div>
     );
 
@@ -180,34 +174,15 @@ export const LogFilterBar = ({
     return (
         <div ref={containerRef} className={styles.root} data-layout={folded ? 'folded' : 'row'}>
             {folded ? (
-                <>
-                    <FilterDisclosure
-                        className={styles.disclosure}
-                        groupLabel={t('logs.filters.label')}
-                        activeCount={activeCount}
-                        defaultOpen={activeCount > 0}
-                        trailing={activeCount > 0 && reset}
-                    >
-                        <div className={styles.stack}>{fields}</div>
-                    </FilterDisclosure>
-                    {platform && filters.tenantId != null && (
-                        <ScopeContextBar
-                            kind="tenant"
-                            id={filters.tenantId}
-                            name={tenant?.name ?? String(filters.tenantId)}
-                            onClear={() => onChange({ tenantId: null, agencyId: null })}
-                        />
-                    )}
-                    {showAgency && filters.agencyId != null && (
-                        <ScopeContextBar
-                            kind="agency"
-                            id={filters.agencyId}
-                            name={agency?.name ?? String(filters.agencyId)}
-                            address={agency?.detail || undefined}
-                            onClear={() => onChange({ agencyId: null })}
-                        />
-                    )}
-                </>
+                <FilterDisclosure
+                    className={styles.disclosure}
+                    groupLabel={t('logs.filters.label')}
+                    activeCount={activeCount}
+                    defaultOpen={activeCount > 0}
+                    trailing={activeCount > 0 && reset}
+                >
+                    <div className={styles.stack}>{fields}</div>
+                </FilterDisclosure>
             ) : (
                 <fieldset aria-label={t('logs.filters.label')} className={styles.row}>
                     {fields}

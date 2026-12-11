@@ -11,6 +11,8 @@ import {
     desktop,
     expectTableLayout,
     inContainer,
+    ownAgencyPickerHandlers,
+    OWN_AGENCY_ID,
     phone,
     pickerHandlers,
     withScope,
@@ -146,7 +148,13 @@ export const Platform: Story = {
 /** Träger admin: the Träger filter is locked and the hint names the Träger. */
 export const TraegerAdmin: Story = {
     decorators: [withScope(TRAEGER_SCOPE)],
+    // The UserService answers a Träger admin with their own Träger's rows only.
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, paged(ENTRIES.filter((entry) => entry.tenantId === 3))));
+    },
     play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Fall 5012')).toBeVisible());
+        await expect(canvas.queryByText('Diakonie Shelbyville')).toBeNull();
         await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(`Sie sehen Einträge von ${TRAEGER}.`);
         await waitFor(() => expect(canvas.getByTestId('log-filter-tenant-locked')).toBeVisible());
         await waitFor(async () => expect(await canvas.findByText('Fall 5012')).toBeVisible());
@@ -156,7 +164,17 @@ export const TraegerAdmin: Story = {
 /** Beratungsstellen-Admin: locked Träger, "Ihrer Beratungsstellen". */
 export const StellenAdmin: Story = {
     decorators: [withScope(AGENCY_SCOPE)],
+    // A Beratungsstellen-Admin gets the rows of their own Beratungsstellen only.
+    beforeEach({ msw }) {
+        msw.use(
+            ...ownAgencyPickerHandlers,
+            http.get(ENDPOINT, paged(ENTRIES.filter((entry) => entry.agencyId === OWN_AGENCY_ID))),
+        );
+    },
     play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Fall 5012')).toBeVisible());
+        await expect(canvas.queryByText('Schwangerschaftsberatung Springfield')).toBeNull();
+        await expect(canvas.queryByText('Diakonie Shelbyville')).toBeNull();
         await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(
             'Sie sehen Einträge Ihrer Beratungsstellen.',
         );

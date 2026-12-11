@@ -9,6 +9,8 @@ import {
     desktop,
     expectTableLayout,
     inContainer,
+    ownAgencyPickerHandlers,
+    OWN_AGENCY_ID,
     phone,
     pickerHandlers,
     withScope,
@@ -112,7 +114,16 @@ export const Filled: Story = {
 /** Beratungsstellen-Admin: their own Beratungsstellen, Träger locked. */
 export const StellenAdmin: Story = {
     decorators: [withScope(AGENCY_SCOPE)],
+    // A Beratungsstellen-Admin gets the rows of their own Beratungsstellen only.
+    beforeEach({ msw }) {
+        msw.use(
+            ...ownAgencyPickerHandlers,
+            http.get(ENDPOINT, json(ENTRIES.filter((entry) => entry.agencyId === OWN_AGENCY_ID))),
+        );
+    },
     play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Mona Simpson → Blinky Fish')).toBeVisible());
+        await expect(canvas.queryByText('Schwangerschaftsberatung Springfield')).toBeNull();
         await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(
             'Sie sehen Einträge Ihrer Beratungsstellen.',
         );

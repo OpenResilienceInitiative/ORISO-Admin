@@ -18,6 +18,9 @@ export interface LogDateFieldProps {
  * and the server. Chrome reports every partial year while typing (`0002-12-15` after the first digit), which
  * would otherwise clear the field and send a request per keystroke. Leaving the field with an incomplete day
  * restores the committed one.
+ *
+ * Not the shared `MuiCalendarDateField`: its text input is an antd `Form.Item` bound by `name` (via
+ * `MuiFormField`), so it needs a surrounding antd Form and reports typed text only through that form.
  */
 export const LogDateField = ({ label, value, onCommit, min, max, className }: LogDateFieldProps) => {
     const [text, setText] = useState(value);

@@ -11,6 +11,7 @@ import {
     desktop,
     expectContained,
     inContainer,
+    ownAgencyPickerHandlers,
     phone,
     pickerHandlers,
 } from '../../../utils/storybook/logStoryFixtures';
@@ -99,6 +100,8 @@ export const TraegerAdminLocked: Story = {
     play: async ({ canvas }) => {
         const locked = canvas.getByTestId('log-filter-tenant-locked');
         await expect(locked).toHaveTextContent(TRAEGER);
+        // The name only, never the internal Träger ID.
+        await expect(locked).not.toHaveTextContent(/\d/);
         await expect(canvas.queryByRole('combobox', { name: 'Träger' })).toBeNull();
         canvas.getByTestId('log-filter-tenant-lock').focus();
         await waitFor(() => expect(canvas.getByRole('tooltip')).toHaveTextContent('Durch Ihre Rolle festgelegt'));
@@ -158,6 +161,9 @@ export const TypingADate: Story = {
 export const StellenAdmin: Story = {
     decorators: [inContainer(1200)],
     args: { scope: AGENCY_SCOPE },
+    beforeEach({ msw }) {
+        msw.use(...ownAgencyPickerHandlers);
+    },
     play: async ({ canvas }) => {
         await expect(canvas.getByTestId('log-filter-tenant-locked')).toHaveTextContent(TRAEGER);
         await waitFor(() =>

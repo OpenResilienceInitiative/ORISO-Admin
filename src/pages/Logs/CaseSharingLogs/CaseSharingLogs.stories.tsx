@@ -101,7 +101,13 @@ export const WithChanges: Story = {
 /** Träger admin: Träger locked, hint names it. */
 export const TraegerAdmin: Story = {
     decorators: [withScope(TRAEGER_SCOPE)],
+    // The AgencyService answers a Träger admin with their own Träger's changes only.
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, json(ENTRIES.filter((entry) => entry.tenantId === 3))));
+    },
     play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Keine → Fallübergabe')).toBeVisible());
+        await expect(canvas.queryByText('Diakonie Shelbyville')).toBeNull();
         await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(TRAEGER);
     },
 };

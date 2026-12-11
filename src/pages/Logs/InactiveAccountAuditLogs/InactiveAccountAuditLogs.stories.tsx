@@ -106,7 +106,13 @@ export const Platform: Story = {
 /** Träger admin (new with #1368): their own Träger, locked. */
 export const TraegerAdmin: Story = {
     decorators: [withScope(TRAEGER_SCOPE)],
+    // The UserService answers a Träger admin with the accounts of their own Träger only.
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, json(ENTRIES.filter((entry) => entry.accountTenantId === 3))));
+    },
     play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Moe Szyslak')).toBeVisible());
+        await expect(canvas.queryByText(/Diakonie Shelbyville|Sideshow Bob/)).toBeNull();
         await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(`Sie sehen Einträge von ${TRAEGER}.`);
         await waitFor(() => expect(canvas.getByTestId('log-filter-tenant-locked')).toBeVisible());
     },

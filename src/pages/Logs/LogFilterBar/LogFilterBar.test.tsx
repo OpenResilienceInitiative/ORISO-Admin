@@ -70,6 +70,8 @@ describe('LogFilterBar', () => {
     it('shows the Träger of a Träger admin locked, by name', () => {
         renderBar({ kind: 'traeger', tenantId: 3, tenantName: 'Caritas Springfield', agencyPicker: true });
         expect(screen.getByTestId('log-filter-tenant-locked')).toHaveTextContent('Caritas Springfield');
+        // The name only, never the internal Träger ID.
+        expect(screen.getByTestId('log-filter-tenant-locked')).not.toHaveTextContent(/\d/);
         expect(screen.queryByRole('combobox', { name: 'Träger' })).toBeNull();
         expect(screen.getByRole('combobox', { name: 'Beratungsstelle' })).toBeInTheDocument();
     });
