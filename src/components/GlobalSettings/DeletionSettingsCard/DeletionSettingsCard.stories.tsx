@@ -171,7 +171,7 @@ export const Loading: Story = {
     },
 };
 
-/** The deletion settings could not be loaded: no profile and no edit. */
+/** The deletion settings could not be loaded: no profile and no presets; the other stores stay editable. */
 export const ErrorState: Story = {
     name: 'Error',
     beforeEach({ msw }) {
@@ -181,7 +181,10 @@ export const ErrorState: Story = {
         // The tile says it could not load; the pop-up with the reason and "retry" sits in the snackbar host.
         await expect(await canvas.findByText('Dieser Bereich konnte nicht geladen werden.')).toBeVisible();
         await expect(canvas.queryByTestId('deletion-profile')).toBeNull();
-        await expect(canvas.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+        // The presets need the deletion values; the stores that loaded stay editable.
+        await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        await expect(canvas.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
+        await expect(canvas.getByRole('button', { name: 'Bearbeiten' })).toBeEnabled();
     },
 };
 

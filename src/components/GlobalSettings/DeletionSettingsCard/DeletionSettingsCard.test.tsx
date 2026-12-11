@@ -449,4 +449,33 @@ describe('loading', () => {
         expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
         expect(screen.queryByTestId('deletion-profile')).toBeNull();
     });
+
+    it('keeps the stores that loaded editable when the deletion settings fail', async () => {
+        const sent: Record<string, unknown> = {};
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        server.use(
+            http.get(URL.deletion, () => new HttpResponse(null, { status: 500 })),
+            http.put(URL.deletion, async ({ request }) => {
+                sent.deletion = await request.json();
+                return HttpResponse.json({});
+            }),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                sent.accountInactivity = await request.json();
+                return HttpResponse.json({ ...dsgvo.accountInactivity, askerMonths: 9, revision: 4 });
+            }),
+        );
+        showCard();
+        expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
+        expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(panel('Beratende').getByLabelText('Höchstens (Tage)')).toHaveValue(30);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(sent.accountInactivity).toEqual({ ...dsgvo.accountInactivity, askerMonths: 9 }));
+        expect(sent.deletion).toBeUndefined();
+    });
 });

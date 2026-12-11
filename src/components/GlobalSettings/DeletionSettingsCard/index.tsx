@@ -390,6 +390,16 @@ const SESSION_ICONS: Record<SessionGroup, ReactNode> = {
     admin: <AdminPanelSettingsOutlinedIcon />,
 };
 
+/** In place of the deletion values when they could not be loaded. */
+const DeletionUnavailable = ({ id }: { id: string }) => {
+    const { t } = useTranslation();
+    return (
+        <TileSections.Section wide id={id} title={t(`${PREFIX}.unavailable.deletionTitle`)}>
+            <Unavailable reason="failed" />
+        </TileSections.Section>
+    );
+};
+
 /* ------------------------------------------------------------------ preset bar */
 
 const PresetBar = ({
@@ -501,7 +511,8 @@ export const DeletionSettingsCard = ({
     const rebaseAfterFailure = useRef(false);
     // All of it, revisions and fields of other cards included: the save base must not go stale.
     const signature = JSON.stringify(data);
-    const loaded = Boolean(data.deletion);
+    // Each area stands on its own store: a failed deletion read leaves the older stores editable.
+    const loaded = Boolean(data.deletion || data.accountInactivity || data.temporaryAccounts || data.sessionPolicy);
     const policyGroups = sessionGroupsOf(data.sessionPolicy);
 
     const applyPreset = useCallback(() => {
@@ -543,7 +554,7 @@ export const DeletionSettingsCard = ({
                 subTitleKey={`${PREFIX}.description`}
                 initialValues={toFormValues(values)}
                 isLoading={isLoading || isSaving}
-                allowEdit={loaded && !isLoading && !isSaving && !error}
+                allowEdit={loaded && !isLoading && !isSaving}
                 readOnlyAccess={readOnly}
                 readOnlyHint={t(`${PREFIX}.readOnlyTooltip`)}
                 editButtonPlacement="footer"
@@ -598,9 +609,10 @@ export const DeletionSettingsCard = ({
                             <div className={styles.body}>
                                 <TileSections>
                                     <PresetBar
-                                        profile={profile}
+                                        // A preset covers every store; without the deletion values it cannot apply.
+                                        profile={data.deletion ? profile : undefined}
                                         readOnly={readOnly}
-                                        disabled={isEditing || isSaving || isLoading}
+                                        disabled={!data.deletion || isEditing || isSaving || isLoading}
                                         onApply={setPendingPreset}
                                     />
                                 </TileSections>
@@ -668,19 +680,21 @@ export const DeletionSettingsCard = ({
                                 </Area>
 
                                 <Area id="chats">
-                                    {CHAT_PANELS.map((panel) => (
-                                        <TileSections.Section
-                                            key={panel.id}
-                                            id={`deletion-chat-${panel.id}`}
-                                            icon={panel.icon}
-                                            title={t(`${PREFIX}.chat.${panel.id}.title`)}
-                                            note={t(`${PREFIX}.chat.${panel.id}.description`)}
-                                        >
-                                            {panel.keys.map((key) => (
-                                                <DurationField key={key} settingKey={key} data={data} />
-                                            ))}
-                                        </TileSections.Section>
-                                    ))}
+                                    {!data.deletion && <DeletionUnavailable id="deletion-chat-unavailable" />}
+                                    {Boolean(data.deletion) &&
+                                        CHAT_PANELS.map((panel) => (
+                                            <TileSections.Section
+                                                key={panel.id}
+                                                id={`deletion-chat-${panel.id}`}
+                                                icon={panel.icon}
+                                                title={t(`${PREFIX}.chat.${panel.id}.title`)}
+                                                note={t(`${PREFIX}.chat.${panel.id}.description`)}
+                                            >
+                                                {panel.keys.map((key) => (
+                                                    <DurationField key={key} settingKey={key} data={data} />
+                                                ))}
+                                            </TileSections.Section>
+                                        ))}
                                 </Area>
 
                                 <Area
@@ -696,14 +710,21 @@ export const DeletionSettingsCard = ({
                                         </div>
                                     }
                                 >
-                                    <TileSections.Section
-                                        id="deletion-notice"
-                                        icon={<CommentsDisabledOutlinedIcon />}
-                                        title={t(`${PREFIX}.notice.title`)}
-                                        note={t(`${PREFIX}.notice.description`)}
-                                    >
-                                        <DurationField settingKey="deletion.deletedAdviceSeekerNotice" data={data} />
-                                    </TileSections.Section>
+                                    {data.deletion ? (
+                                        <TileSections.Section
+                                            id="deletion-notice"
+                                            icon={<CommentsDisabledOutlinedIcon />}
+                                            title={t(`${PREFIX}.notice.title`)}
+                                            note={t(`${PREFIX}.notice.description`)}
+                                        >
+                                            <DurationField
+                                                settingKey="deletion.deletedAdviceSeekerNotice"
+                                                data={data}
+                                            />
+                                        </TileSections.Section>
+                                    ) : (
+                                        <DeletionUnavailable id="deletion-notice-unavailable" />
+                                    )}
                                 </Area>
 
                                 <Area id="signIn">

@@ -5602,6 +5602,7 @@
     "globalSettings.deletion.error.partial": "Ein Teil wurde gespeichert, der Rest nicht.",
     "globalSettings.deletion.unavailable.forbidden": "Diese Werte sieht nur der Plattform-Admin.",
     "globalSettings.deletion.unavailable.failed": "Diese Werte konnten nicht geladen werden.",
+    "globalSettings.deletion.unavailable.deletionTitle": "Löschfristen",
     "globalSettings.deletion.preset.title": "Profil",
     "globalSettings.deletion.preset.status": "Aktuell: {{profile}}",
     "globalSettings.deletion.preset.KDG_DEFAULTS": "KDG-Defaults",
