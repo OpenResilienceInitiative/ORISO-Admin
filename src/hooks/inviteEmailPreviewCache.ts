@@ -46,14 +46,21 @@ export const invalidateInviteEmailPreviews = (
     if (tenantId == null || tenantId === '' || Number.isNaN(savedTenantId)) {
         return;
     }
-    const invalidate = () =>
-        queryClient.invalidateQueries({
-            queryKey: [INVITE_EMAIL_PREVIEW_KEY],
-            predicate:
-                savedTenantId === PLATFORM_TENANT_ID
-                    ? undefined
-                    : (query) => query.queryKey[TENANT_ID_KEY_INDEX] === savedTenantId,
-        });
+    const filters = {
+        queryKey: [INVITE_EMAIL_PREVIEW_KEY],
+        predicate:
+            savedTenantId === PLATFORM_TENANT_ID
+                ? undefined
+                : (query: { queryKey: readonly unknown[] }) => query.queryKey[TENANT_ID_KEY_INDEX] === savedTenantId,
+    };
+    // A fetch still running may carry the old branding. Invalidating keeps a running first fetch (a
+    // query without data), so it is cancelled first and the preview on screen asks again.
+    const invalidate = () => {
+        queryClient
+            .cancelQueries(filters)
+            .then(() => queryClient.invalidateQueries(filters))
+            .catch(() => undefined);
+    };
     invalidate();
     window.setTimeout(invalidate, AFTER_BACKEND_CACHE_MS);
 };
