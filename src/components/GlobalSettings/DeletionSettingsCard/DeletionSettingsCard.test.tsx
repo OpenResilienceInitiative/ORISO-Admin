@@ -4,14 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router-dom';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SnackbarHost } from '../../Snackbar';
 import i18n from '../../../i18n';
 import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import type { DeletionPreset } from '../../../types/DeletionSettings';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
-import { DeletionSettingsCardContainer } from '.';
+import { DeletionSettingsCard, DeletionSettingsCardContainer } from '.';
 
 const URL = {
     deletion: '*/service/useradmin/deletion-settings',
@@ -345,15 +345,100 @@ describe('saving', () => {
         expect(screen.queryByText('plain server text')).toBeNull();
     });
 
-    it('says when only part of a save went through', async () => {
+    it('says when only part of a save went through and shows what was saved', async () => {
+        const kdg = deletionFixture('KDG_DEFAULTS');
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        let written = false;
         server.use(
-            http.put(URL.deletion, () => HttpResponse.json(deletionFixture('KDG_DEFAULTS').deletion)),
+            // After the failure the card reads every store again: the deletion values are the saved ones.
+            http.get(URL.deletion, () => HttpResponse.json(written ? kdg.deletion : dsgvo.deletion)),
+            http.put(URL.deletion, () => {
+                written = true;
+                return HttpResponse.json(kdg.deletion);
+            }),
             http.put(URL.accountInactivity, () => new HttpResponse(null, { status: 409 })),
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\. Jemand hat/)).toBeVisible();
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(12);
+    });
+
+    it('keeps the unsaved part of a draft after a partial save and sends only that on retry', async () => {
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+        saved.settings = saved.settings.map((setting) =>
+            setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, value: 'P7D' } : setting,
+        );
+        const deletionPuts: unknown[] = [];
+        let inactivityBody: unknown;
+        let inactivityAnswer = 409;
+        server.use(
+            http.get(URL.deletion, () => HttpResponse.json(deletionPuts.length ? saved : dsgvo.deletion)),
+            http.put(URL.deletion, async ({ request }) => {
+                deletionPuts.push(await request.json());
+                return HttpResponse.json(saved);
+            }),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                inactivityBody = await request.json();
+                if (inactivityAnswer !== 200) return new HttpResponse(null, { status: inactivityAnswer });
+                return HttpResponse.json({ ...dsgvo.accountInactivity, askerMonths: 9, revision: 4 });
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(readWindow);
+        await userEvent.type(readWindow, '7');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\./)).toBeVisible();
+
+        // The card reopens with the draft; the unsaved value is still there.
+        expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+
+        inactivityAnswer = 200;
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+        expect(inactivityBody).toEqual({ ...dsgvo.accountInactivity, askerMonths: 9 });
+        // The read window was saved the first time; the retry does not send it again.
+        expect(deletionPuts).toHaveLength(1);
+    });
+});
+
+describe('save base', () => {
+    it('saves against the newest confirmed values when another card changed the store meanwhile', async () => {
+        const onSave = vi.fn();
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const card = (data: DeletionCardData) => (
+            <MemoryRouter>
+                <DeletionSettingsCard data={data} isLoading={false} isSaving={false} readOnly={false} onSave={onSave} />
+            </MemoryRouter>
+        );
+        const { rerender } = render(card(before));
+        // The temporary-account card of the page saved its own field: new revision, same values here.
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.temporaryAccounts = { ...after.temporaryAccounts!, hidePasswordField: true, revision: 6 };
+        rerender(card(after));
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Temporäre Gastkonten').getByLabelText('Nach dem Anruf löschen nach (Minuten)');
+        await userEvent.clear(field);
+        await userEvent.type(field, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.calls[0][0].temporaryAccounts).toMatchObject({
+            callDeleteAfterMinutes: 10,
+            hidePasswordField: true,
+            revision: 6,
+        });
     });
 });
 

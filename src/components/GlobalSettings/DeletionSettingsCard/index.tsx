@@ -434,25 +434,32 @@ const PresetBar = ({
 /**
  * Keeps the form on the confirmed values while the card is not being edited. A draft is saved
  * against the values it was opened on, not against newer ones a refetch brought in meanwhile.
+ * While the card is edited, `onRebase` may still move that base (after a failed save).
  */
 const SyncForm = ({
     signature,
     editing,
     onSync,
+    onRebase,
     onEditingChange,
 }: {
     signature: string;
     editing: boolean;
     onSync: () => void;
+    onRebase: () => void;
     onEditingChange: (editing: boolean) => void;
 }) => {
     const shown = useRef<string | undefined>(undefined);
     useEffect(() => onEditingChange(editing), [editing, onEditingChange]);
     useEffect(() => {
-        if (editing || shown.current === signature) return;
+        if (editing) {
+            onRebase();
+            return;
+        }
+        if (shown.current === signature) return;
         shown.current = signature;
         onSync();
-    }, [editing, signature, onSync]);
+    }, [editing, signature, onSync, onRebase]);
     return null;
 };
 
@@ -490,7 +497,10 @@ export const DeletionSettingsCard = ({
     const [editing, setEditing] = useState(false);
     /** The values the form was last filled from: the base of the draft being edited. */
     const synced = useRef<DeletionCardData>(data);
-    const signature = JSON.stringify(values);
+    /** Set when a save fails; the store values read back after it become the draft's base. */
+    const rebaseAfterFailure = useRef(false);
+    // All of it, revisions and fields of other cards included: the save base must not go stale.
+    const signature = JSON.stringify(data);
     const loaded = Boolean(data.deletion);
     const policyGroups = sessionGroupsOf(data.sessionPolicy);
 
@@ -545,7 +555,12 @@ export const DeletionSettingsCard = ({
                     const target = fromFormValues({ ...toFormValues(baseValues), ...formValues }, baseValues);
                     const plan = planSave(base, target, null);
                     if (isEmptyPlan(plan)) return;
-                    onSave(plan, options);
+                    onSave(plan, {
+                        onError: () => {
+                            rebaseAfterFailure.current = true;
+                            options?.onError?.();
+                        },
+                    });
                 }}
             >
                 {({ editing: isEditing, form }) => (
@@ -554,7 +569,15 @@ export const DeletionSettingsCard = ({
                             signature={signature}
                             editing={isEditing}
                             onSync={() => {
+                                rebaseAfterFailure.current = false;
                                 form.setFieldsValue(toFormValues(values));
+                                synced.current = data;
+                            }}
+                            onRebase={() => {
+                                // The card reopened with the draft after a failed save. What part of it
+                                // was saved is now confirmed: a retry sends only the rest.
+                                if (!rebaseAfterFailure.current) return;
+                                rebaseAfterFailure.current = false;
                                 synced.current = data;
                             }}
                             onEditingChange={setEditing}
