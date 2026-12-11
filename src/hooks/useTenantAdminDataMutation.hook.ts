@@ -7,6 +7,7 @@ import { getSingleTenantData } from '../api/tenant/getSingleTenantData';
 import { tenantAdminEndpoint } from '../appConfig';
 import { TenantAdminData } from '../types/TenantAdminData';
 import { mergeTenantAdminData, serializeTenantAdminDataUpdate } from '../utils/mergeTenantAdminData';
+import { INVITE_EMAIL_PREVIEW_KEY } from './useInviteEmailPreview.hook';
 import { useSingleTenantData, TENANT_QUERY_KEY } from './useSingleTenantData';
 import { TENANT_ADMIN_DATA_KEY } from './useTenantAdminData.hook';
 import { PUBLIC_TENANT_DATA_KEY } from './usePublicTenantData.hook';
@@ -88,6 +89,8 @@ export const useTenantAdminDataMutation = ({
             // Appearance cards may seed from /service/tenant — refresh that cache after PUT.
             queryClient.invalidateQueries({ queryKey: [TENANT_DATA_KEY] });
             queryClient.invalidateQueries({ queryKey: [PUBLIC_TENANT_DATA_KEY, 'id', String(id)] });
+            // The invite-mail preview shows the Träger's logo, name and dark accent (ORISO-Frontend#2926).
+            queryClient.invalidateQueries({ queryKey: [INVITE_EMAIL_PREVIEW_KEY] });
             if (successMessageKey !== null) {
                 notification.success({
                     message: t(successMessageKey),

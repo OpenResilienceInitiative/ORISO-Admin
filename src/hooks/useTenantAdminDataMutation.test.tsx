@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { snackbar } from '../components/Snackbar';
 import { fetchData } from '../api/fetchData';
 import { TENANT_QUERY_KEY } from './useSingleTenantData';
+import { INVITE_EMAIL_PREVIEW_KEY } from './useInviteEmailPreview.hook';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
@@ -141,6 +142,27 @@ describe('useTenantAdminDataMutation', () => {
         expect(body.content.impressum).toEqual({ de: '<p>Neu</p>' });
         expect(body.content.privacy).toEqual(platform.content.privacy);
     });
+    // ORISO-Frontend#2926: the invite-mail preview renders the Träger's logo, name and dark accent.
+    // A cached preview (60 s) must not show the old branding right after a save.
+    it('refreshes the branded invite-mail preview after a save', async () => {
+        vi.mocked(fetchData).mockResolvedValue(seedTenantAdminData);
+        getSingleTenantDataMock.mockResolvedValue(seedTenantAdminData);
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'], { subject: 'old', html: 'old' });
+        const { result } = renderHook(
+            () => useTenantAdminDataMutation({ id: '1', seedTenantAdminData, prefetchTenantAdminData: false }),
+            {
+                wrapper: ({ children }: { children: React.ReactNode }) => (
+                    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+                ),
+            },
+        );
+
+        await result.current.mutateAsync({ theming: { ...seedTenantAdminData.theming, primaryColor: '#00639b' } });
+
+        expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 1, 'de'])?.isInvalidated).toBe(true);
+    });
+
     it('announces a generic success by default', async () => {
         vi.mocked(fetchData).mockResolvedValue(seedTenantAdminData);
         getSingleTenantDataMock.mockResolvedValue(seedTenantAdminData);
