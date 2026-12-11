@@ -49,6 +49,15 @@ describe('MuiSliderField single value', () => {
         expect(screen.getByRole('slider', { name: 'Grautonwärme' })).toHaveAttribute('aria-valuetext', '+4');
     });
 
+    // A centred scale: no filled track from the left end.
+    it('draws no filled track for a single value, as the range keeps it', () => {
+        const { container, unmount } = render(<SingleValue />);
+        expect(container.querySelector('.MuiSlider-root')).toHaveClass('MuiSlider-trackFalse');
+        unmount();
+        const range = render(<Default />);
+        expect(range.container.querySelector('.MuiSlider-root')).not.toHaveClass('MuiSlider-trackFalse');
+    });
+
     it('is disabled when asked', () => {
         render(<SingleValueDisabled />);
         expect(screen.getByRole('slider', { name: 'Grautonwärme' })).toBeDisabled();

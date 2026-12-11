@@ -14,6 +14,7 @@ import { M3Button } from '../../../../M3Button';
 import { SideScrollerFooter } from '../../../../SideScrollerFooter';
 import { useAppConfigContext } from '../../../../../context/useAppConfig';
 import { usePublicTenantData } from '../../../../../hooks/usePublicTenantData.hook';
+import { usePublicPlatformBranding } from '../../../../../hooks/usePlatformBranding.hook';
 import { useTenantAppearanceFormData } from '../../../../../hooks/useTenantAppearanceFormData';
 import { isReadOnlySetting } from '../../../../../utils/serverSettingsMeta';
 import { computeOrisoPalette } from '../../../../../utils/theme/orisoScheme';
@@ -59,6 +60,7 @@ interface ThemeBuilderFormProps {
     editing: boolean;
     saveRejected?: boolean;
     platformGreyWarmth?: number | null;
+    ownGreyWarmth?: number | null;
 }
 
 interface ThemeEditorModalProps {
@@ -67,10 +69,15 @@ interface ThemeEditorModalProps {
     storedSeeds: TenantSeeds;
     locks: ThemeLocks;
     /**
-     * The platform's effective Grautonwärme. Given only for a Träger whose platform has a value: then
-     * "Wie Plattform" resets the Träger by sending it (the server stores null). Omit on the platform.
+     * The platform's Grautonwärme from GET /tenant/public/platform, never the current domain's tenant.
+     * Omit it when unknown or on the platform itself: then no reset and no "Folgt der Plattform".
      */
     platformGreyWarmth?: number | null;
+    /**
+     * The Träger's raw stored value (tenantadmin read): a number is its own choice, null means it
+     * follows the platform, undefined means unknown (then no reset and no platform hint).
+     */
+    ownGreyWarmth?: number | null;
     onCancel: () => void;
     onSubmit: (values: any) => void;
     /**
@@ -118,26 +125,35 @@ const GREY_WARMTH_MARKS = [
 
 /**
  * Grautonwärme (TenantService feat/grey-warmth-theming, ORISO-Frontend#2981): one slider −12 … +12.
- * Not set shows as neutral 0 with a hint; a value equal to the platform's says so; "Wie Plattform"
- * puts a Träger back on the platform's value, which the server then stores as "follow the platform".
+ *
+ * - Not set shows as neutral 0 with a hint.
+ * - "Folgt der Plattform" only when the stored value is null (or a reset is pending) and the platform
+ *   value is known. An own value equal to the platform's stays own (TenantService 9f2668f).
+ * - "Wie Plattform" sends the platform's value, which the server stores as "follow the platform"
+ *   when it differs from the stored own value.
  */
 const GreyWarmthField = ({
     form,
     value,
     disabled,
     platformGreyWarmth,
+    ownGreyWarmth,
 }: {
     form: FormInstance;
     value?: number;
     disabled: boolean;
     platformGreyWarmth?: number | null;
+    ownGreyWarmth?: number | null;
 }) => {
     const { t } = useTranslation();
     const rootRef = useRef<HTMLDivElement>(null);
-    const hasPlatformValue = isGreyWarmth(platformGreyWarmth);
     const isSet = isGreyWarmth(value);
-    const followsPlatform = isSet && hasPlatformValue && value === platformGreyWarmth;
-    const offerReset = !disabled && isSet && hasPlatformValue && !followsPlatform;
+    // Both facts must be known: a guess would reset a Träger to another tenant's value.
+    const originKnown = isGreyWarmth(platformGreyWarmth) && ownGreyWarmth !== undefined;
+    // The stored value differs from the platform's: saving the platform value makes it inherit.
+    const canInherit = originKnown && ownGreyWarmth !== platformGreyWarmth;
+    const followsPlatform = isSet && canInherit && value === platformGreyWarmth;
+    const offerReset = !disabled && canInherit && value !== platformGreyWarmth;
     let status: string | undefined;
     if (!isSet) {
         status = 'settings.colors.greyWarmth.unset';
@@ -166,16 +182,17 @@ const GreyWarmthField = ({
                 valueLabelFormat={formatGreyWarmth}
                 disabled={disabled}
             />
-            {(status || offerReset) && (
-                <div className={styles.greyWarmthStatus}>
-                    {status && <HintText aria-live="polite">{t(status)}</HintText>}
-                    {offerReset && (
-                        <M3Button variant="text" onClick={resetToPlatform}>
-                            {t('settings.colors.greyWarmth.reset')}
-                        </M3Button>
-                    )}
-                </div>
-            )}
+            <div className={styles.greyWarmthStatus}>
+                {/* Always mounted, so a screen reader hears the hint when it appears. */}
+                <HintText aria-live="polite" data-testid="grey-warmth-status">
+                    {status ? t(status) : ''}
+                </HintText>
+                {offerReset && (
+                    <M3Button variant="text" onClick={resetToPlatform}>
+                        {t('settings.colors.greyWarmth.reset')}
+                    </M3Button>
+                )}
+            </div>
         </div>
     );
 };
@@ -266,6 +283,7 @@ const ThemeBuilderForm = ({
     editing,
     saveRejected = false,
     platformGreyWarmth,
+    ownGreyWarmth,
 }: ThemeBuilderFormProps) => {
     const { t } = useTranslation();
     const accentDark = Form.useWatch(['theming', 'primaryColor'], form);
@@ -336,6 +354,7 @@ const ThemeBuilderForm = ({
                     value={draftGreyWarmth(greyWarmth, storedSeeds)}
                     disabled={Boolean(locks.greyWarmth)}
                     platformGreyWarmth={platformGreyWarmth}
+                    ownGreyWarmth={ownGreyWarmth}
                 />
             </div>
             <ContrastNotice
@@ -419,6 +438,7 @@ export const ThemeEditorModal = ({
     storedSeeds,
     locks,
     platformGreyWarmth,
+    ownGreyWarmth,
     onCancel,
     onSubmit,
     appBaseUrl = appURL,
@@ -603,6 +623,7 @@ export const ThemeEditorModal = ({
                             editing
                             saveRejected={saveRejected}
                             platformGreyWarmth={platformGreyWarmth}
+                            ownGreyWarmth={ownGreyWarmth}
                         />
                     </div>
                     <div className={styles.themePreviewRegion}>
@@ -655,6 +676,10 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const { settings } = useAppConfigContext();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
+    // Grautonwärme needs the raw stored value (null = follows the platform) and the platform's own
+    // value; the current domain's tenant above may be another Träger.
+    const { data: ownData, isLoading: ownLoading } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
+    const { data: platformBranding, isLoading: platformLoading } = usePublicPlatformBranding();
 
     const locks = {
         accentDark:
@@ -681,11 +706,16 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const effectiveAccentLight = getAccentLight(storedSeeds) || getAccentLight(inheritedSeeds);
     const effectiveSignal = getSignal(storedSeeds) || getSignal(inheritedSeeds);
     // Only null inherits: 0 is a deliberate neutral choice.
-    const effectiveGreyWarmth = storedSeeds.greyWarmth ?? inheritedSeeds.greyWarmth;
-    // "Wie Plattform" only where there is a platform to follow: not on the platform tenant, and not
-    // when the inherited read is this tenant's own (then it is no platform value).
-    const inheritsFromPlatform = tenantId !== PLATFORM_TENANT_ID && String(inheritedData?.id) !== tenantId;
-    const platformGreyWarmth = inheritsFromPlatform ? inheritedSeeds.greyWarmth : undefined;
+    const storedOwnGreyWarmth = ownData ? readSeeds(ownData.theming).greyWarmth ?? null : undefined;
+    const platformValue = platformBranding ? readSeeds(platformBranding.theming).greyWarmth : undefined;
+    const effectiveGreyWarmth =
+        storedOwnGreyWarmth === undefined
+            ? storedSeeds.greyWarmth ?? platformValue
+            : storedOwnGreyWarmth ?? platformValue;
+    // The platform tenant follows nobody: no reset and no "Folgt der Plattform" there.
+    const isPlatformTenant = tenantId === PLATFORM_TENANT_ID;
+    const platformGreyWarmth = isPlatformTenant ? undefined : platformValue;
+    const ownGreyWarmth = isPlatformTenant ? undefined : storedOwnGreyWarmth;
     const effectiveSeeds: TenantSeeds = {
         accentDark: effectiveAccentDark,
         accentLight: effectiveAccentLight,
@@ -727,7 +757,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                 readOnlyAccess={readOnly}
                 // The inherited Träger colours decide the editor's start values: no editing before
                 // they are loaded (review on Admin#1764).
-                isLoading={isLoading || inheritedLoading}
+                isLoading={isLoading || inheritedLoading || ownLoading || platformLoading}
                 titleKey="settings.colors"
                 subTitle={t<string>('settings.colors.howto')}
                 onEdit={() => setEditorOpen(true)}
@@ -748,6 +778,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                     storedSeeds={effectiveSeeds}
                     locks={locks}
                     platformGreyWarmth={platformGreyWarmth}
+                    ownGreyWarmth={ownGreyWarmth}
                     onCancel={() => setEditorOpen(false)}
                     onSubmit={onSubmit}
                 />

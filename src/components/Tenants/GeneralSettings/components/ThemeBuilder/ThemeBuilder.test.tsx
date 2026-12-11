@@ -48,6 +48,10 @@ vi.mock('../../../../../hooks/usePublicTenantData.hook', () => ({
     usePublicTenantData: () => ({ data: undefined, isLoading: publicTenant.isLoading }),
 }));
 
+vi.mock('../../../../../hooks/usePlatformBranding.hook', () => ({
+    usePublicPlatformBranding: () => ({ data: null, isLoading: false }),
+}));
+
 vi.mock('../../../../../context/useAppConfig', () => ({
     useAppConfigContext: () => ({ settings: { serverSettingsMeta: undefined } }),
 }));

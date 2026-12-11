@@ -319,7 +319,7 @@ const withWarmth = (greyWarmth: number | null) => ({
  * on the platform's value (saved, the server stores „follow the platform“) and the draft phone follows.
  */
 export const GreyWarmthOwnValue: Story = {
-    args: { ...withWarmth(6), platformGreyWarmth: -2, onSubmit: fn() },
+    args: { ...withWarmth(6), platformGreyWarmth: -2, ownGreyWarmth: 6, onSubmit: fn() },
     play: async ({ canvasElement, args }) => {
         const body = modalBody(canvasElement);
         const slider = await body.findByRole('slider', WARMTH_SLIDER);
@@ -346,7 +346,7 @@ export const GreyWarmthOwnValue: Story = {
 
 /** Nothing set anywhere: the slider rests on neutral 0, says „nicht gesetzt“, and the phone gets no warmth. */
 export const GreyWarmthUnset: Story = {
-    args: withWarmth(null),
+    args: { ...withWarmth(null), ownGreyWarmth: null },
     play: async ({ canvasElement }) => {
         const body = modalBody(canvasElement);
         await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '0');
@@ -357,9 +357,9 @@ export const GreyWarmthUnset: Story = {
     },
 };
 
-/** The Träger has no own value and shows the platform's cool −4; there is nothing to reset. */
+/** The Träger stores no own value (null) and shows the platform's cool −4; there is nothing to reset. */
 export const GreyWarmthFollowsPlatform: Story = {
-    args: { ...withWarmth(-4), platformGreyWarmth: -4 },
+    args: { ...withWarmth(-4), platformGreyWarmth: -4, ownGreyWarmth: null },
     play: async ({ canvasElement }) => {
         const body = modalBody(canvasElement);
         await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22124');
@@ -373,6 +373,7 @@ export const GreyWarmthLocked: Story = {
     args: {
         ...withWarmth(6),
         platformGreyWarmth: -2,
+        ownGreyWarmth: 6,
         locks: { accentDark: false, accentLight: false, signal: false, greyWarmth: true },
     },
     play: async ({ canvasElement }) => {
@@ -383,12 +384,27 @@ export const GreyWarmthLocked: Story = {
 };
 
 export const GreyWarmthDark: Story = {
-    args: { ...withWarmth(6), platformGreyWarmth: -2 },
+    args: { ...withWarmth(6), platformGreyWarmth: -2, ownGreyWarmth: 6 },
     globals: { scheme: 'dark' },
     play: async ({ canvasElement }) => {
         const body = modalBody(canvasElement);
         await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
         await waitFor(() => expect(body.getByText(/^(Grautonwärme|Grey warmth)$/)).toBeVisible());
         await expect(body.getByRole('button', WARMTH_RESET)).toBeVisible();
+    },
+};
+
+/**
+ * Own +6, but the platform value is unknown (GET /tenant/public/platform gave nothing): neither „Wie
+ * Plattform“ nor „Folgt der Plattform“, so a Träger is never reset to another tenant's value.
+ */
+export const GreyWarmthPlatformUnknown: Story = {
+    args: { ...withWarmth(6), ownGreyWarmth: 6 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        await expect(body.queryByText(/^(Folgt der Plattform|Follows the platform)$/)).not.toBeInTheDocument();
+        await expect(body.getByTestId('grey-warmth-status')).toHaveAttribute('aria-live', 'polite');
     },
 };

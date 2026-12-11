@@ -104,6 +104,8 @@ const MuiSliderControl = ({
                 step={step}
                 disabled={isDisabled}
                 disableSwap={range}
+                // A single value is a point on a centred scale, not an amount from the left end.
+                track={range ? 'normal' : false}
                 // antd rendered both handle tooltips permanently open; `on` is the
                 // MUI equivalent, and the marks reproduce the min/max end labels.
                 valueLabelDisplay="on"
@@ -129,6 +131,8 @@ const MuiSliderControl = ({
                         color: 'var(--admin-on-control-active, var(--m3-on-primary, #ffffff))',
                         fontFamily: 'var(--m3-body-font-family)',
                     },
+                    // The labels name the points; a dot under each would read as a stray stop.
+                    '& .MuiSlider-mark': { display: range ? undefined : 'none' },
                     '& .MuiSlider-markLabel': {
                         color: 'var(--admin-form-muted-text)',
                         fontFamily: 'var(--m3-body-font-family)',

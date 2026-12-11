@@ -70,9 +70,14 @@ const singleValueArgs = {
 export const SingleValue: Story = {
     args: singleValueArgs,
     parameters: { formInitialValues: { greyWarmth: 4 } },
-    play: async ({ canvas, userEvent: user }) => {
+    play: async ({ canvas, canvasElement, userEvent: user }) => {
         const thumb = canvas.getByRole('slider', { name: 'Grautonwärme' });
         await expect(canvas.getAllByRole('slider')).toHaveLength(1);
+        // A centred scale: no filled track and no dots at the marks.
+        await expect(canvasElement.querySelector('.MuiSlider-root')).toHaveClass('MuiSlider-trackFalse');
+        canvasElement.querySelectorAll('.MuiSlider-mark').forEach((mark) => {
+            expect(getComputedStyle(mark).display).toBe('none');
+        });
         await expect(thumb).toHaveAttribute('aria-valuetext', '+4');
         await user.tab();
         await expect(thumb).toHaveFocus();
