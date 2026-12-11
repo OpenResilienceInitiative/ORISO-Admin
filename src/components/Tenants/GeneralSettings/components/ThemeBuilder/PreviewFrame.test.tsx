@@ -22,8 +22,8 @@
  *
  * Tests pass a stub `appBaseUrl` and never fall back to configured `appURL`.
  */
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ThemeEditorModal } from '.';
 import { buildPreviewUrl } from './previewUrl';
 
@@ -72,14 +72,29 @@ describe('buildPreviewUrl', () => {
     // ORISO-Frontend#2926: Dev and Staging serve Admin and app on one domain, and the app may only be
     // framed by its own origin. Refusing that origin left the Farben preview empty on every install.
     it('builds the preview on a single-domain install where the app is the Admin origin', () => {
-        expect(buildPreviewUrl(window.location.origin, { accentDark: '#A5000A' })).toBe(
+        expect(buildPreviewUrl(window.location.origin, { accentDark: '#A5000A' }, '/admin/')).toBe(
             `${window.location.origin}/theme-demo?themePreviewPrimary=a5000a`,
         );
     });
 
     it('never points the preview into the Admin itself', () => {
-        expect(buildPreviewUrl(`${window.location.origin}/admin`, DRAFT)).toBeNull();
-        expect(buildPreviewUrl(`${window.location.origin}/admin/`, DRAFT)).toBeNull();
+        expect(buildPreviewUrl(`${window.location.origin}/admin`, DRAFT, '/admin/')).toBeNull();
+        expect(buildPreviewUrl(`${window.location.origin}/admin/`, DRAFT, '/admin/')).toBeNull();
+    });
+
+    // An Admin served at the root of its own host would answer /theme-demo itself: never frame that.
+    it('refuses its own origin when the Admin itself is served from the root', () => {
+        expect(buildPreviewUrl(window.location.origin, DRAFT, '/')).toBeNull();
+        expect(buildPreviewUrl(`${window.location.origin}/beratung`, DRAFT, '/beratung/')).toBeNull();
+        expect(buildPreviewUrl(window.location.origin, { accentDark: '#A5000A' }, '/beratung/')).toBe(
+            `${window.location.origin}/theme-demo?themePreviewPrimary=a5000a`,
+        );
+    });
+
+    it('ignores whitespace around the configured app URL', () => {
+        expect(buildPreviewUrl(' https://theme-preview.test/ ', { accentDark: '#A5000A' })).toBe(
+            'https://theme-preview.test/theme-demo?themePreviewPrimary=a5000a',
+        );
     });
 
     it('accepts a plain http origin (local development)', () => {
@@ -96,7 +111,7 @@ describe('buildPreviewUrl', () => {
 });
 
 describe('PhoneThemePreview iframe', () => {
-    it('renders the sandboxed, non-interactive iframe with the draft seeds', () => {
+    it('renders the sandboxed, non-interactive iframe with the draft seeds', async () => {
         render(
             <ThemeEditorModal
                 open
@@ -115,6 +130,14 @@ describe('PhoneThemePreview iframe', () => {
             />,
         );
 
+        // The draft phone settles after a short pause (see 'draft phone updates').
+        await waitFor(() =>
+            expect(
+                (screen.getAllByTestId('preview-frame') as HTMLIFrameElement[]).some((frame) =>
+                    frame.src.includes('themePreviewPrimary=a5000a'),
+                ),
+            ).toBe(true),
+        );
         const frames = screen.getAllByTestId('preview-frame') as HTMLIFrameElement[];
         expect(frames).toHaveLength(2);
 
@@ -170,6 +193,11 @@ describe('PhoneThemePreview address bar', () => {
         ['https://dev.oriso.org', 'oriso.org'],
         ['http://localhost:9001', 'localhost:9001'],
         ['http://127.0.0.1:9001', '127.0.0.1:9001'],
+        // Never shorten into a bare public suffix: that is a host the install does not serve.
+        ['https://beratung.caritas.co.uk', 'caritas.co.uk'],
+        ['https://online.caritas.com.au', 'caritas.com.au'],
+        ['https://beratung.example.gv.at', 'example.gv.at'],
+        ['https://example.org./', 'example.org'],
     ])('shows %s as %s', (appBaseUrl, shown) => {
         renderModal(appBaseUrl);
         const bars = screen.getAllByTestId('preview-address');
@@ -190,5 +218,42 @@ describe('PhoneThemePreview address bar', () => {
             expect(bar.textContent).toBe('');
         });
         expect(document.body.textContent).not.toContain('example.org');
+    });
+});
+
+// Review on ORISO-Frontend#2926: with the preview live on single-domain installs, every keystroke
+// reloaded the whole app in the draft phone, also for partial colours like "#00".
+describe('draft phone updates', () => {
+    afterEach(() => vi.useRealTimers());
+
+    const draftSrc = () => (screen.getAllByTestId('preview-frame') as HTMLIFrameElement[]).map((frame) => frame.src)[1];
+
+    it('waits for a pause and never loads a partial colour', () => {
+        vi.useFakeTimers();
+        render(
+            <ThemeEditorModal
+                open
+                appBaseUrl={STUB_APP_BASE_URL}
+                initialValues={{ theming: { primaryColor: '#A5000A' } }}
+                storedSeeds={{ accentDark: '#A5000A' }}
+                locks={{ accentDark: false, accentLight: false, signal: false }}
+                onCancel={() => {}}
+                onSubmit={() => {}}
+            />,
+        );
+        expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
+
+        fireEvent.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        const hex = screen.getByRole('textbox', { name: 'colorSelector.hexInput' });
+        // A 3-digit shorthand is a complete code for the picker, but no preview colour.
+        fireEvent.change(hex, { target: { value: '#006' } });
+        act(() => vi.advanceTimersByTime(1000));
+        expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
+
+        fireEvent.change(hex, { target: { value: '#00639B' } });
+        act(() => vi.advanceTimersByTime(100));
+        expect(draftSrc()).toContain('themePreviewPrimary=a5000a');
+        act(() => vi.advanceTimersByTime(400));
+        expect(draftSrc()).toContain('themePreviewPrimary=00639b');
     });
 });

@@ -229,6 +229,47 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
         expect(onSubmit.mock.calls[0][0].theming.primaryColor.toUpperCase()).toBe('#A5000A');
     });
 
+    // Review on the 1080px dialog: a stray click next to it must not throw away three edited colours.
+    it('keeps the draft when the backdrop is clicked', async () => {
+        const { onCancel } = renderStandard();
+        const wrap = screen.getByTestId('theme-editor-dialog');
+        fireEvent.mouseDown(wrap);
+        fireEvent.mouseUp(wrap);
+        fireEvent.click(wrap);
+        expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('still saves with Enter in a colour field', async () => {
+        const user = userEvent.setup();
+        const { onSubmit } = renderStandard();
+        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        const field = screen.getByRole('textbox', { name: 'colorSelector.hexInput' });
+        await user.click(field);
+        await user.keyboard('{Enter}');
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    });
+
+    it('keeps the draft when the parent re-renders with equal initial values', async () => {
+        const props = {
+            open: true,
+            appBaseUrl: 'https://theme-preview.test',
+            storedSeeds: { accentDark: '#A5000A' },
+            locks: { accentDark: false, accentLight: false, signal: false },
+            onCancel: vi.fn(),
+            onSubmit: vi.fn(),
+        };
+        const { rerender } = render(
+            <ThemeEditorModal {...props} initialValues={{ theming: { primaryColor: '#A5000A' } }} />,
+        );
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('radio', { name: 'theme.builder.presets.blue' }));
+        expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
+
+        rerender(<ThemeEditorModal {...props} initialValues={{ theming: { primaryColor: '#A5000A' } }} />);
+
+        expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
+    });
+
     it('cancels from the dialog footer without saving', async () => {
         const user = userEvent.setup();
         const { onSubmit, onCancel } = renderStandard();

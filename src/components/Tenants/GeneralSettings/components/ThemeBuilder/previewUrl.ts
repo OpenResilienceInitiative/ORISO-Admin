@@ -10,15 +10,21 @@ import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../../../
  * storage with the Admin in every normal tab, so embedding our own /theme-demo grants nothing new.
  * Refusing it left the preview empty on every install.
  */
-const isAppBase = (appBaseUrl: string): boolean => {
-    const trimmed = appBaseUrl.trim();
-    if (!/^https?:\/\/.+/i.test(trimmed)) {
+const normalisePath = (path: string): string => path.replace(/\/+$/, '');
+
+const isAppBase = (appBaseUrl: string, adminBasePath: string): boolean => {
+    if (!/^https?:\/\/.+/i.test(appBaseUrl)) {
         return false;
     }
     try {
-        const url = new URL(trimmed);
-        const path = url.pathname.replace(/\/+$/, '');
-        return !(url.origin === window.location.origin && (path === '/admin' || path.startsWith('/admin/')));
+        const url = new URL(appBaseUrl);
+        if (url.origin !== window.location.origin) {
+            return true;
+        }
+        // Same origin: only when the Admin lives under its own path, and the base is not inside it.
+        const adminPath = normalisePath(adminBasePath);
+        const path = normalisePath(url.pathname);
+        return adminPath !== '' && path !== adminPath && !path.startsWith(`${adminPath}/`);
     } catch {
         return false;
     }
@@ -32,6 +38,10 @@ export interface PreviewAddress {
 
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
+// Second-level labels under a country code that are public suffixes themselves (co.uk, com.au,
+// gv.at …): the shortened domain keeps one more label there, so it is never a bare suffix.
+const SECOND_LEVEL_SUFFIX = /^(ac|co|com|edu|gov|gv|net|or|org)$/;
+
 /**
  * The host as the framed iPhone's Safari shows it: no `www.`, no subdomains, so it fits one line
  * (ORISO-Frontend#2926). Local hosts and IP addresses stay as they are; '' when there is no valid URL.
@@ -39,16 +49,20 @@ const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 export const previewAddress = (appBaseUrl: string): PreviewAddress => {
     let url: URL;
     try {
-        url = new URL(appBaseUrl);
+        url = new URL(appBaseUrl.trim());
     } catch {
         return { shown: '', full: '' };
     }
-    const full = url.host;
-    const { hostname, port } = url;
+    const hostname = url.hostname.replace(/\.$/, '');
+    const { port } = url;
+    const full = port ? `${hostname}:${port}` : hostname;
     if (!hostname.includes('.') || IPV4.test(hostname) || hostname.startsWith('[')) {
         return { shown: full, full };
     }
-    const domain = hostname.split('.').slice(-2).join('.');
+    const labels = hostname.split('.');
+    const [secondLevel = '', topLevel = ''] = labels.slice(-2);
+    const keep = labels.length > 2 && topLevel.length === 2 && SECOND_LEVEL_SUFFIX.test(secondLevel) ? 3 : 2;
+    const domain = labels.slice(-keep).join('.');
     return { shown: port ? `${domain}:${port}` : domain, full };
 };
 
@@ -59,8 +73,13 @@ export const previewAddress = (appBaseUrl: string): PreviewAddress => {
  * readPreviewSeeds in ORISO-Frontend, which validates strictly and
  * applies colours only).
  */
-export const buildPreviewUrl = (appBaseUrl: string, seeds: TenantSeeds): string | null => {
-    if (!appBaseUrl || !isAppBase(appBaseUrl)) {
+export const buildPreviewUrl = (
+    rawAppBaseUrl: string,
+    seeds: TenantSeeds,
+    adminBasePath: string = import.meta.env.BASE_URL ?? '/admin/',
+): string | null => {
+    const appBaseUrl = rawAppBaseUrl?.trim() ?? '';
+    if (!appBaseUrl || !isAppBase(appBaseUrl, adminBasePath)) {
         return null;
     }
     const bare = (value?: string) => value?.replace(/^#/, '').toLowerCase();

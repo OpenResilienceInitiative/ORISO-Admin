@@ -71,6 +71,31 @@ const seedSignalTooClose = (seeds: TenantSeeds): boolean => {
 
 const SCROLL_EPSILON = 8;
 
+/** Pause after the last colour change before the draft phone reloads the app. */
+const PREVIEW_DEBOUNCE_MS = 300;
+
+const BARE_HEX6 = /^#?[0-9a-f]{6}$/i;
+
+/**
+ * The draft seeds the phone shows: they follow the form only after a pause, and only while the dark
+ * accent is a full 6-digit colour, so dragging the picker or typing "#006" does not reload the whole
+ * app in the frame each time (review on ORISO-Frontend#2926).
+ */
+const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
+    const [settled, setSettled] = useState(seeds);
+    const key = [getAccentDark(seeds), getAccentLight(seeds), getSignal(seeds)].join('|');
+    useEffect(() => {
+        if (!BARE_HEX6.test(getAccentDark(seeds) ?? '')) {
+            return undefined;
+        }
+        const timer = window.setTimeout(() => setSettled(seeds), PREVIEW_DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+        // `key` stands for the three colours; `seeds` is a new object on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
+    return settled;
+};
+
 const getThemeRows = (tokens: Record<string, string>, t: (key: string) => string) => [
     {
         color: tokens['--oriso-app-accent-dark'],
@@ -226,9 +251,10 @@ const PhoneThemePreview = ({
                 <div className={styles.phoneScreen}>
                     {url ? (
                         <div className={styles.frameWrap}>
-                            {/* No CSP frame-ancestors on the app today; recommended
-                                in ORISO-Frontend#144 if embedding constraints are
-                                added later. Do not invent a CSP in this repo. */}
+                            {/* The app answers /theme-demo with frame-ancestors 'self' plus
+                                FRONTEND_THEME_PREVIEW_ORIGINS (ORISO-Frontend
+                                proxy/lib/securityHeaders.js); see previewUrl.ts for why
+                                the app's own origin is allowed here. */}
                             <iframe
                                 key={url}
                                 className={styles.frame}
@@ -284,11 +310,17 @@ export const ThemeEditorModal = ({
         signal: signal ?? getSignal(storedSeeds),
     };
 
+    const previewSeeds = useSettledPreviewSeeds(draftSeeds);
+
+    // Load the stored colours when the dialog opens, not on every parent render: the parent builds
+    // `initialValues` anew each time, and a background refetch must not wipe the admin's draft.
+    const wasOpen = useRef(false);
     useEffect(() => {
-        if (open) {
+        if (open && !wasOpen.current) {
             form.setFieldsValue(initialValues);
             setSaveRejected(false);
         }
+        wasOpen.current = open;
     }, [form, initialValues, open]);
 
     const handleFinish = (values: { theming?: { primaryColor?: string; accent?: string } }) => {
@@ -412,6 +444,9 @@ export const ThemeEditorModal = ({
             okLabelKey="card.edit.save"
             onConfirm={() => form.submit()}
             onClose={onCancel}
+            // A stray click beside the wide sheet must not throw away edited colours; Abbrechen, X and
+            // Escape still close it.
+            maskClosable={false}
             width={1080}
             scrollableBody
             wrapperTestId="theme-editor-dialog"
@@ -455,7 +490,7 @@ export const ThemeEditorModal = ({
                             />
                             <PhoneThemePreview
                                 labelKey="theme.builder.preview.new"
-                                seeds={draftSeeds}
+                                seeds={previewSeeds}
                                 appBaseUrl={appBaseUrl}
                             />
                         </section>
