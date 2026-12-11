@@ -179,6 +179,19 @@ describe('tenant SMTP mode through the real mutation, serializer and HTTP reques
         expect(body.settings.featureAnonymousChatEnabled).toBe(false);
     });
 
+    // ORISO-Frontend#2926: the mail accent is the Träger's dark accent. A legacy stored
+    // `smtp.emailThemeColor` is dropped on the next save instead of being echoed back for ever.
+    it.each([
+        ['an own-server save', { settings: { smtpMode: 'OWN' as const, smtp: { from: 'new@example.test' } } }],
+        ['an unrelated update', { settings: { featureAnonymousChatEnabled: false } }],
+    ])('drops a legacy e-mail accent colour on %s', async (_label, patch) => {
+        (currentTenant.settings.smtp as Record<string, unknown>).emailThemeColor = '#0f3b8f';
+        const body = await saveThroughHttp(patch);
+
+        expect(body.settings.smtp).not.toHaveProperty('emailThemeColor');
+        expect(body.settings.smtp?.host).toBe('own.smtp.example.test');
+    });
+
     it('does not infer a projection from a mode-only update', async () => {
         const body = await saveThroughHttp({ settings: { smtpMode: 'PLATFORM' } });
 
