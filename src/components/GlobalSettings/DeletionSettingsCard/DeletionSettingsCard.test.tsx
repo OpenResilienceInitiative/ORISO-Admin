@@ -124,6 +124,19 @@ describe('each value', () => {
         expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(6);
     });
 
+    it.each([
+        ['de', 'minutes', '1 Minute', '2 Minuten'],
+        ['de', 'hours', '1 Stunde', '2 Stunden'],
+        ['de', 'days', '1 Tag', '2 Tage'],
+        ['en', 'minutes', '1 minute', '2 minutes'],
+        ['en', 'hours', '1 hour', '2 hours'],
+        ['en', 'days', '1 day', '2 days'],
+    ])('names %s %s in the singular and the plural', async (language, unit, one, two) => {
+        await i18n.changeLanguage(language);
+        expect(i18n.t(`globalSettings.deletion.duration.${unit}`, { count: 1 })).toBe(one);
+        expect(i18n.t(`globalSettings.deletion.duration.${unit}`, { count: 2 })).toBe(two);
+    });
+
     it('shows a duration in its largest whole unit', async () => {
         showCard();
         await screen.findByTestId('deletion-profile');
@@ -243,7 +256,7 @@ describe('saving', () => {
         await userEvent.clear(field);
         await userEvent.type(field, '31');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-        expect(await screen.findByText('Erlaubt: 1 Minuten bis 30 Tage.')).toBeVisible();
+        expect(await screen.findByText('Erlaubt: 1 Minute bis 30 Tage.')).toBeVisible();
         expect(sent).toBe(false);
     });
 
@@ -304,7 +317,7 @@ describe('saving', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(
             await screen.findByText(
-                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur 1 Minuten bis 6 Tage. Es wurde nichts gespeichert.',
+                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur 1 Minute bis 6 Tage. Es wurde nichts gespeichert.',
             ),
         ).toBeVisible();
         expect(sent).toEqual([]);
