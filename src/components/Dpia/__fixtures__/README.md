@@ -48,6 +48,20 @@ components to make a failed test pass.
     evidence buttons; structural counts, source link pairs, original trigger
     parents and real-browser rendering supplement the text comparisons.
 
+## Approved source errata
+
+The fixture stays unedited. Approved corrections are applied to the expected
+source in `DpiaSourceFidelity.test.tsx` (`SOURCE_ERRATA`) and asserted on their own:
+
+-   Chapter 5.1 (approved by Frank, 12 Dec 2026): the absolute clause that
+    operators and service providers cannot technically inspect counselling
+    content is replaced by “Die Grenzen des Betreiberzugriffs beschreibt
+    Abschnitt 5.3.” The E2EE statement stays. This removes the contradiction
+    with the qualified operator-access paragraph in 5.3.
+
+The public view also omits the internal annotations and their toggle; the
+review preview keeps them and all 19 evidence triggers.
+
 ## Source authority and historical claims
 
 The separately numbered, later `dsfa-text/README.md` conflicts with the named

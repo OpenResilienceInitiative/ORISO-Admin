@@ -13,8 +13,8 @@ export const DpiaChapter5 = ({ showInternalNotes, preset }: DpiaChapterProps) =>
         <h3>5.1 Zweck</h3>
         <p>
             Zweck der Verarbeitung ist die Bereitstellung und der Betrieb einer Online-Beratungsplattform.
-            Beratungsinhalte werden Ende-zu-Ende-verschlüsselt übertragen und gespeichert; Betreiber und Dienstleister
-            können sie technisch nicht einsehen (im Einzelnen: Abschnitt 5.3).
+            Beratungsinhalte werden Ende-zu-Ende-verschlüsselt übertragen und gespeichert. Die Grenzen des
+            Betreiberzugriffs beschreibt Abschnitt 5.3.
         </p>
         <p>
             Rechtsgrundlage der Inhaltsverarbeitung ist die ausdrückliche Einwilligung (
