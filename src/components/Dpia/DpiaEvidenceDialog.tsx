@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Modal } from '../Modal';
 import { DPIA_CODE_LOCATIONS, DPIA_CODE_PROVENANCE, DPIA_EVIDENCE } from './dpiaEvidence';
@@ -103,16 +103,16 @@ export const DpiaEvidenceDialog = ({ evidenceKey, onClose, trigger }: DpiaEviden
 
 /** One dialog controller is shared by the shell and every mounted chapter. */
 export const DpiaEvidenceProvider = ({ children }: { children: ReactNode }) => {
-    const [key, setKey] = useState<DpiaEvidenceKey | null>(null);
-    const trigger = useRef<HTMLButtonElement | null>(null);
-    const open = useCallback<OpenEvidence>((nextKey, opener) => {
-        trigger.current = opener;
-        setKey(nextKey);
-    }, []);
+    const [opened, setOpened] = useState<{ key: DpiaEvidenceKey; trigger: HTMLButtonElement } | null>(null);
+    const open = useCallback<OpenEvidence>((key, trigger) => setOpened({ key, trigger }), []);
     return (
         <EvidenceContext.Provider value={open}>
             {children}
-            <DpiaEvidenceDialog evidenceKey={key} trigger={trigger.current} onClose={() => setKey(null)} />
+            <DpiaEvidenceDialog
+                evidenceKey={opened?.key ?? null}
+                trigger={opened?.trigger ?? null}
+                onClose={() => setOpened(null)}
+            />
         </EvidenceContext.Provider>
     );
 };

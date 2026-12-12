@@ -628,7 +628,7 @@
     margin-left: 4px;
     border-radius: 50%;
     background: transparent;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text);
     cursor: pointer;
     font-size: 16px;
     line-height: 24px;
@@ -662,6 +662,7 @@
 }
 
 .documentState {
+    display: block;
     padding: 24px;
 }
 
@@ -705,7 +706,7 @@
 }
 
 .sourceLink {
-    color: var(--m3-primary);
+    color: var(--oriso-primary-text);
     text-decoration: underline;
 }
 

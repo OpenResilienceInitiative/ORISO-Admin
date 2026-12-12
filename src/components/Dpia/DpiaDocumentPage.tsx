@@ -25,6 +25,9 @@ import styles from './styles.module.scss';
 /** Navigation follows the overview plus actual optional chapter slots. */
 const OVERVIEW_CHAPTER_IDS = new Set(['kap3', 'kap4', 'kap5']);
 
+const isAdditionalChapterId = (id: string): id is AdditionalChapterId =>
+    ADDITIONAL_CHAPTER_IDS.some((chapterId) => chapterId === id);
+
 const TIER_CLASS: Record<number, string> = {
     1: '',
     2: styles.roleTier2,
@@ -223,7 +226,8 @@ export const DpiaDocumentPage = ({
                 <nav className={styles.chapterNav} aria-label="Kapitel" ref={chapterNavRef}>
                     <div className={styles.chapterNavInner}>
                         {CHAPTERS.map((chapter, index) =>
-                            OVERVIEW_CHAPTER_IDS.has(chapter.id) || chapters[chapter.id as AdditionalChapterId] ? (
+                            OVERVIEW_CHAPTER_IDS.has(chapter.id) ||
+                            (isAdditionalChapterId(chapter.id) && chapters[chapter.id]) ? (
                                 <a key={chapter.id} href={`#${chapter.id}`} className={styles.chip}>
                                     {index + 1} {chapter.label}
                                 </a>

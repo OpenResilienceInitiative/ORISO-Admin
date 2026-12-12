@@ -9,12 +9,7 @@ import styles from './styles.module.scss';
  */
 export const PublicDpiaDocument = () => {
     const query = usePublicDpiaMasterData();
-    if (query.isPending)
-        return (
-            <p className={styles.documentState} role="status">
-                DPIA-Stammdaten werden geladen …
-            </p>
-        );
+    if (query.isPending) return <output className={styles.documentState}>DPIA-Stammdaten werden geladen …</output>;
     if (query.isError)
         return (
             <p className={styles.documentState} role="alert">

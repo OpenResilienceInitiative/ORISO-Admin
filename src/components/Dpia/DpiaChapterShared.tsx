@@ -54,7 +54,7 @@ export const DpiaMasterDataValue = ({
 /** A keyboard user must be able to scroll wide legal tables independently of the page. */
 export const DpiaTableScroll = ({ label, children }: { label: string; children: ReactNode }) => (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    <div className={styles.tableScroll} role="region" aria-label={label} tabIndex={0}>
+    <section className={styles.tableScroll} aria-label={label} tabIndex={0}>
         {children}
-    </div>
+    </section>
 );

@@ -35,6 +35,7 @@ export const Populated: Story = {
                 name: 'DSGVO',
             }),
         ).toHaveAttribute('aria-checked', 'true');
+        await expect(canvas.queryByRole('button', { name: /Interne Anmerkungen/ })).not.toBeInTheDocument();
     },
 };
 export const Loading: Story = {

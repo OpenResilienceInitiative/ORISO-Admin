@@ -1,4 +1,5 @@
 /* Structural port of the issue-named dsfa-page-v2.html; provenance in __fixtures__/README.md. */
+/* oxlint-disable jsx-a11y/control-has-associated-label -- false positive: these are data cells (<td>), not controls; their text sits in nested lists. */
 import type { DpiaChapterProps } from './DpiaChapterShared';
 import { DpiaTableScroll, DpiaNorm } from './DpiaChapterShared';
 import styles from './styles.module.scss';

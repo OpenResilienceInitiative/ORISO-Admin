@@ -531,7 +531,10 @@
 	},
 	"src/components/Dpia/DpiaDocumentPage.tsx": {
 		"anti-slop(no-known-value-widening)": 1,
-		"jsx-a11y(prefer-tag-over-role)": 2
+		"jsx-a11y(prefer-tag-over-role)": 1
+	},
+	"src/components/Dpia/DpiaPresetSwitch.tsx": {
+		"jsx-a11y(prefer-tag-over-role)": 1
 	},
 	"src/components/EditableTable/EditButtons.tsx": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
