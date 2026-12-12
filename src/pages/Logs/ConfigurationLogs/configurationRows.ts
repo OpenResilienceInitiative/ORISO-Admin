@@ -28,11 +28,12 @@ const codeLabel = (key: string, code: string, t: LogT) =>
 const optionalCode = (prefix: string, code: string | null | undefined, t: LogT) =>
     code ? codeLabel(`${prefix}.${code}`, code, t) : t('logs.values.none');
 
-// ISO-8601 durations; the UserService writes P14D, PT48H or PT30M (DeletionSettingsService.format).
+// ISO-8601 durations. The UserService writes whole days as P{n}D (48 hours → P2D) and only a duration that is
+// not whole days as PT{n}H or PT{n}M (DeletionSettingsService.format); Y, M, W and S are read too.
 const ISO_DURATION = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 const UNITS = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds'] as const;
 
-/** "30 Tage", "48 Stunden"; a value that is no duration is shown as it is, a missing one as "–". */
+/** "30 Tage", "2 Tage", "36 Stunden"; a value that is no duration is shown as it is, a missing one as "–". */
 export const durationText = (value: string | null | undefined, t: LogT): string => {
     if (value == null || value === '') return t('logs.values.none');
     const match = ISO_DURATION.exec(value);

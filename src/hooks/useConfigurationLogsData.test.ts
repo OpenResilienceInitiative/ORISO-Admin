@@ -19,6 +19,12 @@ describe('configurationLogsUrl', () => {
         expect(query(configurationLogsUrl({ page: 1, perPage: 500 })).get('perPage')).toBe('200');
     });
 
+    // The UserService answers 400 to page > 100000; a huge page in a link is not a refused filter.
+    it('clamps the page to what the server takes', () => {
+        expect(query(configurationLogsUrl({ page: 100_000, perPage: 20 })).get('page')).toBe('100000');
+        expect(query(configurationLogsUrl({ page: 2_000_000, perPage: 20 })).get('page')).toBe('100000');
+    });
+
     it('sends the setting key of a deep link', () => {
         const params = query(
             configurationLogsUrl({

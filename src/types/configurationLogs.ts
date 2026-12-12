@@ -14,7 +14,7 @@ export interface ConfigurationChangeEntry {
     settingGroup: string | null;
     /** A display name only, never a login; null when the name is not known. */
     changedBy: { displayName: string | null; role: string | null } | null;
-    /** ISO-8601 durations as the UserService writes them: `P14D`, `PT48H`, `PT30M`. */
+    /** ISO-8601 durations: whole days as `P14D` (48 hours → `P2D`), otherwise `PT36H` or `PT30M`. */
     oldValue: string | null;
     newValue: string | null;
     /** Whom the change affects: staff at once, or advice seekers only for what starts after it. */

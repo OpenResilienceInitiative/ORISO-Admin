@@ -46,8 +46,8 @@ const ENTRIES: ConfigurationChangeEntry[] = [
         settingKey: 'deletion.chatType.LIVE_CHAT.retention',
         settingGroup: 'DELETION',
         changedBy: { displayName: null, role: 'PLATFORM_ADMIN' },
-        oldValue: 'PT48H',
-        newValue: 'PT24H',
+        oldValue: 'P2D',
+        newValue: 'P1D',
         appliesTo: 'NEW_ADVICE_SEEKERS',
         preset: 'KDG_DEFAULTS',
     },
@@ -91,7 +91,7 @@ type Story = StoryObj<typeof meta>;
 export const WithChanges: Story = {
     play: async ({ canvas }) => {
         await waitFor(async () => expect(await canvas.findByText('14 Tage → 30 Tage')).toBeVisible());
-        await expect(canvas.getByText('48 Stunden → 24 Stunden')).toBeVisible();
+        await expect(canvas.getByText('2 Tage → 1 Tag')).toBeVisible();
         await expect(canvas.getAllByText('KDG-Defaults')).toHaveLength(2);
         await expect(canvas.getByText('Unbekannt')).toBeVisible();
         await expect(canvas.getByRole('columnheader', { name: 'Gilt für' })).toBeVisible();
@@ -105,6 +105,23 @@ export const DeepLinkedSetting: Story = {
         await waitFor(async () => expect(await canvas.findByText('90 Tage → 30 Tage')).toBeVisible());
         await expect(canvas.queryByText('14 Tage → 30 Tage')).toBeNull();
         await expect(canvas.getAllByTitle('Interne Gruppenchats: Archivierte Besprechung löschen nach').length).toBe(1);
+    },
+};
+
+/**
+ * Opened from a "Gilt seit …" of a setting this log does not record yet (session policy): no "Keine Einträge",
+ * which would read as "never changed", but a hint; the filter can be reset.
+ */
+export const DeepLinkedNotRecorded: Story = {
+    parameters: { route: '/admin/logs/configuration?settingKey=sessionPolicy.asker' },
+    play: async ({ canvas }) => {
+        await waitFor(async () =>
+            expect(
+                await canvas.findByText('Der Verlauf dieser Einstellung wird hier noch nicht geführt.'),
+            ).toBeVisible(),
+        );
+        await expect(canvas.queryByText('Keine Einträge')).toBeNull();
+        await expect(canvas.getByRole('button', { name: 'Filter zurücksetzen' })).toBeVisible();
     },
 };
 

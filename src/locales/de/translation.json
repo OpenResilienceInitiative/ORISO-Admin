@@ -5656,6 +5656,8 @@
     "logs.filters.toBeforeFrom": "Liegt vor „Von“ – nicht übernommen",
     "sidebar.configurationLogs": "Konfiguration",
     "logs.configuration.title": "Konfiguration",
+    "logs.configuration.notRecorded.title": "Der Verlauf dieser Einstellung wird hier noch nicht geführt.",
+    "logs.configuration.notRecorded.hint": "Änderungen dieser Einstellung werden bisher an anderer Stelle gespeichert. Setzen Sie den Filter zurück, um alle erfassten Änderungen zu sehen.",
     "logs.intro.configuration": "Wer eine globale Einstellung wann geändert hat, von welchem Wert auf welchen, und für wen die Änderung gilt. Alle Admins sehen dieselben Einträge.",
     "logs.filters.setting": "Einstellung",
     "logs.configuration.columns.area": "Bereich",

@@ -42,8 +42,10 @@ export const canSeeInactiveAuditLogsFor = (_isSuperAdmin: boolean, can: CanFn): 
     can(PermissionAction.Update, Resource.Tenant);
 
 // The configuration log (ORISO-Admin#1368, ADR-049 D4): every admin reads the global settings and who changed
-// them. The UserService lets user-admin, tenant-admin, single-tenant-admin and restricted-agency-admin read it
-// (UserService#1941); statistics readers, topic admins and consultants get 403, so they get no tab.
+// them. This list is a deliberate subset of what the UserService authorizes (UserService#1941): it also lets
+// restricted-consultant-admin and global-support-admin read the log, but neither can open the Admin on its own,
+// and every admin bundle the Admin creates holds one of the roles below. Statistics readers, topic admins and
+// consultants get 403, so they get no tab.
 export const canSeeConfigurationLogsFor = (isSuperAdmin: boolean, hasRole: HasRoleFn): boolean =>
     isSuperAdmin ||
     hasRole([UserRole.UserAdmin, UserRole.TenantAdmin, UserRole.SingleTenantAdmin, UserRole.RestrictedAgencyAdmin]);

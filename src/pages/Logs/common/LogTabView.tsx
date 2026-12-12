@@ -24,6 +24,8 @@ export interface LogTabViewProps {
     settingOptions?: LogFilterOption[];
     /** Other names for single columns, already translated. */
     columnLabels?: Partial<Record<LogColumnKey, string>>;
+    /** Another text for the empty state, already translated. */
+    emptyMessage?: { title: string; hint: string };
     filters: LogFiltersState;
     query: { isLoading: boolean; isError: boolean; error: Error | null; refetch: () => void };
     rows: LogRow[];
@@ -42,6 +44,7 @@ export const LogTabView = ({
     tenantFilter = true,
     settingOptions,
     columnLabels,
+    emptyMessage,
     filters,
     query,
     rows,
@@ -102,6 +105,7 @@ export const LogTabView = ({
                 onPageChange={filters.setPage}
                 onPageSizeChange={filters.setPerPage}
                 columnLabels={columnLabels}
+                emptyMessage={emptyMessage}
             />
         </section>
     );

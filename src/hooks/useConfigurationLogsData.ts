@@ -13,8 +13,9 @@ interface ConfigurationLogsQuery {
     filters?: LogFilters;
 }
 
-// The UserService answers 400 to perPage > 200.
+// The UserService answers 400 to perPage > 200 and to page > 100000.
 const MAX_PER_PAGE = 200;
+const MAX_PAGE = 100_000;
 
 /**
  * `GET /service/useradmin/configuration-changes` (ORISO-UserService#1941). Unlike the other log endpoints it
@@ -24,7 +25,7 @@ const MAX_PER_PAGE = 200;
  */
 export const configurationLogsUrl = ({ page, perPage, filters = EMPTY_LOG_FILTERS }: ConfigurationLogsQuery) => {
     const params = new URLSearchParams({
-        page: String(Math.max(page, 1)),
+        page: String(Math.min(Math.max(page, 1), MAX_PAGE)),
         perPage: String(Math.min(Math.max(perPage, 1), MAX_PER_PAGE)),
     });
     if (filters.settingKey) params.append('settingKey', filters.settingKey);

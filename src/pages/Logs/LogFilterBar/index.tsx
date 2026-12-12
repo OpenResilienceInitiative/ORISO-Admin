@@ -25,7 +25,8 @@ export const LOG_FILTER_BAR_BANDS: ListBands = { phoneBelow: 1100, wideFrom: 110
 export const LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY: ListBands = { phoneBelow: 900, wideFrom: 900 };
 /**
  * The Konfiguration tab has four controls (Von, Bis, Einstellung, Zurücksetzen) with a wider setting select;
- * it keeps the 900px band of the five-control bar (checked in ConfigurationLogs.stories.tsx).
+ * it keeps the 900px band of the five-control bar (checked by SettingsDeepLinked and
+ * SettingsJustBelowRowThreshold in LogFilterBar.stories.tsx).
  */
 export const LOG_FILTER_BAR_BANDS_SETTINGS = LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY;
 

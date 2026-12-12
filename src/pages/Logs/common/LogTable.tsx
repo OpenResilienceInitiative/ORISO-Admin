@@ -1,6 +1,7 @@
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import classNames from 'classnames';
 import { useRef, type CSSProperties } from 'react';
@@ -79,6 +80,8 @@ export interface LogTableProps {
      * what a global setting is: Bereich, Einstellung, Gilt für.
      */
     columnLabels?: Partial<Record<LogColumnKey, string>>;
+    /** Another text for the empty state, already translated; the "Filter zurücksetzen" action stays. */
+    emptyMessage?: { title: string; hint: string };
 }
 
 const COLUMN_KEYS = ['time', 'traeger', 'agency', 'actor', 'subject', 'change'] as const;
@@ -105,6 +108,7 @@ export const LogTable = ({
     onPageChange,
     onPageSizeChange,
     columnLabels,
+    emptyMessage,
 }: LogTableProps) => {
     const { t, i18n } = useTranslation();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -195,9 +199,9 @@ export const LogTable = ({
                 isEmpty={!loading && rows.length === 0}
                 empty={
                     <DashboardEmptyState
-                        icon={<InboxOutlinedIcon />}
-                        title={t(hasPeriod ? 'logs.empty.title' : 'logs.empty.titleAny')}
-                        description={t('logs.empty.hint')}
+                        icon={emptyMessage ? <InfoOutlinedIcon /> : <InboxOutlinedIcon />}
+                        title={emptyMessage?.title ?? t(hasPeriod ? 'logs.empty.title' : 'logs.empty.titleAny')}
+                        description={emptyMessage?.hint ?? t('logs.empty.hint')}
                         action={hasFilters ? { label: t('logs.empty.reset'), onClick: onResetFilters } : undefined}
                     />
                 }

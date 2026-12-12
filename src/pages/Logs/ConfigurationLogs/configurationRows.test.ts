@@ -26,9 +26,14 @@ const ENTRY: ConfigurationChangeEntry = {
 };
 
 describe('durationText', () => {
-    it('reads the durations the UserService writes', () => {
+    // DeletionSettingsService.format writes whole days as P{n}D (48 hours → P2D).
+    it('reads whole days the way the UserService writes them', () => {
         expect(durationText('P30D', t)).toBe('logs.configuration.duration.days(count=30)');
-        expect(durationText('PT48H', t)).toBe('logs.configuration.duration.hours(count=48)');
+        expect(durationText('P2D', t)).toBe('logs.configuration.duration.days(count=2)');
+    });
+
+    it('reads a duration that is not whole days in hours or minutes', () => {
+        expect(durationText('PT36H', t)).toBe('logs.configuration.duration.hours(count=36)');
         expect(durationText('PT1M', t)).toBe('logs.configuration.duration.minutes(count=1)');
     });
 

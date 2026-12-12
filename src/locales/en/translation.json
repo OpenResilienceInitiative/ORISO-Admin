@@ -5656,6 +5656,8 @@
     "logs.filters.toBeforeFrom": "Before “From” – not applied",
     "sidebar.configurationLogs": "Configuration",
     "logs.configuration.title": "Configuration",
+    "logs.configuration.notRecorded.title": "The history of this setting is not recorded here yet.",
+    "logs.configuration.notRecorded.hint": "Changes to this setting are still stored elsewhere. Reset the filter to see all recorded changes.",
     "logs.intro.configuration": "Who changed a global setting when, from which value to which, and whom the change applies to. Every admin sees the same entries.",
     "logs.filters.setting": "Setting",
     "logs.configuration.columns.area": "Area",
