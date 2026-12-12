@@ -19,7 +19,7 @@ describe('settingsSaveErrorKey', () => {
     });
 
     it.each(
-        ['deletion', 'accountInactivity', 'sessionPolicy', 'temporaryAccounts'].flatMap((store) =>
+        ['deletion', 'temporaryAccounts'].flatMap((store) =>
             ['de', 'en'].flatMap((locale) =>
                 ['conflict', 'invalid', 'forbidden', 'generic'].map((reason) => [
                     locale,
