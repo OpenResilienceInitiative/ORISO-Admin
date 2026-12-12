@@ -580,6 +580,75 @@ describe('loading', () => {
     });
 });
 
+describe('presets with a store missing', () => {
+    it('blocks the presets while a store failed to load, and says why', async () => {
+        server.use(http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 500 })));
+        showCard();
+        expect(
+            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+        ).toBeVisible();
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeDisabled();
+        // Without the sign-in rules the card cannot tell which profile is in place.
+        expect(screen.queryByTestId('deletion-profile')).toBeNull();
+    });
+
+    it('applies a preset to the stores an admin may see when another store is not for them', async () => {
+        const sent: Record<string, unknown> = {};
+        const kdg = deletionFixture('KDG_DEFAULTS');
+        server.use(
+            http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })),
+            http.put(URL.deletion, async ({ request }) => {
+                sent.deletion = await request.json();
+                return HttpResponse.json(kdg.deletion);
+            }),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                sent.accountInactivity = await request.json();
+                return HttpResponse.json(kdg.accountInactivity);
+            }),
+            http.put(URL.temporaryAccounts, async ({ request }) => {
+                sent.temporaryAccounts = await request.json();
+                return HttpResponse.json(kdg.temporaryAccounts);
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        expect(
+            await screen.findByText(/Alle angezeigten Werte dieser Karte werden auf KDG-Defaults gesetzt/),
+        ).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() =>
+            expect(Object.keys(sent).sort()).toEqual(['accountInactivity', 'deletion', 'temporaryAccounts']),
+        );
+    });
+
+    it('checks again on confirm, because a store can fail while the dialog is open', async () => {
+        const onSave = vi.fn();
+        const card = (data: DeletionCardData, unavailable = {}) => (
+            <MemoryRouter>
+                <DeletionSettingsCard
+                    data={data}
+                    unavailable={unavailable}
+                    isLoading={false}
+                    isSaving={false}
+                    readOnly={false}
+                    onSave={onSave}
+                />
+            </MemoryRouter>
+        );
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(data));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await screen.findByRole('button', { name: 'Übernehmen' });
+        rerender(card({ ...data, sessionPolicy: undefined }, { sessionPolicy: 'failed' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+        expect(
+            await screen.findAllByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+        ).not.toHaveLength(0);
+        expect(onSave).not.toHaveBeenCalled();
+    });
+});
+
 describe('field labels', () => {
     // A label stands before its duration: "nach … nach 2 Tage" / "after … after 2 days" reads twice.
     it.each([

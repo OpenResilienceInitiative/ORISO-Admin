@@ -67,6 +67,8 @@ import { deletionHelp } from './help';
 import styles from './styles.module.scss';
 
 const PREFIX = 'globalSettings.deletion';
+/** The stores the card shows next to the deletion settings, each with its own endpoint. */
+const OLDER_STORES = ['accountInactivity', 'temporaryAccounts', 'sessionPolicy'] as const;
 
 /* ------------------------------------------------------------------ form values */
 
@@ -441,11 +443,14 @@ const PresetBar = ({
     profile,
     readOnly,
     disabled,
+    incomplete,
     onApply,
 }: {
     profile?: ReturnType<typeof detectProfile>;
     readOnly: boolean;
     disabled: boolean;
+    /** A store the admin may see did not load: a preset would leave its values as they are. */
+    incomplete: boolean;
     onApply: (preset: DeletionPreset) => void;
 }) => {
     const { t } = useTranslation();
@@ -461,6 +466,7 @@ const PresetBar = ({
                     {t(`${PREFIX}.preset.status`, { profile: t(`${PREFIX}.preset.${profile}`) })}
                 </p>
             )}
+            {!readOnly && incomplete && <HintText>{t(`${PREFIX}.preset.incomplete`)}</HintText>}
             {!readOnly && (
                 <div className={styles.presetActions}>
                     {(['KDG_DEFAULTS', 'DSGVO_DEFAULTS'] as const).map((preset) => (
@@ -549,12 +555,21 @@ export const DeletionSettingsCard = ({
     // Each area stands on its own store: a failed deletion read leaves the older stores editable.
     const loaded = Boolean(data.deletion || data.accountInactivity || data.temporaryAccounts || data.sessionPolicy);
     const policyGroups = sessionGroupsOf(data.sessionPolicy);
+    // A preset sets every value the admin may see. While one of those stores failed to load, it
+    // would stay as it was without notice; a store that is not for this admin (403) is no reason.
+    const presetIncomplete =
+        !data.deletion || OLDER_STORES.some((store) => !data[store] && unavailable[store] !== 'forbidden');
 
     const applyPreset = useCallback(() => {
         if (!pendingPreset) return;
         const target = presetTarget(values, pendingPreset);
         const profileName = t(`${PREFIX}.preset.${pendingPreset}`);
         setPendingPreset(undefined);
+        // Again on confirm: a store can fail while the dialog is open.
+        if (presetIncomplete) {
+            snackbar.error({ content: t(`${PREFIX}.preset.incomplete`) });
+            return;
+        }
         // Checked before the first request, so a refused value leaves every store as it was.
         const blocked = firstOutOfRange(data, target);
         if (blocked) {
@@ -575,7 +590,7 @@ export const DeletionSettingsCard = ({
             return;
         }
         onSave(plan);
-    }, [data, onSave, pendingPreset, t, values]);
+    }, [data, onSave, pendingPreset, presetIncomplete, t, values]);
 
     return (
         <>
@@ -652,10 +667,11 @@ export const DeletionSettingsCard = ({
                             <div className={styles.body}>
                                 <TileSections>
                                     <PresetBar
-                                        // A preset covers every store; without the deletion values it cannot apply.
-                                        profile={data.deletion ? profile : undefined}
+                                        // With a store missing, the card cannot tell which profile is in place.
+                                        profile={presetIncomplete ? undefined : profile}
                                         readOnly={readOnly}
-                                        disabled={!data.deletion || isEditing || isSaving || isLoading}
+                                        disabled={presetIncomplete || isEditing || isSaving || isLoading}
+                                        incomplete={presetIncomplete}
                                         onApply={setPendingPreset}
                                     />
                                 </TileSections>
