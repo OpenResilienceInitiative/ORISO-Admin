@@ -1,11 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3Button } from '../M3Button';
+import { Modal } from '../Modal';
 import type { ConversationType } from '../ConversationModules/conversationModule';
 import type { ChatTypeCardKey } from '../Tenants/AppSettings/PermissionsSettings/types';
 import { runtimeConfig } from '../../config/runtimeConfig';
 import { useTenantTopics } from '../../hooks/useTenantTopics';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
+import { useUserPermissions } from '../../hooks/useUserPermission';
+import { PermissionAction } from '../../enums/PermissionAction';
+import { Resource } from '../../enums/Resource';
 import { UserRole } from '../../enums/UserRole';
 import { httpJourneyStore } from '../../api/journeys/journeys';
 import type { Journey, JourneyTopic } from './journey';
@@ -67,6 +71,7 @@ const TileState = ({ text, alert }: { text: string; alert?: boolean }) => (
 const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysInTiles => {
     const { t } = useTranslation();
     const { hasRole, isSuperAdmin } = useUserRoles();
+    const { can } = useUserPermissions();
     // A centre builds on its Träger's layer: without the Träger known there is nothing safe to show.
     const on =
         scope.level === 'platform' ||
@@ -79,9 +84,10 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 .map((topic) => ({ id: topic.id, name: topic.name })),
         [topicQuery.data],
     );
-    const workspace = useJourneyWorkspace(store, scope, topics, on);
+    const workspace = useJourneyWorkspace(store, scope, topics, on, false);
     // The dialog edits what was there when it opened, and saves against exactly those versions.
     const [opened, setOpened] = useState<{ type: ConversationType; base: JourneyBase; journeys: Journey[] }>();
+    const [greetingOpen, setGreetingOpen] = useState(false);
     const setOpen = (type?: ConversationType) =>
         setOpened(type && { type, base: workspace.base, journeys: workspace.journeys });
     // The translation endpoint answers Träger and platform admins only.
@@ -90,7 +96,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
     if (!on) return { renderJourneys: undefined, dialog: null };
 
     const loadFailed = workspace.status === 'error' || topicQuery.isError;
-    const renderJourneys = (cardKey: ChatTypeCardKey) => {
+    const renderJourneyEntry = (cardKey: ChatTypeCardKey) => {
         if (workspace.status === 'forbidden') return <TileState text={t('journeys.tile.noAccess')} />;
         if (loadFailed) return <TileState text={t('journeys.tile.notLoaded')} alert />;
         if (workspace.status === 'loading') return <TileState text={t('journeys.tile.loading')} />;
@@ -147,7 +153,39 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
             />
         </GreetingTextsContext.Provider>
     );
-    return { renderJourneys, dialog };
+    const canEditGreeting = scope.level !== 'agency' && can(PermissionAction.Update, Resource.Tenant);
+    const greetingSearchKey = scope.level === 'platform' ? 'settings.greeting.title' : 'tenants.erstantwort.title';
+
+    return {
+        renderJourneys: (cardKey) => (
+            <>
+                {renderJourneyEntry(cardKey)}
+                {cardKey === 'oneOnOne' && canEditGreeting && (
+                    <div className={styles.entryActions} data-search-tile={greetingSearchKey}>
+                        <M3Button variant="text" onClick={() => setGreetingOpen(true)}>
+                            {t('journeys.greetingTexts.open')}
+                        </M3Button>
+                    </div>
+                )}
+            </>
+        ),
+        dialog: (
+            <>
+                {dialog}
+                {greetingOpen && (
+                    <Modal
+                        titleKey="journeys.greetingTexts.title"
+                        descriptionKey="journeys.greetingTexts.help"
+                        width={840}
+                        scrollableBody
+                        onClose={() => setGreetingOpen(false)}
+                    >
+                        <GreetingTextsForScope scope={scope} />
+                    </Modal>
+                )}
+            </>
+        ),
+    };
 };
 
 const OFF: JourneysInTiles = { renderJourneys: undefined, dialog: null };

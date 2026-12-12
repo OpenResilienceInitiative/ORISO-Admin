@@ -6,10 +6,9 @@ import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { GdprIcon, ImprintIcon } from '../../../components/CustomIcons/LegalIcons';
 import { snackbar } from '../../../components/Snackbar';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { AgencyAccessError } from '../../../api/agency/getAgencyById';
 import { PostCodeRange } from '../../../api/agency/getAgencyPostCodeRange';
 import { normalizeTopicIds } from '../../../api/agency/normalizeTopicIds';
@@ -74,7 +73,6 @@ import { resolveAgencyLiveChatLinksAccess } from '../../../constants/liveChatLin
 import { useDpaGate } from '../../../hooks/useDpaGate.hook';
 import { canStartNewCounselling } from '../../../utils/dpaBlockerGate';
 import { isFieldMounted, parseAgencyFieldValidationError } from '../../../api/agency/agencyValidationError';
-import type { AgencyData } from '../../../types/agency';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { describeAgencyValidationErrors, ValidationErrorField } from './agencyValidationFeedback';
 import { HintText } from '../../../components/HintText';
@@ -513,30 +511,6 @@ const AgencyPageEditForm = ({
         [initialValues.online, initialValues.topicIds, persistCard, tenantTopics?.length],
     );
 
-    // The agency legal-draft flow must know whether publication really completed before
-    // deleting the exact saved revision. Mutation callbacks are intentionally unsuitable
-    // for that transaction: they can be skipped after an unmount, while mutateAsync gives
-    // the caller one settled promise for the backend write.
-    const onSaveAgencyWide = useCallback(
-        async <T,>(formData: T) => {
-            try {
-                await mutateAsync(formData as Partial<AgencyData>);
-                snackbar.success({
-                    message: t(`message.agency.${isEditing ? 'updated' : 'add'}`),
-                    duration: 3,
-                });
-            } catch (error) {
-                if (error instanceof Response && error.status === 400) {
-                    snackbar.error({
-                        message: t('message.error.default'),
-                    });
-                }
-                throw error;
-            }
-        },
-        [isEditing, mutateAsync, t],
-    );
-
     const onCancel = useCallback(() => {
         if (isEditing) {
             form.resetFields();
@@ -596,14 +570,14 @@ const AgencyPageEditForm = ({
             ];
 
             return (
-                <ThemeProvider theme={orisoMuiTheme}>
+                <OrisoMuiThemeProvider>
                     <AgencyTileGrid tiles={masterDataTiles} />
-                </ThemeProvider>
+                </OrisoMuiThemeProvider>
             );
         }
 
         return (
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     initialValues={initialValues}
                     labelAlign="left"
@@ -628,7 +602,7 @@ const AgencyPageEditForm = ({
                         <ContactPersonCreateCard />
                     </CardGrid>
                 </Form>
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         );
     };
 
@@ -724,7 +698,6 @@ const AgencyPageEditForm = ({
                         collapsible={legalLayout === 'collapsible'}
                         agencyData={agencyData}
                         field="imprint"
-                        onSaveAgencyWide={onSaveAgencyWide}
                         saving={isAgencySaving}
                     />
                 ),
@@ -744,7 +717,6 @@ const AgencyPageEditForm = ({
                         collapsible={legalLayout === 'collapsible'}
                         agencyData={agencyData}
                         field="privacy"
-                        onSaveAgencyWide={onSaveAgencyWide}
                         saving={isAgencySaving}
                     />
                 ),
@@ -821,7 +793,7 @@ const AgencyPageEditForm = ({
                     isReadOnly &&
                     !isEditing &&
                     !isLegalSection && (
-                        <Button type="text" className="admin-m3-text-button" onClick={() => setReadOnly(false)}>
+                        <Button type="primary" onClick={() => setReadOnly(false)}>
                             {t('edit')}
                         </Button>
                     )}
@@ -834,12 +806,8 @@ const AgencyPageEditForm = ({
                             <Button type="text" className="admin-m3-text-button" onClick={onCancel}>
                                 {t('btn.cancel')}
                             </Button>
-                            <Button
-                                type="text"
-                                className="admin-m3-text-button"
-                                onClick={() => form.submit()}
-                                disabled={submitted}
-                            >
+                            {/* T-W7: the page's main action, as in the other edit shells. */}
+                            <Button type="primary" onClick={() => form.submit()} disabled={submitted}>
                                 {t('save')}
                             </Button>
                         </>

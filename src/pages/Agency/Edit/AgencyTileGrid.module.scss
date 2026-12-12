@@ -28,6 +28,9 @@
     }
 }
 
-.collapsedForm {
+/* The fields keep a readable width; the action row ("Bearbeiten", "Speichern") spans the whole tile
+   so its buttons sit at the tile's right edge, not at 720px in the middle of a wide tile. */
+
+.collapsedForm :global([data-admin-card-body]) > :not([data-admin-tile-footer]) {
     max-width: 720px;
 }

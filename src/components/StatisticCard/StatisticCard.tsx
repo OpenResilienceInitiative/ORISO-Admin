@@ -196,10 +196,8 @@ const CardValueRow = ({
     if (emptyHint) {
         return (
             <div className="statisticDashboard__cardValueRow statisticDashboard__cardValueRow--empty">
-                {/* Screen readers get the explicit wording; the dash is purely visual. */}
-                <strong aria-label={value}>
-                    <span aria-hidden="true">–</span>
-                </strong>
+                {/* The dash is purely visual; the hint next to it says why there is no figure. */}
+                <strong aria-hidden="true">–</strong>
                 <span className="statisticDashboard__cardEmptyHint">{emptyHint}</span>
             </div>
         );

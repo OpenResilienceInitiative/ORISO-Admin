@@ -12,7 +12,7 @@
 .trigger {
     display: inline-flex;
     max-width: 100%;
-    height: 48px;
+    height: 3rem;
     box-sizing: border-box;
     align-items: center;
     padding: 0 12px 0 16px;
@@ -21,7 +21,7 @@
     border-radius: 24px;
     color: var(--m3-on-surface, #1b1b1c);
     cursor: pointer;
-    font: 500 16px/24px var(--m3-body-font-family);
+    font: 500 1rem/1.5rem var(--m3-body-font-family);
     gap: mui.$mui-unit;
 
     &:hover {
@@ -40,7 +40,7 @@
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 
     svg {
         width: 20px;
@@ -88,7 +88,7 @@
 
 .level {
     display: flex;
-    min-height: 44px;
+    min-height: 2.75rem;
     align-items: center;
     padding: 0 12px;
     border: 0;
@@ -96,7 +96,7 @@
     border-radius: 12px;
     color: var(--m3-on-surface, #1b1b1c);
     cursor: pointer;
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     gap: 12px;
     text-align: start;
 
@@ -117,7 +117,7 @@
 
 .search {
     display: flex;
-    height: 44px;
+    min-height: 2.75rem;
     box-sizing: border-box;
     align-items: center;
     padding: 0 12px;
@@ -136,7 +136,7 @@
         border: 0;
         background: transparent;
         color: var(--m3-on-surface, #1b1b1c);
-        font: 400 16px/24px var(--m3-body-font-family);
+        font: 400 1rem/1.5rem var(--m3-body-font-family);
         outline: none;
     }
 }
@@ -161,9 +161,9 @@
     em {
         flex: 0 0 auto;
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 12px;
+        font-size: 0.75rem;
         font-style: normal;
-        line-height: 16px;
+        line-height: 1rem;
     }
 }
 
@@ -184,15 +184,15 @@
     }
 
     strong {
-        font-size: 14px;
+        font-size: 0.875rem;
         font-weight: 600;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 
     small {
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: 0.75rem;
+        line-height: 1rem;
     }
 }
 
@@ -200,7 +200,7 @@
     margin: 0;
     padding: mui.$mui-unit 12px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
 }
 
 .chips {
@@ -213,7 +213,7 @@
 .chip {
     display: inline-flex;
     min-width: 0;
-    min-height: 32px;
+    min-height: 2rem;
     box-sizing: border-box;
     align-items: center;
     padding: 4px 6px 4px 12px;
@@ -221,10 +221,10 @@
     background: var(--m3-surface-container-lowest, #ffffff);
     border-radius: 16px;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     gap: 6px;
-    line-height: 20px;
+    line-height: 1.25rem;
 
     > span {
         overflow: hidden;
@@ -236,8 +236,8 @@
 
     small {
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: 0.75rem;
+        line-height: 1rem;
     }
 
     button {

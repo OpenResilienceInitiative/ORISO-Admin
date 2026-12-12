@@ -8,15 +8,15 @@
 
     h1 {
         margin-block: 24px 16px;
-        font-size: 24px;
-        line-height: 32px;
+        font-size: 1.5rem;
+        line-height: 2rem;
     }
 }
 
 .notice,
 .hint {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     color: var(--m3-on-surface-variant);
 }
 
@@ -114,8 +114,8 @@
 .topicLabel {
     color: var(--m3-on-surface);
     overflow-wrap: anywhere;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
 }
 
 .empty {
@@ -137,8 +137,8 @@
 
 .locked {
     display: block;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
     color: var(--m3-on-surface-variant);
 }
 

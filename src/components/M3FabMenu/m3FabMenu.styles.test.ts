@@ -16,9 +16,11 @@ describe('M3FabMenu action colour roles', () => {
         expect(styles).not.toMatch(/--oriso-app-/);
         // The fill is the brand colour guarded against the rose label on it (#1322).
         expect(actionBlock).toMatch(
-            /--m3-fab-menu-primary-container:\s*var\(--admin-accent-on-container,\s*var\(--m3-primary,\s*#a5000a\)\)/i,
+            /--m3-fab-menu-primary-container:\s*var\(\s*--admin-fab-menu-surface,\s*var\(--admin-accent-on-container,\s*var\(--m3-primary,\s*#a5000a\)\)\s*\)/i,
         );
-        expect(actionBlock).toMatch(/--m3-fab-menu-on-primary-container:\s*var\(--m3-primary-container,\s*#ffe2de\)/i);
+        expect(actionBlock).toMatch(
+            /--m3-fab-menu-on-primary-container:\s*var\(--admin-fab-menu-on-surface,\s*var\(--m3-primary-container,\s*#ffe2de\)\)/i,
+        );
         expect(actionBlock).toMatch(/\.item\s*{[^}]*background:\s*var\(--m3-fab-menu-primary-container\)/is);
         expect(actionBlock).toMatch(/\.item\s*{[^}]*color:\s*var\(--m3-fab-menu-on-primary-container\)/is);
         expect(actionBlock).not.toMatch(/\.itemActive\s*{[^}]*(?:outline|box-shadow)/is);
@@ -27,9 +29,11 @@ describe('M3FabMenu action colour roles', () => {
     });
 
     it('colours neutral actions per item, not per menu, so the tone follows the action (#992)', () => {
-        expect(actionBlock).toMatch(/--m3-fab-menu-secondary:\s*var\(--m3-secondary,\s*#4c555f\)/i);
         expect(actionBlock).toMatch(
-            /--m3-fab-menu-on-secondary-container:\s*var\(--m3-on-secondary-container,\s*#e7effc\)/i,
+            /--m3-fab-menu-secondary:\s*var\(--admin-fab-menu-neutral-surface,\s*var\(--m3-secondary,\s*#4c555f\)\)/i,
+        );
+        expect(actionBlock).toMatch(
+            /--m3-fab-menu-on-secondary-container:\s*var\(\s*--admin-fab-menu-on-neutral-surface,\s*var\(--m3-on-secondary-container,\s*#e7effc\)\s*\)/i,
         );
         expect(actionBlock).toMatch(/\.itemNeutral\s*{[^}]*background:\s*var\(--m3-fab-menu-secondary\)/is);
         expect(actionBlock).toMatch(/\.itemNeutral\s*{[^}]*color:\s*var\(--m3-fab-menu-on-secondary-container\)/is);
@@ -44,9 +48,8 @@ describe('M3FabMenu action colour roles', () => {
         expect(styles).toMatch(
             /@media screen and \(max-width:\s*767px\)[\s\S]*\.action[\s\S]*\.stack[\s\S]*max-width:\s*calc\(100vw - 12px\)/i,
         );
-        expect(styles).toMatch(
-            /@media screen and \(max-width:\s*767px\)[\s\S]*\.action[\s\S]*\.item[\s\S]*max-width:\s*calc\(100vw - 12px\)/i,
-        );
+        // The item follows its containing stack, including narrower scroll decks.
+        expect(actionBlock).toMatch(/\.item\s*\{\s*max-width:\s*100%/i);
     });
 });
 

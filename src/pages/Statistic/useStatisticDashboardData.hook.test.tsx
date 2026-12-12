@@ -105,6 +105,18 @@ describe('statistics name lookups for a Statistik-Leser·in (ORISO-UserService#1
         expect(urls()).toEqual([statisticsAgencyNamesEndpoint]);
     });
 
+    it('asks only the public topic list without topic read access (#1504)', async () => {
+        getDashboardStatistics.mockResolvedValue({
+            generatedAt: '2026-11-17T10:00:00Z',
+            scope: 'TENANT',
+            targets: [target('TENANT', 1)],
+        });
+        renderHook(() => useStatisticDashboardData({ canReadTopics: false }), { wrapper });
+
+        await waitFor(() => expect(urls()).toContain(`${topicEndpoint}public`));
+        expect(urls().some((url) => url.startsWith(topicAdminEndpoint))).toBe(false);
+    });
+
     it('keeps the admin lookups for a platform admin', async () => {
         renderHook(() => useStatisticDashboardData(), { wrapper });
 

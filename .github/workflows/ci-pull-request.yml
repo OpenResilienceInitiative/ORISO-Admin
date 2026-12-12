@@ -25,7 +25,7 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ github.sha }}
                   persist-credentials: false
@@ -61,13 +61,14 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ github.sha }}
+                  fetch-depth: 2
                   persist-credentials: false
 
             - name: Set up Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
                   cache: npm
@@ -78,8 +79,24 @@ jobs:
                   npm ci --ignore-scripts
                   npm run prepare:runtime
 
+            # The depth-2 checkout holds the merge commit's parents, which are
+            # the base *at merge time*. Once dev moves after the push,
+            # pull_request.base.sha is no longer among them and `git ls-tree`
+            # fails with "not a tree object". Fetch that one commit explicitly.
+            - name: Fetch the pull request base commit
+              if: github.event_name == 'pull_request'
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
             - name: Verify configured lint failure controls
-              run: npm run test:lint-controls
+              run: |
+                  if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+                      # The base branch can advance after the event payload was created.
+                      VERIFICATION_LINT_BASE_SHA="$(git rev-parse --verify 'HEAD^1^{commit}')"
+                      export VERIFICATION_LINT_BASE_SHA
+                  fi
+                  npm run test:lint-controls
 
             - name: Verify native unit teardown errors and healthy controls
               run: node scripts/verify-native-unit-errors.mjs
@@ -106,7 +123,7 @@ jobs:
             - name: Upload unit file timings
               if: always()
               continue-on-error: true
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: unit-file-timings-${{ matrix.shard }}
                   path: ${{ runner.temp }}/unit-file-timings.json
@@ -115,14 +132,15 @@ jobs:
 
             - name: Upload unit verification inventory
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: unit-verification-${{ matrix.shard }}
                   path: verification-artifacts/
                   if-no-files-found: warn
 
     # Functional evidence retains rendering/play and integrity gates.
-    # Compliance is DEFERRED/NOT_RUN here; strict diagnostics are independent.
+    # The full inventory defers compliance. The selected product stories below
+    # also get a strict audit in this required check; diagnostics stay separate.
     storybook-tests:
         name: Storybook functional verification (compliance deferred)
         runs-on: ubuntu-latest
@@ -130,13 +148,13 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
               with:
                   ref: ${{ github.sha }}
                   persist-credentials: false
 
             - name: Set up Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
                   cache: npm
@@ -171,9 +189,15 @@ jobs:
                   VERIFICATION_SOURCE_SHA: ${{ github.sha }}
               run: npm run test:storybook:functional
 
+            - name: Enforce accessibility for selected product stories
+              if: ${{ !cancelled() && (steps.functional_controls.outcome == 'success' || steps.functional_controls.outcome == 'failure') }}
+              env:
+                  VERIFICATION_SOURCE_SHA: ${{ github.sha }}
+              run: npm run test:storybook:product-a11y
+
             - name: Upload Storybook verification evidence
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: storybook-functional-verification
                   path: |
@@ -188,9 +212,9 @@ jobs:
         timeout-minutes: 20
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
             - name: Set up Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
                   cache: npm
@@ -206,7 +230,7 @@ jobs:
               run: npm run test:verification-controls
             - name: Upload separate strict diagnostic evidence
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: storybook-strict20-diagnostic
                   path: verification-artifacts/
@@ -218,9 +242,9 @@ jobs:
         timeout-minutes: 45
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@v7
             - name: Set up Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version-file: .nvmrc
                   cache: npm
@@ -238,7 +262,7 @@ jobs:
               run: npm run test:storybook:functional -- --no-file-parallelism --isolate
             - name: Upload separate serial-file comparison evidence
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: storybook-functional-serial-comparison
                   path: |

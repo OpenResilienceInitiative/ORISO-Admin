@@ -27,6 +27,8 @@ export interface CollapsibleFieldProps {
     layout?: 'inline' | 'row';
     /** Trailing glyph inside the row pill, e.g. a chevron on select fields. */
     trailing?: ReactNode;
+    /** Product-tour anchor (`data-tour-target`) on the slot. */
+    tourTarget?: string;
 }
 
 const WIDTH_TRANSITION = 'width 200ms cubic-bezier(0.2, 0, 0, 1)';
@@ -88,6 +90,7 @@ export const CollapsibleField = ({
     icon,
     layout = 'inline',
     trailing,
+    tourTarget,
 }: CollapsibleFieldProps) => {
     const { t } = useTranslation();
     const slotRef = useRef<HTMLDivElement>(null);
@@ -160,6 +163,7 @@ export const CollapsibleField = ({
             className={classNames(styles.slot, { [styles.slotRow]: layout === 'row' }, className)}
             data-collapsed={collapsed || undefined}
             data-field-key={fieldKey}
+            data-tour-target={tourTarget}
         >
             {collapsed && (
                 <button
@@ -190,7 +194,14 @@ export const CollapsibleField = ({
                     <span className={styles.label}>{pillText ?? label}</span>
                     {/* Phone checklist row (<600px): label and value side by side; CSS picks one of the two. */}
                     <span className={styles.rowText}>
-                        <span className={styles.rowLabel}>{label}</span>
+                        {/* With a value, the label already leads the accessible name. CSS draws it
+                            (data-label), so the visible text axe compares with the name is the value alone
+                            and stays inside the name (label-content-name-mismatch, WCAG 2.5.3). */}
+                        {valueSummary ? (
+                            <span className={styles.rowLabel} data-label={label} />
+                        ) : (
+                            <span className={styles.rowLabel}>{label}</span>
+                        )}
                         {valueSummary && <span className={styles.rowValue}>{valueSummary}</span>}
                     </span>
                     {trailing && layout === 'row' && (

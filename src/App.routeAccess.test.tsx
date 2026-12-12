@@ -20,6 +20,9 @@ vi.mock('./hooks/useTenantData.hook', () => ({
     useTenantData: () => ({ isLoading: false, data: { settings: { featureTopicsEnabled: fixture.topicsEnabled } } }),
 }));
 vi.mock('./hooks/usePublicTenantData.hook', () => ({ usePublicTenantData: () => ({ isFetched: true }) }));
+vi.mock('./hooks/usePlatformBranding.hook', () => ({
+    usePlatformBranding: () => ({ theming: undefined, isReady: true }),
+}));
 vi.mock('./hooks/useUserData.hook', () => ({ useUserData: () => ({ data: { twoFactorAuth: { isActive: true } } }) }));
 vi.mock('./hooks/useAccountInactivityActivity.hook', () => ({ useAccountInactivityActivity: () => undefined }));
 vi.mock('./hooks/useAdminTheme.hook', () => ({ useAdminTheme: () => undefined }));

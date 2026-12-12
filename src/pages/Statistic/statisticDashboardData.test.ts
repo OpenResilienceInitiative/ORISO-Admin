@@ -340,6 +340,53 @@ describe('statisticDashboardData', () => {
         expect(data.fallbackIdsByScope.tenant).toEqual(['tenant-1', 'tenant-2']);
     });
 
+    it('counts the active Beratungsstellen of the whole platform from the backend (A-B2)', () => {
+        const response: AdminDashboardStatisticsResponse = {
+            generatedAt: '2026-07-11T10:00:00Z',
+            scope: 'PLATFORM',
+            targets: [
+                agencyTarget({ targetType: 'PLATFORM', tenantId: null, agencyId: null, activeAgencyCount: 6 }),
+                agencyTarget({ targetType: 'TENANT', tenantId: 1, agencyId: null, activeAgencyCount: 4 }),
+                agencyTarget({ targetType: 'TENANT', tenantId: 2, agencyId: null, activeAgencyCount: 2 }),
+            ],
+        };
+        const data = buildStatisticData(response, emptyLookups, now);
+
+        // the platform answer has no Beratungsstelle rows to count, so the number comes from the backend
+        expect(data.statisticsById['platform-total'].metrics.activeAgencies).toBe(6);
+        expect(data.statisticsById['tenant-1'].metrics.activeAgencies).toBe(4);
+        expect(data.statisticsById['tenant-2'].metrics.activeAgencies).toBe(2);
+    });
+
+    it('shows 0 active Beratungsstellen when the backend says 0, even with Beratungsstelle rows', () => {
+        // rows can exist for Beratungsstellen that only have old cases and no active counsellor
+        const data = buildStatisticData(
+            tenantScopeResponse([
+                agencyTarget({ targetType: 'TENANT', agencyId: null, activeAgencyCount: 0 }),
+                agencyTarget({ agencyId: 11 }),
+                agencyTarget({ agencyId: 12 }),
+            ]),
+            emptyLookups,
+            now,
+        );
+
+        expect(data.statisticsById['tenant-5'].metrics.activeAgencies).toBe(0);
+    });
+
+    it('still counts the Beratungsstelle rows when an older backend sends no active count', () => {
+        const data = buildStatisticData(
+            tenantScopeResponse([
+                agencyTarget({ targetType: 'TENANT', agencyId: null }),
+                agencyTarget({ agencyId: 11 }),
+                agencyTarget({ agencyId: 12 }),
+            ]),
+            emptyLookups,
+            now,
+        );
+
+        expect(data.statisticsById['tenant-5'].metrics.activeAgencies).toBe(2);
+    });
+
     it('passes the suppressionDisabled flag through from the backend', () => {
         const withFlag = { ...tenantScopeResponse([agencyTarget()]), suppressionDisabled: true };
 

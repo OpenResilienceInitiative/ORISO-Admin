@@ -21,10 +21,10 @@
 
 .label {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .meta {
@@ -33,9 +33,9 @@
     max-width: 100%;
     align-items: center;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     gap: 4px;
-    line-height: 16px;
+    line-height: 1rem;
 
     svg {
         width: 18px;
@@ -46,8 +46,8 @@
 
 .supportingText {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .readOnlyButton {
@@ -60,7 +60,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    color: #ffffff;
+    color: var(--m3-on-primary);
     cursor: default;
 
     &:focus-visible {
@@ -103,7 +103,7 @@
     border: 0;
     border-radius: 50%;
     box-shadow: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
-    color: #ffffff;
+    color: var(--m3-on-primary);
     cursor: pointer;
 
     &:focus-visible {
@@ -119,8 +119,8 @@
 
 .compact {
     .label {
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
         overflow-wrap: anywhere;
     }
 
@@ -138,8 +138,10 @@
 
 .active {
     background: var(--m3-primary, #a5000a);
+    color: var(--m3-on-primary, #ffffff);
 }
 
 .inactive {
     background: var(--m3-secondary, #4c555f);
+    color: var(--m3-on-secondary, #ffffff);
 }

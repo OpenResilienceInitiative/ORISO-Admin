@@ -98,6 +98,13 @@ const TabContent = ({ item, isActive }: { item: AdminSegmentedTabItem; isActive:
     );
 };
 
+/**
+ * Stable product-tour anchor of a tab: the last path segment of its id, so a
+ * route tab with an entity id (`/admin/agency/12/legal-settings`) still has
+ * one name (`tab-legal-settings`) in every tour.
+ */
+export const tabTourTarget = (id: string) => `tab-${id.split('/').filter(Boolean).pop() ?? id}`;
+
 const getItemClassName = (isActive: boolean, isDisabled?: boolean) =>
     classNames(styles.item, {
         [styles.itemActive]: isActive,
@@ -132,6 +139,7 @@ const TabLink = ({
             role="tab"
             aria-selected={isActive}
             data-tab-id={item.id}
+            data-tour-target={tabTourTarget(item.id)}
             hidden={hidden}
             className={getItemClassName(isActive)}
             onClick={() => onChange?.(item.id)}
@@ -265,6 +273,25 @@ export const AdminSegmentedTabs = ({ activeId, ariaLabel, className, items, onCh
         return () => fonts.removeEventListener('loadingdone', remeasure);
     }, []);
 
+    // The personal text size (ORISO-Admin#1742) is a style on <html>: when it changes, every tab
+    // width changes too, so all tabs, the hidden ones included, are measured again.
+    useEffect(() => {
+        if (typeof MutationObserver === 'undefined') {
+            return undefined;
+        }
+        const root = document.documentElement;
+        let scale = root.style.getPropertyValue('--admin-personal-text-scale');
+        const observer = new MutationObserver(() => {
+            const next = root.style.getPropertyValue('--admin-personal-text-scale');
+            if (next !== scale) {
+                scale = next;
+                setMeasuredFor(null);
+            }
+        });
+        observer.observe(root, { attributes: true, attributeFilter: ['style'] });
+        return () => observer.disconnect();
+    }, []);
+
     const isHidden = (id: string) => !measuring && hiddenIds.includes(id);
     const overflow = measuring ? [] : items.filter((item) => hiddenIds.includes(item.id));
     const showMore = measuring || overflow.length > 0;
@@ -343,6 +370,7 @@ export const AdminSegmentedTabs = ({ activeId, ariaLabel, className, items, onCh
                                 aria-selected={isActive}
                                 aria-disabled={item.disabled || undefined}
                                 data-tab-id={item.id}
+                                data-tour-target={tabTourTarget(item.id)}
                                 hidden={isHidden(item.id)}
                                 className={getItemClassName(isActive, item.disabled)}
                                 disabled={item.disabled}

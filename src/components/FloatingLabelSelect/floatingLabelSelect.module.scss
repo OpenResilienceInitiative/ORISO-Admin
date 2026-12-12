@@ -100,9 +100,9 @@
     :global(.ant-select-selection-item),
     :global(.ant-select-selection-search-input) {
         color: var(--m3-on-surface, #1b1b1c);
-        font-size: 16px;
+        font-size: 1rem;
         letter-spacing: 0.5px;
-        line-height: 24px;
+        line-height: 1.5rem;
     }
 
     /* The element that takes focus. antd sets 14px on it through a 4-class selector, which
@@ -110,7 +110,7 @@
        16px (#1127). One class more than antd's, so this one wins. */
 
     &:global(.ant-select.ant-select-single) :global(.ant-select-selector) :global(.ant-select-selection-search-input) {
-        font-size: 16px;
+        font-size: 1rem;
     }
 
     :global(.ant-select-selection-placeholder) {
@@ -132,7 +132,7 @@
     }
 
     &:global(.ant-select-multiple) :global(.ant-select-selection-search-input) {
-        height: 24px !important;
+        height: 1.5rem !important;
     }
 
     &:global(.ant-select-multiple) :global(.ant-select-selection-overflow) {
@@ -196,10 +196,10 @@
     :global(.ant-select-item-option-content) {
         padding: 12px;
         color: var(--m3-on-surface, #1b1b1c);
-        font-size: 14px;
+        font-size: 0.875rem;
         font-weight: 500;
         letter-spacing: 0.1px;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 
     :global(.ant-select-item-option-active:not(.ant-select-item-option-disabled)) {
@@ -212,11 +212,13 @@
 
     :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled)) {
         border-radius: 12px;
-        background: var(--admin-select-selected-surface, #9ba4b0);
+        background: var(--admin-field-selected-surface);
     }
 
-    :global(.ant-select-item-option-selected .ant-select-item-option-content) {
-        color: #ffffff;
+    // White on the old grey-blue #9ba4b0 read 2.4:1 in every scheme; the tonal selection pair reads >= 4.5:1.
+    // A selected DISABLED option keeps the popup surface, so it keeps the popup's own ink (`--m3-on-surface`).
+    :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled) .ant-select-item-option-content) {
+        color: var(--admin-field-selected-text);
     }
 
     :global(.ant-select-item-option-selected .ant-select-item-option-content):before {

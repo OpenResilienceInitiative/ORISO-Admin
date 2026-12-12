@@ -2,20 +2,9 @@
     margin-top: 1.5rem;
 }
 
-.radioGroup {
-    :global(label) {
-        font-family: Nunito, sans-serif;
-        font-style: normal;
-        font-weight: 400;
-        font-size: 16px;
-        line-height: 24px;
-        color: rgb(0 0 0 / 90%);
-        height: auto !important;
-    }
-
-    :global(.ant-form-item-control) {
-        margin-top: 8px;
-    }
+/* The explanation keeps the same gap to the first control as the Verantwortliche tile. */
+.intro {
+    margin-bottom: 20px;
 }
 
 .warning:global(.ant-alert.ant-alert-warning) {
@@ -29,8 +18,8 @@
     margin: 0 0 16px;
     background: var(--admin-field-surface, #fcf9f9);
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .inheritedDpoLabel {
@@ -40,12 +29,12 @@
 .inheritedDpoChip {
     display: inline-block;
     padding: 0 8px;
-    border: 1px solid #c4c6cf;
+    border: 1px solid var(--m3-outline-variant, #c4c6cf);
     border-radius: 8px;
     margin-left: 4px;
-    color: rgb(68 71 72);
-    font-size: 12px;
-    line-height: 20px;
+    color: var(--m3-on-surface-variant, #444748);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
     white-space: nowrap;
 }
 

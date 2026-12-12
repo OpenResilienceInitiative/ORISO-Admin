@@ -1,17 +1,7 @@
-.radioGroup {
-    :global(label) {
-        font-family: Nunito, sans-serif;
-        font-style: normal;
-        font-weight: 400;
-        font-size: 16px;
-        line-height: 24px;
-        color: rgb(0 0 0 / 90%);
-        height: auto !important;
-    }
-
-    :global(.ant-form-item-control) {
-        margin-top: 8px;
-    }
+.divider {
+    border: 0;
+    border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
+    margin: 24px 0;
 }
 
 .createConsultant {
@@ -31,7 +21,7 @@
 .assignedTitle {
     margin: 0 0 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
 }
 
 .assignedEmpty {

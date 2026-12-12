@@ -95,8 +95,8 @@ const formatDay = (dateTime: string, language: string) => {
 const helpTooltipSx = {
     backgroundColor: '#000',
     color: '#fff',
-    fontSize: 14,
-    lineHeight: '20px',
+    fontSize: '0.875rem',
+    lineHeight: '1.25rem',
     maxWidth: 320,
     p: 1.5,
 };
@@ -201,6 +201,10 @@ export const StatisticsSettingsCard = ({ data, isLoading, isSaving, error, onSav
                                                     <IconButton
                                                         aria-label={t('globalSettings.statistics.stand.helpLabel')}
                                                         size="small"
+                                                        // MUI's default icon colour is light-only: 1.05:1 on the dark card.
+                                                        sx={{
+                                                            color: 'var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748))',
+                                                        }}
                                                     >
                                                         <InfoOutlinedIcon fontSize="small" />
                                                     </IconButton>

@@ -1,24 +1,345 @@
-// "?" tour launcher: the classic FAB corner, outside the page flow (plan 3.5/3.7).
-// M3FabMenu itself sits in page flow, so this wrapper pins it to the viewport.
 .launcher {
     position: fixed;
-    // Above sticky page headers (900), below the phone bottom bar (950): its
-    // open "Mehr" sheet and scrim must cover the launcher. Modals (1000) and
-    // the pop-up stack (2100) stay on top.
+    // The closed launcher still steps aside for the mobile navigation and pop-ups.
     z-index: 940;
     right: 24px;
     bottom: 24px;
-    // The wrapper spans only the FAB; the menu stack is absolutely positioned.
-    pointer-events: none;
 
-    > * {
-        pointer-events: auto;
-    }
-
-    // Phones: the floating bottom bar (6px inset) owns the bottom edge. Lift the
-    // FAB above the measured bar height and align it with the bar's inset.
     @media (max-width: 767.98px) {
         right: 6px;
         bottom: calc(var(--tour-launcher-nav-inset, 84px) + 12px);
     }
+
+    .trigger {
+        background: var(--admin-control-active, var(--m3-primary, #a5000a));
+        color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
+        box-shadow: var(--m3-elevation-3);
+
+        &:hover {
+            background: color-mix(in srgb, var(--admin-control-active, var(--m3-primary, #a5000a)) 92%, currentColor);
+        }
+    }
+}
+
+.dialog {
+    --tour-ink: var(--m3-on-surface, #1b1b1c);
+    --tour-quiet: var(--m3-on-surface-variant, #444748);
+    --tour-accent: var(--admin-control-active, var(--m3-primary, #a5000a));
+    --tour-line: var(--m3-outline-variant, #c4c7c8);
+    --tour-raised: var(--m3-surface-container-lowest, #ffffff);
+
+    max-inline-size: calc(100vw - 32px);
+}
+
+.dialogBody {
+    min-inline-size: 0;
+    color: var(--tour-ink);
+}
+
+.summary {
+    display: grid;
+    gap: 8px;
+    margin-block-end: 20px;
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+        margin: 0;
+    }
+
+    strong {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    span {
+        color: var(--tour-quiet);
+        font-size: 0.875rem;
+    }
+}
+
+.feedback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-block-end: 16px;
+
+    p {
+        margin: 0;
+    }
+}
+
+.bar {
+    display: block;
+    inline-size: 100%;
+    block-size: 6px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: var(--m3-surface-container-highest, #e3e2e2);
+    appearance: none;
+
+    &::-webkit-progress-bar {
+        background: var(--m3-surface-container-highest, #e3e2e2);
+    }
+
+    &::-webkit-progress-value {
+        border-radius: 999px;
+        background: var(--tour-accent);
+    }
+
+    &::-moz-progress-bar {
+        border-radius: 999px;
+        background: var(--tour-accent);
+    }
+}
+
+.boardFrame {
+    position: relative;
+}
+
+.board {
+    overflow-x: auto;
+    padding-block-end: 4px;
+    scrollbar-width: thin;
+}
+
+.boardRow {
+    display: grid;
+    grid-auto-columns: minmax(min(220px, 76vw), 300px);
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 16px;
+    align-items: start;
+}
+
+.column {
+    display: grid;
+    gap: 10px;
+    min-inline-size: 0;
+}
+
+.columnHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-block-size: 32px;
+
+    > svg {
+        color: var(--tour-accent);
+        font-size: 1.25rem;
+    }
+
+    h3 {
+        margin: 0;
+        color: var(--tour-ink);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        overflow-wrap: break-word;
+    }
+}
+
+.count {
+    flex-basis: 100%;
+    padding-inline-start: 28px;
+    color: var(--tour-quiet);
+    font-size: 0.8125rem;
+}
+
+.tours {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--tour-line);
+    border-radius: 16px;
+    background: var(--tour-raised);
+    color: var(--tour-ink);
+
+    &[data-recommended] {
+        border: 2px solid var(--tour-accent);
+    }
+
+    > button {
+        justify-self: start;
+    }
+}
+
+.chip {
+    justify-self: start;
+    padding: 2px 10px;
+    border-radius: 8px;
+    background: var(--m3-primary-container, #ffdad5);
+    color: var(--m3-on-primary-container, #410001);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cardHead {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: break-word;
+    }
+}
+
+.status {
+    color: var(--tour-quiet);
+    font-size: 0.8125rem;
+}
+
+.summaryText {
+    margin: 0;
+    color: var(--tour-quiet);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.meta {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    color: var(--tour-quiet);
+    font-size: 0.8125rem;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    svg {
+        font-size: 1rem;
+    }
+}
+
+.next {
+    color: var(--tour-ink);
+    font-weight: 500;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: 8px 14px;
+    border: 1px solid var(--tour-line);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--tour-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        background: color-mix(in srgb, var(--tour-ink) 6%, transparent);
+    }
+}
+
+.rowTitle {
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+}
+
+.statusDone {
+    flex: none;
+    color: var(--tour-accent);
+    font-size: 1.25rem !important;
+}
+
+.statusOpen {
+    flex: none;
+    color: var(--m3-outline, #747878);
+    font-size: 1.25rem !important;
+}
+
+.statusRing {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 1px;
+    border: 2px solid var(--tour-accent);
+    border-radius: 50%;
+    background: conic-gradient(var(--tour-accent) 0 35%, transparent 0);
+}
+
+.scrollButton {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 50%;
+    box-shadow: var(--m3-elevation-2);
+    transform: translateY(-50%);
+
+    // At the edge the arrow stays in the accessibility tree, disabled, but no longer covers a card.
+    &:disabled {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+.scrollPrevious {
+    inset-inline-start: -8px;
+}
+
+.scrollNext {
+    inset-inline-end: -8px;
+}
+
+.manage {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+    color: var(--tour-accent);
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+        background: color-mix(in srgb, var(--tour-accent) 8%, transparent);
+    }
+}
+
+.row,
+.manage,
+.columnHead h3,
+.cardHead h4 {
+    &:focus-visible {
+        outline: 2px solid var(--tour-accent);
+        outline-offset: 2px;
+    }
+}
+
+.screenReader {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

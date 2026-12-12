@@ -2,8 +2,8 @@
 .description {
     margin: 0 0 16px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 // Same surface as the inherited DPO hint of the legal contact tile (Admin#1067).
@@ -15,15 +15,15 @@
     margin: 0 0 16px;
     background: var(--admin-field-surface, #fcf9f9);
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 8px;
-    line-height: 20px;
+    line-height: 1.25rem;
 
     svg {
         flex: none;
         margin-top: 1px;
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 20px;
+        font-size: 1.25rem;
     }
 }
 
@@ -49,9 +49,9 @@
     border: 1px solid #c4c6cf;
     border-radius: 8px;
     margin-left: 4px;
-    color: rgb(68 71 72);
-    font-size: 12px;
-    line-height: 20px;
+    color: var(--m3-on-surface-variant);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
     white-space: nowrap;
 }
 
@@ -76,21 +76,21 @@
 }
 
 .rowName {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .rowHolder {
     display: block;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 400;
-    line-height: 18px;
+    line-height: 1.125rem;
 }
 
 .empty {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
 }

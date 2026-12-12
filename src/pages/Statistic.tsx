@@ -16,7 +16,6 @@ import { DashboardEmptyState } from '../components/DashboardEmptyState/Dashboard
 import { Page } from '../components/Page';
 import { CardGrid } from '../components/CardGrid';
 import cardStyles from '../components/Card/styles.module.scss';
-import Spinner from '../components/Spinner/Spinner';
 import { AnimatedValue, StatisticCard } from '../components/StatisticCard/StatisticCard';
 import { UserRole } from '../enums/UserRole';
 import { useUserRoles } from '../hooks/useUserRoles.hook';
@@ -76,6 +75,7 @@ import type {
 } from './Statistic/statisticDashboardData';
 import { TutorialStatisticsSection } from './Statistic/TutorialStatisticsSection';
 import { StatisticInfoRow } from './Statistic/StatisticInfoRow';
+import { StatisticSkeleton } from './Statistic/StatisticSkeleton';
 import { useStatisticAgencyDirectory, useStatisticDashboardData } from './Statistic/useStatisticDashboardData.hook';
 import type {
     CardMenuKey,
@@ -1033,11 +1033,12 @@ const isFilterStatsEmpty = (stats: FilterTargetStatistics): boolean =>
     Object.values(stats.conversation).every((segmentValues) => segmentValues.every((value) => value === 0));
 
 const buildChangeTrend = (current: MetricValue, previous: MetricValue): TrendBadgeDefinition | undefined => {
-    if (current === null || previous === null || (previous === 0 && current === 0)) {
+    // Without requests last month there is nothing to compare with: a "+100 %" would be made up (A-B2).
+    if (current === null || previous === null || previous === 0) {
         return undefined;
     }
 
-    const change = previous === 0 ? 100 : Math.round(((current - previous) / previous) * 100);
+    const change = Math.round(((current - previous) / previous) * 100);
     const magnitude = Math.abs(change);
 
     if (change < 0) {
@@ -1983,7 +1984,11 @@ export const Statistic = () => {
         isLoading: isDashboardLoading,
         isUnavailable: isStatisticUnavailable,
         drill,
-    } = useStatisticDashboardData({ drillTenantId, isStatisticsReader });
+    } = useStatisticDashboardData({
+        drillTenantId,
+        isStatisticsReader,
+        canReadTopics: isSuperAdmin || hasRole(UserRole.TopicAdmin),
+    });
     const { isLoading: isStatisticLoading, agencyLevelHint } = resolveStatisticView({
         isSuperAdmin: hasPlatformView,
         activeScope,
@@ -2326,7 +2331,7 @@ export const Statistic = () => {
     return (
         <Page>
             <Page.Title>
-                {/* One picker for level and Träger/Beratungsstelle (ORISO-Admin#1510), one divider under it. */}
+                {/* One picker for level and Träger/Beratungsstelle (ORISO-Admin#1510); it stands free, not on a divider. */}
                 <div className="statisticDashboard__headerRow">
                     <StatisticScopePicker
                         levels={pickerLevels}
@@ -2392,16 +2397,13 @@ export const Statistic = () => {
                             </div>
                         )}
                         {isStatisticLoading && (
-                            <div className="statisticDashboard__loading" role="status" aria-live="polite">
-                                <Spinner />
-                                <p>
-                                    {translateDashboardKey(
-                                        translate,
-                                        'statistic.dashboard.loading',
-                                        'Statistik wird geladen …',
-                                    )}
-                                </p>
-                            </div>
+                            <StatisticSkeleton
+                                label={translateDashboardKey(
+                                    translate,
+                                    'statistic.dashboard.loading',
+                                    'Statistik wird geladen …',
+                                )}
+                            />
                         )}
                         {!isStatisticLoading && !isStatisticUnavailable && (
                             <>

@@ -17,7 +17,7 @@
     --nav-tile-icon: var(--admin-accent-on-container, var(--m3-primary, #a5000a));
     --nav-selected: var(--admin-field-selected-surface, #ffe2de);
     --nav-selected-text: var(--admin-field-selected-text, #930008);
-    --nav-accent: var(--admin-control-selected, #a5000a);
+    --nav-accent: var(--oriso-primary-text, #a5000a);
     --nav-text: var(--m3-on-surface, #1b1b1c);
     --nav-muted: var(--m3-on-surface-variant, #444748);
     --nav-line: var(--m3-outline-variant, #c4c7c8);
@@ -55,7 +55,7 @@
 .tabBar {
     display: flex;
     min-width: 0;
-    height: 72px;
+    min-height: 72px;
     box-sizing: border-box;
     flex: 1 1 auto;
     align-items: stretch;
@@ -114,10 +114,10 @@
 .tabLabel {
     overflow: hidden;
     max-width: 100%;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.2px;
-    line-height: 16px;
+    line-height: 1rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -255,18 +255,18 @@
 }
 
 .title {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
     letter-spacing: 0.1px;
-    line-height: 22px;
+    line-height: 1.375rem;
 }
 
 .description {
     overflow: hidden;
     color: var(--nav-muted);
-    font-size: 13px;
+    font-size: 0.8125rem;
     letter-spacing: 0.2px;
-    line-height: 18px;
+    line-height: 1.125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -301,16 +301,16 @@
 
 .subRow {
     display: flex;
-    min-height: 48px;
+    min-height: 3rem;
     box-sizing: border-box;
     align-items: center;
     padding: 0 16px;
     border-radius: 14px;
     color: var(--nav-text);
-    font-size: 15px;
+    font-size: 0.9375rem;
     gap: 10px;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
     text-decoration: none;
 
     &:hover,
@@ -337,7 +337,9 @@
         height: 6px;
         flex: 0 0 6px;
         border-radius: 50%;
-        background: var(--nav-accent);
+        // The dot sits on the selected pill, so it takes the pill's own ink: the brand ink matched the
+        // dark pill colour (1:1).
+        background: var(--nav-selected-text);
         content: '';
     }
 }
@@ -415,7 +417,7 @@
 // reads as "create a thing" rather than as an anonymous round control.
 .add {
     display: inline-flex;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     flex: 0 0 auto;
     align-items: center;
@@ -424,14 +426,14 @@
     border: 0;
     border-radius: 100px;
     background: var(--m3-secondary, #4c555f);
-    color: var(--m3-on-primary, #ffffff);
+    color: var(--m3-on-secondary, #ffffff);
     cursor: pointer;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
     gap: 8px;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
     outline: none;
     white-space: nowrap;
 
@@ -450,6 +452,7 @@
 // pushing the field off-screen.
 .addCompact {
     width: 56px;
+    height: 56px;
     padding: 16px;
 }
 
@@ -487,9 +490,9 @@
     background: none;
     color: inherit;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
     outline: none;
 
     &::-webkit-search-cancel-button {

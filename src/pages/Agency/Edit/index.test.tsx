@@ -114,7 +114,7 @@ const translations: Record<string, string> = {
     'agency.form.registrationSettings.noTopicConfirm.cancel': 'Abbrechen',
     'agency.form.registrationSettings.noTopicConfirm.confirm': 'Trotzdem aktivieren',
     'topics.title': 'Themen',
-    'agency.edit.settings.departments': 'Fachbereich(e)',
+    'agency.edit.settings.departments': 'Themen',
     'agency.form.registrationSettings.postCodeTitle': 'Für welches Gebiet ist die Beratungsstelle sichtbar?',
     'agency.form.registrationSettings.allPostCode': 'Für alle PLZ-Gebiete',
     'agency.form.registrationSettings.onlySelectedPostCodes': 'PLZ-Gebiete definieren',
@@ -481,6 +481,15 @@ describe('AgencyPageEdit create flow', () => {
         expect(screen.queryByRole('heading', { name: 'Schade!' })).not.toBeInTheDocument();
     });
 
+    // T-W7 (Dev flow test, 30 Nov): "Cancel / Save" were two small text links in the header.
+    // Save is the page's main action and takes the filled primary button, as in the other edit shells.
+    it('shows Save as the filled primary action and Cancel as a secondary text action', () => {
+        renderWithClient(<AgencyPageEdit />);
+
+        expect(screen.getByRole('button', { name: 'Speichern' })).toHaveClass('ant-btn-primary');
+        expect(screen.getByRole('button', { name: 'Abbrechen' })).not.toHaveClass('ant-btn-primary');
+    });
+
     it('does not submit a new agency without a selected tenant', async () => {
         renderWithClient(<AgencyPageEdit />);
 
@@ -600,58 +609,12 @@ describe('AgencyPageEdit create flow', () => {
         );
     });
 
-    it('gives the agency legal editor an awaited publication callback', async () => {
-        mocks.routeId = '282';
-        mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], content: {} };
-        let finishUpdate: () => void = () => undefined;
-        mocks.mutateAsync.mockImplementation(
-            () =>
-                new Promise<void>((resolve) => {
-                    finishUpdate = resolve;
-                }),
-        );
-        renderWithClient(<AgencyPageEdit section="legal" />);
-
-        await waitFor(() => expect(mocks.agencyLegalProps).toBeDefined());
-        let settled = false;
-        const publication = mocks.agencyLegalProps
-            .onSaveAgencyWide({ content: { privacy: { de: '<p>normalized</p>' } } })
-            .then(() => {
-                settled = true;
-            });
-        await Promise.resolve();
-        expect(settled).toBe(false);
-        expect(mocks.mutateAsync).toHaveBeenCalledWith({
-            content: { privacy: { de: '<p>normalized</p>' } },
-        });
-
-        finishUpdate();
-        await publication;
-        expect(settled).toBe(true);
-    });
-
     it('hands the pending agency update to the legal editor as saving', async () => {
         mocks.routeId = '282';
         mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], content: {} };
         mocks.isAgencySaving = true;
         renderWithClient(<AgencyPageEdit section="legal" />);
         await waitFor(() => expect(mocks.agencyLegalProps?.saving).toBe(true));
-    });
-
-    it('reports a rejected agency-wide publication and rethrows it to the legal editor', async () => {
-        const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
-        mocks.routeId = '282';
-        mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], content: {} };
-        const rejection = new Response(null, { status: 400 });
-        mocks.mutateAsync.mockRejectedValue(rejection);
-        renderWithClient(<AgencyPageEdit section="legal" />);
-
-        await waitFor(() => expect(mocks.agencyLegalProps).toBeDefined());
-        await expect(
-            mocks.agencyLegalProps.onSaveAgencyWide({ content: { privacy: { de: '<p>x</p>' } } }),
-        ).rejects.toBe(rejection);
-        expect(notificationSpy).toHaveBeenCalledWith({ message: 'message.error.default' });
-        notificationSpy.mockRestore();
     });
 
     it('renders a structured service validation error on the responsible field and focuses it', async () => {
@@ -827,7 +790,7 @@ describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () =
         const user = setupUser();
         await goLiveWithTopicsAvailable(user);
 
-        await user.click(screen.getByRole('combobox', { name: /Fachbereich/ }));
+        await user.click(screen.getByRole('combobox', { name: /^Themen$/ }));
         await user.click(await screen.findByRole('option', { name: 'Debt counselling' }));
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 

@@ -28,26 +28,37 @@
 
 .trailing {
     display: flex;
-    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    // Shrinks to the row and lets its actions wrap: at 200 % text on a phone the actions no
+    // longer fit next to the search and would push "+ Neu" off screen (ORISO-Admin#1742).
+    flex: 0 1 auto;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     margin-left: auto;
     gap: mui.$mui-unit;
+
+    > * {
+        min-width: 0;
+        max-width: 100%;
+    }
 }
 
 /* Same pill as the Einladungen "Filter" button, the model for this pattern. */
 .toggle {
     display: inline-flex;
-    height: 40px;
+    height: 2.5rem;
     box-sizing: border-box;
     flex: 0 0 auto;
     align-items: center;
     padding: 0 12px 0 14px;
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     background: transparent;
-    border-radius: 20px;
+    border-radius: 999px;
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     gap: 6px;
     letter-spacing: 0.1px;
 
@@ -62,23 +73,23 @@
 }
 
 .toggleActive {
-    border-color: var(--m3-primary, #a5000a);
+    border-color: var(--oriso-primary-text, #a5000a);
     color: var(--m3-on-surface, #1b1b1c);
 }
 
 .count {
     display: inline-flex;
-    min-width: 20px;
-    height: 20px;
+    min-width: 1.25rem;
+    height: 1.25rem;
     box-sizing: border-box;
     align-items: center;
     justify-content: center;
     padding: 0 6px;
-    border-radius: 10px;
+    border-radius: 999px;
     background: var(--m3-primary, #a5000a);
     color: var(--m3-on-primary, #ffffff);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .visuallyHidden {

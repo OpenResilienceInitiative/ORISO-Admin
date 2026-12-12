@@ -7,8 +7,8 @@
     width: calc(100% - 71px);
     margin-top: 4px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .smtpCard {
@@ -48,21 +48,21 @@
 }
 
 .switchTitle {
-    color: #1b1b1c;
+    color: var(--admin-scheme-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 400;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .switchDescription {
-    color: #444748;
+    color: var(--admin-scheme-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 400;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .fieldGrid {
@@ -89,13 +89,13 @@
 
     dt {
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 
     dd {
         overflow-wrap: anywhere;
         margin: 4px 0 0;
-        font-size: 16px;
+        font-size: 1rem;
     }
 }
 
@@ -110,23 +110,23 @@
 .smtpActionButton {
     width: fit-content;
     min-width: 184px;
-    height: 48px;
+    height: 3rem;
     padding: 0 24px;
     border: 0;
     border-radius: 100px;
-    background: #111923;
-    color: #ffffff;
+    background: var(--m3-inverse-surface);
+    color: var(--m3-inverse-on-surface);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
     text-transform: none;
 
     &:hover,
     &:focus {
-        background: #1c2735;
-        color: #ffffff;
+        background: color-mix(in srgb, var(--m3-inverse-surface) 88%, var(--m3-inverse-on-surface));
+        color: var(--m3-inverse-on-surface);
     }
 }
 
@@ -149,6 +149,29 @@
     margin: 8px 0 0;
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+// The compact cards share a column without taking the height of the chat settings.
+.chatMessages,
+.chatSideCards {
+    align-self: start;
+}
+
+.chatSideCards {
+    --dialog-card-min-height: 0px;
+
+    > :global([data-admin-card-raster]) > :global([data-admin-card-grid]) {
+        align-items: start;
+        grid-template-columns: var(--chat-side-columns, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 1019px) {
+    .chatSideCards {
+        --chat-side-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+
+        grid-column: 1 / -1;
+    }
 }

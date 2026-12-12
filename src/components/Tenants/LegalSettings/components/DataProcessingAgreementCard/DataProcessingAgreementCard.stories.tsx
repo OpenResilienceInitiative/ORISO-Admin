@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+// eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves in Storybook/Vite
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { walkThroughTileHelp } from '../../../../TileHelp/tileHelpStory.matrix';
+import { fillContrast } from '../../../../../utils/storybook/legibleText';
+import { expectLegalEditorContrast, LEGAL_CONTRAST_GLOBALS } from '../../../../../utils/storybook/legalReaderContrast';
 import { DataProcessingAgreementCard } from './index';
+import { LONG_DPA_HTML } from '../../../../DpaLegalForm/dpaStoryText';
 
 const meta = {
     title: 'Settings/Einstellungen/Rechtliches/DataProcessingAgreementCard',
@@ -53,6 +58,39 @@ export const WithHistory: Story = {
         versions,
     },
 };
+
+const editorContrast = (globals: Story['globals']): Story => ({
+    ...WithHistory,
+    globals,
+    args: {
+        ...WithHistory.args,
+        initialContentByLanguage: {
+            ...WithHistory.args?.initialContentByLanguage,
+            de:
+                '<h1>Vertragsunterlagen</h1>' +
+                '<p><mark data-color="#fff176" style="background-color: #fff176; color: inherit">Aktueller Entwurf</mark></p>',
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const editor = await within(canvasElement).findByTestId('m3-editor');
+        const editorScope = within(editor);
+        await expect(editorScope.getByTestId('m3-toolbar')).toBeVisible();
+        await expect(
+            editorScope.getByTestId('m3-editor-surface').querySelector('[contenteditable="true"]'),
+        ).toBeTruthy();
+        const bold = editorScope.getByRole('button', { name: /^(Fett|Bold)$/ });
+        await userEvent.click(bold);
+        await expect(bold).toHaveAttribute('aria-pressed', 'true');
+        await waitFor(() => expect(fillContrast(bold)).toBeGreaterThanOrEqual(3));
+        await expectLegalEditorContrast(editor);
+        await userEvent.click(bold);
+    },
+});
+
+export const EditorLightHighContrast = editorContrast(LEGAL_CONTRAST_GLOBALS.lightHigh);
+export const EditorDarkHighContrast = editorContrast(LEGAL_CONTRAST_GLOBALS.darkHigh);
+export const EditorBlueDark = editorContrast(LEGAL_CONTRAST_GLOBALS.blueDark);
+export const EditorYellowDark = editorContrast(LEGAL_CONTRAST_GLOBALS.yellowDark);
 
 export const FirstPublish: Story = {
     args: {
@@ -137,4 +175,17 @@ export const WithStaleDraft: Story = {
 export const HelpSlideshow: Story = {
     ...WithHistory,
     play: async ({ canvasElement }) => walkThroughTileHelp(canvasElement, 4),
+};
+
+/** Published document stays readable when a later publication fails. */
+export const FehlerBeimVeroeffentlichen: Story = {
+    args: {
+        ...WithHistory.args,
+        initialContentByLanguage: {
+            de: LONG_DPA_HTML.replace('<h1>Vertragsunterlagen</h1>', '<h1>Auftragsverarbeitungsvertrag</h1>'),
+        },
+        collapsible: true,
+        defaultOpen: true,
+        errorMessage: 'Die neue Fassung konnte nicht veröffentlicht werden. Ihr Entwurf bleibt erhalten.',
+    },
 };

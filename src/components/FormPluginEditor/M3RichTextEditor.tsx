@@ -48,6 +48,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import DOMPurify from 'dompurify';
 import type { MenuProps } from 'antd';
+import { M3Button } from '../M3Button';
 import { ResolvingImage } from './createResolvingImage';
 import {
     CrossReferenceIcon,
@@ -133,6 +134,8 @@ export type M3RichTextEditorProps = {
     versionHistoryState?: 'loading' | 'available' | 'unsupported' | 'unavailable';
     /** Honest status shown when history is loading, unsupported or unavailable. */
     versionHistoryStatusLabel?: string;
+    /** Display name of the text in the editor when no history entry is selected. */
+    currentVersionLabel?: string;
     /** Called with a version's content when the admin restores it as a new draft (copy). */
     onRestoreVersion?: (content: string) => void;
     /**
@@ -192,6 +195,10 @@ export type M3RichTextEditorProps = {
      * accessible name of the reading region.
      */
     hideHeader?: boolean;
+    /** Visible label for the dedicated fullscreen action. */
+    fullscreenLabel?: string;
+    /** Pins the named fullscreen action at the end of the formatting toolbar, when present. */
+    fullscreenActionPlacement?: 'above-editor' | 'toolbar';
     /**
      * Plain-text mode for fields whose reader cannot show formatting (the Erstantwort chat bubble
      * prints text only): no formatting bar and no fullscreen control, pasted content is reduced to
@@ -216,8 +223,16 @@ export type M3RichTextEditorProps = {
     /** A read-only reference beside this editor's one editable text surface. */
     comparison?: {
         title: string;
+        /** The reference shown when `htmlByLanguage` has nothing for the edited language. */
         html: string;
         language?: string;
+        /**
+         * The reference per language. When given, the editor shows the entry of the language being
+         * edited (`language`), so switching the language switches the reference too (#1724).
+         */
+        htmlByLanguage?: Record<string, string>;
+        /** Shown when `htmlByLanguage` lacks the edited language and `html` stands in for it. */
+        fallbackNote?: (shownLanguage: string) => string;
         detail?: React.ReactNode;
         actions?: React.ReactNode;
         open?: boolean;
@@ -295,6 +310,8 @@ export type M3RichTextEditorProps = {
     /** Whether the host has unsaved changes. When omitted, the editor tracks its own changes. */
     dirty?: boolean;
     onPublish?: (html: string) => void;
+    /** Document-specific label for the draft save action. */
+    saveDraftLabel?: string;
     /** Return false when storage failed; the edited draft then stays saveable. */
     onSaveDraft?: (html: string) => void | boolean | Promise<void | boolean>;
 };
@@ -500,6 +517,8 @@ type ToolbarProps = {
     disabled?: boolean;
     /** Leading control before the first divider — the maximize/exit-fullscreen button. */
     leading?: React.ReactNode;
+    /** Pinned action after the scrollable format controls. */
+    trailing?: React.ReactNode;
     /** Whether the heading menu offers the Auto-Chapters toggles (only with anchors). */
     anchorsEnabled?: boolean;
     /** Per heading level: whether a new heading automatically gets an anchor. */
@@ -519,6 +538,7 @@ const Toolbar = ({
     editor,
     disabled,
     leading,
+    trailing,
     anchorsEnabled,
     autoChapters,
     onToggleAutoChapters,
@@ -857,6 +877,7 @@ const Toolbar = ({
                 </fieldset>
             </div>
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+            {trailing}
         </div>
     );
 };
@@ -875,6 +896,7 @@ export const M3RichTextEditor = ({
     versionSections,
     versionHistoryState = 'available',
     versionHistoryStatusLabel,
+    currentVersionLabel,
     onRestoreVersion,
     onViewVersionChange,
     onChange,
@@ -889,6 +911,8 @@ export const M3RichTextEditor = ({
     fluid,
     contentLanguage,
     hideHeader,
+    fullscreenLabel,
+    fullscreenActionPlacement,
     plainText = false,
     languageSlot,
     consentSlot,
@@ -911,6 +935,7 @@ export const M3RichTextEditor = ({
     dirty,
     onPublish,
     onSaveDraft,
+    saveDraftLabel,
 }: M3RichTextEditorProps) => {
     // Every look-back path (select, restore, label) works on one list; sections only
     // change how the menu groups it.
@@ -923,9 +948,26 @@ export const M3RichTextEditor = ({
     const titleDomId = `${editorDomId}-title`;
     const { t, i18n } = useTranslation();
     const [maximized, setMaximized] = useState(false);
+    const fullscreenActionRef = useRef<HTMLDivElement>(null);
+    const restoreFullscreenFocus = useRef(false);
+    useEffect(() => {
+        if (!maximized && restoreFullscreenFocus.current) {
+            restoreFullscreenFocus.current = false;
+            fullscreenActionRef.current?.querySelector('button')?.focus();
+        }
+    }, [maximized]);
     const [templateMaximized, setTemplateMaximized] = useState(false);
     const [localComparisonOpen, setLocalComparisonOpen] = useState(false);
     const comparisonOpen = comparison?.open ?? localComparisonOpen;
+    const comparisonOwnHtml = comparison?.htmlByLanguage?.[language];
+    const comparisonShown = comparison && {
+        html: comparisonOwnHtml ?? comparison.html,
+        language: comparisonOwnHtml !== undefined ? language : comparison.language,
+        note:
+            comparison.htmlByLanguage && comparisonOwnHtml === undefined
+                ? comparison.fallbackNote?.(comparison.language ?? '')
+                : undefined,
+    };
     const setComparisonOpen = (open: boolean) => {
         setLocalComparisonOpen(open);
         if (!open) setTemplateMaximized(false);
@@ -1221,7 +1263,27 @@ export const M3RichTextEditor = ({
 
     // Reader: no formatting bar at all. The version control only earns its
     // place when there is something to look back at.
-    const showToolbar = !editorSlot && !readOnly;
+    const showToolbar = !editorSlot && !readOnly && (!fullscreenLabel || editorEditable);
+    const showNamedFullscreenAction = !plainText && !maximized && !!fullscreenLabel;
+    const fullscreenInToolbar = fullscreenActionPlacement === 'toolbar' && showToolbar;
+    const namedFullscreenAction = showNamedFullscreenAction && (
+        <div
+            className={fullscreenInToolbar ? styles.fullscreenToolbarAction : styles.fullscreenAction}
+            ref={fullscreenActionRef}
+        >
+            <M3Button
+                variant="tonal"
+                icon={<MaximizeContentIcon />}
+                onClick={() => {
+                    restoreFullscreenFocus.current = true;
+                    setMaximized(true);
+                }}
+            >
+                {fullscreenLabel}
+            </M3Button>
+        </div>
+    );
+    const showEditorHeader = !hideHeader || (maximized && !!fullscreenLabel);
     // Disable, never hide (admin design rule): a tenant with a single active
     // language keeps the control — inert — so the admin sees WHICH language the
     // text is written in and that further languages exist as a concept at all.
@@ -1310,7 +1372,7 @@ export const M3RichTextEditor = ({
         ];
     };
     const sectionedMenuItems: MenuProps['items'] = versionSections && [
-        { key: 'current', label: t('legal.m3Editor.versionCurrentDraft') },
+        { key: 'current', label: currentVersionLabel ?? t('legal.m3Editor.versionCurrentDraft') },
         ...versionSections.flatMap(sectionRows),
     ];
     const historyUnavailable = versionHistoryState !== 'available';
@@ -1325,10 +1387,10 @@ export const M3RichTextEditor = ({
     const selectedVersionList = viewingVersion
         ? versionSections?.find((section) => section.versions.includes(viewingVersion))?.versions ?? versions
         : versions;
-    const displayedVersion = viewingVersion ?? latestOnline;
+    const displayedVersion = viewingVersion ?? (currentVersionLabel ? undefined : latestOnline);
     const displayedVersionName = displayedVersion
         ? versionName(displayedVersion, viewingVersion ? selectedVersionList : liveVersions)
-        : versionLabel;
+        : currentVersionLabel ?? versionLabel;
     const displayedVersionDate = displayedVersion && versionDate(displayedVersion);
     const versionTooltip = displayedVersionDate
         ? `${displayedVersionName} · ${formatVersionDate(displayedVersionDate)}`
@@ -1349,13 +1411,15 @@ export const M3RichTextEditor = ({
         <div
             className={`${styles.module} ${comparisonOpen && comparison ? styles.moduleComparing : ''} ${
                 maximized ? styles.inDialog : ''
-            } ${readMode ? styles.readMode : ''} ${fluid ? styles.fluid : ''}`}
+            } ${readMode ? styles.readMode : ''} ${fluid ? styles.fluid : ''} ${
+                fullscreenLabel ? styles.documentReader : ''
+            }`}
             id={editorDomId}
             data-testid="m3-editor"
         >
-            {!hideHeader && (
+            {showEditorHeader && (
                 <div className={styles.header}>
-                    <IconComponent className={styles.headerIcon} />
+                    <IconComponent className={styles.headerIcon} aria-hidden />
                     <h2 id={titleDomId} className={styles.title}>
                         {title}
                     </h2>
@@ -1371,13 +1435,24 @@ export const M3RichTextEditor = ({
                 explicitly part of "alles innerhalb blauer area"). */}
             {!hideHeader && helpSlot}
 
-            {!hideHeader && <hr className={`${styles.divider} ${styles.headerDivider}`} />}
+            {showEditorHeader && <hr className={`${styles.divider} ${styles.headerDivider}`} />}
+
+            {!fullscreenInToolbar && namedFullscreenAction}
+
+            {fullscreenLabel && maximized && (
+                <div className={styles.readerFullscreenToolbar}>
+                    <M3Button variant="tonal" icon={<MinimizeContentIcon />} onClick={() => setMaximized(false)}>
+                        {t('legal.m3Editor.closeDialog')}
+                    </M3Button>
+                </div>
+            )}
 
             {!plainText && showToolbar && (
                 <Toolbar
                     editor={editor}
                     disabled={!editorEditable}
-                    leading={maximizeButton}
+                    leading={fullscreenLabel ? undefined : maximizeButton}
+                    trailing={fullscreenInToolbar ? namedFullscreenAction : undefined}
                     anchorsEnabled={anchorsEnabled}
                     autoChapters={autoChapters}
                     onToggleAutoChapters={toggleAutoChapters}
@@ -1387,7 +1462,7 @@ export const M3RichTextEditor = ({
                     imageUploading={imageUpload.uploading}
                 />
             )}
-            {!plainText && !showToolbar && <div className={styles.toolbar}>{maximizeButton}</div>}
+            {!plainText && !showToolbar && !fullscreenLabel && <div className={styles.toolbar}>{maximizeButton}</div>}
 
             {aboveEditorSlot && <div className={styles.contentInset}>{aboveEditorSlot}</div>}
 
@@ -1409,11 +1484,12 @@ export const M3RichTextEditor = ({
                             </button>
                         </div>
                         {comparison.detail && <div className={styles.comparisonDetail}>{comparison.detail}</div>}
+                        {comparisonShown?.note && <div className={styles.comparisonDetail}>{comparisonShown.note}</div>}
                         <div
                             className={styles.comparisonDocument}
-                            lang={comparison.language}
+                            lang={comparisonShown?.language}
                             // eslint-disable-next-line react/no-danger -- sanitize received template HTML at this rendering boundary
-                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparison.html) }}
+                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparisonShown?.html ?? '') }}
                         />
                         <div className={styles.comparisonFooter}>
                             <button
@@ -1534,9 +1610,21 @@ export const M3RichTextEditor = ({
                 historyUnavailable ||
                 comparison) && (
                 <div className={styles.functionBarShell}>
-                    <div ref={functionBarRef} className={styles.functionBar} data-testid="m3-editor-function-bar">
-                        {languageControl}
-                        {consentSlot}
+                    <div
+                        ref={functionBarRef}
+                        className={styles.functionBar}
+                        data-testid="m3-editor-function-bar"
+                        data-tour-target="legal-tools"
+                    >
+                        {/* Tour anchors around slot content the editor does not own. */}
+                        <span className={styles.tourAnchor} data-tour-target="legal-language">
+                            {languageControl}
+                        </span>
+                        {consentSlot && (
+                            <span className={styles.tourAnchor} data-tour-target="legal-consent">
+                                {consentSlot}
+                            </span>
+                        )}
                         {topicSlot}
                         {historyUnavailable && !versionSections && versionHistoryStatusLabel && (
                             <span
@@ -1549,9 +1637,14 @@ export const M3RichTextEditor = ({
                         {showVersionControl && (
                             <SplitDropdown
                                 icon={<VersionHistoryIcon />}
-                                title={t('legal.m3Editor.versionHistory')}
+                                title={
+                                    fullscreenLabel
+                                        ? `${t('legal.m3Editor.versionHistory')}: ${displayedVersionName}`
+                                        : t('legal.m3Editor.versionHistory')
+                                }
                                 tooltip={versionTooltip}
                                 className={styles.versionHistoryControl}
+                                overlayClassName={styles.versionHistoryOverlay}
                                 label={displayedVersionName}
                                 menu={{
                                     selectable: true,
@@ -1613,6 +1706,7 @@ export const M3RichTextEditor = ({
                                 type="button"
                                 className={styles.comparisonToggle}
                                 aria-pressed={comparisonOpen}
+                                data-tour-target="legal-compare"
                                 onClick={() => setComparisonOpen(!comparisonOpen)}
                             >
                                 <CompareArrows fontSize="small" />
@@ -1655,13 +1749,14 @@ export const M3RichTextEditor = ({
                 <>
                     <hr className={styles.divider} />
 
-                    <div className={styles.actions}>
+                    <div className={styles.actions} data-tour-target="legal-actions">
                         {actionsLeading && <div className={styles.actionsLeading}>{actionsLeading}</div>}
                         {onPublishTemplate && (
                             <span className={styles.actionWithReason} title={publishTemplateDisabledReason}>
                                 <button
                                     type="button"
                                     className={`${styles.textBtn} ${styles.publishTemplate}`}
+                                    data-tour-target="legal-forward"
                                     disabled={publishing || imageUpload.uploading || !!publishTemplateDisabledReason}
                                     aria-describedby={
                                         publishTemplateDisabledReason ? publishTemplateReasonId : undefined
@@ -1683,6 +1778,7 @@ export const M3RichTextEditor = ({
                             <button
                                 type="button"
                                 className={`${styles.textBtn} ${styles.publish}`}
+                                data-tour-target="legal-publish"
                                 disabled={publishing || imageUpload.uploading}
                                 aria-busy={publishing || imageUpload.uploading}
                                 onClick={() => onPublish(html())}
@@ -1696,6 +1792,9 @@ export const M3RichTextEditor = ({
                             <button
                                 type="button"
                                 className={`${styles.textBtn} ${styles.draft} ${editing ? styles.editActive : ''}`}
+                                // Two anchors, one button: a tour may click "Bearbeiten" (opens
+                                // the editor, saves nothing) but never "Speichern".
+                                data-tour-target={canSaveDraft ? 'legal-save' : 'legal-edit'}
                                 // `publishing` means "a submit is in flight" for every consumer
                                 // of this shell (see LegalText/DataProcessingAgreement*/Dpia*),
                                 // not specifically "the publish button was clicked" — so it must
@@ -1732,7 +1831,9 @@ export const M3RichTextEditor = ({
                                 }}
                             >
                                 {canSaveDraft ? <SaveDraftIcon /> : <EditIcon />}
-                                <span className={styles.actionLabel}>{canSaveDraft ? t('save') : t('edit')}</span>
+                                <span className={styles.actionLabel}>
+                                    {canSaveDraft ? saveDraftLabel ?? t('save') : t('edit')}
+                                </span>
                             </button>
                         )}
                     </div>
@@ -1767,7 +1868,10 @@ export const M3RichTextEditor = ({
             zIndex={EDITOR_FULLSCREEN_Z_INDEX + 1}
             onCancel={() => setTemplateMaximized(false)}
             styles={{
-                mask: { background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(4px)' },
+                mask: {
+                    background: 'var(--admin-dialog-scrim, rgba(255, 255, 255, 0.8))',
+                    backdropFilter: 'blur(4px)',
+                },
                 content: { padding: 0, background: 'transparent', boxShadow: 'none' },
                 header: { margin: 0, background: 'transparent' },
             }}
@@ -1777,6 +1881,7 @@ export const M3RichTextEditor = ({
                     <div>
                         <h2>{comparison.title}</h2>
                         {comparison.detail && <div className={styles.comparisonDetail}>{comparison.detail}</div>}
+                        {comparisonShown?.note && <div className={styles.comparisonDetail}>{comparisonShown.note}</div>}
                     </div>
                     <button
                         type="button"
@@ -1791,19 +1896,18 @@ export const M3RichTextEditor = ({
                     className={`${styles.comparisonDocument} ${styles.templateDialogDocument}`}
                     role="region"
                     aria-label={comparison.title}
-                    lang={comparison.language}
+                    lang={comparisonShown?.language}
                     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard access to the full scrollable template
                     tabIndex={0}
                     // eslint-disable-next-line react/no-danger -- sanitize received template HTML at this rendering boundary
-                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparison.html) }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comparisonShown?.html ?? '') }}
                 />
             </div>
         </Modal>
     );
 
-    // Fullscreen mode is a real modal dialog (Figma 1007-27636): white 80%
-    // scrim with backdrop blur, centered card, round close button beside the
-    // top right corner. antd Modal provides focus trap + Escape handling.
+    // Fullscreen mode is a modal dialog (Figma 1007-27636) with a scrim,
+    // centered card and round close button beside the top right corner. antd Modal provides focus trap + Escape handling.
     if (maximized) {
         return (
             <>
@@ -1811,6 +1915,7 @@ export const M3RichTextEditor = ({
                     open
                     closable={false}
                     footer={null}
+                    title={fullscreenLabel ? <span className={styles.fullscreenDialogName}>{title}</span> : undefined}
                     centered
                     width="min(1512px, calc(100vw - 96px))"
                     className={styles.dialogModal}
@@ -1818,8 +1923,12 @@ export const M3RichTextEditor = ({
                     zIndex={EDITOR_FULLSCREEN_Z_INDEX}
                     onCancel={() => setMaximized(false)}
                     styles={{
-                        mask: { background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(4px)' },
+                        mask: {
+                            background: 'var(--admin-dialog-scrim, rgba(255, 255, 255, 0.8))',
+                            backdropFilter: 'blur(4px)',
+                        },
                         content: { padding: 0, background: 'transparent', boxShadow: 'none' },
+                        header: fullscreenLabel ? { position: 'absolute', margin: 0 } : undefined,
                     }}
                     aria-label={title}
                 >

@@ -7,8 +7,8 @@ import type { PolicyValue } from '../../../../types/permissionPolicy';
 
 /**
  * ORISO-Admin#1577 (Frank, 2026-11-19): what moved from the former Funktionalitäten tab into
- * Funktionszugriff, on every level: the supervision tile with its dialog, Team-Chat on the Mail
- * Beratung tile, and the two older switches the counselling app still reads, kept in step with the
+ * Funktionszugriff, on every level: supervision with its dialog (since Frank, 2026-11-25, a section of
+ * the Mail-Beratung tile), the Team-Chat tile, and the two older switches the counselling app still reads, kept in step with the
  * tiles (group-chat umbrella, Träger call permission).
  */
 
@@ -68,12 +68,17 @@ const lockOrNull = (field: string, scope?: HTMLElement) =>
 const policy = (value: boolean, mode: 'SUGGESTED' | 'ENFORCED' = 'SUGGESTED', inherited?: boolean) =>
     ({ value, mode, ...(inherited === undefined ? {} : { inherited }) } as PolicyValue<boolean>);
 
-const supervisionTile = () => screen.getByTestId('supervision-tile');
+/** The supervision box in the "Zusatzchats" of the Mail-Beratung tile (ORISO-Admin#1561; open at first). */
+const supervisionTile = () => within(screen.getByTestId('chat-type-card-oneOnOne')).getByTestId('supervision-box');
 const dialog = () => document.querySelector<HTMLElement>('[data-testid="supervision-dialog"]');
 
-describe('Supervision tile', () => {
-    it('comes after the four conversation types and names Mail Beratung and Live Chat', () => {
-        render(<PermissionsSettingsView {...baseProps()} />);
+describe('Supervision section of the Mail-Beratung tile', () => {
+    it('sits with the Team-Sidechat in the "Zusatzchats" of the Mail-Beratung tile, after case sharing; no tiles of their own', () => {
+        render(
+            <PermissionsSettingsView
+                {...baseProps({ caseSharing: { policy: { value: 'caseHandover', mode: 'SUGGESTED' } } })}
+            />,
+        );
 
         const tiles = [
             ...document.querySelectorAll(
@@ -85,9 +90,28 @@ describe('Supervision tile', () => {
             'chat-type-card-liveChat',
             'chat-type-card-group',
             'chat-type-card-groupInternal',
-            'supervision-tile',
-            'team-chat-tile',
         ]);
+        const mail = screen.getByTestId('chat-type-card-oneOnOne');
+        const section = within(mail).getByRole('group', { name: 'tenants.permissions.sideChats.title' });
+        const caseSharing = within(mail).getByRole('group', { name: 'tenants.permissions.caseSharing.title' });
+        // eslint-disable-next-line no-bitwise -- DOM position flags
+        expect(caseSharing.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Open at first, so both "Konfigurieren" are in sight (Frank, 2026-11-27).
+        expect(within(section).getByRole('button', { name: 'tenants.permissions.sideChats.title' })).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+        expect(section).toHaveAttribute('data-search-tile', 'tenants.permissions.sideChats.title');
+        const boxes = within(section)
+            .getAllByRole('region')
+            .map((box) => box.getAttribute('data-testid'));
+        expect(boxes).toEqual(['supervision-box', 'team-chat-box']);
+        expect(supervisionTile()).toHaveAttribute('data-search-tile', 'tenants.permissions.supervision.title');
+        expect(within(section).getByTestId('team-chat-box')).toHaveAttribute(
+            'data-search-tile',
+            'teamFunctions.chat.name',
+        );
+        expect(valueButton(SUPERVISION, supervisionTile())).toBeVisible();
         expect(within(supervisionTile()).getByText('tenants.permissions.supervision.description')).toBeVisible();
         // The per-type switch stays on Mail Beratung and Live Chat only (Frank, 2026-11-19).
         ['oneOnOne', 'liveChat'].forEach((key) =>
@@ -104,6 +128,38 @@ describe('Supervision tile', () => {
                     .querySelector('[data-feature-policy^="featureSupervision"]'),
             ).toBeNull(),
         );
+        // Live Chat has no supervision master or "Konfigurieren" of its own.
+        expect(within(screen.getByTestId('chat-type-card-liveChat')).queryByTestId('side-chats-section')).toBeNull();
+        expect(
+            screen.getByTestId('chat-type-card-liveChat').querySelector(`[data-feature-policy="${SUPERVISION}"]`),
+        ).toBeNull();
+    });
+
+    it.each<[Level]>([['platform'], ['tenant'], ['agency']])('%s: the section is there', (policyLevel) => {
+        render(<PermissionsSettingsView {...baseProps({ policyLevel })} />);
+
+        expect(valueButton(SUPERVISION, supervisionTile())).toBeEnabled();
+        expect(
+            within(supervisionTile()).getByRole('button', { name: 'tenants.permissions.supervision.configure' }),
+        ).toBeInTheDocument();
+    });
+
+    it('says on the folded tile whether supervision is on', () => {
+        const { unmount } = render(
+            <PermissionsSettingsView {...baseProps({ permissionPolicies: { [SUPERVISION]: policy(true) } })} />,
+        );
+        expect(
+            within(screen.getByTestId('chat-type-card-oneOnOne')).getByText(
+                /tenants.permissions.supervision.summary.on/,
+            ),
+        ).toBeInTheDocument();
+        unmount();
+        render(<PermissionsSettingsView {...baseProps({ permissionPolicies: { [SUPERVISION]: policy(false) } })} />);
+        expect(
+            within(screen.getByTestId('chat-type-card-oneOnOne')).getByText(
+                /tenants.permissions.supervision.summary.off/,
+            ),
+        ).toBeInTheDocument();
     });
 
     it('lists the supervision-chat features in a dialog, not inline', () => {
@@ -216,35 +272,38 @@ describe('Supervision tile', () => {
  * the master is a permission policy on all three levels, and "Konfigurieren" opens what the side chat on an
  * open enquiry offers, each a stored policy saved on "Speichern".
  */
-describe('Team-Chat tile (policy like supervision)', () => {
-    const teamChatSection = () => screen.getByTestId('team-chat-tile');
+describe('Team-Sidechat box (policy like supervision)', () => {
+    const teamChatSection = () => within(screen.getByTestId('chat-type-card-oneOnOne')).getByTestId('team-chat-box');
 
-    it('shows only the master switch, a status chip, and is no longer a section of Mail Beratung', () => {
+    it('shows only the master switch in the box and its state on the folded Mail-Beratung tile', () => {
         render(
             <PermissionsSettingsView
                 {...baseProps({ permissionPolicies: { [TEAM_CHAT]: policy(true, 'SUGGESTED', false) } })}
             />,
         );
 
-        const tile = teamChatSection();
-        expect(tile.querySelectorAll('[data-feature-policy]')).toHaveLength(1);
-        expect(wrapperOf(TEAM_CHAT, tile)).toBeTruthy();
-        expect(within(tile).getByText('tenants.permissions.teamChat.summary.on')).toBeVisible();
+        const box = teamChatSection();
+        expect(box.querySelectorAll('[data-feature-policy]')).toHaveLength(1);
+        expect(wrapperOf(TEAM_CHAT, box)).toBeTruthy();
         expect(
-            within(screen.getByTestId('chat-type-card-oneOnOne')).queryByRole('group', {
-                name: 'teamFunctions.chat.name',
-            }),
-        ).toBeNull();
+            within(screen.getByTestId('chat-type-card-oneOnOne')).getByText(
+                /tenants.permissions.teamChat.summary.tileOn/,
+            ),
+        ).toBeInTheDocument();
     });
 
-    it('says "Aus" in the chip while the master is off', () => {
+    it('says "aus" on the folded tile while the master is off', () => {
         render(
             <PermissionsSettingsView
                 {...baseProps({ permissionPolicies: { [TEAM_CHAT]: policy(false, 'SUGGESTED', false) } })}
             />,
         );
 
-        expect(within(teamChatSection()).getByText('tenants.permissions.card.summary.off')).toBeVisible();
+        expect(
+            within(screen.getByTestId('chat-type-card-oneOnOne')).getByText(
+                /tenants.permissions.teamChat.summary.tileOff/,
+            ),
+        ).toBeInTheDocument();
     });
 
     it('Träger: switches its own value as a policy, with the requirement lock', async () => {
@@ -322,7 +381,7 @@ describe('Team-Chat tile (policy like supervision)', () => {
 });
 
 describe('Team-Chat: "Konfigurieren" dialog', () => {
-    const teamChatSection = () => screen.getByTestId('team-chat-tile');
+    const teamChatSection = () => within(screen.getByTestId('chat-type-card-oneOnOne')).getByTestId('team-chat-box');
     const configure = () =>
         within(teamChatSection()).getByRole('button', { name: 'tenants.permissions.teamChat.configure' });
     const teamChatDialog = () => document.querySelector<HTMLElement>('[data-testid="team-chat-dialog"]');
@@ -473,7 +532,7 @@ describe('Team-Chat continues after acceptance', () => {
     const SAVE = 'tenants.permissions.teamChat.save';
     // The pages seed every level with the platform preset, where this is off.
     const presetOff = { initialValues: { settings: { [AFTER]: false } } };
-    const tile = () => screen.getByTestId('team-chat-tile');
+    const tile = () => within(screen.getByTestId('chat-type-card-oneOnOne')).getByTestId('team-chat-box');
     const teamChatDialog = () => document.querySelector<HTMLElement>('[data-testid="team-chat-dialog"]');
     const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
         await user.click(within(tile()).getByRole('button', { name: 'tenants.permissions.teamChat.configure' }));
@@ -481,7 +540,7 @@ describe('Team-Chat continues after acceptance', () => {
         return teamChatDialog() as HTMLElement;
     };
 
-    it('is not in the tile, is off by default in the teamDialog and explains both states', async () => {
+    it('is not in the box, is off by default in the teamDialog and explains both states', async () => {
         const user = userEvent.setup();
         render(<PermissionsSettingsView {...baseProps(presetOff)} />);
 

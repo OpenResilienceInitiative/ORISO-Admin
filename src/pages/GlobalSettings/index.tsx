@@ -1,7 +1,6 @@
 import { Button, Form } from 'antd';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
-import { ThemeProvider } from '@mui/material/styles';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminFeedback } from '../../hooks/useAdminFeedback';
@@ -10,7 +9,7 @@ import { CardEditable } from '../../components/CardEditable';
 import { Card } from '../../components/Card';
 import { CardGrid } from '../../components/CardGrid';
 import { MuiSwitchField } from '../../components/mui/MuiSwitchField/index';
-import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { useSettingsAdminMutation } from '../../hooks/useSettingsAdminMutation.hook';
 import { useUserData } from '../../hooks/useUserData.hook';
@@ -30,6 +29,7 @@ import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRe
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { AccountInactivitySettingsCardContainer } from '../../components/GlobalSettings/AccountInactivitySettingsCard';
+import { SessionPolicySettingsCardContainer } from '../../components/GlobalSettings/SessionPolicySettingsCard';
 import { OneTopicPerAgencySettingsCardContainer } from '../../components/GlobalSettings/OneTopicPerAgencySettingsCard';
 import { SupportEmailSettingsCardContainer } from '../../components/GlobalSettings/SupportEmailSettingsCard';
 import { CounsellorTutorialSettingsCardContainer } from '../../components/GlobalSettings/CounsellorTutorialSettingsCard';
@@ -40,6 +40,7 @@ import { ChatMessageSettingsCardContainer } from '../../components/GlobalSetting
 import { TemporaryAccountSettingsCardsContainer } from '../../components/GlobalSettings/TemporaryAccountSettingsCards';
 import { StatisticsSettingsCardContainer } from '../../components/GlobalSettings/StatisticsSettingsCard';
 import { Notify } from '../../components/Notify';
+import { LegalManagementCard } from '../../components/Tenants/LegalSettings/components/LegalManagementCard';
 
 const smtpSyncMessageKeys: Record<SmtpSyncStatus, string> = {
     UNKNOWN: 'globalSettings.smtp.sync.unknown',
@@ -51,9 +52,11 @@ const smtpSyncMessageKeys: Record<SmtpSyncStatus, string> = {
 export const GlobalLoginSettingsPage = () => {
     const { isSuperAdmin } = useUserRoles();
     const recoverySettings = useChatRecoverySettings(isSuperAdmin);
+    const { settings: globalSettings } = useAppConfigContext();
+    const { mutate: saveGlobalSettings } = useSettingsAdminMutation();
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardGrid raster>
                 <CardGrid.Item>
                     <OneTopicPerAgencySettingsCardContainer />
@@ -64,17 +67,28 @@ export const GlobalLoginSettingsPage = () => {
                 <CardGrid.Item>
                     <FurtherCounsellingPostcodeSettingsCardContainer />
                 </CardGrid.Item>
-                <CardGrid.Item>
-                    <TopicDuplicateSettingsCardContainer />
-                </CardGrid.Item>
-                {/* ORISO-Admin#1497: live-chat queue rule. Platform admin only (visible, disabled
-                    for everyone else); the UserService reads it on every accept. */}
-                <CardGrid.Item>
-                    <LiveChatFreeChoiceSettingsCardContainer />
-                </CardGrid.Item>
-                <CardGrid.Item>
+                <CardGrid.Item span={2} className={styles.chatMessages}>
                     <ChatMessageSettingsCardContainer />
                 </CardGrid.Item>
+                <CardGrid.Item className={styles.chatSideCards}>
+                    <CardGrid raster fluid fillers={false}>
+                        <CardGrid.Item>
+                            <TopicDuplicateSettingsCardContainer />
+                        </CardGrid.Item>
+                        <CardGrid.Item>
+                            <LiveChatFreeChoiceSettingsCardContainer />
+                        </CardGrid.Item>
+                    </CardGrid>
+                </CardGrid.Item>
+                {isSuperAdmin && globalSettings.multitenancyWithSingleDomainEnabled && (
+                    <CardGrid.Item>
+                        <LegalManagementCard
+                            allowEdit
+                            allowed={globalSettings.legalContentChangesBySingleTenantAdminsAllowed}
+                            onSave={saveGlobalSettings}
+                        />
+                    </CardGrid.Item>
+                )}
                 <CardGrid.Item>
                     <CounsellorTutorialSettingsCardContainer />
                 </CardGrid.Item>
@@ -102,6 +116,13 @@ export const GlobalLoginSettingsPage = () => {
                         />
                     </CardGrid.Item>
                 )}
+                {/* ORISO-Admin#1623: inactivity sign-out and "stay signed in" per user type, with
+                    the change log. Platform admin only; the TenantService enforces the same. */}
+                {isSuperAdmin && (
+                    <CardGrid.Item span={2}>
+                        <SessionPolicySettingsCardContainer />
+                    </CardGrid.Item>
+                )}
                 {/* OBP #93: global statistics settings with their change protocol. Platform
                     admin only; the UserService enforces the same. */}
                 {isSuperAdmin && (
@@ -115,7 +136,7 @@ export const GlobalLoginSettingsPage = () => {
                     <DocumentMasterDataCardContainer />
                 </CardGrid.Item>
             </CardGrid>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };
 
@@ -265,7 +286,7 @@ export const GlobalSmtpSettingsPage = () => {
         value == null || value === '' ? t('globalSettings.smtp.saved.unavailable') : String(value);
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardGrid raster>
                 <CardGrid.Item span={2}>
                     <CardEditable
@@ -459,6 +480,6 @@ export const GlobalSmtpSettingsPage = () => {
                     </Card>
                 </CardGrid.Item>
             </CardGrid>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

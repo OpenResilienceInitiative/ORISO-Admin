@@ -15,12 +15,12 @@
     border: 0;
     color: var(--m3-on-surface, #1d1b20);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     gap: 8px;
 
     svg {
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 

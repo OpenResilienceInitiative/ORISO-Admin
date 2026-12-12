@@ -8,13 +8,13 @@
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #4c555f;
+    color: var(--m3-on-surface-variant);
     cursor: pointer;
     transition: color 140ms ease, transform 140ms ease;
 
     &:hover,
     &:focus {
-        color: #4c555f;
+        color: var(--m3-on-surface-variant);
     }
 
     &:focus-visible {
@@ -48,12 +48,12 @@
 }
 
 .disabled {
-    color: rgb(76 85 95 / 38%);
+    color: color-mix(in srgb, var(--m3-on-surface) 38%, transparent);
     cursor: default;
 }
 
 .selected {
-    color: #4c555f;
+    color: var(--m3-on-surface-variant);
 }
 
 .actionIconStack {

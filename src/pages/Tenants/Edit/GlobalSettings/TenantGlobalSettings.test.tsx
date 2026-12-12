@@ -157,12 +157,16 @@ describe('Same tiles as the platform page (ORISO-Admin#1577)', () => {
         expect(await findRow('featureAnonymousChatEnabled')).toBeInTheDocument();
     });
 
-    it('says in the page intro that the changes apply to this Träger only', async () => {
+    // Frank, 2026-11-25: this page looks exactly like Einstellungen → Funktionszugriff; no extra intro paragraph.
+    it('shows the same page intro as the settings page, without an extra scope paragraph', async () => {
         serve({ traegerSettings: {} });
         renderPage();
 
         const intro = await screen.findByTestId('permissions-intro');
-        expect(within(intro).getByText(i18n.t('tenants.globalSettings.superAdminWarning.description'))).toBeVisible();
+        expect(within(intro).getByText(i18n.t('tenants.permissions.intro.lead'))).toBeVisible();
+        expect(within(intro).getByText(i18n.t('tenants.permissions.intro.legend.adjustable'))).toBeVisible();
+        // Only the lead is a paragraph: the conversation types and the lock legend are lists.
+        expect(intro.querySelectorAll(':scope > p')).toHaveLength(1);
     });
 });
 
@@ -242,7 +246,7 @@ describe('Settings that moved here from the former Funktionalitäten tab (ORISO-
     });
 
     // ORISO-Frontend#2491: the Team-Chat is a permission policy like supervision, never a raw setting.
-    it('saves the Team-Chat tile as a Träger policy (ORISO-Frontend#2491)', async () => {
+    it('saves the Team-Sidechat box as a Träger policy (ORISO-Frontend#2491, ORISO-Admin#1561)', async () => {
         serve({
             traegerSettings: { featureTeamDiscussionEnabled: true },
             policies: { featureTeamDiscussionEnabled: policy(true) },
@@ -251,7 +255,7 @@ describe('Settings that moved here from the former Funktionalitäten tab (ORISO-
         const user = userEvent.setup();
         renderPage();
 
-        const tile = await screen.findByTestId('team-chat-tile');
+        const tile = await screen.findByTestId('team-chat-box');
         const teamChat = await waitFor(() => {
             const control = tile.querySelector<HTMLElement>('[data-feature-policy="featureTeamDiscussionEnabled"]');
             expect(control).not.toBeNull();

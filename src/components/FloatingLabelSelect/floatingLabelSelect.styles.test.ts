@@ -25,7 +25,7 @@ describe('FloatingLabelSelect focus input size (#1127)', () => {
     it('sets 16px on the single-select search input with a selector antd cannot out-rank', () => {
         const rule = searchInputRules.find(
             ({ selector, body }) =>
-                /font-size:\s*16px/.test(body) &&
+                /font-size:\s*1rem/.test(body) &&
                 !selector.includes(',') &&
                 selector.includes('ant-select-selector') &&
                 selector.includes('ant-select-single'),
@@ -35,5 +35,27 @@ describe('FloatingLabelSelect focus input size (#1127)', () => {
         // `&` stands for `.select` (one class); every `.ant-…` inside :global(...) adds one more.
         const classes = (rule?.selector.match(/\.[a-z]/g) ?? []).length + (rule?.selector.includes('&') ? 1 : 0);
         expect(classes).toBeGreaterThan(ANTD_SINGLE_SPECIFICITY);
+    });
+});
+
+describe('FloatingLabelSelect selected option ink (ORISO-Admin#1685)', () => {
+    const rules = [...source.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+        selector: selector.trim(),
+        body,
+    }));
+
+    it('paints the selected-text ink only where the selected surface is painted', () => {
+        const surface = rules.filter(({ body }) => body.includes('--admin-field-selected-surface'));
+        const ink = rules.filter(({ body }) => body.includes('--admin-field-selected-text'));
+        expect(surface.length).toBeGreaterThan(0);
+        expect(ink.length).toBeGreaterThan(0);
+        [...surface, ...ink].forEach(({ selector }) =>
+            expect(selector).toContain(':not(.ant-select-item-option-disabled)'),
+        );
+    });
+
+    it('leaves a selected disabled option on the popup ink, which reads on the popup surface', () => {
+        const content = rules.find(({ selector }) => selector === ':global(.ant-select-item-option-content)');
+        expect(content?.body).toMatch(/color:\s*var\(--m3-on-surface/);
     });
 });

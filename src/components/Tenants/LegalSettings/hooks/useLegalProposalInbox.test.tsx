@@ -71,6 +71,24 @@ describe('useTenantLegalProposalInbox', () => {
         expect(api.getTenantLegalProposals).toHaveBeenCalledWith(7, 'IMPRINT');
     });
 
+    it('keeps every received template as history, newest first, with its decision date (#1024)', async () => {
+        api.getTenantLegalProposals.mockResolvedValue([
+            tenantProposal(1, 'SUPERSEDED', '2026-09-20T12:00:00'),
+            { ...tenantProposal(3, 'ADOPTED', '2026-09-25T12:00:00'), decidedAt: '2026-09-26T08:00:00' },
+            tenantProposal(2, 'DISMISSED', '2026-09-24T12:00:00'),
+        ]);
+        api.getTenantLegalDraftArchives.mockResolvedValue([]);
+        const { wrapper } = setup();
+        const { result } = renderHook(() => useTenantLegalProposalInbox(7, 'IMPRINT', true), { wrapper });
+        await waitFor(() => expect(result.current.state).toBe('available'));
+        expect(result.current.history.map((proposal) => [proposal.id, proposal.status])).toEqual([
+            [3, 'ADOPTED'],
+            [2, 'DISMISSED'],
+            [1, 'SUPERSEDED'],
+        ]);
+        expect(result.current.history[0].decidedAt).toBe('2026-09-26T08:00:00');
+    });
+
     it('an older backend without the inbox is "unsupported", not "nothing received"', async () => {
         api.getTenantLegalProposals.mockResolvedValue(null);
         const { wrapper } = setup();
@@ -163,5 +181,34 @@ describe('useHasUnreadLegalProposals', () => {
         const tenant = renderHook(() => useHasUnreadLegalProposals('tenant', 7, true), { wrapper: setup().wrapper });
         await waitFor(() => expect(api.getTenantLegalProposals).toHaveBeenCalledWith(7));
         expect(tenant.result.current).toBe(false);
+    });
+
+    it('sends the Fachbereiche whose own text the template replaces (#1724)', async () => {
+        api.getAgencyLegalProposals.mockResolvedValue([
+            {
+                id: 5001,
+                recipientAgencyId: 101,
+                kind: 'DPP',
+                content: { de: '<p>Träger</p>' },
+                status: 'PENDING',
+                revision: '5001:0',
+                createdAt: '2026-09-25T14:31:07',
+            },
+        ]);
+        api.getAgencyLegalDraftArchives.mockResolvedValue([]);
+        const draft = { kind: 'DPP', content: {}, consentText: {}, revision: 'x:1', savedAt: '' };
+        api.adoptAgencyLegalProposal.mockResolvedValue({ draft });
+        const { wrapper } = setup();
+        const { result } = renderHook(() => useAgencyLegalProposalInbox(101, 'DPP', true), { wrapper });
+        await waitFor(() => expect(result.current.current).toBeDefined());
+        await act(async () => {
+            await result.current.adopt(result.current.current!, 'ARCHIVE_AND_REPLACE', 'x:0', [3, 4]);
+        });
+        expect(api.adoptAgencyLegalProposal).toHaveBeenCalledWith(101, 5001, {
+            mode: 'ARCHIVE_AND_REPLACE',
+            expectedProposalRevision: '5001:0',
+            expectedDraftRevision: 'x:0',
+            replaceTopicIds: [3, 4],
+        });
     });
 });

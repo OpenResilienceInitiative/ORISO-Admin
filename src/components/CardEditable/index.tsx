@@ -302,6 +302,7 @@ export const CardEditable = ({
                                 className={editNudgeClassName}
                                 showLabel={false}
                                 icon={editButton}
+                                labelKey={editLabelKey}
                                 onClick={startEditing}
                             />
                         ) : (
@@ -336,7 +337,7 @@ export const CardEditable = ({
             {finalEditButtonPlacement === 'header' && nudgeHint}
             {note && <TileNote icon={note.icon}>{note.text}</TileNote>}
             {canStartEditing && finalEditButtonPlacement === 'footer' && (
-                <div className={footerActionClassName}>
+                <div className={footerActionClassName} data-admin-tile-footer>
                     {nudgeHint}
                     <EditButton
                         className={editNudgeClassName}
@@ -347,10 +348,12 @@ export const CardEditable = ({
                 </div>
             )}
             {showLockedEdit && finalEditButtonPlacement === 'footer' && (
-                <div className={footerActionClassName}>{lockedEditButton(true)}</div>
+                <div className={footerActionClassName} data-admin-tile-footer>
+                    {lockedEditButton(true)}
+                </div>
             )}
             {editing && (!hideSaveButton || !hideCancelButton) && (
-                <div className={footerActionClassName}>
+                <div className={footerActionClassName} data-admin-tile-footer>
                     {!hideCancelButton && (
                         <Button
                             item={cancelEditButton}

@@ -1,4 +1,4 @@
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import { GroupOutlined } from '@mui/icons-material';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { snackbar } from '../../Snackbar';
@@ -36,9 +36,10 @@ export const TopicDuplicateSettingsCard = ({
         <CardEditable
             className={styles.card}
             variant="dialog"
-            headerIcon={<ForumOutlinedIcon />}
+            headerIcon={<GroupOutlined />}
             help={topicDuplicateHelp}
             titleKey="globalSettings.topicDuplicate.title"
+            subTitleKey="globalSettings.topicDuplicate.description"
             initialValues={{ topicDuplicateMode: mode }}
             isLoading={isLoading}
             allowEdit={!isLoading && !disabled}
@@ -49,6 +50,7 @@ export const TopicDuplicateSettingsCard = ({
             }
         >
             <MuiRadioGroupField
+                className={styles.options}
                 name="topicDuplicateMode"
                 help="globalSettings.topicDuplicate.help"
                 disabled={disabled}

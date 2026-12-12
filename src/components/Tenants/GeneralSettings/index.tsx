@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
+import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { AssistantIdentity } from './components/AssistantIdentity';
+import { AvatarSets } from './components/AvatarSets';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
 import { CardGrid } from '../../CardGrid';
@@ -32,7 +34,7 @@ type GeneralSettingsTile =
     | 'assistantIdentity'
     | 'languages'
     | 'themeBuilder'
-    | 'leadingTiles'
+    | 'avatarSets'
     | 'nameAndSlogan'
     | 'typeOfLanguage'
     | 'editingRights';
@@ -43,15 +45,21 @@ export const APPEARANCE_TILE_ORDER: GeneralSettingsTile[] = [
     'assistantIdentity',
     'languages',
     'themeBuilder',
+    'avatarSets',
 ];
 
-/** The tiles of the master data tab; `leadingTiles` are the ones the embedding page brings along. */
-export const MASTER_DATA_TILE_ORDER: GeneralSettingsTile[] = [
-    'leadingTiles',
-    'nameAndSlogan',
-    'typeOfLanguage',
-    'editingRights',
-];
+/**
+ * The short tiles of the master data tab, left to right. They share one row of equal columns under the
+ * Träger information (or form the page on their own for the platform admin), so no tile stands in a
+ * row that a tall neighbour stretches and no graphic stands in for a missing tile.
+ */
+export const MASTER_DATA_TILE_ORDER: GeneralSettingsTile[] = ['nameAndSlogan', 'typeOfLanguage', 'editingRights'];
+
+/** Below this a short tile wraps onto the next row instead of squeezing (phones get one column). */
+const SHORT_TILE_MIN_WIDTH = 300;
+
+/** Columns of the short-tile row: all in one row up to three, four as two by two. */
+export const shortTileColumns = (count: number) => (count === 4 ? 2 : Math.max(1, Math.min(count, 3)));
 
 interface AppearanceSwitchFormData {
     tenantAdminControls?: { allowedPermissionToggles?: { appearance?: boolean } };
@@ -66,9 +74,19 @@ interface GeneralSettingsProps {
      * the same raster as the tiles next to it instead of in a grid of its own.
      */
     leadingTiles?: ReactNode;
+    /**
+     * The Träger default contact person card the embedding page brings along (no `CardGrid.Item`). It
+     * joins the row of short tiles under the page's leading tiles.
+     */
+    contactPersonTile?: ReactNode;
 }
 
-export const GeneralSettings = ({ tenantId, section = 'all', leadingTiles }: GeneralSettingsProps) => {
+export const GeneralSettings = ({
+    tenantId,
+    section = 'all',
+    leadingTiles,
+    contactPersonTile,
+}: GeneralSettingsProps) => {
     const { t } = useTranslation();
     const { data } = useTenantData();
     const finalTenantId = resolveTenantId(tenantId, data?.id);
@@ -87,77 +105,93 @@ export const GeneralSettings = ({ tenantId, section = 'all', leadingTiles }: Gen
     };
     const tiles: Record<GeneralSettingsTile, ReactNode> = {
         logoAndFavicon: (
-            <CardGrid.Item span={3}>
+            <CardGrid.Item tourTarget="appearance-logoAndFavicon" span={3}>
                 <LogoAndFavicon tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         assistantIdentity: (
-            <CardGrid.Item span={3}>
+            <CardGrid.Item tourTarget="appearance-assistantIdentity" span={3}>
                 <AssistantIdentity tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         languages: can(PermissionAction.Update, Resource.Language) && (
-            <CardGrid.Item>
+            <CardGrid.Item tourTarget="appearance-languages">
                 <Languages tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
         themeBuilder: (
-            <CardGrid.Item span={2}>
+            <CardGrid.Item tourTarget="appearance-themeBuilder" span={2}>
                 <ThemeBuilder tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
-        // The platform admin's Träger page brings its own editable card and the Träger default contact
-        // person; a Träger admin on their own settings page gets the same information, editable with
-        // the tenant update permission (ORISO-Admin#1466), and sets the default contact person here
-        // (ORISO-Admin#1534). The contact tile decides itself who may see or edit it.
-        leadingTiles:
-            leadingTiles ??
-            (!isSuperAdmin && (
-                <>
-                    <CardGrid.Item>
-                        <OwnTenantInformation />
-                    </CardGrid.Item>
-                    {Number(finalTenantId) > 0 && (
-                        <CardGrid.Item>
-                            <TraegerContactPersonTile tenantId={Number(finalTenantId)} />
-                        </CardGrid.Item>
-                    )}
-                </>
-            )),
-        nameAndSlogan: (
-            <CardGrid.Item>
-                <NameAndSlogan tenantId={finalTenantId} readOnly={readOnly} />
+        avatarSets: (
+            <CardGrid.Item tourTarget="appearance-avatarSets" span={3}>
+                <AvatarSets tenantId={finalTenantId} readOnly={readOnly} />
             </CardGrid.Item>
         ),
+        nameAndSlogan: <NameAndSlogan tenantId={finalTenantId} readOnly={readOnly} />,
         typeOfLanguage: can(PermissionAction.Update, Resource.Language) && (
-            <CardGrid.Item>
-                <TypeOfLanguage tenantId={finalTenantId} readOnly={readOnly} />
-            </CardGrid.Item>
+            <TypeOfLanguage tenantId={finalTenantId} readOnly={readOnly} />
         ),
         editingRights: (
-            <CardGrid.Item>
-                <EditingRightsCard
-                    allowEdit={isSuperAdmin && editable !== undefined}
-                    readOnlyAccess={!isSuperAdmin}
-                    editable={editable}
-                    isLoading={rightsLoading}
-                    onSave={onSaveTenantAdminControls}
-                />
-            </CardGrid.Item>
+            <EditingRightsCard
+                allowEdit={isSuperAdmin && editable !== undefined}
+                readOnlyAccess={!isSuperAdmin}
+                editable={editable}
+                isLoading={rightsLoading}
+                onSave={onSaveTenantAdminControls}
+            />
         ),
     };
-    const order = [...(showAppearance ? APPEARANCE_TILE_ORDER : []), ...(showMasterData ? MASTER_DATA_TILE_ORDER : [])];
+
+    // A Träger admin on their own settings page sees their Träger information, editable with the tenant
+    // update permission (ORISO-Admin#1466), and sets the Träger default contact person (ORISO-Admin#1534);
+    // the contact tile decides itself who may see or edit it. The information spans two columns (its fields
+    // split into organisation | data protection officer), the contact person takes the third: the two tall
+    // tiles of the page share one row and end at about the same height.
+    const ownContactPerson = Number(finalTenantId) > 0;
+    const ownTraegerTiles = !leadingTiles && !isSuperAdmin && (
+        <>
+            <CardGrid.Item span={ownContactPerson ? 2 : 3}>
+                <OwnTenantInformation />
+            </CardGrid.Item>
+            {ownContactPerson && (
+                <CardGrid.Item>
+                    <TraegerContactPersonTile tenantId={Number(finalTenantId)} />
+                </CardGrid.Item>
+            )}
+        </>
+    );
+    const shortTiles = [
+        ...(contactPersonTile ? [{ key: 'contactPerson', node: contactPersonTile }] : []),
+        ...MASTER_DATA_TILE_ORDER.map((tile) => ({ key: tile, node: tiles[tile] })),
+    ].filter(({ node }) => Boolean(node));
 
     // A locked tile names who can release it: the platform admins' switch on the master data tab.
     const readOnlyHint = readOnly ? t('settings.masterData.editable.readOnlyHint') : undefined;
 
     return (
-        <div className={styles.appearancePage}>
+        <div className={classNames(styles.appearancePage, { [styles.masterDataPage]: section === 'masterData' })}>
             <ReadOnlyHintContext.Provider value={readOnlyHint}>
-                <CardGrid raster>
-                    {order.map((tile) => (
-                        <Fragment key={tile}>{tiles[tile]}</Fragment>
-                    ))}
+                <CardGrid raster fillers={!showMasterData}>
+                    {showAppearance &&
+                        APPEARANCE_TILE_ORDER.map((tile) => <Fragment key={tile}>{tiles[tile]}</Fragment>)}
+                    {showMasterData && (
+                        <>
+                            {leadingTiles ?? ownTraegerTiles}
+                            <CardGrid.Item span={3}>
+                                <CardGrid
+                                    minCardWidth={SHORT_TILE_MIN_WIDTH}
+                                    maxColumns={shortTileColumns(shortTiles.length)}
+                                    className={styles.shortTiles}
+                                >
+                                    {shortTiles.map(({ key, node }) => (
+                                        <CardGrid.Item key={key}>{node}</CardGrid.Item>
+                                    ))}
+                                </CardGrid>
+                            </CardGrid.Item>
+                        </>
+                    )}
                 </CardGrid>
             </ReadOnlyHintContext.Provider>
         </div>

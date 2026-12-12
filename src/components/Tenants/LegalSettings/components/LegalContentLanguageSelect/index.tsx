@@ -1,6 +1,10 @@
 import Language from '@mui/icons-material/Language';
+import Translate from '@mui/icons-material/Translate';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SplitDropdown } from '../../../../FormPluginEditor/SplitDropdown';
+import { M3Button } from '../../../../M3Button';
+import styles from './styles.module.scss';
 import { isMachineTranslated } from '../../utils/translationMeta';
 import { isEmptyHtml } from '../../utils/legalContentLanguages';
 
@@ -17,6 +21,20 @@ interface LegalContentLanguageSelectProps {
      * labelled e.g. "Englisch (maschinell übersetzt)" / "English (machine translated)".
      */
     contentMap?: Record<string, string>;
+    /**
+     * "Übersetzen": fills the shown language from the source text. It sits next to the language it
+     * acts on, in the lower function bar, never between the toolbar and the text (#1724).
+     */
+    translate?: {
+        onClick: () => void;
+        loading?: boolean;
+        disabled?: boolean;
+        /** Anchor for the error pop-up's jump and for the product tour. */
+        id?: string;
+        tourTarget?: string;
+        /** The error pop-up of a failed translation; renders nothing in the layout. */
+        error?: ReactNode;
+    };
 }
 
 /**
@@ -31,6 +49,7 @@ export const LegalContentLanguageSelect = ({
     onChange,
     sourceLanguage,
     contentMap,
+    translate,
 }: LegalContentLanguageSelectProps) => {
     const { t } = useTranslation();
 
@@ -50,13 +69,14 @@ export const LegalContentLanguageSelect = ({
         return base;
     };
 
-    return (
+    const select = (
         // Compact split button in the lower function bar ("DE", Figma 1261-48667);
         // the original / machine-translated status stays in the menu below.
         <SplitDropdown
             icon={<Language />}
             label={value.toUpperCase()}
-            title={`${t('languages')}: ${labelFor(value)}`}
+            title={`${t('languages')}: ${labelFor(value)} · ${value.toUpperCase()}`}
+            tooltip={`${t('languages')}: ${labelFor(value)}`}
             // Disable, never hide: with one active language the switcher stays
             // visible and inert so the level still shows which language it holds.
             disabled={languages.length <= 1}
@@ -67,6 +87,25 @@ export const LegalContentLanguageSelect = ({
                 onClick: ({ key }) => onChange(key),
             }}
         />
+    );
+
+    if (!translate) return select;
+    return (
+        <span className={styles.languageControl}>
+            <span id={translate.id} data-tour-target={translate.tourTarget} className={styles.translate}>
+                <M3Button
+                    variant="text"
+                    icon={<Translate />}
+                    loading={translate.loading}
+                    disabled={translate.disabled}
+                    onClick={translate.onClick}
+                >
+                    {t('legal.translation.field.button')}
+                </M3Button>
+                {translate.error}
+            </span>
+            {select}
+        </span>
     );
 };
 

@@ -85,6 +85,9 @@ export const X_REASON = {
     ONE_TOPIC_PER_AGENCY: 'ONE_TOPIC_PER_AGENCY',
     // AgencyService 503: the switch could not be read, so a topic-adding save is refused; retry helps.
     SETTINGS_UNAVAILABLE: 'SETTINGS_UNAVAILABLE',
+    // UserService 404: a Keycloak realm role the new account needs (e.g. statistics-reader) is
+    // missing in this realm; the half-created user was rolled back.
+    ROLE_NOT_FOUND: 'ROLE_NOT_FOUND',
 };
 
 export const FETCH_SUCCESS = {
@@ -111,6 +114,8 @@ interface FetchDataProps {
     bodyData?: BodyInit;
     skipAuth?: boolean;
     responseHandling?: string[];
+    /** Opt-in binary success body (e.g. a consultant photo). JSON stays the default for GET. */
+    responseType?: 'blob';
     timeout?: number;
     signal?: AbortSignal;
     // Internal flag: set on the single automatic retry after a token refresh so a
@@ -123,6 +128,7 @@ const readResponse = (response: Response, props: FetchDataProps, report: Transpo
     const handling = props.responseHandling;
     if (status === 204) return response;
     if (status >= 200 && status < 300) {
+        if (props.responseType === 'blob') return response.blob();
         if (handling?.includes(FETCH_SUCCESS.TEXT)) return response.text();
         if (props.method === FETCH_METHODS.GET || handling?.includes(FETCH_SUCCESS.CONTENT)) return response.json();
         return response;

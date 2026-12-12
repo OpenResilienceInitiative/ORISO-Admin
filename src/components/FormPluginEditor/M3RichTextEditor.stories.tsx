@@ -220,9 +220,26 @@ export const WithAnchorNavigation: Story = {
         const text = paragraph?.firstChild;
         if (!paragraph || !text) throw new Error('Missing anchored editor paragraph');
 
-        editor.focus();
-        document.getSelection()?.setBaseAndExtent(text, 0, text, 'Dieser Vertrag'.length);
-        await userEvent.click(await canvas.findByRole('button', { name: /Mit Abschnitt verknüpfen|Link to section/ }));
+        // "Bearbeiten" flips the editor to editable in an effect, and the anchor bubble menu registers its
+        // plugin in an effect too. Select only once the editor is editable.
+        await waitFor(() => expect(editor).toHaveAttribute('contenteditable', 'true'));
+        const linkName = /Mit Abschnitt verknüpfen|Link to section/;
+        // The bubble menu shows once ProseMirror has read the selection (debounced by its 150ms
+        // `updateDelay`) and hides when the editor loses focus. In the merge queue's full inventory another
+        // story can take focus, so (re)focus and (re)select until the menu is there. The interval is longer
+        // than the debounce, so a retry never cancels a pending show.
+        await waitFor(
+            () => {
+                if (!canvas.queryByRole('button', { name: linkName })) {
+                    editor.focus();
+                    document.getSelection()?.setBaseAndExtent(text, 0, text, 'Dieser Vertrag'.length);
+                }
+                expect(canvas.getByRole('button', { name: linkName })).toBeVisible();
+            },
+            { timeout: 5000, interval: 400 },
+        );
+        const linkToSection = canvas.getByRole('button', { name: linkName });
+        await userEvent.click(linkToSection);
         await userEvent.click(await canvas.findByRole('menuitem', { name: 'Unterauftragsverhältnisse' }));
 
         await waitFor(() => {
@@ -555,6 +572,54 @@ export const InlineTemplateComparison: Story = {
             }),
         );
         await expect(canvas.queryByRole('complementary')).toBeNull();
+    },
+};
+
+const highlightedText = [
+    ['#FFF176', 'Gelb'],
+    ['#b9f6ca', 'Grün'],
+    ['#b3e5fc', 'Blau'],
+    ['#f8bbd0', 'Rosa'],
+    ['#ffcc80', 'Orange'],
+    ['#303031', 'Importierte dunkle Markierung'],
+];
+const highlightHtml = `<p>${highlightedText
+    .map(
+        ([color, text]) => `<mark data-color="${color}" style="background-color:${color};color:inherit">${text}</mark>`,
+    )
+    .join(' ')}</p>`;
+
+export const ImportedHighlightsInDarkMode: Story = {
+    ...InlineTemplateComparison,
+    globals: { scheme: 'dark' },
+    args: {
+        ...InlineTemplateComparison.args,
+        value: highlightHtml,
+        comparison: { ...InlineTemplateComparison.args!.comparison!, html: highlightHtml },
+    },
+    play: async ({ canvasElement, userEvent: user }) => {
+        const page = within(canvasElement);
+        await user.click(page.getByRole('button', { name: 'Bearbeiten' }));
+        await user.click(page.getByRole('button', { name: 'Vorlage vergleichen' }));
+        const views = [
+            page.getByRole('textbox'),
+            page.getByRole('complementary', { name: 'Vorlage des Plattformbetreibers' }),
+        ];
+        await Promise.all(
+            views.map(async (view) => {
+                const content = within(view);
+                await Promise.all(
+                    highlightedText
+                        .slice(0, -1)
+                        .map(([, pastel]) =>
+                            expect(content.getByText(pastel)).toHaveStyle({ color: 'rgb(27, 27, 28)' }),
+                        ),
+                );
+                const imported = content.getByText('Importierte dunkle Markierung');
+                await expect(imported).toBeVisible();
+                await expect(imported).toHaveStyle({ color: getComputedStyle(imported.parentElement!).color });
+            }),
+        );
     },
 };
 

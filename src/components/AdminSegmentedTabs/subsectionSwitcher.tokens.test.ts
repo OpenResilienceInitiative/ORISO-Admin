@@ -38,10 +38,10 @@ describe('desktop sub-navigation tab bar (#1374)', () => {
 
     it('sizes each tab at 48px with 0 16px padding and 14/20 medium labels that never truncate', () => {
         const item = block(desktopTabs, '.item {', '.itemActive');
-        expect(item).toMatch(/height:\s*48px/);
+        expect(item).toMatch(/height:\s*3rem/);
         expect(item).toMatch(/padding:\s*0 16px/);
-        expect(item).toMatch(/font-size:\s*14px/);
-        expect(item).toMatch(/line-height:\s*20px/);
+        expect(item).toMatch(/font-size:\s*0.875rem/);
+        expect(item).toMatch(/line-height:\s*1.25rem/);
         expect(item).toMatch(/font-weight:\s*500/);
         expect(item).toMatch(/white-space:\s*nowrap/);
         expect(item).not.toMatch(/text-overflow:\s*ellipsis/);
@@ -57,7 +57,7 @@ describe('desktop sub-navigation tab bar (#1374)', () => {
     it('marks the active tab with primary text and a 3px primary underline', () => {
         expect(block(desktopTabs, '.item {', '&:hover')).toMatch(/height:\s*3px/);
         const active = block(desktopTabs, '.itemActive,', '.itemDisabled {');
-        expect(active).toMatch(/color:\s*var\(--m3-primary,\s*#a5000a\)/);
+        expect(active).toMatch(/[^-]color:\s*var\(--oriso-primary-text,\s*#a5000a\)/);
         expect(active).toMatch(/background:\s*var\(--m3-primary,\s*#a5000a\)/);
     });
 

@@ -27,7 +27,7 @@
     --input-autofill-surface: var(--m3-surface-container-highest);
     --input-border-color: var(--m3-outline-variant);
     --input-hover-border-color: var(--m3-on-surface);
-    --input-focus-border-color: var(--m3-primary);
+    --input-focus-border-color: var(--oriso-primary-text);
 
     @media (max-width: 599px) {
         padding: 20px 0;
@@ -91,6 +91,13 @@
     gap: 16px;
 }
 
+/* Two stacks in a row (organisation fields, then the sender block) keep the same rhythm as the
+   fields inside one stack; without it an error under the address touched the next field. */
+
+.fieldStack + .fieldStack {
+    margin-top: 16px;
+}
+
 /* The two short organisation identifiers pair up once there is a reading
    measure — same reason as the signer fields: height the bounded sheet needs. */
 
@@ -133,7 +140,7 @@
 .sectionTitle {
     margin: 0 0 12px;
     color: var(--m3-on-surface);
-    font: 600 15px/22px var(--m3-body-font-family);
+    font: 600 0.9375rem/1.375rem var(--m3-body-font-family);
 }
 
 /* The DPA text + signer form block is shared — see src/components/DpaLegalForm.
@@ -191,14 +198,14 @@
 
     dt {
         color: var(--m3-on-surface-variant);
-        font: 500 14px/20px var(--m3-body-font-family);
+        font: 500 0.875rem/1.25rem var(--m3-body-font-family);
         letter-spacing: 0.1px;
     }
 
     dd {
         margin: 0;
         color: var(--m3-on-surface);
-        font: 700 20px/28px var(--m3-body-font-family);
+        font: 700 1.25rem/1.75rem var(--m3-body-font-family);
     }
 }
 
@@ -218,7 +225,7 @@
         display: flex;
         align-items: flex-start;
         color: var(--m3-on-surface-variant);
-        font: 400 14px/20px var(--m3-body-font-family);
+        font: 400 0.875rem/1.25rem var(--m3-body-font-family);
         gap: 12px;
     }
 
@@ -265,11 +272,11 @@
 .forwardOnHoldTitle {
     margin: 0 0 4px;
     color: var(--m3-on-surface, #1b1b1c);
-    font: 600 15px/22px var(--m3-body-font-family);
+    font: 600 0.9375rem/1.375rem var(--m3-body-font-family);
 }
 
 .forwardOnHoldText {
     margin: 0 0 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
 }

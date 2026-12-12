@@ -82,7 +82,6 @@ const renderContainer = (props: Record<string, unknown> = {}) =>
                 ]) as any
             }
             field="privacy"
-            onSaveAgencyWide={vi.fn()}
             {...(props as any)}
         />,
     );

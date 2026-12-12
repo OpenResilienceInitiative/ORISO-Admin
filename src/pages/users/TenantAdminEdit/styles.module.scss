@@ -5,19 +5,19 @@
 
 .optionName {
     font-weight: 400;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
     display: flex;
     align-items: center;
-    color: var(--black-87);
+    color: var(--m3-on-surface);
 }
 
 .optionGroup {
     font-weight: 400;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
     align-items: center;
-    color: var(--black-60);
+    color: var(--m3-on-surface-variant);
     gap: 5px;
 }
 

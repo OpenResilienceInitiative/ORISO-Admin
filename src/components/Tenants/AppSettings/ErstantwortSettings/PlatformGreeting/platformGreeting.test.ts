@@ -40,6 +40,22 @@ describe('platform greeting publish helpers', () => {
         });
     });
 
+    it('keeps a translation the admin rewrote together with the German text', () => {
+        const stored = { greeting: { de: '<p>A</p>', en: '<p>A-en</p>', fr: '<p>A-fr</p>' } };
+        const content = { greeting: { de: '<p>A2</p>', en: '<p>By hand</p>', fr: '<p>A-fr</p>' } };
+
+        const purged = purgeStalePlatformTranslations(content, stored);
+        expect(purged.greeting).toEqual({ de: '<p>A2</p>', en: '<p>By hand</p>', fr: '' });
+
+        const translated = applyPlatformTranslations(
+            purged,
+            { en: { greeting: '<p>Machine</p>' }, fr: { greeting: '<p>Machine-fr</p>' } },
+            '2026-11-16T10:00:00.000Z',
+        );
+        expect(translated.greeting?.en).toBe('<p>By hand</p>');
+        expect(translated.greeting?.fr).toBe('<p>Machine-fr</p>');
+    });
+
     it('adds machine translations with their meta marker and skips empty ones', () => {
         const result = applyPlatformTranslations(
             { greeting: { de: '<p>Hallo</p>' } },

@@ -4,7 +4,14 @@
  * result works as a link too (reload, new tab) and no page needs to know about
  * the search. Cards carry `data-search-tile="<titleKey>"` (see `Card`).
  */
+// The glow belongs to revealTile, so every caller (search, Funktionszugriff overview) gets it.
+import './tileHighlight.module.scss';
+
 const PREFIX = '#tile=';
+
+/** Whether the person asked the system for less motion: reveal tiles without a smooth scroll then. */
+export const prefersReducedMotion = (): boolean =>
+    globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export const withTileTarget = (to: string, tileKey?: string): string =>
     tileKey ? `${to.split('#')[0]}${PREFIX}${encodeURIComponent(tileKey)}` : to;
@@ -36,8 +43,47 @@ export const HIGHLIGHT_ATTRIBUTE = 'data-search-highlight';
 const HIGHLIGHT_MS = 2600;
 
 /**
+ * A target inside a folded tile or section sits in a `hidden` body; scrolling
+ * to it does nothing. Opens every folded ancestor through its own toggle
+ * (`aria-controls` = the body's id, `aria-expanded="false"`), outermost first,
+ * so the page's own state stays in charge of what is open.
+ */
+export const openFoldedAncestors = (element: HTMLElement, root: ParentNode = document): void => {
+    const foldedBodies: HTMLElement[] = [];
+
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (node.hidden && node.id) {
+            foldedBodies.unshift(node);
+        }
+    }
+
+    const toggles = Array.from(root.querySelectorAll<HTMLElement>('[aria-controls][aria-expanded="false"]'));
+
+    foldedBodies.forEach((body) => {
+        toggles.find((toggle) => toggle.getAttribute('aria-controls') === body.id)?.click();
+    });
+};
+
+/**
+ * Where the keyboard lands on a revealed tile: its own header toggle when it has one (it carries the
+ * tile's name and Tab continues into the tile from there), otherwise the tile itself.
+ */
+const focusTile = (element: HTMLElement): void => {
+    const header = element.querySelector<HTMLElement>('button[aria-expanded][aria-controls]');
+
+    if (!header && !element.hasAttribute('tabindex')) {
+        element.setAttribute('tabindex', '-1');
+    }
+
+    // The scroll is revealTile's; focusing must not jump there ahead of a smooth scroll.
+    (header ?? element).focus({ preventScroll: true });
+};
+
+/**
  * Scrolls the tile into view and marks it for a moment. The page may still be
  * loading (lazy route, data), so this waits for the tile for up to `timeoutMs`.
+ * With `focus` the keyboard moves to the tile too: for a jump within the page, where
+ * the focus would otherwise stay on the control that was chosen.
  * Returns a cancel function.
  */
 export const revealTile = (
@@ -46,7 +92,8 @@ export const revealTile = (
         root = document,
         timeoutMs = 5000,
         reducedMotion = false,
-    }: { root?: Document; timeoutMs?: number; reducedMotion?: boolean } = {},
+        focus = false,
+    }: { root?: Document; timeoutMs?: number; reducedMotion?: boolean; focus?: boolean } = {},
 ): (() => void) => {
     let done = false;
     let clearTimer: number | undefined;
@@ -61,7 +108,13 @@ export const revealTile = (
 
     const reveal = (element: HTMLElement) => {
         finish();
+        openFoldedAncestors(element, root);
         element.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+
+        if (focus) {
+            focusTile(element);
+        }
+
         element.setAttribute(HIGHLIGHT_ATTRIBUTE, 'true');
         clearTimer = window.setTimeout(() => element.removeAttribute(HIGHLIGHT_ATTRIBUTE), HIGHLIGHT_MS);
     };

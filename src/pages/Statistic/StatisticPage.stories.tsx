@@ -363,6 +363,44 @@ export const StandWithoutCases: Story = {
         await expect(canvas.queryByText('Ihr Dashboard füllt sich mit der ersten Beratung')).toBeNull();
     },
 };
+// The first month with requests (A-B2): "Vormonat 0" gives nothing to compare with, so no "+100 %" badge.
+// The platform scope has no centre rows; the backend counts the active centres itself (UserService#1820).
+export const FirstMonthWithRequests: Story = {
+    parameters: {
+        msw: {
+            handlers: handlers(() => {
+                const platform = target('PLATFORM', null, null, 4);
+                return HttpResponse.json(
+                    statistics('DAILY', [
+                        {
+                            ...platform,
+                            activeAgencyCount: 17,
+                            metrics: platform.metrics && {
+                                ...platform.metrics,
+                                enquiriesCurrentMonth: 246,
+                                enquiriesPreviousMonth: 0,
+                            },
+                        },
+                        { ...target('TENANT', 2, null, 2), activeAgencyCount: 11 },
+                        { ...target('TENANT', 3, null, 1), activeAgencyCount: 6 },
+                    ]),
+                );
+            }),
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await waitFor(() => expect(canvas.getByText('Anfragen gesamt')).toBeVisible());
+        const previousMonth = await canvas.findByText('Vormonat gesamt 0');
+        const requests = previousMonth.closest('section') as HTMLElement;
+        await expect(within(requests).queryAllByLabelText(/^(Zunahme|Abnahme)/)).toHaveLength(0);
+        const centres = canvasElement.querySelector('[data-card-key="active-agencies"]') as HTMLElement;
+        // The number counts up, so wait for it to settle on the backend's count.
+        await waitFor(() =>
+            expect(centres.querySelector('.statisticDashboard__cardValueRow strong')?.textContent).toBe('17'),
+        );
+    },
+};
 // Nothing counted yet: the tiles stay quiet, the preview names what will appear and offers the next step.
 export const NoData: Story = {
     parameters: { msw: { handlers: handlers(() => HttpResponse.json(statistics('DAILY', []))) } },
@@ -393,6 +431,17 @@ export const Loading: Story = {
                 return HttpResponse.json(statistics('DAILY'));
             }),
         },
+    },
+    // While loading, the page shows the shape of what is coming (KPI tiles and two charts), not a spinner.
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(await canvas.findByRole('status')).toHaveTextContent(/Statistik wird geladen|Loading statistics/);
+        await expect(canvasElement.querySelectorAll('[data-statistic-skeleton="metric"]')).toHaveLength(8);
+        await expect(canvasElement.querySelectorAll('[data-statistic-skeleton="chart"]')).toHaveLength(2);
+        await expect(canvasElement.querySelector('.spinner')).toBeNull();
+        // The scope picker stands free above the content, not on a divider line.
+        const headerRow = canvasElement.querySelector('.statisticDashboard__headerRow') as HTMLElement;
+        await expect(getComputedStyle(headerRow).boxShadow).toBe('none');
     },
 };
 // The request failed: say so, and draw no chart of zeros that would read as "nothing happened".

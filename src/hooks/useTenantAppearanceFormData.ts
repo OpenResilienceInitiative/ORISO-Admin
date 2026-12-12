@@ -14,7 +14,20 @@ import { useTenantData } from './useTenantData.hook';
  */
 export const useTenantAppearanceFormData = (
     tenantId: string,
-    { successMessageKey, ownOverrides = false }: { successMessageKey?: string | null; ownOverrides?: boolean } = {},
+    {
+        successMessageKey,
+        ownOverrides = false,
+        readStoredSettings = false,
+    }: {
+        successMessageKey?: string | null;
+        ownOverrides?: boolean;
+        /**
+         * Read GET /service/tenantadmin/{id} for the signed-in tenant unless its data carries stored settings. GET /service/tenant
+         * never carries `settings.extendedSettings` (form of address, welcome message), so a card
+         * showing those must not be seeded from it (A-W3).
+         */
+        readStoredSettings?: boolean;
+    } = {},
 ) => {
     const { data: tenantData, isLoading: isTenantLoading } = useTenantData();
     const seedTenantAdminData = useMemo(() => {
@@ -26,8 +39,14 @@ export const useTenantAppearanceFormData = (
             return undefined;
         }
 
-        return mapTenantDataToTenantAdminData(tenantData);
-    }, [tenantData, tenantId, ownOverrides]);
+        const seed = mapTenantDataToTenantAdminData(tenantData);
+        // A seed without stored extended settings cannot answer a card that shows them (A-W3).
+        if (readStoredSettings && seed.settings?.extendedSettings == null) {
+            return undefined;
+        }
+
+        return seed;
+    }, [tenantData, tenantId, ownOverrides, readStoredSettings]);
 
     const shouldFetchTenantAdmin = !!tenantId && tenantId !== 'add' && !seedTenantAdminData;
     const {
@@ -37,6 +56,8 @@ export const useTenantAppearanceFormData = (
     } = useSingleTenantData({
         id: tenantId,
         enabled: shouldFetchTenantAdmin,
+        // A card reading stored settings shows its own error instead of leaving the page.
+        keepPageOnError: readStoredSettings,
     });
 
     const { mutate, mutateAsync, isPending } = useTenantAdminDataMutation({

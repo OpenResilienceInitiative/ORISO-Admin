@@ -58,21 +58,21 @@
     border-radius: 12px;
     background: var(--m3-primary-fixed, #ffdad5);
     color: var(--m3-on-primary-fixed-variant, #930008);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .title {
     margin: 0;
-    font-size: 32px;
+    font-size: 2rem;
     font-weight: 500;
-    line-height: 40px;
+    line-height: 2.5rem;
 
     @media (max-width: 767px) {
-        font-size: 26px;
-        line-height: 32px;
+        font-size: 1.625rem;
+        line-height: 2rem;
     }
 }
 
@@ -80,8 +80,8 @@
     max-width: 640px;
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
 }
 
 .heroActions {
@@ -123,7 +123,9 @@
     padding: 24px;
     border-radius: 24px;
     background: var(--m3-surface-container-lowest, #ffffff);
-    box-shadow: var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
+    // The contrast layer's edge (Medium, High) as an inset ring, then the elevation (#1742).
+    box-shadow: inset 0 0 0 1px var(--admin-card-outline, transparent),
+        var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
     gap: 16px;
 }
 
@@ -179,22 +181,26 @@
 }
 
 .cardTitle {
+    min-width: 0;
     margin: 0;
-    font-size: 22px;
+    // "Einführungsvideo" is one word wider than a phone column at 200 % text (ORISO-Admin#1742).
+    hyphens: auto;
+    overflow-wrap: anywhere;
+    font-size: 1.375rem;
     font-weight: 500;
-    line-height: 28px;
+    line-height: 1.75rem;
 }
 
 .cardText {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .progress {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
 }
 
 .progressBar {
@@ -237,7 +243,7 @@
 
     &:focus-visible {
         color: var(--m3-on-surface, #1b1b1c);
-        outline: 2px solid var(--admin-control-selected, #a5000a);
+        outline: 2px solid var(--oriso-primary-text, #a5000a);
         outline-offset: -2px;
     }
 }
@@ -253,7 +259,7 @@
     border: 1.5px solid var(--m3-outline, #747878);
     border-radius: 50%;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
@@ -261,7 +267,7 @@
     border-color: var(--m3-on-surface, #1b1b1c);
     background: var(--m3-on-surface, #1b1b1c);
     color: var(--m3-surface-container-lowest, #ffffff);
-    font-size: 18px;
+    font-size: 1.125rem;
 }
 
 .step[data-state='done'] .stepLabel {
@@ -272,24 +278,26 @@
 // Could not be loaded: neither open nor done, so no number and no check.
 .step[data-state='unknown'] .stepMarker {
     border-style: dashed;
-    font-size: 18px;
+    font-size: 1.125rem;
 }
 
 // The first open step leads: tinted row, filled number, "Weiter".
+// The tint is the brand ink over the card, so it stays light in light and dark in dark: the light
+// --m3-primary-fixed mixed into the dark card gave a mid grey under the hint (3.9:1, ORISO-Admin#1685).
 .step[data-current] {
-    background: color-mix(in srgb, var(--m3-primary-fixed, #ffdad5) 35%, var(--m3-surface-container-lowest, #ffffff));
+    background: color-mix(in srgb, var(--oriso-primary-text, #a5000a) 12%, var(--m3-surface-container-lowest, #ffffff));
     box-shadow: inset 0 0 0 2px var(--m3-primary-fixed-dim, #ffb4aa);
 
     &:hover {
         background: color-mix(
             in srgb,
-            var(--m3-primary-fixed, #ffdad5) 55%,
+            var(--oriso-primary-text, #a5000a) 18%,
             var(--m3-surface-container-lowest, #ffffff)
         );
     }
 
     .stepMarker {
-        border-color: var(--m3-primary, #a5000a);
+        border-color: var(--oriso-primary-text, #a5000a);
         background: var(--m3-primary, #a5000a);
         color: var(--m3-on-primary, #ffffff);
     }
@@ -297,14 +305,14 @@
 
 .stepNext {
     display: inline-flex;
-    height: 36px;
+    height: 2.25rem;
     flex: 0 0 auto;
     align-items: center;
     padding: 0 16px;
     border-radius: 18px;
     background: var(--m3-primary, #a5000a);
     color: var(--m3-on-primary, #ffffff);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 
     // On a phone the tinted row and the filled number lead; the label keeps the width.
@@ -328,14 +336,14 @@
 }
 
 .stepLabel {
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 500;
 }
 
 .stepHint {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 .chevron {
@@ -367,15 +375,20 @@
     border-radius: 8px;
     background: var(--m3-surface-container-lowest, #ffffff);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .videoPlaceholder {
     display: flex;
+    box-sizing: border-box;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    // Room for the caption badge (1rem line + 8px padding, 12px from the edge) above and below, so the
+    // centred text never runs under it when it wraps at large text (ORISO-Admin#1742).
+    padding: calc(1.5rem + 20px) 16px;
+    text-align: center;
     background: var(--m3-surface-container-high, #eae7e8);
     color: var(--m3-on-surface-variant, #444748);
     gap: 12px;
@@ -390,12 +403,12 @@
     border-radius: 50%;
     background: var(--m3-surface-container-lowest, #ffffff);
     box-shadow: 0 4px 0 0 rgb(0 0 0 / 12%);
-    color: var(--m3-primary, #a5000a);
-    font-size: 36px;
+    color: var(--oriso-primary-text, #a5000a);
+    font-size: 2.25rem;
 }
 
 .videoPlaceholderText {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
@@ -414,16 +427,16 @@
 
 .sectionTitle {
     margin: 0;
-    font-size: 20px;
+    font-size: 1.25rem;
     font-weight: 500;
-    line-height: 28px;
+    line-height: 1.75rem;
 }
 
 .sectionText {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .tiles {
@@ -456,19 +469,24 @@
     padding: 20px;
     border-radius: 24px;
     background: var(--m3-surface-container-lowest, #ffffff);
-    box-shadow: var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
+    // The contrast layer's edge (Medium, High) as an inset ring, then the elevation (#1742).
+    box-shadow: inset 0 0 0 1px var(--admin-card-outline, transparent),
+        var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
     gap: 12px;
 }
 
 // The invite tile is framed, not focused: an inset ring keeps the outline free
 // for the shared keyboard focus ring (src/styles/focusRing.test.ts).
 .tileItem[data-tile='invite'] .tile {
-    box-shadow: inset 0 0 0 2px var(--m3-primary-fixed-dim, #ffb4aa),
-        var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
+    // In Medium and High the layer edge (≥ 3:1 / ≥ 7:1) paints over the pale accent frame.
+    box-shadow: inset 0 0 0 2px var(--admin-card-outline, transparent),
+        inset 0 0 0 2px var(--m3-primary-fixed-dim, #ffb4aa), var(--admin-card-elevation, 0 6px 20px rgb(0 0 0 / 8%));
 }
 
 .tileLink {
     display: flex;
+    // At large text the badge, "Alle Zahlen" and the chevron move to a second line (ORISO-Admin#1742).
+    flex-wrap: wrap;
     align-items: center;
     padding: 4px;
     border-radius: 16px;
@@ -498,21 +516,24 @@
     justify-content: center;
     border-radius: 14px;
     background: var(--m3-primary-container, #ffe2de);
-    color: var(--admin-accent-on-container, var(--m3-primary, #a5000a));
+    color: var(--admin-accent-on-container, var(--oriso-primary-text, #a5000a));
 }
 
 .tileTitle {
+    min-width: 0;
     flex: 1 1 auto;
     margin: 0;
-    font-size: 18px;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+    font-size: 1.125rem;
     font-weight: 500;
 }
 
 .tileText {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .tileLinks {
@@ -526,13 +547,13 @@
 
 .tileShortcut {
     display: flex;
-    min-height: 44px;
+    min-height: 2.75rem;
     box-sizing: border-box;
     align-items: center;
     padding: 8px 10px;
     border-radius: 12px;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 15px;
+    font-size: 0.9375rem;
     gap: 10px;
     text-decoration: none;
 
@@ -551,11 +572,11 @@
 .shortcutIcon {
     flex: 0 0 20px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 20px;
+    font-size: 1.25rem;
 }
 
 .tileShortcut[data-kind='add'] .shortcutIcon {
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 .tileShortcut .shortcutIcon {
@@ -578,14 +599,14 @@
 
 .shortcutDescription {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 .shortcutCount {
     flex: 0 0 auto;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
 }
 
@@ -603,15 +624,16 @@
     border-radius: 12px;
     background: var(--m3-primary-fixed, #ffdad5);
     color: var(--m3-on-primary-fixed-variant, #930008);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .tileHeaderAction {
     flex: 0 0 auto;
-    color: var(--m3-primary, #a5000a);
-    font-size: 14px;
+    margin-left: auto;
+    color: var(--oriso-primary-text, #a5000a);
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
@@ -622,9 +644,9 @@
     border-radius: 12px;
     background: var(--m3-surface-container-high, #eae7e8);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .statusChip[data-status='incomplete'] {
@@ -656,22 +678,24 @@
 
 .kpiLabel {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
-    line-height: 18px;
+    // "Gespräche" is wider than its chip at 200 % text: hyphenate instead of breaking mid-word.
+    hyphens: auto;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 .kpiValue {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 500;
-    line-height: 28px;
+    line-height: 1.75rem;
 }
 
 .kpiNote {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 .facts {
@@ -687,9 +711,9 @@
         padding: 2px 10px;
         border-radius: 12px;
         background: var(--m3-surface-container, #f0edee);
-        font-size: 13px;
+        font-size: 0.8125rem;
         font-weight: 500;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 }
 
@@ -709,10 +733,10 @@
     padding: 0 10px 4px;
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .visuallyHidden {

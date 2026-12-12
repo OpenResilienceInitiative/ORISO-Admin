@@ -7,6 +7,7 @@ import {
     AgencyLegalDraft,
     deleteAgencyLegalDraft,
     getAgencyLegalDraft,
+    publishAgencyLegalDraft,
     putAgencyLegalDraft,
 } from '../../../../api/agency/legalDrafts';
 import { agencyLegalDraftKey, useAgencyLegalDraft } from './useAgencyLegalDraft';
@@ -19,6 +20,7 @@ vi.mock('../../../../api/agency/legalDrafts', async () => {
         ...actual,
         deleteAgencyLegalDraft: vi.fn(),
         getAgencyLegalDraft: vi.fn(),
+        publishAgencyLegalDraft: vi.fn(),
         putAgencyLegalDraft: vi.fn(),
     };
 });
@@ -50,6 +52,44 @@ describe('useAgencyLegalDraft', () => {
         vi.mocked(deleteAgencyLegalDraft).mockReset();
         vi.mocked(getAgencyLegalDraft).mockReset();
         vi.mocked(putAgencyLegalDraft).mockReset();
+        vi.mocked(publishAgencyLegalDraft).mockReset();
+    });
+
+    it('publishes the exact revision, clears the draft and refreshes the agency and its histories (#1724)', async () => {
+        const original = dppDraft('dpp-id:3');
+        vi.mocked(getAgencyLegalDraft).mockResolvedValue(original);
+        vi.mocked(publishAgencyLegalDraft).mockResolvedValue({ releasedTopicIds: [3] });
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const invalidate = vi.spyOn(client, 'invalidateQueries');
+        const { result } = renderHook(() => useAgencyLegalDraft(4, 'DPP', true), { wrapper: createWrapper(client) });
+        await waitFor(() => expect(result.current.draft).toEqual(original));
+
+        let publication;
+        await act(async () => {
+            publication = await result.current.publish(original.revision);
+        });
+
+        expect(publication).toEqual({ releasedTopicIds: [3] });
+        expect(publishAgencyLegalDraft).toHaveBeenCalledWith(4, 'DPP', 'dpp-id:3');
+        expect(client.getQueryData(agencyLegalDraftKey(4, 'DPP'))).toBeNull();
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['AGENCY', '4'] });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['department-dpp', 4] });
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['legal-text-versions'] });
+    });
+
+    it('keeps the draft and reads the remote one when publishing conflicts', async () => {
+        const original = dppDraft('dpp-id:3');
+        vi.mocked(getAgencyLegalDraft).mockResolvedValue(original);
+        vi.mocked(publishAgencyLegalDraft).mockRejectedValue(new Error(FETCH_ERRORS.CONFLICT));
+        const { result } = renderHook(() => useAgencyLegalDraft(4, 'DPP', true), { wrapper: createWrapper() });
+        await waitFor(() => expect(result.current.draft).toEqual(original));
+
+        await act(async () => {
+            await expect(result.current.publish(original.revision)).rejects.toThrow(FETCH_ERRORS.CONFLICT);
+        });
+
+        expect(result.current.draft).toEqual(original);
+        await waitFor(() => expect(result.current.hasConflict).toBe(true));
     });
 
     it('loads an absent draft for agency zero without treating it as an error', async () => {

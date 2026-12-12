@@ -32,7 +32,7 @@
     transition: color 150ms ease, text-decoration-color 150ms ease;
 
     &:hover {
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
         text-decoration-color: currentcolor;
     }
 
@@ -44,13 +44,13 @@
 
 /* The chosen template stays legible as the row's answer, not as an extra badge. */
 .selectedName {
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-weight: 500;
 }
 
 .selectedMark {
     flex: none;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 /* antd applies these on <tr>; the cell background comes from the row itself. */
@@ -93,7 +93,7 @@
 
 .metaLabel {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
@@ -108,8 +108,8 @@
 .discardBody {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     text-align: center;
 }
 
@@ -117,7 +117,7 @@
 .saveHint {
     margin: 12px 0 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 /* Phones (#1127): Kind, Language and Subject leave the table; the kind moves under the name. */
@@ -131,8 +131,8 @@
 .kindLine {
     display: none;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 @media (max-width: 599px) {

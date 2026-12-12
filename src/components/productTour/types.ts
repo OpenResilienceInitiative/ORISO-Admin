@@ -1,3 +1,5 @@
+import type { LinksTabKey } from '../../constants/linksAccess';
+
 /**
  * Shared ORISO product-tour domain contract.
  *
@@ -16,9 +18,12 @@ export interface TourStep {
     id: string;
     /** Route to navigate to before showing this step; relative app path. */
     route?: string;
+    /** Earlier navigation or menu-opening step to replay if a saved target is no longer present. */
+    resumeVia?: string;
     /**
      * Semantic target name resolved as `[data-tour-target="<name>"]`.
-     * Empty string means a centered step without a page target.
+     * Empty string means a centered step without a page target. Names
+     * separated by a space scope the last one to the anchors around it.
      */
     target: string;
     titleKey: string;
@@ -30,7 +35,43 @@ export interface TourStep {
      * documents that the tour must still complete without this step.
      */
     optional?: boolean;
+    /**
+     * The step finishes through the admin's own click on the target (or on
+     * `target` when set) instead of "Weiter". Use it only for controls that
+     * navigate or open something harmless; never for save, send or delete.
+     */
+    advanceOn?: { type: 'click'; target?: string };
+    /** No "Zurück" on this step, e.g. right after a click that navigated away. */
+    hideBack?: boolean;
+    /**
+     * An example the tooltip can open in a dialog ("Beispiel ansehen"): a mail,
+     * a legal text with a copy button, a version history. Mock data only.
+     */
+    preview?: TourPreviewId;
+    /** Keep the live page inert while a separate rehearsal dialog can receive focus. */
+    inertPage?: boolean;
 }
+
+/** The examples a tour step may open; see `previews/tourPreviews.tsx`. */
+export type TourPreviewId =
+    | 'tenant-admin-create-practice'
+    | 'tenant-admin-invite-practice'
+    | 'tenant-admin-invite-mail'
+    | 'counsellor-invite-mail'
+    | 'dpa-signature-practice'
+    | 'legal-template-compare'
+    | 'legal-imprint-sample'
+    | 'legal-privacy-sample'
+    | 'legal-versions'
+    | 'legal-translation'
+    | 'legal-ladder'
+    | 'feature-ladder'
+    | 'journey-practice'
+    | 'feature-access-mail-practice'
+    | 'feature-access-live-chat-practice'
+    | 'agency-go-live'
+    | 'legal-send-audience'
+    | 'account-delete';
 
 export interface TourDefinition {
     id: string;
@@ -40,6 +81,8 @@ export interface TourDefinition {
     titleKey: string;
     summaryKey: string;
     steps: TourStep[];
+    /** A voluntary next tour offered on the final step when its page is available. */
+    followUp?: { tourId: string; labelKey: string; requiredLinksTab: LinksTabKey };
 }
 
 export interface TourProgress {

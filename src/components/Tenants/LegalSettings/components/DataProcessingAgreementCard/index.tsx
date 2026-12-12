@@ -1,11 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { DpaIcon } from '../../../../CustomIcons/LegalIcons';
 import { EditorVersion, M3RichTextEditor } from '../../../../FormPluginEditor/M3RichTextEditor';
 import { EditorHelpText } from '../../../../FormPluginEditor/EditorHelpText';
 import { EditorHintSnackbar } from '../../../../FormPluginEditor/EditorHintSnackbar';
-import { EditorStatusLine } from '../../../../FormPluginEditor/EditorStatusLine';
 import { EditorSnackbarQueue } from '../../../../FormPluginEditor/EditorSnackbarQueue';
 import { Notify } from '../../../../Notify';
 import { TenantDpaStatus } from '../../../../../types/dpa';
@@ -23,12 +21,11 @@ import { TileHelpButton } from '../../../../TileHelp';
 import { LegalDocumentTile } from '../LegalDocumentTile';
 import { dpaState, legalDocumentStatus } from '../LegalDocumentTile/legalDocumentStatus';
 import { contractHelp } from './help';
+import { PublishedDpaHelp } from './PublishedDpaHelp';
 import styles from './styles.module.scss';
 
-// "Nicht mehr anzeigen" on the tile's tip and confirmation line persists across sessions (an older
-// session-only close is still honoured). The blocker ("publish a DPA
-// first") and the signed confirmation are dismissed independently.
-type SnackbarKind = 'blocker' | 'signed';
+// The platform first-publication tip can be hidden across sessions. Earlier session-only dismissals still apply.
+type SnackbarKind = 'blocker';
 
 const dismissedKey = (kind: SnackbarKind, scope: string) => `oriso-admin.legal.dpa.${kind}.dismissed.${scope}`;
 const sessionKey = (kind: SnackbarKind, scope: string) => `oriso-admin.legal.dpa.${kind}.closed.${scope}`;
@@ -185,6 +182,7 @@ export const DataProcessingAgreementCard = ({
         closeModal,
         translating,
         modalErrorKey,
+        modalFailedLanguages,
         translateAndPublish,
         publishWithoutTranslation,
         showFieldTranslate,
@@ -200,10 +198,6 @@ export const DataProcessingAgreementCard = ({
         onPublish,
     });
 
-    // Role/state dependent help texts (Figma 457-13255): description under the
-    // header. For platform (super) admins the bold CTA tip lives ONLY in the
-    // dismissible snackbar (Figma 1229-17864) — empty or published — once
-    // dismissed it is gone for good. Tenant/agency roles keep the inline hint.
     const help = useLegalHelp(
         'dpa',
         { empty: versions.length === 0, readOnly: !!readOnly, signed: dpaSigned },
@@ -212,31 +206,17 @@ export const DataProcessingAgreementCard = ({
     const [blockerHidden, setBlockerHidden] = useState(() =>
         dismissalScope ? isSnackbarDismissed('blocker', dismissalScope) : false,
     );
-    const [signedHidden, setSignedHidden] = useState(() =>
-        dismissalScope ? isSnackbarDismissed('signed', dismissalScope) : false,
-    );
     useEffect(() => {
         setBlockerHidden(dismissalScope ? isSnackbarDismissed('blocker', dismissalScope) : false);
-        setSignedHidden(dismissalScope ? isSnackbarDismissed('signed', dismissalScope) : false);
     }, [dismissalScope]);
-    // Gate snackbar vs inline hint on the resolved help role (platform = super admin).
     const isPlatformAdmin = help.role === 'platform';
-    // The tip and the signed confirmation are permanent help/state, so plain text in the tile with a
-    // "Nicht mehr anzeigen" link, never a pop-up (Frank, 2026-11-07).
+    const usePublishedHelp = isPlatformAdmin && versions.length > 0;
+    // Keep the existing dismissal only for first-publication guidance.
     const showBlockerHint = isPlatformAdmin && !blockerHidden;
-    // Platform admins can hide the hint for good; everyone else always reads it.
     const blockerHint = isPlatformAdmin && !showBlockerHint ? undefined : help.hint;
-    // The signed confirmation belongs in the editor's own snackbar (Figma 1261-51137,
-    // success tone) rather than in a separate alert below the card — same field, one
-    // message. Platform admins never see it: they publish the DPA, they do not sign it.
-    const showSignedStatus = !isPlatformAdmin && !!dpaSigned && !signedHidden;
     const dismissBlockerHint = () => {
         if (dismissalScope) persistSnackbarDismissed('blocker', dismissalScope);
         setBlockerHidden(true);
-    };
-    const dismissSignedStatus = () => {
-        if (dismissalScope) persistSnackbarDismissed('signed', dismissalScope);
-        setSignedHidden(true);
     };
     // The editor's version select browses the versions in the ACTIVE language; a version
     // that was never stored in that language falls back to its first stored language
@@ -269,18 +249,15 @@ export const DataProcessingAgreementCard = ({
 
     const helpSlotContent = (
         <>
-            <EditorHelpText
-                text={help.text}
-                hint={blockerHint}
-                onDismissHint={showBlockerHint ? dismissBlockerHint : undefined}
-            />
-            {showSignedStatus && (
-                <EditorStatusLine
-                    data-testid="dpa-signed-status"
-                    actions={[{ label: t('legal.help.snackbar.dismiss'), onClick: dismissSignedStatus }]}
-                >
-                    {t('legal.dpa.sign.complete')}
-                </EditorStatusLine>
+            {usePublishedHelp ? (
+                <PublishedDpaHelp text={help.text} hint={help.hint} />
+            ) : (
+                <EditorHelpText
+                    text={help.text}
+                    hint={blockerHint}
+                    onDismissHint={showBlockerHint ? dismissBlockerHint : undefined}
+                    dismissHintLabel={t('legal.dpa.hideHint')}
+                />
             )}
             {!readOnly && onDiscardDraft && (
                 <LegalDraftStatus
@@ -294,7 +271,7 @@ export const DataProcessingAgreementCard = ({
             )}
             <DpaDeadlineInfo
                 signingDeadlineAt={signingDeadlineAt}
-                status={dpaStatus}
+                status={help.role === 'tenant' && dpaSigned && dpaStatus === 'VALID' ? undefined : dpaStatus}
                 newCounsellingAllowed={newCounsellingAllowed}
                 renewalGraceActive={renewalGraceActive}
             />
@@ -317,6 +294,8 @@ export const DataProcessingAgreementCard = ({
                 title={title}
                 // In a tile the header, the explanation button and the help text belong to the tile.
                 hideHeader={collapsible}
+                fullscreenLabel={t(readOnly ? 'legal.m3Editor.readFullscreen' : 'legal.m3Editor.openFullscreen')}
+                fullscreenActionPlacement="toolbar"
                 headerAction={
                     collapsible ? undefined : (
                         <TileHelpButton topic={contractHelp} tileTitle={title} tileIcon={<DpaIcon />} />
@@ -340,6 +319,26 @@ export const DataProcessingAgreementCard = ({
                             onChange={setActiveLanguage}
                             sourceLanguage={sourceLanguage}
                             contentMap={contentMapWithEdits}
+                            translate={
+                                !readOnly && showFieldTranslate
+                                    ? {
+                                          onClick: translateActiveField,
+                                          loading: fieldTranslating,
+                                          disabled: fieldTranslateDisabled,
+                                          id: translateFieldId,
+                                          // A failed translation is an event: a pop-up, never text in the layout.
+                                          error: fieldErrorKey && (
+                                              <Notify
+                                                  severity="error"
+                                                  title={t('legal.translation.field.error.title')}
+                                                  jump={translateFieldId}
+                                              >
+                                                  {t(fieldErrorKey)}
+                                              </Notify>
+                                          ),
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : undefined
                 }
@@ -353,6 +352,7 @@ export const DataProcessingAgreementCard = ({
                                     <EditorHintSnackbar
                                         layout="long"
                                         tone="error"
+                                        title={t('legal.dpa.publishErrorTitle')}
                                         text={errorMessage}
                                         onClose={onCloseError}
                                     />
@@ -360,31 +360,6 @@ export const DataProcessingAgreementCard = ({
                             },
                         ]}
                     />
-                }
-                aboveEditorSlot={
-                    !readOnly &&
-                    showFieldTranslate && (
-                        <div id={translateFieldId} className={styles.translateField}>
-                            <Button
-                                size="small"
-                                loading={fieldTranslating}
-                                disabled={fieldTranslateDisabled}
-                                onClick={translateActiveField}
-                            >
-                                {t('legal.translation.field.button')}
-                            </Button>
-                            {/* A failed translation is an event: a pop-up, never text that pushes the editor down. */}
-                            {fieldErrorKey && (
-                                <Notify
-                                    severity="error"
-                                    title={t('legal.translation.field.error.title')}
-                                    jump={translateFieldId}
-                                >
-                                    {t(fieldErrorKey)}
-                                </Notify>
-                            )}
-                        </div>
-                    )
                 }
                 onPublish={readOnly ? undefined : () => requestPublish()}
                 // Saving a draft must never reach the publish endpoint: it hands over the
@@ -407,6 +382,7 @@ export const DataProcessingAgreementCard = ({
                                 targetLanguages={targetLanguages}
                                 translating={translating}
                                 errorKey={modalErrorKey}
+                                failedLanguages={modalFailedLanguages}
                                 onConfirm={translateAndPublish}
                                 onSkip={publishWithoutTranslation}
                                 onCancel={closeModal}
@@ -423,6 +399,7 @@ export const DataProcessingAgreementCard = ({
     return (
         <LegalDocumentTile
             icon={DpaIcon}
+            tourTarget="legal-dpa"
             title={title}
             status={tileStatus}
             help={contractHelp}

@@ -19,10 +19,10 @@
         min-width: 0;
         color: var(--admin-form-field-text, var(--m3-on-surface, #1b1b1c));
         font-family: var(--m3-body-font-family);
-        font-size: 16px;
+        font-size: 1rem;
         font-weight: 400;
         letter-spacing: 0.5px;
-        line-height: 24px;
+        line-height: 1.5rem;
         white-space: normal;
 
         /* A long German compound must wrap inside the label, not widen it: `anywhere` (unlike
@@ -46,14 +46,17 @@
     }
 }
 
-.helperText {
+/* Two classes: MUI's own helper colour (rgba(0, 0, 0, 0.6), light-only) is injected after the CSS
+   modules and won with one class, so in dark the hint was black on the dark card (1.05:1). */
+
+.helperText:global(.MuiFormHelperText-root) {
     margin-inline: 0;
     margin-top: 4px;
-    color: var(--admin-form-muted-text);
+    color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
     font-family: var(--m3-body-font-family);
 }
 
-.helperTextError {
+.helperTextError:global(.MuiFormHelperText-root) {
     color: var(--form-error);
 }
 
@@ -94,7 +97,7 @@
 
         &:global(.Mui-checked) {
             transform: translateX(20px);
-            color: var(--m3-on-primary, #ffffff);
+            color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 
             & + :global(.MuiSwitch-track) {
                 border: 0;
@@ -161,9 +164,12 @@
     }
 
     .thumbOn {
-        background-color: var(--m3-on-primary, #ffffff);
+        background-color: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 
         .glyph {
+            /* The tick sits on the on-primary thumb inside the primary track: primary IS the ink made
+               for that thumb, in every scheme and for every brand. */
+            /* stylelint-disable-next-line oriso/brand-text-contrast -- glyph on the on-primary thumb */
             color: var(--admin-control-selected, var(--m3-primary, #a5000a));
         }
     }

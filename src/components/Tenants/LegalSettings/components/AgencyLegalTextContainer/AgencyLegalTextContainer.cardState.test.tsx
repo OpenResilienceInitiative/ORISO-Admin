@@ -90,7 +90,6 @@ const renderContainer = (agency: Record<string, unknown> = {}) =>
         <AgencyLegalTextContainer
             agencyData={{ id: '55', tenantId: '1', topics: TWO_TOPICS, content: {}, ...agency } as any}
             field="privacy"
-            onSaveAgencyWide={vi.fn()}
         />,
     );
 

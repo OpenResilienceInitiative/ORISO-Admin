@@ -14,7 +14,7 @@
                     color: inherit;
                     content: '*';
                     font-family: SimSun, sans-serif;
-                    font-size: 12px;
+                    font-size: 0.75rem;
                     line-height: 1;
                 }
             }
@@ -22,10 +22,10 @@
 
         .ant-form-item-label label {
             padding-bottom: 4px;
-            color: var(--black-87);
+            color: var(--m3-on-surface);
             font-weight: 400;
-            font-size: 16px;
-            line-height: 24px;
+            font-size: 1rem;
+            line-height: 1.5rem;
         }
     }
 }

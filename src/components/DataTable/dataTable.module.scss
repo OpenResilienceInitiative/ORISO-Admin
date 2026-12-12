@@ -22,7 +22,7 @@
     border-collapse: separate;
     border-spacing: 0;
     color: var(--admin-table-text, var(--m3-on-surface-variant, #444748));
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.25px;
 }
 
@@ -31,7 +31,7 @@
     border-bottom: 1px solid var(--admin-table-border, #eae7e8);
     background: var(--admin-table-header-surface, var(--m3-surface-container-highest, #e4e2e2));
     color: var(--admin-table-header-text, var(--m3-on-surface, #1b1b1c));
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.1px;
     text-align: left;
     white-space: nowrap;

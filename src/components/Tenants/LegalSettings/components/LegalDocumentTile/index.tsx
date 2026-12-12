@@ -20,6 +20,8 @@ interface LegalDocumentTileProps {
     /** Reports every toggle, so a parent that rebuilds the tile can keep it open. */
     onOpenChange?: (open: boolean) => void;
     children: ReactNode;
+    /** Product-tour anchor on the tile. */
+    tourTarget?: string;
 }
 
 /**
@@ -37,16 +39,19 @@ export const LegalDocumentTile = ({
     open,
     onOpenChange,
     children,
+    tourTarget,
 }: LegalDocumentTileProps) => {
     return (
         <CollapsibleTile
             icon={<Icon />}
+            documentMotion
             title={title}
             status={status?.label}
             statusTone={status?.tone}
             defaultOpen={defaultOpen}
             open={open}
             onOpenChange={onOpenChange}
+            tourTarget={tourTarget}
         >
             <div className={styles.document}>
                 {(intro || help) && (

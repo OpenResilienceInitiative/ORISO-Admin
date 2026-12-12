@@ -4,12 +4,33 @@
     gap: 16px;
     box-sizing: border-box;
     width: min(400px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
     padding: 24px;
     border-radius: 16px;
     background-color: var(--m3-surface, #fcf9f9);
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family, Inter, Arial, sans-serif);
     box-shadow: 0 6px 16px 0 rgb(0 0 0 / 8%), 0 3px 6px -4px rgb(0 0 0 / 12%), 0 9px 28px 8px rgb(0 0 0 / 5%);
+
+    &__connections {
+        padding-top: 8px;
+        border-top: 1px solid var(--m3-outline-variant);
+
+        summary {
+            min-height: 2.25rem;
+            line-height: 2.25rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        p {
+            margin: 0 12px 8px;
+            font-size: 0.8125rem;
+            line-height: 1.4;
+        }
+    }
 
     &__header {
         display: flex;
@@ -18,9 +39,16 @@
         column-gap: 16px;
     }
 
+    &__headerActions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+    }
+
     &__title {
         margin: 0;
-        font-size: 16px;
+        font-size: 1rem;
         font-weight: 600;
         color: var(--m3-on-surface, #1b1b1c);
     }
@@ -34,10 +62,10 @@
         cursor: pointer;
         line-height: 0;
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 16px;
+        font-size: 1rem;
 
         &:hover {
-            color: var(--m3-primary, #a5000a);
+            color: var(--oriso-primary-text, #a5000a);
         }
 
         &:focus-visible {
@@ -47,9 +75,39 @@
     }
 
     &__content {
-        font-size: 14px;
-        line-height: 22px;
+        font-size: 0.875rem;
+        line-height: 1.375rem;
         overflow-wrap: anywhere;
+    }
+
+    &__preview {
+        align-self: flex-start;
+    }
+
+    &__srOnly {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    &__actionHint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.25rem;
+        color: var(--oriso-primary-text, #a5000a);
+
+        svg {
+            flex: none;
+            width: 20px;
+            height: 20px;
+        }
     }
 
     &__actions {
@@ -76,7 +134,7 @@
     }
 
     &__progress {
-        font-size: 12px;
+        font-size: 0.75rem;
         color: var(--m3-on-surface-variant, #444748);
     }
 
@@ -115,65 +173,38 @@
     }
 }
 
-.tourOverview {
-    &__empty {
-        margin: 0;
-        color: var(--m3-on-surface-variant, #444748);
+// While a tour step shows, app snackbars stay below the tour card (the tour
+// layer is 960, see ProductTourAdapter).
+body.productTour--running {
+    .MuiSnackbar-root,
+    .ant-message,
+    .ant-notification {
+        z-index: 950 !important;
+    }
+}
+
+// A click step's control pulses (attribute set by the tour adapter), so the
+// admin sees where to act. Reduced motion: a steady ring instead.
+@keyframes product-tour-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgb(165 0 10 / 55%);
     }
 
-    &__list {
-        display: flex;
-        gap: 16px;
-        margin: 0;
-        padding: 0 0 8px;
-        list-style: none;
-        overflow-x: auto;
-        scroll-snap-type: x proximity;
+    70% {
+        box-shadow: 0 0 0 10px rgb(165 0 10 / 0%);
     }
 
-    &__card {
-        display: flex;
-        flex: 0 0 min(240px, 80vw);
-        flex-direction: column;
-        gap: 8px;
-        padding: 16px;
-        border: 1px solid var(--m3-outline, #747878);
-        border-radius: 8px;
-        background-color: var(--m3-surface, #fcf9f9);
-        scroll-snap-align: start;
+    100% {
+        box-shadow: 0 0 0 0 rgb(165 0 10 / 0%);
     }
+}
 
-    &__status {
-        align-self: flex-start;
-        padding: 2px 8px;
-        border-radius: 100px;
-        font-size: 12px;
-        background-color: var(--m3-surface-variant, #e0e3e3);
-        color: var(--m3-on-surface, #1b1b1c);
+[data-tour-pulse] {
+    border-radius: 12px;
+    animation: product-tour-pulse 1.6s ease-out infinite;
 
-        &--completed {
-            background-color: var(--m3-primary, #a5000a);
-            color: #ffffff;
-        }
-    }
-
-    &__cardTitle {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 600;
-    }
-
-    &__cardSummary {
-        flex: 1 1 auto;
-        margin: 0;
-        font-size: 13px;
-        line-height: 20px;
-    }
-
-    &__action {
-        .button__item {
-            width: 100%;
-            min-width: 0;
-        }
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        box-shadow: 0 0 0 3px var(--oriso-app-accent-dark, #a5000a);
     }
 }

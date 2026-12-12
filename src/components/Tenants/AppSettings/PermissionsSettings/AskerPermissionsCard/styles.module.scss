@@ -20,9 +20,9 @@
 .sectionTitle {
     margin: mui.$mui-unit * 2 0 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .setting {
@@ -45,16 +45,16 @@
 .settingDescription {
     margin: mui.$mui-unit 0 0;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 400;
-    line-height: 18px;
+    line-height: 1.125rem;
     letter-spacing: 0.3px;
 }
 
 .restrictedReason {
     margin: mui.$mui-unit * 0.75 0 0;
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     font-style: italic;
     color: var(--m3-on-surface-variant, #444748);
 }
@@ -67,11 +67,11 @@
 
 .enforceHeaderNote {
     margin: 0 0 mui.$mui-unit * 1.5;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 700;
     line-height: 1.33;
     text-align: center;
-    color: var(--admin-control-selected, var(--m3-primary, #a5000a));
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 /* ORISO-Admin#1558: inside the Mailberatung tile, no card shell of its own. */

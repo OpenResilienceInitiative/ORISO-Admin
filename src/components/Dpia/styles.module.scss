@@ -30,7 +30,7 @@
     min-height: 100%;
     background: var(--m3-surface-container, #f0edee);
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.6;
 
     /* Icons sit next to wrapping labels in flex rows. Without this they are the
@@ -84,20 +84,20 @@
     background: var(--dpia-anno-bg);
     border-radius: 8px;
     color: var(--dpia-anno-ink);
-    font-size: 8px;
+    font-size: 0.5rem;
     line-height: 1.15;
     text-align: center;
 }
 
 .brandTitle {
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.25;
 }
 
 .brandSub {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 11.5px;
+    font-size: 0.7188rem;
 
     code {
         font-family: var(--dpia-mono);
@@ -114,7 +114,7 @@
 .version {
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--dpia-mono);
-    font-size: 11.5px;
+    font-size: 0.7188rem;
     white-space: nowrap;
 }
 
@@ -136,7 +136,7 @@
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
 
     &:focus-visible {
@@ -148,7 +148,7 @@
 .segmentActive {
     background: var(--m3-primary, #a5000a);
     box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
-    color: #ffffff;
+    color: var(--m3-on-primary);
 }
 
 .statusPill {
@@ -157,7 +157,7 @@
     background: var(--dpia-anno-bg);
     border-radius: 25px;
     color: var(--dpia-anno-ink);
-    font-size: 11.5px;
+    font-size: 0.7188rem;
     font-weight: 700;
 }
 
@@ -169,7 +169,7 @@
     color: var(--dpia-anno-ink);
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     gap: 8px;
 
@@ -219,7 +219,7 @@
     max-width: 1240px;
     padding: 28px 32px 24px;
     border: 1px solid var(--dpia-hair);
-    border-left: 4px solid var(--m3-primary, #a5000a);
+    border-left: 4px solid var(--oriso-primary-text, #a5000a);
     margin: 0 auto;
     background: var(--m3-surface-container-lowest, #ffffff);
     border-radius: 24px;
@@ -227,8 +227,8 @@
 }
 
 .kicker {
-    color: var(--m3-primary, #a5000a);
-    font-size: 11.5px;
+    color: var(--oriso-primary-text, #a5000a);
+    font-size: 0.7188rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -236,7 +236,7 @@
 
 .heroCard h1 {
     margin: 8px 0;
-    font-size: 32px;
+    font-size: 2rem;
     font-weight: 500;
     letter-spacing: -0.01em;
     line-height: 1.25;
@@ -246,7 +246,7 @@
     max-width: 74ch;
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 15.5px;
+    font-size: 0.9688rem;
 }
 
 .facts {
@@ -263,18 +263,18 @@
     border: 1px solid var(--dpia-line);
     background: var(--m3-surface-container-low, #f6f3f3);
     border-radius: 12px;
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     font-weight: 600;
     gap: 7px;
 
     svg {
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 
 .factReview {
     background: var(--dpia-wash);
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
 }
 
 /* ------------------------------------------------------------ chapter nav */
@@ -305,14 +305,14 @@
     background: var(--m3-surface-container, #f0edee);
     border-radius: 25px;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
 
     &:hover {
-        border-color: var(--m3-primary, #a5000a);
-        color: var(--m3-primary, #a5000a);
+        border-color: var(--oriso-primary-text, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 
@@ -333,9 +333,9 @@
 }
 
 .chipCurrent {
-    border-color: var(--m3-primary, #a5000a);
+    border-color: var(--oriso-primary-text, #a5000a);
     background: var(--m3-primary, #a5000a);
-    color: #ffffff;
+    color: var(--m3-on-primary);
 }
 
 /* --------------------------------------------------------------- sections */
@@ -358,14 +358,14 @@
 
     h2 {
         margin: 0 0 10px;
-        font-size: 24px;
+        font-size: 1.5rem;
         font-weight: 500;
-        line-height: 32px;
+        line-height: 2rem;
     }
 
     h3 {
         margin: 26px 0 8px;
-        font-size: 17px;
+        font-size: 1.0625rem;
         font-weight: 600;
     }
 
@@ -378,9 +378,9 @@
 .chapterNo {
     display: block;
     margin-bottom: 2px;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-family: var(--dpia-mono);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .norm {
@@ -389,8 +389,8 @@
     border: 1px solid var(--dpia-line);
     background: var(--dpia-wash);
     border-radius: 4px;
-    color: var(--m3-primary, #a5000a);
-    font-size: 12px;
+    color: var(--oriso-primary-text, #a5000a);
+    font-size: 0.75rem;
     font-weight: 600;
     max-width: 100%;
     white-space: normal;
@@ -404,7 +404,7 @@
     background: var(--dpia-anno-bg);
     border-radius: 4px;
     color: var(--dpia-anno-ink);
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.55;
 
     code {
@@ -412,7 +412,7 @@
         background: rgb(0 0 0 / 5%);
         border-radius: 2px;
         font-family: var(--dpia-mono);
-        font-size: 11.5px;
+        font-size: 0.7188rem;
     }
 }
 
@@ -422,8 +422,9 @@
     margin-right: 8px;
     background: var(--dpia-anno-ink);
     border-radius: 2px;
+    // stylelint-disable-next-line oriso/scheme-ink -- the DPIA annotation chip is a fixed dark ink fill on the always-light document
     color: #ffffff;
-    font-size: 10px;
+    font-size: 0.625rem;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -440,13 +441,13 @@
 .figure {
     padding: 16px 16px 13px;
     border: 1px solid var(--dpia-hair);
-    border-top: 3px solid var(--m3-primary, #a5000a);
+    border-top: 3px solid var(--oriso-primary-text, #a5000a);
     background: var(--m3-surface-container-low, #f6f3f3);
     border-radius: 8px;
 }
 
 .figureValue {
-    font-size: 27px;
+    font-size: 1.6875rem;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -455,13 +456,13 @@
 .figureLabel {
     margin-top: 2px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     line-height: 1.35;
 }
 
 .footnote {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12.5px;
+    font-size: 0.7812rem;
 }
 
 /* --------------------------------------------------------- role hierarchy */
@@ -475,7 +476,7 @@
 .roleCard {
     padding: 14px 16px 12px;
     border: 1px solid var(--dpia-hair);
-    border-top: 4px solid var(--m3-primary, #a5000a);
+    border-top: 4px solid var(--oriso-primary-text, #a5000a);
     background: var(--m3-surface-container-low, #f6f3f3);
     border-radius: 8px;
 }
@@ -499,19 +500,19 @@
     gap: 8px;
 
     svg {
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 
 .roleName {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
 }
 
 .roleDesc {
     margin-bottom: 10px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     line-height: 1.5;
 }
 
@@ -525,9 +526,9 @@
     padding: 2px 7px;
     background: var(--dpia-wash);
     border-radius: 3px;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-family: var(--dpia-mono);
-    font-size: 10.5px;
+    font-size: 0.6562rem;
     white-space: nowrap;
 }
 
@@ -537,7 +538,7 @@
     background: var(--dpia-success-wash);
     border-radius: 25px;
     color: var(--dpia-success-ink);
-    font-size: 10.5px;
+    font-size: 0.6562rem;
     font-weight: 700;
 }
 
@@ -549,13 +550,13 @@
     margin-bottom: 18px;
     background: var(--dpia-wash);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: 12px;
     line-height: 1.55;
 
     > svg {
         margin-top: 1px;
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 
@@ -563,7 +564,7 @@
 .scrollHint {
     margin-bottom: 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 11.5px;
+    font-size: 0.7188rem;
 }
 
 .tableScroll {
@@ -779,14 +780,14 @@
     width: 100%;
     min-width: 760px;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 0.8125rem;
 
     th {
         padding: 9px 14px;
         border-bottom: 2px solid var(--dpia-hair);
         background: var(--m3-surface-container, #f0edee);
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         font-weight: 700;
         letter-spacing: 0.04em;
         text-align: left;
@@ -823,7 +824,7 @@
 
 .cellText {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 11.5px;
+    font-size: 0.7188rem;
     text-align: center;
 }
 
@@ -834,7 +835,7 @@
         display: inline-flex;
         align-items: center;
         color: var(--m3-error, #b1005e);
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         font-weight: 700;
         gap: 4px;
     }
@@ -860,7 +861,7 @@
 .cascadeRow {
     display: flex;
     align-items: center;
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: 10px;
 }
 
@@ -878,7 +879,7 @@
 
 .cascadeWho {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 11.5px;
+    font-size: 0.7188rem;
 }
 
 .cascadeLine {
@@ -895,7 +896,7 @@
     background: var(--m3-surface-container-low, #f6f3f3);
     border-radius: 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     line-height: 1.55;
 }
 
@@ -915,21 +916,21 @@
 
     h4 {
         margin: 0 0 6px;
-        font-size: 14.5px;
+        font-size: 0.9062rem;
         font-weight: 700;
     }
 
     p {
         margin: 0;
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 14px;
+        font-size: 0.875rem;
         line-height: 1.5;
     }
 
     > svg {
         display: block;
         margin-bottom: 10px;
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 
@@ -953,7 +954,7 @@
     background: var(--dpia-warn-bg);
     border-radius: 2px;
     color: var(--dpia-anno-ink);
-    font-size: 10px;
+    font-size: 0.625rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -969,7 +970,7 @@
     background: var(--dpia-warn-bg);
     border-radius: 2px;
     color: var(--dpia-anno-ink);
-    font-size: 10px;
+    font-size: 0.625rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -986,7 +987,7 @@
 
     p {
         margin: 0;
-        font-size: 14.5px;
+        font-size: 0.9062rem;
     }
 }
 
@@ -995,7 +996,7 @@
     align-items: center;
     margin-bottom: 6px;
     color: var(--dpia-anno-ink);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 800;
     gap: 8px;
     letter-spacing: 0.1em;
@@ -1016,12 +1017,12 @@
     border: 1px solid var(--dpia-hair);
     background: var(--m3-surface-container, #f0edee);
     border-radius: 12px;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     gap: 6px;
 
     svg {
-        color: var(--m3-primary, #a5000a);
+        color: var(--oriso-primary-text, #a5000a);
     }
 }
 
@@ -1082,7 +1083,7 @@
     }
 
     .heroCard h1 {
-        font-size: 24px;
+        font-size: 1.5rem;
     }
 
     .body {

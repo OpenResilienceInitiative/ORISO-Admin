@@ -1,6 +1,7 @@
 import { getAccentDark, getAccentLight, getSignal, TenantSeeds } from '../themeSeeds';
 import { brandSeedCannotYieldPalette } from './seedUsability';
 import { contrastRatio } from '../contrastRatio';
+import { brandTone, lightnessOf, toneOf } from './neutralTone';
 
 export type OrisoSchemeName = 'light' | 'inverted' | 'dark';
 export type AdminContrast = 'standard' | 'medium' | 'high';
@@ -75,6 +76,11 @@ const keepReadableOn = (foreground: string, background: string | string[], targe
 };
 
 const DEFAULT_ACCENT_DARK = '#a5000a';
+/**
+ * The primary seed the installation ships with, used wherever no platform or Träger primary is configured.
+ * Seeds are mode-independent; only the palette derived from them changes per scheme.
+ */
+export const DEFAULT_PRIMARY_SEED = DEFAULT_ACCENT_DARK;
 /** Default error/signal seed — matches Frontend `DEFAULT_SIGNAL.light.error`. */
 const SYSTEM_ERROR = '#b1005e';
 
@@ -141,6 +147,17 @@ const resolveErrorSeed = (seeds: TenantSeeds): string => normalizeHex(getSignal(
  * src/app.css, which is the static fallback for exactly this seed.
  */
 const DEFAULT_ACCENT_LIGHT = '#ffe2de';
+/**
+ * Ink on `--m3-primary-fixed` (the sidebar's active pill). #410001 on the default rose (Figma); every
+ * other brand gets the same depth of ITS colour (the brand 60% towards black, the nav-indicator tone),
+ * kept >= 4.5:1 on the pill. It used to be #410001 for every brand: dark red on a yellow or blue pill.
+ */
+const DEFAULT_ON_PRIMARY_FIXED = '#410001';
+const onPrimaryFixed = (accentDark: string, fixed: string) =>
+    keepReadableOn(
+        accentDark === DEFAULT_ACCENT_DARK ? DEFAULT_ON_PRIMARY_FIXED : mix(accentDark, '#000000', 0.6),
+        fixed,
+    );
 const DEFAULT_ACCENT_DIM = '#ffb4aa';
 const DEFAULT_ACCENT_ACTION = '#cc1e1c';
 /**
@@ -150,16 +167,79 @@ const DEFAULT_ACCENT_ACTION = '#cc1e1c';
  */
 const DEFAULT_NAV_INDICATOR = '#410001';
 /**
- * The dark stage surface: the desktop sidebar AND the public sign-in stage
- * panel (#594.13a). Figma calls the style `M3/sys/light/on-background`, so the
- * token keeps that name although this palette then uses an M3 *system* name in
- * an INVERTED way (a surface, not a foreground) — the same deliberate stopgap
- * as the mail palette, because there is no real dark-mode token set yet. It is
- * seed-independent on purpose: both surfaces must resolve to the identical
- * value in every scheme. See the block comment on `--m3-on-background` in
- * src/app.css before renaming or re-valuing this.
+ * The stage: the desktop sidebar AND the public sign-in stage panel share one surface
+ * (`--admin-stage-surface`), so app shell and public panel provably resolve to the same colour.
+ *
+ * It follows the platform brand with the Frontend engine's rules (ORISO-Frontend#1134 / #2618):
+ *   light — the fill keeps the exact brand colour and gets an automatic black/white label;
+ *   dark  — the brand made darker (tone <= 25, hue kept), with the brand's light accent (the
+ *           Frontend's tone-90 ink) when that reads, else black/white (the Frontend's calm dark
+ *           accent fill and stage).
+ * Labels on it never drop below the contrast level's threshold (4.5, 5.5 or 7).
+ * It replaces the fixed #281715 brown, which belonged to no brand and no rule.
  */
-const STAGE_SURFACE = '#281715';
+const DARK_STAGE_TONE = 25;
+const STAGE_HOVER_LAYER = 0.14;
+const STAGE_MUTED_MIX = 0.2;
+
+const blackOrWhiteOn = (fill: string) =>
+    contrastRatio('#ffffff', fill) >= contrastRatio('#000000', fill) ? '#ffffff' : '#000000';
+
+/**
+ * The hover fill of an inactive sidebar item keeps its label (`ink`) at `threshold`: the 14% step
+ * towards the ink is shortened until the label still reads, down to the plain stage surface.
+ */
+const stageHoverLayer = (surface: string, ink: string, threshold: number): string => {
+    for (let step = 0; step <= 14; step += 1) {
+        const candidate = mix(surface, ink, STAGE_HOVER_LAYER * (1 - step / 14));
+        if (contrastRatio(ink, candidate) >= threshold) {
+            return candidate;
+        }
+    }
+    return surface;
+};
+
+export const adminStageTokens = (
+    brand: string,
+    scheme: OrisoSchemeName,
+    threshold = 4.5,
+    lightAccent = mix(brand, '#ffffff', 0.84),
+): Record<string, string> => {
+    const base = scheme === 'light' ? brand : toneOf(brand, Math.min(lightnessOf(brand), DARK_STAGE_TONE));
+    const preferred =
+        scheme !== 'light' && contrastRatio(lightAccent, base) >= threshold ? lightAccent : blackOrWhiteOn(base);
+    // Only when even black or white misses the threshold (a mid-tone brand under the personal
+    // medium/high contrast level) the fill steps away from its label; standard keeps the brand.
+    const surface = keepReadableOn(base, preferred, threshold);
+    const ink = keepReadableOn(preferred, surface, threshold);
+
+    return {
+        '--admin-stage-surface': surface,
+        '--admin-stage-on-surface': ink,
+        '--admin-stage-on-surface-muted': keepReadableOn(mix(ink, surface, STAGE_MUTED_MIX), surface, threshold),
+        '--admin-stage-hover-layer': stageHoverLayer(surface, ink, threshold),
+    };
+};
+
+/**
+ * Text, icons and strokes drawn IN the brand colour (`--oriso-primary-text`, ORISO-Frontend#2618).
+ * Fills keep `--m3-primary`; the ink steps toward black (light) or white (dark) until it reads at
+ * `threshold` on every surface it is drawn on. The default seed already passes and stays unchanged.
+ */
+// #e4e2e2: the search hover surface (`--admin-search-hover-surface`) that text buttons keep their brand ink on.
+const LIGHT_TEXT_SURFACES = ['#ffffff', '#fcf9f9', '#f0edee', '#eae7e8', '#e4e2e2'];
+const primaryTextTokens = (primary: string, surfaces: string[], threshold = 4.5) => {
+    const text = keepReadableOn(primary, surfaces, threshold);
+    const lighter = contrastRatio(text, '#000000') > contrastRatio(text, '#ffffff');
+    return {
+        '--oriso-primary-text': text,
+        '--oriso-primary-text-hover': keepReadableOn(
+            mix(text, lighter ? '#ffffff' : '#000000', 0.15),
+            surfaces,
+            threshold,
+        ),
+    };
+};
 export const DARK_TEXT = '#141c25';
 const ADMIN_TABLE_TOKENS = {
     // M3 surface: tiles/dialogs (surface-container-high) sit on the lightest tier.
@@ -251,10 +331,22 @@ export const readableOn = (background: string) =>
  * because the M3 nav bar normally uses `secondary-container` here and ORISO
  * deliberately deviates. Static fallbacks live in src/app.css.
  */
-const adminNavTokens = (navIndicator: string) => ({
+const adminNavTokens = (navIndicator: string, containerTone: string) => ({
     '--admin-nav-indicator-surface': navIndicator,
     '--admin-nav-indicator-icon': readableOn(navIndicator),
+    // The container tone drawn on the indicator (FAB menu): rose on deep red for the default seed;
+    // a yellow brand in dark (light pill, yellow tone) is lifted until it reads.
+    '--admin-nav-indicator-accent': keepReadableOn(containerTone, navIndicator),
 });
+
+/**
+ * Status words on their tinted containers (antd preset tags): light tones, >= 7:1 on the dark card. Both
+ * non-light schemes tint the containers from a dark `--m3-surface-container-low`, so both take them.
+ */
+const DARK_STATUS_INKS = {
+    '--admin-status-success-text': '#7fd88f',
+    '--admin-status-warning-text': '#ffb951',
+};
 
 const invertedTokens = (
     accentDark: string,
@@ -275,15 +367,16 @@ const invertedTokens = (
         ...adminFieldTokens(accentLight, onAccentLightVariant),
         // Inverted scheme flips the indicator to the LIGHT accent: the deep red
         // pill of the light scheme would vanish against the dark surface.
-        ...adminNavTokens(accentLight),
+        ...adminNavTokens(accentLight, primaryContainer),
         '--m3-primary': primary,
         '--m3-on-primary': readableOn(primary),
         '--m3-primary-container': primaryContainer,
         '--m3-on-primary-container': readableOn(primaryContainer),
         '--admin-accent-on-container': keepReadableOn(primary, primaryContainer),
         '--m3-primary-fixed': accentLight,
+        '--m3-on-primary-fixed': onPrimaryFixed(accentDark, accentLight),
         '--m3-primary-fixed-dim': accentDim,
-        '--m3-on-primary-fixed-variant': onAccentLightVariant,
+        '--m3-on-primary-fixed-variant': keepReadableOn(onAccentLightVariant, accentLight),
         '--m3-secondary': '#cbd6e2',
         '--m3-on-secondary': DARK_TEXT,
         '--m3-secondary-container': '#39414b',
@@ -292,6 +385,10 @@ const invertedTokens = (
         '--m3-on-error': readableOn(error),
         '--m3-error-container': errorContainer,
         '--m3-on-error-container': readableOn(errorContainer),
+        // Count badges ("Centres without a contact person"): on a dark card the deep error container
+        // sank in (1.9:1); dark takes the light error tone with its own ink, as the Frontend's dark accents.
+        '--admin-alert-badge-surface': error,
+        '--admin-alert-badge-on-surface': readableOn(error),
         '--m3-surface': '#303030',
         '--m3-on-surface': '#f4eff0',
         '--m3-surface-container-lowest': '#252324',
@@ -304,7 +401,6 @@ const invertedTokens = (
         '--m3-outline': '#9a9295',
         '--m3-outline-variant': '#4d484a',
         '--m3-background': '#303030',
-        '--m3-on-background': STAGE_SURFACE,
         '--m3-inverse-surface': '#fcf9f9',
         '--m3-inverse-on-surface': '#1a1c1e',
         // Dark scheme: the inverse roles are the light scheme's, so the snackbar action keeps the brand red.
@@ -324,65 +420,107 @@ const invertedTokens = (
         '--oriso-app-chat-surface': '#ffffff',
         '--oriso-app-action': action,
         '--oriso-app-on-action': readableOn(action),
+        ...DARK_STATUS_INKS,
     };
 };
 
-// Neutral roles match the ORISO Frontend Dark fixture. The admin-specific
-// aliases below describe where these surfaces are used in the workspace.
-const darkSurface = '#131314';
-const darkLowest = '#0e0e0f';
-const darkLow = '#1b1b1c';
-const darkContainer = '#1f1f20';
-const darkHigh = '#2a2a2b';
-const darkHighest = '#353535';
+export interface DarkSurfaceLadder {
+    surface: string;
+    lowest: string;
+    low: string;
+    container: string;
+    high: string;
+    highest: string;
+}
+
+/**
+ * Dark surfaces, the same two ladders as the app (ORISO-Frontend#1134, `DARK_NEUTRAL_TONES` and
+ * `DARK_DEEP_NEUTRAL_TONES`). The default dark is calm grey (tones 11-23): the M3 baseline near-black
+ * read like a high-contrast mode (ORISO-Admin#1742). Dark + high keeps the deep ladder (tones 4-22), so
+ * the high level is visibly different and not only whiter ink.
+ */
+export const DARK_SURFACE_LADDERS: Record<'calm' | 'deep', DarkSurfaceLadder> = {
+    calm: {
+        surface: '#1f1f20',
+        lowest: '#1d1d1e',
+        low: '#242424',
+        container: '#282828',
+        high: '#2e2e2f',
+        highest: '#373738',
+    },
+    deep: {
+        surface: '#131314',
+        lowest: '#0e0e0f',
+        low: '#1b1b1c',
+        container: '#1f1f20',
+        high: '#2a2a2b',
+        highest: '#353535',
+    },
+};
+
+export const darkSurfaceLadder = (contrast: AdminContrast = 'standard'): DarkSurfaceLadder =>
+    DARK_SURFACE_LADDERS[contrast === 'high' ? 'deep' : 'calm'];
 const darkInk = '#e4e2e2';
 const darkMuted = '#c4c7c8';
 const darkOutline = '#8e9192';
 const darkDivider = '#444748';
 
-const personalDarkSurfaceTokens = {
-    '--m3-surface': darkSurface,
-    '--m3-background': darkSurface,
+/**
+ * Text that keeps its legacy light colour (e.g. #1b1b1c, #273270, #63636a) reads
+ * `var(--admin-scheme-on-surface[-variant], <that literal>)` (borders: `--admin-scheme-outline`).
+ * Only the dark scheme writes these, so light renders exactly as before and dark gets the on-surface roles.
+ */
+const personalDarkSurfaceTokens = (ladder: DarkSurfaceLadder) => ({
+    '--admin-scheme-on-surface': darkInk,
+    '--admin-scheme-on-surface-variant': darkMuted,
+    '--admin-scheme-outline': darkOutline,
+    '--m3-surface': ladder.surface,
+    '--m3-background': ladder.surface,
     '--m3-on-surface': darkInk,
-    '--m3-surface-container-lowest': darkLowest,
-    '--m3-surface-container-low': darkLow,
-    '--m3-surface-container': darkContainer,
-    '--m3-surface-container-high': darkHigh,
-    '--m3-surface-container-highest': darkHighest,
+    '--m3-surface-container-lowest': ladder.lowest,
+    '--m3-surface-container-low': ladder.low,
+    '--m3-surface-container': ladder.container,
+    '--m3-surface-container-high': ladder.high,
+    '--m3-surface-container-highest': ladder.highest,
     '--m3-on-surface-variant': darkMuted,
     '--m3-outline': darkOutline,
     '--m3-outline-variant': darkDivider,
     '--m3-surface-variant': darkDivider,
-    '--admin-workspace-background': darkSurface,
+    '--admin-workspace-background': ladder.surface,
     '--admin-picture-filter': PICTURE_FILTER_ON_DARK,
-    '--admin-search-surface': darkHigh,
+    '--admin-search-surface': ladder.high,
     '--admin-search-text': darkMuted,
     '--admin-search-placeholder': darkMuted,
     '--admin-search-icon': darkMuted,
-    '--admin-search-hover-surface': darkHighest,
-    '--admin-table-surface': darkLow,
-    '--admin-table-header-surface': darkHighest,
-    '--admin-table-row-hover-surface': darkContainer,
-    '--admin-table-footer-surface': darkHighest,
+    '--admin-search-hover-surface': ladder.highest,
+    '--admin-table-surface': ladder.low,
+    '--admin-table-header-surface': ladder.highest,
+    '--admin-table-row-hover-surface': ladder.container,
+    '--admin-table-footer-surface': ladder.highest,
     '--admin-table-border': darkDivider,
     '--admin-table-text': darkMuted,
     '--admin-table-header-text': darkInk,
-    '--admin-table-chip-surface': darkHighest,
+    '--admin-table-chip-surface': ladder.highest,
     '--admin-table-chip-border': darkOutline,
     '--admin-table-chip-text': darkMuted,
-    '--admin-form-card-surface': darkHigh,
-    '--admin-form-field-surface': darkLowest,
+    '--admin-form-card-surface': ladder.high,
+    '--admin-form-field-surface': ladder.lowest,
     '--admin-form-field-text': darkInk,
     '--admin-form-muted-text': darkMuted,
     '--admin-form-disabled-text': darkMuted,
     '--admin-form-label-text': darkMuted,
-    '--admin-field-surface': darkLowest,
+    '--admin-field-surface': ladder.lowest,
     '--admin-field-outline': darkOutline,
-    '--admin-field-surface-hover': darkLow,
+    '--admin-field-surface-hover': ladder.low,
     '--admin-dialog-scrim': 'rgba(0, 0, 0, 0.7)',
-};
+    ...DARK_STATUS_INKS,
+});
 
-const applyPersonalContrast = (tokens: Record<string, string>, contrast: Exclude<AdminContrast, 'standard'>) => {
+const applyPersonalContrast = (
+    tokens: Record<string, string>,
+    contrast: Exclude<AdminContrast, 'standard'>,
+    scheme: 'light' | 'dark',
+) => {
     const minimum = contrast === 'high' ? 7 : 5.5;
     const surfaces = [
         tokens['--admin-form-card-surface'],
@@ -401,10 +539,18 @@ const applyPersonalContrast = (tokens: Record<string, string>, contrast: Exclude
         ...tokens,
         '--m3-on-surface': ink,
         '--m3-on-surface-variant': muted,
+        // Dark only: light never writes the scheme ink, so its legacy literals stay as they were.
+        ...(tokens['--admin-scheme-on-surface'] && {
+            '--admin-scheme-on-surface': ink,
+            '--admin-scheme-on-surface-variant': muted,
+        }),
         '--admin-form-field-text': ink,
         '--admin-form-label-text': muted,
         '--admin-form-muted-text': muted,
         '--admin-link-text': link,
+        // Both brand inks (rest and hover) follow the personal threshold, not only the rest one.
+        ...primaryTextTokens(link, surfaces, minimum),
+        ...adminStageTokens(tokens['--oriso-app-accent-dark'], scheme, minimum, tokens['--oriso-app-accent-light']),
         '--admin-field-outline': keepReadableOn(tokens['--admin-field-outline'], surfaces, 3),
         '--admin-field-focus': keepReadableOn(tokens['--m3-primary'], surfaces, 3),
         '--admin-field-selected-surface': readableSelection,
@@ -412,7 +558,12 @@ const applyPersonalContrast = (tokens: Record<string, string>, contrast: Exclude
     };
 };
 
-const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoPaletteResult => {
+const computeBasePalette = (
+    seeds: TenantSeeds,
+    scheme: OrisoSchemeName,
+    contrast: AdminContrast = 'standard',
+): OrisoPaletteResult => {
+    const ladder = darkSurfaceLadder(contrast);
     const accentDark = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
     const explicitAccentLight = normalizeHex(getAccentLight(seeds));
     const errorSeed = resolveErrorSeed(seeds);
@@ -432,7 +583,14 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             signalTooClose,
             tokens: {
                 ...invertedTokens(accentDark, accentLight, accentDim, onAccentLightVariant, errorSeed),
-                ...(scheme === 'dark' && personalDarkSurfaceTokens),
+                ...(scheme === 'dark' && personalDarkSurfaceTokens(ladder)),
+                ...adminStageTokens(accentDark, scheme, 4.5, accentLight),
+                ...primaryTextTokens(
+                    accentLight,
+                    scheme === 'dark'
+                        ? [ladder.surface, ladder.low, ladder.high, ladder.highest]
+                        : ['#303030', '#474545', '#514f50'],
+                ),
             },
         };
     }
@@ -443,7 +601,7 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
         tokens: {
             ...ADMIN_TABLE_TOKENS,
             ...adminFieldTokens(accentLight, onAccentLightVariant),
-            ...adminNavTokens(navIndicator),
+            ...adminNavTokens(navIndicator, accentLight),
             '--m3-primary': accentDark,
             '--m3-on-primary': onAccentDark,
             '--m3-primary-container': accentLight,
@@ -451,8 +609,10 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             // Brand-tinted text and icons ON the light container (mobile menu tiles).
             '--admin-accent-on-container': keepReadableOn(accentDark, accentLight),
             '--m3-primary-fixed': accentLight,
+            '--m3-on-primary-fixed': onPrimaryFixed(accentDark, accentLight),
             '--m3-primary-fixed-dim': accentDim,
-            '--m3-on-primary-fixed-variant': onAccentLightVariant,
+            // The brand's own deep tone on the pale fixed fill: a light brand (yellow) lands at 2.3:1, so lift it.
+            '--m3-on-primary-fixed-variant': keepReadableOn(onAccentLightVariant, accentLight),
             // Snackbar action text on the success and warning containers, whatever the brand seed.
             '--m3-success-action': keepReadableOn(accentDark, '#e7effc'),
             '--m3-warning-action': keepReadableOn(accentDark, '#ffdad6'),
@@ -471,7 +631,8 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             '--m3-on-surface-variant': '#444748',
             '--m3-outline': '#747878',
             '--m3-outline-variant': '#c4c7c8',
-            '--m3-on-background': STAGE_SURFACE,
+            ...adminStageTokens(accentDark, 'light', 4.5, accentLight),
+            ...primaryTextTokens(accentDark, LIGHT_TEXT_SURFACES),
             '--oriso-app-accent': accentDark,
             '--oriso-app-accent-dark': accentDark,
             '--oriso-app-accent-light': accentLight,
@@ -484,13 +645,289 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
     };
 };
 
+/**
+ * Ink tones of the personal "high" contrast level, same values as the Frontend
+ * (ORISO-Frontend#2544). Surfaces keep the scheme's own; only text, icons and borders move toward
+ * black (light) or white (dark), so the choice is visible even where the standard palette already
+ * passes 7:1 and `applyPersonalContrast` alone would change nothing.
+ */
+export const HIGH_CONTRAST_INK_TONES = {
+    light: { onSurface: 0, onSurfaceVariant: 20, outline: 30, outlineVariant: 50 },
+    dark: { onSurface: 100, onSurfaceVariant: 92, outline: 80, outlineVariant: 60 },
+} as const;
+
+/** Tokens that paint a fill; the ink remap must never touch them. */
+const isFillToken = (name: string) => /surface|background|scrim|container|picture-filter/.test(name);
+
+/**
+ * Moves the four neutral ink roles to their high-contrast tones, and every text or border token
+ * that shares one of those colours with them (field outline, table and search text, scheme ink).
+ */
+const applyHighContrastInk = (tokens: Record<string, string>, scheme: 'light' | 'dark'): Record<string, string> => {
+    const tones = HIGH_CONTRAST_INK_TONES[scheme];
+    const roles = [
+        ['--m3-on-surface', tones.onSurface],
+        ['--m3-on-surface-variant', tones.onSurfaceVariant],
+        ['--m3-outline', tones.outline],
+        ['--m3-outline-variant', tones.outlineVariant],
+    ] as const;
+    const remap = new Map<string, string>();
+    roles.forEach(([name, tone]) => {
+        const current = tokens[name]?.toLowerCase();
+        if (current && !remap.has(current)) remap.set(current, toneOf(current, tone));
+    });
+    const next: Record<string, string> = {};
+    Object.entries(tokens).forEach(([name, value]) => {
+        const lifted = remap.get(value.toLowerCase());
+        next[name] = lifted && !isFillToken(name) ? lifted : value;
+    });
+    roles.forEach(([name, tone]) => {
+        if (tokens[name]) next[name] = toneOf(tokens[name], tone);
+    });
+    // Fields are drawn with the outline role in high contrast.
+    next['--admin-field-outline'] = next['--m3-outline'];
+    // Texts that keep a legacy literal in light (`var(--admin-scheme-*, <literal>)`) follow high
+    // contrast too; standard and medium light still never write these.
+    next['--admin-scheme-on-surface'] = next['--m3-on-surface'];
+    next['--admin-scheme-on-surface-variant'] = next['--m3-on-surface-variant'];
+    next['--admin-scheme-outline'] = next['--m3-outline'];
+    return next;
+};
+
+/** Non-text minimum (WCAG 1.4.11) for the keyboard focus ring. */
+export const FOCUS_RING_MIN_CONTRAST = 3;
+
+/**
+ * The keyboard focus ring follows the brand ink, like the Frontend's `--oriso-focus-ring-color`:
+ * a dark tone of the brand on light surfaces, a light tone on dark ones. In light and dark it IS the
+ * legible brand ink (`--oriso-primary-text`, >= 4.5:1 on every workspace surface of the scheme and
+ * contrast level), so it clears 3:1 everywhere. The inverted shell keeps its tiles light, so its ring
+ * is the brand's dark tone for those. `--admin-focus-ring-on-light` is the ring for surfaces that stay
+ * white in every scheme (the editor's text surface).
+ */
+/** The surfaces a selected control sits on: workspace, card, field and their containers. */
+const controlSurfaces = (tokens: Record<string, string>, scheme: OrisoSchemeName): string[] =>
+    scheme === 'light'
+        ? LIGHT_TEXT_SURFACES
+        : [
+              tokens['--admin-workspace-background'],
+              tokens['--admin-form-card-surface'],
+              tokens['--admin-field-surface'],
+              tokens['--admin-field-surface-hover'],
+              tokens['--m3-surface'],
+              tokens['--m3-surface-container'],
+              tokens['--m3-surface-container-high'],
+          ].filter((value): value is string => Boolean(value) && /^#[0-9a-f]{6}$/i.test(value));
+
+/** The field error red the Admin always used (`--form-error`). */
+const FORM_ERROR = '#cc0000';
+
+/** Tone of the brand's light accent for active controls on dark surfaces (M3 dark primary, like the Frontend). */
+export const DARK_CONTROL_TONE = 80;
+
+/**
+ * Active controls (selected radio dot and ring, switch track when on, ticked checkbox, the help FAB) must LOOK
+ * active (Frank, round 3): in light the brand fill, in dark the brand's light accent (tone 80: a light pink-red
+ * for red, a light yellow for yellow), never a neutral pale grey (reads as inactive) and never the raw fill
+ * (red on dark). Kept >= 3:1 (WCAG 1.4.11) against every surface it sits on, in every scheme and contrast
+ * level; a fill that cannot reach it (yellow on light paper, 1.6:1) is moved toward black until it does.
+ * `--admin-on-control-active` is the tick/thumb/icon on that fill.
+ */
+const withActiveControl = (tokens: Record<string, string>, seeds: TenantSeeds, scheme: OrisoSchemeName) => {
+    if (scheme === 'inverted') return tokens;
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const preferred = scheme === 'dark' ? brandTone(brand, DARK_CONTROL_TONE) : brand;
+    const fill = keepReadableOn(preferred, controlSurfaces(tokens, scheme), FOCUS_RING_MIN_CONTRAST);
+
+    return {
+        ...tokens,
+        '--admin-control-active': fill,
+        '--admin-on-control-active': readableOn(fill),
+        // Field error state (label, outline, helper text, icon). It was a fixed #cc0000 in every scheme:
+        // 2.44:1 on the dark card ("Support address" with an invalid e-mail, Frank round 3). Light keeps
+        // #cc0000 (4.8:1 on the card); dark lifts it until it reads.
+        '--admin-form-error': keepReadableOn(FORM_ERROR, controlSurfaces(tokens, scheme), 4.5),
+    };
+};
+
+const withFocusRing = (tokens: Record<string, string>, seeds: TenantSeeds, scheme: OrisoSchemeName) => {
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const onLight = keepReadableOn(brand, LIGHT_TEXT_SURFACES, FOCUS_RING_MIN_CONTRAST);
+
+    return {
+        ...withActiveControl(tokens, seeds, scheme),
+        '--admin-focus-ring-color': scheme === 'inverted' ? onLight : tokens['--oriso-primary-text'],
+        '--admin-focus-ring-on-light': onLight,
+    };
+};
+
+const CONTRAST_THRESHOLD: Record<AdminContrast, number> = { standard: 4.5, medium: 5.5, high: 7 };
+
+/**
+ * Inks for surfaces that do not follow the scheme:
+ * - `--admin-brand-ink-on-light`: brand text and icons on surfaces that stay light in every scheme (the
+ *   editor card, #eae7e8). `--oriso-primary-text` is checked against the scheme's own surfaces only, so in
+ *   dark it is a light tone that vanishes there.
+ * - `--admin-input-active-border`: the active field border, >= 3:1 (WCAG 1.4.11) on the field surface. In
+ *   the inverted scheme the fields stay light while `--oriso-primary-text` is lifted for the dark workspace.
+ */
+const withLightSurfaceInks = (tokens: Record<string, string>, seeds: TenantSeeds, threshold = 4.5) => {
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const field = tokens['--admin-field-surface'] ?? '#fcf9f9';
+
+    return {
+        ...tokens,
+        '--admin-brand-ink-on-light': keepReadableOn(brand, LIGHT_TEXT_SURFACES, threshold),
+        '--admin-input-active-border': keepReadableOn(tokens['--oriso-primary-text'], field, FOCUS_RING_MIN_CONTRAST),
+    };
+};
+
+/** M3 dark tones of the FAB menu pills: primary container (tone 30) with its tone-90 label. */
+export const DARK_FAB_MENU_SURFACE_TONE = 30;
+export const DARK_FAB_MENU_INK_TONE = 90;
+const DARK_FAB_MENU_NEUTRAL_SURFACE = '#39414b';
+const DARK_FAB_MENU_NEUTRAL_INK = '#e7effc';
+/** The focus state layer of a pill: `color-mix(label 8%, fill)` in m3FabMenu.module.scss. */
+const FAB_MENU_FOCUS_LAYER = 0.08;
+
+/**
+ * The FAB menu pills (tour launcher "?", policy menus) on a dark workspace. The shared tokens they use in
+ * light are inverted in dark (`--admin-accent-on-container` becomes the pale accent), so the pills turned
+ * into light rose cards with dark red text, and the neutral pill into pale grey with near-white text.
+ * Dark gets the M3 dark container roles instead; light writes nothing and keeps its own fallbacks.
+ */
+const withDarkFabMenu = (
+    tokens: Record<string, string>,
+    seeds: TenantSeeds,
+    scheme: OrisoSchemeName,
+    threshold = 4.5,
+) => {
+    if (scheme === 'light') return tokens;
+    const brand = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
+    const surface = brandTone(brand, DARK_FAB_MENU_SURFACE_TONE);
+    // A focused pill mixes 8% of its light label into the fill (m3FabMenu.module.scss). The label is checked
+    // against the fill mixed with white too, the lightest that focus layer can get.
+    const withFocus = (fill: string) => [fill, mix(fill, '#ffffff', FAB_MENU_FOCUS_LAYER)];
+
+    return {
+        ...tokens,
+        '--admin-fab-menu-surface': surface,
+        '--admin-fab-menu-on-surface': keepReadableOn(
+            brandTone(brand, DARK_FAB_MENU_INK_TONE),
+            withFocus(surface),
+            threshold,
+        ),
+        '--admin-fab-menu-neutral-surface': DARK_FAB_MENU_NEUTRAL_SURFACE,
+        '--admin-fab-menu-on-neutral-surface': keepReadableOn(
+            DARK_FAB_MENU_NEUTRAL_INK,
+            withFocus(DARK_FAB_MENU_NEUTRAL_SURFACE),
+            threshold,
+        ),
+    };
+};
+
+/**
+ * The contrast layer (ORISO-Admin#1742, same contract as ORISO-Frontend#1134): High replaces the
+ * soft grey steps with one flat surface, white in light and near black in dark, and the edges do
+ * the separating. Every fill token that carried one of the neutral surface colours moves to it.
+ */
+export const HIGH_CONTRAST_FLAT_SURFACE = { light: '#ffffff', dark: '#131314' } as const;
+const LAYER_SURFACES = [
+    '--m3-surface',
+    '--m3-surface-container-lowest',
+    '--m3-surface-container-low',
+    '--m3-surface-container',
+    '--m3-surface-container-high',
+    '--m3-surface-container-highest',
+    '--admin-workspace-background',
+    '--admin-form-card-surface',
+    '--admin-table-surface',
+    '--admin-table-header-surface',
+    '--admin-search-surface',
+    '--admin-field-surface',
+];
+const flattenSurfaces = (tokens: Record<string, string>, scheme: 'light' | 'dark') => {
+    const flat = HIGH_CONTRAST_FLAT_SURFACE[scheme];
+    const neutral = new Set(LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name].toLowerCase()] : [])));
+    const next: Record<string, string> = {};
+    Object.entries(tokens).forEach(([name, value]) => {
+        // Interaction-state fills (hover, selected, pressed, active, focus) keep their step: on the
+        // flat surface they are what shows the state. Every other neutral fill becomes the surface.
+        const interactionState = /hover|selected|pressed|active|focus/.test(name);
+        // Role containers (primary, secondary, error, …) keep their fill even when it happens to be grey.
+        const roleFill = /primary|secondary|tertiary|accent|brand|error|success|warning|info/.test(name);
+        next[name] =
+            !interactionState && !roleFill && isFillToken(name) && neutral.has(value.toLowerCase()) ? flat : value;
+    });
+    // Light leaves the M3 surface ladder to `app.css`; High writes it, so it is flat too.
+    LAYER_SURFACES.forEach((name) => {
+        next[name] = flat;
+    });
+    return next;
+};
+
+/** Edge minimum per level: WCAG 1.4.11 asks 3:1; High asks the text bar. */
+const LAYER_EDGE_MINIMUM = { medium: 3, high: 7 } as const;
+
+/**
+ * The layer edge: the quiet outline walked toward the ink until it clears the minimum on every
+ * surface. Cards, tiles and dialogs (`--admin-card-outline`) and tables (`--admin-table-border`)
+ * draw it; `app.css` drops the card elevation and underlines links in High.
+ */
+const withLayerEdge = (
+    tokens: Record<string, string>,
+    scheme: 'light' | 'dark',
+    contrast: Exclude<AdminContrast, 'standard'>,
+) => {
+    // Light Medium keeps the M3 ladder of `app.css`, so its static surfaces count too.
+    const surfaces = [
+        ...LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name]] : [])),
+        ...(scheme === 'light' && contrast === 'medium' ? LIGHT_TEXT_SURFACES : []),
+    ];
+    const passes = (candidate: string) =>
+        surfaces.every((surface) => contrastRatio(candidate, surface) >= LAYER_EDGE_MINIMUM[contrast]);
+    const base = tokens['--m3-outline-variant'];
+    let tone = Math.round(lightnessOf(base));
+    const step = scheme === 'light' ? -1 : 1;
+    while (!passes(toneOf(base, tone)) && tone > 0 && tone < 100) tone += step;
+    const edge = toneOf(base, tone);
+    return { ...tokens, '--admin-layer-edge': edge, '--admin-card-outline': edge, '--admin-table-border': edge };
+};
+
 export const computeOrisoPalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName = 'light',
     contrast: AdminContrast = 'standard',
 ): OrisoPaletteResult => {
-    const palette = computeBasePalette(seeds, scheme);
-    if (contrast === 'standard' || scheme === 'inverted') return palette;
+    const palette = computeBasePalette(seeds, scheme, contrast);
+    if (contrast === 'standard' || scheme === 'inverted') {
+        return {
+            ...palette,
+            tokens: withDarkFabMenu(
+                withLightSurfaceInks(withFocusRing(palette.tokens, seeds, scheme), seeds),
+                seeds,
+                scheme,
+            ),
+        };
+    }
+    const inked =
+        contrast === 'high' ? applyHighContrastInk(flattenSurfaces(palette.tokens, scheme), scheme) : palette.tokens;
 
-    return { ...palette, tokens: applyPersonalContrast(palette.tokens, contrast) };
+    return {
+        ...palette,
+        tokens: withLayerEdge(
+            withDarkFabMenu(
+                withLightSurfaceInks(
+                    withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+                    seeds,
+                    CONTRAST_THRESHOLD[contrast],
+                ),
+                seeds,
+                scheme,
+                CONTRAST_THRESHOLD[contrast],
+            ),
+            scheme,
+            contrast,
+        ),
+    };
 };

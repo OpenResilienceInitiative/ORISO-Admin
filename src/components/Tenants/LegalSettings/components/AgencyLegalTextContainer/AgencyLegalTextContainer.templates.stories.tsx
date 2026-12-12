@@ -130,7 +130,7 @@ const meta = {
             ));
         },
     ],
-    args: { agencyData, field: 'privacy', onSaveAgencyWide: async () => undefined },
+    args: { agencyData, field: 'privacy' },
 } satisfies Meta<typeof AgencyLegalTextWithTemplates>;
 
 export default meta;
@@ -169,8 +169,40 @@ export const AgencyAdoptsTemplate: Story = {
         const adopt = await canvas.findByRole('button', { name: 'Vorlage übernehmen' }, LOAD);
         await waitFor(() => expect(adopt).toBeEnabled(), LOAD);
         await userEvent.click(adopt);
-        await waitFor(() => expect(adopted).toEqual([{ mode: 'CREATE_IF_EMPTY', expectedProposalRevision: '5001:0' }]));
+        // Schwangerschaftsberatung has its own published text, so the scope is asked first (#1724, S1).
+        const dialog = await page.findByRole('dialog');
+        await userEvent.click(within(dialog).getByRole('radio', { name: /Nur für Fachbereiche ohne eigenen Text/ }));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Vorlage übernehmen' }));
+        await waitFor(() =>
+            expect(adopted).toEqual([
+                expect.objectContaining({ mode: 'CREATE_IF_EMPTY', expectedProposalRevision: '5001:0' }),
+            ]),
+        );
         await expect(await page.findByText(/Veröffentlicht ist noch nichts/, {}, LOAD)).toBeInTheDocument();
+    },
+};
+
+/**
+ * Adopting "for all Fachbereiche" (#1724, B2/S1): the scope dialog names how many own texts the
+ * template replaces, and the adoption records the Fachbereich whose own text goes on publish.
+ */
+export const AgencyAdoptsTemplateForAllDepartments: Story = {
+    beforeEach: () => setStoryAuth([UserRole.AgencyAdmin], TENANT_ID),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const page = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await page.findByRole('button', { name: 'Vorschau anzeigen' }, LOAD));
+        const adopt = await canvas.findByRole('button', { name: 'Vorlage übernehmen' }, LOAD);
+        await waitFor(() => expect(adopt).toBeEnabled(), LOAD);
+        await userEvent.click(adopt);
+        const dialog = await page.findByRole('dialog');
+        // The legend names the choice for screen readers; it is visually hidden.
+        await expect(
+            within(dialog).getByText('Für welche Fachbereiche gilt die Vorlage?', { selector: 'legend' }),
+        ).toBeInTheDocument();
+        await userEvent.click(within(dialog).getByRole('radio', { name: /ersetzt 1 eigenen Text/ }));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Vorlage übernehmen' }));
+        await waitFor(() => expect(adopted).toEqual([expect.objectContaining({ replaceTopicIds: [4] })]));
     },
 };
 
@@ -244,7 +276,10 @@ export const AgencyMobile390: Story = {
             { name: /Vorlage Ihres Trägers · Datenschutzerklärung/ },
             LOAD,
         );
-        await expect(within(reference).getByRole('button', { name: 'Vorlage übernehmen' })).toBeVisible();
+        // The document tile unfolds with an animation; wait until it is open.
+        await waitFor(() =>
+            expect(within(reference).getByRole('button', { name: 'Vorlage übernehmen' })).toBeVisible(),
+        );
         await Promise.all(
             within(reference)
                 .getAllByRole('button')
@@ -282,14 +317,14 @@ export const ClosedTileNewTemplate: Story = {
             { name: /Vorlage Ihres Trägers · Datenschutzerklärung/ },
             LOAD,
         );
-        await expect(reference).toBeVisible();
+        await waitFor(() => expect(reference).toBeVisible(), LOAD);
         const editor = await canvas.findByTestId('m3-editor', {}, LOAD);
         const owner = editor.parentElement!;
         await waitFor(() => expect(owner.contains(canvasElement.ownerDocument.activeElement)).toBe(true), LOAD);
         await userEvent.click(tileButton);
         await expect(tileButton).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(tileButton);
-        await expect(reference).toBeVisible();
+        await waitFor(() => expect(reference).toBeVisible(), LOAD);
         await expect(page.queryByRole('button', { name: 'Vorschau anzeigen' })).not.toBeInTheDocument();
     },
 };

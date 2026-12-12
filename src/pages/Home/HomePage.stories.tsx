@@ -9,6 +9,8 @@ import { setStoryAuth, withSeededAdminProviders } from '../../utils/storybook/ad
 import { HomePage } from './HomePage';
 import { homeFactKey } from './useHomeFacts';
 import { contactCoverageHandlers } from '../../utils/storybook/contactPersonStoryHandlers';
+import { horizontalOverflow } from '../../utils/storybook/horizontalOverflow';
+import { PHONE_TEXT_200_GLOBALS, expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 /** Counts as `useHomeFacts` caches them for the story's tenant; a story needs no network. */
 const seedFacts = (tenantId: number, facts: Record<string, unknown>) => (client: QueryClient) => {
@@ -287,5 +289,24 @@ export const Phone390: Story = {
         await visible(() => canvas.getByRole('banner'));
         await visible(() => canvas.getByRole('link', { current: 'step' }));
         await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    },
+};
+
+/**
+ * 200 % text on a 390px phone (ORISO-Admin#1742): the video card title and the statistics tile header
+ * ("Alle Zahlen") wrap inside the column instead of making the page scroll sideways.
+ */
+export const Phone390Text200: Story = {
+    ...TraegerAdmin,
+    globals: PHONE_TEXT_200_GLOBALS,
+    play: async ({ canvas, canvasElement }) => {
+        await visible(() => canvas.getByRole('banner'));
+        await visible(() => canvas.getByRole('region', { name: /^(Einführungsvideo|Introduction video)$/ }));
+        await expectRootTextAt200();
+        await expect(horizontalOverflow(canvasElement)).toEqual([]);
+        // The "Platzhalter · ca. 3 Min." badge sits below the placeholder text, not on top of it.
+        const text = canvas.getByText(/^(Das Video folgt in Kürze|The video is coming soon)/).getBoundingClientRect();
+        const caption = canvas.getByText(/^(Platzhalter|Placeholder)/).getBoundingClientRect();
+        await expect(caption.top).toBeGreaterThanOrEqual(text.bottom);
     },
 };

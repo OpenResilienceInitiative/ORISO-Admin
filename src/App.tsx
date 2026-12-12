@@ -8,6 +8,7 @@ import { AdminNotFound } from './pages/ErrorPages/AdminNotFound';
 import ProtectedPageLayoutWrapper from './components/Layout/ProtectedPageLayoutWrapper';
 import { PageLoader } from './components/Layout/PageLoader';
 import routePathNames from './appConfig';
+import { runtimeConfig } from './config/runtimeConfig';
 import { canOpenTenantLegalSettings } from './constants/agencyAdminLanding';
 import { Initialization } from './components/Layout/Initialization';
 import { useTenantData } from './hooks/useTenantData.hook';
@@ -26,6 +27,7 @@ import { canSeeAddonsSection } from './constants/addonsAccess';
 import { UserRole } from './enums/UserRole';
 import {
     canReadCaseHandoverAdmin,
+    canSeeCaseSharingLogsFor,
     canSeeDeletionAuditLogsFor,
     canSeeSupervisorLogs,
 } from './constants/caseHandoverAccess';
@@ -43,6 +45,7 @@ import {
     LazyAgencyPageEdit,
     LazyAppSettingsPage,
     LazyCaseHandoverLogsPage,
+    LazyCaseSharingLogsPage,
     LazyCounsellorInvitesTab,
     LazyErstantwortSettingsPage,
     LazyGreetingSettingsPage,
@@ -168,12 +171,20 @@ export const App = () => {
         {
             path: `${routePathNames.themeSettings}/greeting`,
             allowed: isSuperAdmin && can(PermissionAction.Update, Resource.Tenant),
-            page: <LazyGreetingSettingsPage />,
+            page: runtimeConfig.journeysEnabled ? (
+                <Navigate to={routePathNames.permissionsSettings} replace />
+            ) : (
+                <LazyGreetingSettingsPage />
+            ),
         },
         {
             path: `${routePathNames.themeSettings}/erstantwort`,
             allowed: !isSuperAdmin && canReadTenant,
-            page: <LazyErstantwortSettingsPage />,
+            page: runtimeConfig.journeysEnabled ? (
+                <Navigate to={routePathNames.permissionsSettings} replace />
+            ) : (
+                <LazyErstantwortSettingsPage />
+            ),
         },
         {
             path: `${routePathNames.themeSettings}/topics`,
@@ -195,6 +206,7 @@ export const App = () => {
     ];
     const canReadStatistic = can(PermissionAction.Read, Resource.Statistic);
     const showCaseHandoverLogs = canReadCaseHandoverAdmin(isSuperAdmin, can);
+    const showCaseSharingLogs = canSeeCaseSharingLogsFor(can);
     const visibleLinksTabs = resolveVisibleLinksTabs({ isSuperAdmin, hasRole });
     const showSupervisorLogs = canSeeSupervisorLogs(isSuperAdmin, can);
     // Platform admins only — the backend answers 403 to every other role.
@@ -214,7 +226,7 @@ export const App = () => {
     if (mustProveTwoFactor && (isUserDataError || !userData)) {
         return (
             <div role="alert" style={{ maxWidth: '480px', margin: '15vh auto 0', padding: '0 24px' }}>
-                <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>
+                <h1 style={{ fontSize: '1.375rem', marginBottom: '8px' }}>
                     {i18next.t('twoFactorAuth.required.title') as string}
                 </h1>
                 <p style={{ marginBottom: '24px' }}>{i18next.t('error.loading') as string}</p>
@@ -373,6 +385,7 @@ export const App = () => {
                                         <LogsTabsLayout
                                             showSupervisor={showSupervisorLogs}
                                             showCaseHandover={showCaseHandoverLogs}
+                                            showCaseSharing={showCaseSharingLogs}
                                             showInactive={isSuperAdmin}
                                             showDeletion={canSeeDeletionAuditLogs}
                                             showAddons={showAddons}
@@ -403,6 +416,10 @@ export const App = () => {
                                     <Route
                                         path={routePathNames.caseHandoverLogs}
                                         element={requireRouteAccess(showCaseHandoverLogs, <LazyCaseHandoverLogsPage />)}
+                                    />
+                                    <Route
+                                        path={routePathNames.caseSharingLogs}
+                                        element={requireRouteAccess(showCaseSharingLogs, <LazyCaseSharingLogsPage />)}
                                     />
                                     <Route
                                         path={routePathNames.addonAuditLogs}
@@ -464,7 +481,21 @@ export const App = () => {
                                     />
                                     <Route
                                         path={`${routePathNames.tenants}/:id/erstantwort`}
-                                        element={<LazyTenantErstantwortSettings />}
+                                        element={
+                                            runtimeConfig.journeysEnabled ? (
+                                                <Navigate
+                                                    to={
+                                                        isSuperAdmin
+                                                            ? '../global-settings'
+                                                            : routePathNames.permissionsSettings
+                                                    }
+                                                    relative="path"
+                                                    replace
+                                                />
+                                            ) : (
+                                                <LazyTenantErstantwortSettings />
+                                            )
+                                        }
                                     />
                                     <Route
                                         path={`${routePathNames.tenants}/:id/smtp`}

@@ -1,5 +1,9 @@
+import { runtimeConfig } from '../../config/runtimeConfig';
 import type { TourDefinition } from './types';
 import { adminIntroductionTour } from './tours/adminIntroductionTour';
+import { registrationJourneysTour } from './tours/registrationJourneysTour';
+import { responsibilityCascadeTour } from './tours/responsibilityCascadeTour';
+import { tenantAdminTours } from './tours/tenantAdminTours';
 
 /**
  * Representative Admin tour for Storybook review only. Concrete Admin tours
@@ -31,5 +35,21 @@ export const adminDemoTour: TourDefinition = {
     ],
 };
 
+/** Only offer exercises whose underlying workspace is accessible to this account. */
+export const isAdminTourAvailable = (
+    tour: TourDefinition,
+    hasJourneySettingsScope: boolean,
+    journeysEnabled = runtimeConfig.journeysEnabled,
+    hasCounsellorLinksAccess = true,
+): boolean => {
+    if (tour.id === 'counsellor-accounts') return hasCounsellorLinksAccess;
+    return tour.id !== registrationJourneysTour.id || (journeysEnabled && hasJourneySettingsScope);
+};
+
 /** Tours enabled in the running admin app, in the order the launcher lists them. */
-export const adminTours: TourDefinition[] = [adminIntroductionTour];
+export const adminTours: TourDefinition[] = [
+    adminIntroductionTour,
+    responsibilityCascadeTour,
+    ...tenantAdminTours,
+    registrationJourneysTour,
+];

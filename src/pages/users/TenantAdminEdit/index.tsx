@@ -2,10 +2,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Col, Row, Form } from 'antd';
-import { ThemeProvider } from '@mui/material/styles';
 import { snackbar } from '../../../components/Snackbar';
 import { MuiFormField, MuiPasswordFormField } from '../../../components/mui/MuiFormField';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
 import { Page } from '../../../components/Page';
 import { MuiSelectField } from '../../../components/mui/MuiSelectField';
@@ -147,7 +146,7 @@ const TenantAdminEditor = () => {
                     />
                 )}
                 {isReadOnly && canUpdate && (
-                    <Button type="primary" onClick={() => setReadOnly(false)}>
+                    <Button type="primary" onClick={() => setReadOnly(false)} data-tour-target="user-edit">
                         {t('edit')}
                     </Button>
                 )}
@@ -156,14 +155,14 @@ const TenantAdminEditor = () => {
                         <Button type="text" className="admin-m3-text-button" onClick={onCancel}>
                             {t('btn.cancel')}
                         </Button>
-                        <Button type="primary" onClick={() => form.submit()}>
+                        <Button type="primary" onClick={() => form.submit()} data-tour-target="user-save">
                             {t('save')}
                         </Button>
                     </>
                 )}
             </Page.BackWithActions>
 
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <Form
                     className={profileStyles.form}
                     disabled={isReadOnly || !canWrite}
@@ -174,7 +173,7 @@ const TenantAdminEditor = () => {
                     onFinish={onSave}
                     initialValues={{ tenantId, ...data }}
                 >
-                    <Row gutter={[24, 24]}>
+                    <Row gutter={[24, 24]} data-tour-target="user-form">
                         <Col xs={24} lg={12}>
                             <Card titleKey={`${labelScope}.card.personalDataTitle`}>
                                 <MuiFormField
@@ -266,7 +265,7 @@ const TenantAdminEditor = () => {
                         targetTenantId={data.tenantId}
                     />
                 )}
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         </Page>
     );
 };

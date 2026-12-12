@@ -20,16 +20,16 @@
 .header {
     display: flex;
     width: 100%;
-    min-height: 72px;
+    min-height: 4.5rem;
     align-items: center;
-    padding: 12px 24px;
+    padding: 16px 24px;
     border: 0;
     background: none;
     border-radius: 28px;
     color: inherit;
     cursor: pointer;
     font: inherit;
-    gap: 16px;
+    gap: 20px;
     text-align: left;
 
     &:hover {
@@ -52,16 +52,16 @@
     svg {
         width: 32px;
         height: 32px;
-        font-size: 32px;
+        font-size: 2rem;
     }
 }
 
 .title {
     min-width: 0;
     flex: 1 1 auto;
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 400;
-    line-height: 28px;
+    line-height: 1.75rem;
     overflow-wrap: anywhere;
 }
 
@@ -72,8 +72,8 @@
     border-radius: 8px;
     background: var(--m3-surface-container-lowest, #ffffff);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     white-space: nowrap;
 }
 
@@ -98,32 +98,11 @@
 }
 
 /*
- * Open, the header is laid out like every tile (Card): icon centred above the title, the state
- * under it, the chevron in the corner. Folded it is one row. The switch itself is instant; the
- * component slides icon and title between the two places (FLIP), and not at all with reduced motion.
- * A tile whose icon is its own button (#1558) keeps the row.
+ * Desktop and tablet: open or folded, the header is the same row — icon left, title, the state chip
+ * and the chevron at the right edge — so opening a tile never moves its header (Frank, 30 Nov 2026,
+ * ORISO-Admin#1208). Only on a phone does the open header stack (icon centred above the title, see
+ * the phone block below); there the component slides icon and title between the two places.
  */
-
-.open .heading:not(.withIconButton) .header {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px 64px 16px;
-    gap: 8px;
-    text-align: center;
-
-    .title {
-        flex: 0 0 auto;
-    }
-
-    .chevron {
-        position: absolute;
-        top: 24px;
-        right: 24px;
-    }
-}
 
 /* The tile's own header says what the card inside would say again. */
 .body {
@@ -133,6 +112,32 @@
 
     [data-admin-card-title] {
         display: none;
+    }
+}
+
+/* Opening, the body unrolls from under the header that stays put; folding, it rolls back up.
+   `hidden` stays the source of truth (display none), animated with allow-discrete. No opacity
+   change, so the content counts as visible from the first frame. */
+
+.body:not(.motionClip .body) {
+    clip-path: inset(0);
+    transform: none;
+    transition: clip-path 320ms cubic-bezier(0.2, 0, 0, 1), transform 320ms cubic-bezier(0.2, 0, 0, 1),
+        display 320ms allow-discrete;
+
+    &[hidden] {
+        display: none;
+        clip-path: inset(0 0 100% 0);
+        transform: translateY(-8px);
+    }
+
+    @starting-style {
+        clip-path: inset(0 0 100% 0);
+        transform: translateY(-8px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
     }
 }
 
@@ -160,18 +165,37 @@
     }
 
     .title {
-        font-size: 18px;
-        line-height: 24px;
+        font-size: 1.125rem;
+        line-height: 1.5rem;
     }
 
     .body {
         padding: 0 8px 12px;
     }
 
+    /* Phone: open, the header stacks like a card head — icon centred above the title, the state
+       under it, the chevron in the corner. Folded it is one row again. */
+
     .open .heading:not(.withIconButton) .header {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         padding: 16px 48px 12px;
+        gap: 8px;
+        text-align: center;
+
+        .title {
+            flex: 0 0 auto;
+        }
+
+        .chip {
+            justify-self: auto;
+        }
 
         .chevron {
+            position: absolute;
             top: 16px;
             right: 16px;
         }
@@ -220,7 +244,7 @@
     background: var(--m3-surface-container-lowest, #ffffff);
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px !important;
+    font-size: 0.875rem !important;
 }
 
 @media (max-width: 599px) {
@@ -239,5 +263,45 @@
         .chevron {
             grid-column: 2;
         }
+    }
+}
+
+.label,
+.trailing {
+    display: contents;
+}
+
+.motionBody {
+    display: grid;
+    // The body takes the tile's width; without this the track grew to the widest content and the
+    // legal page scrolled sideways at 200 % text (ORISO-Admin#1742).
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.open .motionBody {
+    grid-template-rows: 1fr;
+}
+
+.motionClip {
+    min-width: 0;
+    min-height: 0;
+    opacity: 0;
+    overflow: clip;
+    transform: scale(0.98);
+    transform-origin: top center;
+    transition: transform 320ms cubic-bezier(0.2, 0, 0, 1), opacity 260ms ease;
+}
+
+.open .motionClip {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motionBody,
+    .motionClip {
+        transition: none;
     }
 }

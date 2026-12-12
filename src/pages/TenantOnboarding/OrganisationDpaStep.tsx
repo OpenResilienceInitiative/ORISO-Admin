@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Form } from 'antd';
 import classNames from 'classnames';
 import type { ValidateErrorEntity } from 'rc-field-form/lib/interface';
@@ -17,6 +17,7 @@ import { TraegerSenderFields } from '../../components/Tenants/TraegerSenderField
 import { focusFirstInvalidField } from '../../utils/formErrorNavigation';
 import { SUBDOMAINS_TECHNICALLY_FINISHED } from '../../config/subdomainFeature';
 import { buildInternalSubdomain, newInternalSubdomainSuffix } from '../../utils/buildInternalSubdomain';
+import { isValidSubdomain } from '../../utils/isValidSubdomain';
 import { pickLegalContentLanguage } from '../../components/Tenants/LegalSettings/utils/legalContentLanguages';
 import {
     DpaAcceptanceData,
@@ -125,14 +126,9 @@ export const OrganisationDpaStep = ({
     const [submitBlocker, setSubmitBlocker] = useState<SubmitBlocker | null>(null);
     const [forwardDialogOpen, setForwardDialogOpen] = useState(false);
     const submitActionsId = useId();
-    // Subdomains are not finished: the field is greyed out and holds a technical name built from the
-    // organisation name. TenantService still needs a subdomain to create the Träger.
+    // Subdomains are not finished: the Träger never sees the field. TenantService still needs a
+    // subdomain to create the Träger, so a technical one is built from the organisation name on submit.
     const [subdomainSuffix] = useState(newInternalSubdomainSuffix);
-    const organisationName = Form.useWatch('name', form);
-    useEffect(() => {
-        if (SUBDOMAINS_TECHNICALLY_FINISHED) return;
-        form.setFieldValue('subdomain', buildInternalSubdomain(organisationName, subdomainSuffix));
-    }, [form, organisationName, subdomainSuffix]);
 
     const dpaHtml = useMemo(
         () => DOMPurify.sanitize(pickLegalContentLanguage(invite.dpaContent, i18n.language)),
@@ -227,27 +223,31 @@ export const OrganisationDpaStep = ({
             <Typography sx={{ mb: 2 }} color="text.secondary">
                 {t('tenantOnboarding.organisation.description', { tenantId: invite.reservedTenantId })}
             </Typography>
-            <div className={classNames(styles.fieldStack, styles.fieldStackPaired)}>
+            <div
+                className={classNames(styles.fieldStack, {
+                    [styles.fieldStackPaired]: SUBDOMAINS_TECHNICALLY_FINISHED,
+                })}
+            >
                 <MuiFormField
                     name="name"
                     label={t('tenantOnboarding.organisation.name')}
                     rules={[{ required: true, whitespace: true, message: t('tenantOnboarding.validation.required') }]}
                 />
-                <MuiFormField
-                    name="subdomain"
-                    label={t('tenantOnboarding.organisation.subdomain')}
-                    disabled={!SUBDOMAINS_TECHNICALLY_FINISHED}
-                    helpText={
-                        SUBDOMAINS_TECHNICALLY_FINISHED ? undefined : t('tenantOnboarding.organisation.subdomainHint')
-                    }
-                    rules={[
-                        { required: true, whitespace: true, message: t('tenantOnboarding.validation.required') },
-                        {
-                            pattern: /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/,
-                            message: t('tenantOnboarding.validation.subdomain'),
-                        },
-                    ]}
-                />
+                {SUBDOMAINS_TECHNICALLY_FINISHED && (
+                    <MuiFormField
+                        name="subdomain"
+                        label={t('tenantOnboarding.organisation.subdomain')}
+                        rules={[
+                            { required: true, whitespace: true, message: t('tenantOnboarding.validation.required') },
+                            {
+                                validator: (_rule, value?: string) =>
+                                    isValidSubdomain(value?.trim())
+                                        ? Promise.resolve()
+                                        : Promise.reject(new Error(t('tenantOnboarding.validation.subdomain'))),
+                            },
+                        ]}
+                    />
+                )}
                 <MuiFormField
                     name="address"
                     label={t('tenantOnboarding.organisation.address')}

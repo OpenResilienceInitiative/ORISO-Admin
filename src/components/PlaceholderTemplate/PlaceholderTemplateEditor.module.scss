@@ -22,7 +22,7 @@
     flex: none;
     align-items: center;
     color: var(--m3-secondary, #4c555f);
-    font-size: 24px;
+    font-size: 1.5rem;
 
     svg {
         width: 1em;
@@ -35,7 +35,7 @@
        keeps the template split button on the right edge. */
     margin: 0 auto 0 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 600;
     line-height: 1.3;
 }
@@ -82,7 +82,7 @@
 
 .fieldLabel {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
@@ -98,7 +98,8 @@
     padding: 2px 5px;
     border-radius: 4px;
     background: color-mix(in srgb, var(--m3-primary, #a5000a) 8%, #ffffff);
-    color: var(--m3-primary, #a5000a);
+    // The chip stays near-white in every scheme, so its ink is the light-surface brand ink, not the scheme's.
+    color: var(--admin-brand-ink-on-light, #a5000a);
     font-family: SFMono-Regular, Consolas, 'Liberation Mono', monospace;
     font-size: 0.9em;
     font-weight: 700;
@@ -129,7 +130,7 @@
 
 .consentPreviewCaption {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -144,7 +145,7 @@
 .consentSentence {
     padding-top: 9px;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.55;
     overflow-wrap: anywhere;
 }

@@ -1,11 +1,14 @@
 // Settings → Themen → Bearbeiten. Pool left (tiles), categories right in the registration look.
-$line: #e4e1de;
-$muted: #6b6b6b;
-$ink: #1f1f1f;
-// The Träger brand colour; the neutral greys match the approved dialog design.
-$brand: var(--m3-primary, #a5000a);
-$amber: #9a5b00;
-$amberSoft: #fff3dc;
+// Every colour is a scheme role (ORISO-Admin#1685): the fixed light greys stayed light in the dark Admin.
+$line: var(--m3-outline-variant);
+$muted: var(--m3-on-surface-variant);
+$ink: var(--m3-on-surface);
+// The brand colour as a FILL; whatever sits on it takes --m3-on-primary.
+$brand: var(--m3-primary);
+$onBrand: var(--m3-on-primary);
+// "Missing translation" tone: the warning container pair, set per scheme by the engine.
+$amber: var(--m3-on-warning-container);
+$amberSoft: var(--m3-warning-container);
 
 .dialog {
     :global(.ant-modal-body) {
@@ -20,7 +23,7 @@ $amberSoft: #fff3dc;
     padding: 0;
     grid-template-rows: auto 1fr;
     height: min(66vh, 680px);
-    background: #ffffff;
+    background: var(--m3-surface-container-lowest);
     border: 1px solid $line;
     border-radius: 16px;
     overflow: hidden;
@@ -38,7 +41,7 @@ $amberSoft: #fff3dc;
 
 .languageLabel {
     margin-right: auto;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: $muted;
 }
 
@@ -48,7 +51,7 @@ $amberSoft: #fff3dc;
     gap: 4px;
     padding: 4px;
     border-radius: 12px;
-    background: #f3f1ee;
+    background: var(--m3-surface-container);
 }
 
 .language {
@@ -66,12 +69,12 @@ $amberSoft: #fff3dc;
 
 .languageActive {
     background: $brand;
-    color: #ffffff;
+    color: $onBrand;
     font-weight: 700;
 
     .languageMissing {
-        background: rgb(255 255 255 / 25%);
-        color: #ffffff;
+        background: color-mix(in srgb, $onBrand 16%, transparent);
+        color: $onBrand;
     }
 }
 
@@ -80,7 +83,7 @@ $amberSoft: #fff3dc;
     border-radius: 10px;
     background: $amberSoft;
     color: $amber;
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .columns {
@@ -96,7 +99,7 @@ $amberSoft: #fff3dc;
     min-height: 0;
     padding: 16px 16px 0;
     border-right: 1px solid $line;
-    background: #faf9f7;
+    background: var(--m3-surface-container-low);
 }
 
 .columnHead {
@@ -110,8 +113,8 @@ $amberSoft: #fff3dc;
     padding: 5px 12px;
     border: 1px solid $brand;
     border-radius: 8px;
-    background: #ffffff;
-    color: $brand;
+    background: var(--m3-surface-container-lowest);
+    color: var(--oriso-primary-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
@@ -127,7 +130,7 @@ $amberSoft: #fff3dc;
         top: 8px;
         left: 8px;
         color: $muted;
-        font-size: 20px;
+        font-size: 1.25rem;
     }
 }
 
@@ -139,13 +142,14 @@ $amberSoft: #fff3dc;
     padding: 8px 10px;
     border: 1px solid $line;
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--m3-surface-container-lowest);
     color: $ink;
     font: inherit;
 }
 
 .search input {
-    padding-left: 34px;
+    /* Icon inset + icon (1.25rem, grows with the text size) + 6px gap. */
+    padding-left: calc(8px + 1.25rem + 6px);
 }
 
 .tiles {
@@ -165,7 +169,8 @@ $amberSoft: #fff3dc;
     position: relative;
     border: 1px solid $line;
     border-radius: 12px;
-    background: #ffffff;
+    background: var(--m3-surface-container-lowest);
+    color: $ink;
     transition: box-shadow 0.15s;
     cursor: grab;
 
@@ -196,7 +201,7 @@ $amberSoft: #fff3dc;
 .tileName {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     font-weight: 600;
     line-height: 1.2;
     -webkit-line-clamp: 2;
@@ -210,9 +215,9 @@ $amberSoft: #fff3dc;
     min-width: 22px;
     padding: 1px 6px;
     border-radius: 10px;
-    background: #f1efec;
+    background: var(--m3-surface-container-high);
     color: $muted;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-align: center;
 }
@@ -235,7 +240,7 @@ $amberSoft: #fff3dc;
     border-radius: 6px;
     background: $amberSoft;
     color: $amber;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -257,7 +262,7 @@ $amberSoft: #fff3dc;
     display: grid;
     gap: 4px;
     color: $muted;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .membership {
@@ -267,14 +272,14 @@ $amberSoft: #fff3dc;
     margin: 0;
     padding: 0;
     border: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
 
     legend {
         width: auto;
         margin-bottom: 4px;
         border: 0;
         color: $muted;
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
 }
 
@@ -293,7 +298,7 @@ $amberSoft: #fff3dc;
 
 .hint {
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .done {
@@ -301,7 +306,7 @@ $amberSoft: #fff3dc;
     border: 0;
     border-radius: 8px;
     background: $brand;
-    color: #ffffff;
+    color: $onBrand;
     font: inherit;
     cursor: pointer;
 }
@@ -318,9 +323,9 @@ $amberSoft: #fff3dc;
 
 .category {
     overflow: hidden;
-    border: 1px solid #d9d5d0;
+    border: 1px solid $line;
     border-radius: 28px;
-    background: #efedea;
+    background: var(--m3-surface-container);
 }
 
 .dropTarget {
@@ -338,7 +343,7 @@ $amberSoft: #fff3dc;
 .handle,
 .rowHandle {
     display: flex;
-    color: #b5b0aa;
+    color: $muted;
     cursor: grab;
 }
 
@@ -356,16 +361,16 @@ $amberSoft: #fff3dc;
 
     input {
         padding: 4px 8px;
-        border-color: #d7d2cc;
-        background: rgb(255 255 255 / 60%);
-        font-size: 18px;
+        border-color: $line;
+        background: color-mix(in srgb, var(--m3-surface-container-lowest) 60%, transparent);
+        font-size: 1.125rem;
         font-weight: 700;
     }
 }
 
 .pen {
     color: $muted;
-    font-size: 18px !important;
+    font-size: 1.125rem !important;
 }
 
 .meta {
@@ -373,7 +378,7 @@ $amberSoft: #fff3dc;
     gap: 6px;
     padding-left: 8px;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .iconButton {
@@ -389,7 +394,7 @@ $amberSoft: #fff3dc;
     cursor: pointer;
 
     &:hover:not(:disabled) {
-        background: rgb(0 0 0 / 6%);
+        background: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
         color: $ink;
     }
 
@@ -410,7 +415,7 @@ $amberSoft: #fff3dc;
 .rows {
     margin: 0;
     padding: 0 0 6px;
-    background: #fbfaf9;
+    background: var(--m3-surface-container-low);
     list-style: none;
 }
 
@@ -432,14 +437,14 @@ $amberSoft: #fff3dc;
     min-width: 0;
 
     strong {
-        font-size: 16px;
+        font-size: 1rem;
     }
 
     span {
         display: -webkit-box;
         overflow: hidden;
         color: $muted;
-        font-size: 13px;
+        font-size: 0.8125rem;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
     }
@@ -451,7 +456,7 @@ $amberSoft: #fff3dc;
     border: 1.5px dashed $line;
     border-radius: 10px;
     color: $muted;
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-align: center;
 }
 
@@ -505,9 +510,9 @@ $amberSoft: #fff3dc;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1.5px dashed #c4c0bb;
-    background: #f6f5f3;
-    color: #9b968f;
+    border: 1.5px dashed var(--m3-outline);
+    background: var(--m3-surface-container-high);
+    color: $muted;
 }
 
 .round .iconImage,
@@ -537,11 +542,12 @@ $amberSoft: #fff3dc;
     padding: 0;
     border: 1px solid $line;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--m3-surface-container-lowest);
+    color: $ink;
     cursor: pointer;
 
     svg {
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
 }
 
@@ -555,20 +561,20 @@ $amberSoft: #fff3dc;
 .footerHint,
 .problem {
     margin-right: auto;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .footerHint {
     // On the dialog's surface-container-high sheet $muted reaches only 4.33:1.
-    color: var(--m3-on-surface-variant, #444748);
+    color: $muted;
 }
 
 .problem {
-    color: #b3261e;
+    color: var(--form-error);
 }
 
 .sheet :focus-visible {
-    outline: 2px solid #2f6fde;
+    outline: 2px solid var(--admin-focus-ring-color);
     outline-offset: 1px;
 }
 
@@ -615,7 +621,7 @@ $amberSoft: #fff3dc;
     margin: 0;
     padding: 4px 0;
     color: $ink;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 700;
 }
 
@@ -627,7 +633,7 @@ $amberSoft: #fff3dc;
 .machineMark {
     display: inline-flex;
     margin-left: 6px;
-    color: var(--m3-primary, #a5000a);
+    color: var(--oriso-primary-text);
     vertical-align: middle;
 
     svg {
@@ -643,9 +649,9 @@ $amberSoft: #fff3dc;
     padding: 0 6px;
     border-radius: 10px;
     // Primary-container role: the theme pairs it with its own readable on-colour.
-    background: var(--m3-primary-container, #ffe2de);
-    color: var(--m3-on-primary-container, #141c25);
-    font-size: 11px;
+    background: var(--m3-primary-container);
+    color: var(--m3-on-primary-container);
+    font-size: 0.6875rem;
 
     svg {
         width: 14px;

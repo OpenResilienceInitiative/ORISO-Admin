@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ThemeProvider } from '@mui/material/styles';
 import { CardEditable } from '../../../CardEditable';
 import { TileSections } from '../../../TileSections';
 import { MuiNumberFormField } from '../../../mui/MuiFormField';
@@ -8,7 +7,7 @@ import { TraegerSenderFields } from '../../TraegerSenderFields';
 import { useSingleTenantData } from '../../../../hooks/useSingleTenantData';
 import { useTenantAdminDataMutation } from '../../../../hooks/useTenantAdminDataMutation.hook';
 import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
-import { orisoMuiTheme } from '../../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import type { TenantAdminData } from '../../../../types/TenantAdminData';
 import styles from './styles.module.scss';
 
@@ -59,7 +58,7 @@ export const TraegerLicenceSenderSettings = ({ tenantId }: TraegerLicenceSenderS
     };
 
     return (
-        <ThemeProvider theme={orisoMuiTheme}>
+        <OrisoMuiThemeProvider>
             <CardEditable
                 isLoading={isLoading}
                 initialValues={initialValues}
@@ -103,6 +102,6 @@ export const TraegerLicenceSenderSettings = ({ tenantId }: TraegerLicenceSenderS
                     </TileSections.Section>
                 </TileSections>
             </CardEditable>
-        </ThemeProvider>
+        </OrisoMuiThemeProvider>
     );
 };

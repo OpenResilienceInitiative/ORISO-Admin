@@ -26,7 +26,7 @@
     border-radius: 4px;
     box-shadow: var(--m3-elevation-3);
     color: var(--snackbar-on-container);
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.25px;
 
     // Without any control the text keeps the same 16px on the end side.
@@ -79,14 +79,14 @@
 // real actions still has it. 24px tall at least (WCAG 2.2 target size).
 .jump {
     display: inline-block;
-    min-height: 24px;
+    min-height: 1.5rem;
     margin: 2px 0 0;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--snackbar-action);
     cursor: pointer;
-    font: 500 14px/24px var(--m3-body-font-family);
+    font: 500 0.875rem/1.5rem var(--m3-body-font-family);
     letter-spacing: 0.1px;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -165,7 +165,7 @@
     justify-content: center;
     padding: 10px 12px;
     border-radius: 100px;
-    font: 500 14px/20px var(--m3-body-font-family);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.1px;
     text-align: center;
     white-space: nowrap;

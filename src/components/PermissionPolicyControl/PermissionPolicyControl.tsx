@@ -4,7 +4,7 @@ import LockIcon from '@mui/icons-material/Lock';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as LockOpenRightFilledIcon } from '../../resources/img/svg/oriso/lock_open_right_filled_20px.svg';
-import type { PolicyValue } from '../../types/permissionPolicy';
+import type { PermissionPolicyMode, PolicyValue } from '../../types/permissionPolicy';
 import styles from './styles.module.scss';
 
 type PermissionPolicyControlProps = {
@@ -23,6 +23,49 @@ type PermissionPolicyControlProps = {
      * there is no level below to require it from and none above to inherit it from.
      */
     withoutRule?: boolean;
+};
+
+type PolicyModeLockProps = {
+    /** Name of the setting, for the button's accessible name. */
+    label: string;
+    mode: PermissionPolicyMode;
+    /** A button that switches Vorgabe ↔ Anpassbar; otherwise the status is shown read-only. */
+    canSetRule: boolean;
+    pending?: boolean;
+    onToggle: (mode: PermissionPolicyMode) => void;
+};
+
+/**
+ * The lock of a setting: closed = Vorgabe for the levels below, open = Anpassbar there. One button
+ * that switches the two, or the read-only status where this level cannot set a requirement.
+ */
+export const PolicyModeLock = ({ label, mode, canSetRule, pending = false, onToggle }: PolicyModeLockProps) => {
+    const { t } = useTranslation();
+    const enforced = mode === 'ENFORCED';
+    const modeText = t(enforced ? 'tenants.permissions.policy.enforced' : 'tenants.permissions.policy.suggestion');
+    const modeAction = t(
+        enforced ? 'tenants.permissions.policy.makeAdjustable' : 'tenants.permissions.policy.makeRequired',
+    );
+    const lock = (
+        <>
+            {enforced ? <LockIcon /> : <LockOpenRightFilledIcon aria-hidden data-icon="lock-open-right-filled" />}
+            {modeText}
+        </>
+    );
+    if (!canSetRule) return <span className={styles.meta}>{lock}</span>;
+    return (
+        <button
+            type="button"
+            className={classNames(styles.meta, styles.modeButton)}
+            aria-pressed={enforced}
+            aria-label={`${label}: ${modeText} – ${modeAction}`}
+            title={modeAction}
+            disabled={pending}
+            onClick={() => onToggle(enforced ? 'SUGGESTED' : 'ENFORCED')}
+        >
+            {lock}
+        </button>
+    );
 };
 
 /**
@@ -48,16 +91,6 @@ export const PermissionPolicyControl = ({
     const canSetRule = level !== 'agency' && !inheritedRule && !disabled;
     const canSwitch = !inheritedRule && !disabled && !pending;
 
-    const modeText = t(enforced ? 'tenants.permissions.policy.enforced' : 'tenants.permissions.policy.suggestion');
-    const modeAction = t(
-        enforced ? 'tenants.permissions.policy.makeAdjustable' : 'tenants.permissions.policy.makeRequired',
-    );
-    const lock = (
-        <>
-            {enforced ? <LockIcon /> : <LockOpenRightFilledIcon aria-hidden data-icon="lock-open-right-filled" />}
-            {modeText}
-        </>
-    );
     const valueText = t(
         policy.value ? 'tenants.permissions.policy.activated' : 'tenants.permissions.policy.deactivated',
     );
@@ -66,23 +99,22 @@ export const PermissionPolicyControl = ({
     );
 
     return (
-        <div className={classNames(styles.control, { [styles.compact]: compact })} data-feature-policy={featureKey}>
+        <div
+            className={classNames(styles.control, { [styles.compact]: compact })}
+            data-feature-policy={featureKey}
+            data-tour-target="permission-policy"
+        >
             <div className={styles.copy}>
                 <span className={styles.label}>{label}</span>
-                {!withoutRule && canSetRule && (
-                    <button
-                        type="button"
-                        className={classNames(styles.meta, styles.modeButton)}
-                        aria-pressed={enforced}
-                        aria-label={`${label}: ${modeText} – ${modeAction}`}
-                        title={modeAction}
-                        disabled={pending}
-                        onClick={() => onChange({ value: policy.value, mode: enforced ? 'SUGGESTED' : 'ENFORCED' })}
-                    >
-                        {lock}
-                    </button>
+                {!withoutRule && (
+                    <PolicyModeLock
+                        label={label}
+                        mode={policy.mode}
+                        canSetRule={canSetRule}
+                        pending={pending}
+                        onToggle={(mode) => onChange({ value: policy.value, mode })}
+                    />
                 )}
-                {!withoutRule && !canSetRule && <span className={styles.meta}>{lock}</span>}
                 {supportingText && <span className={styles.supportingText}>{supportingText}</span>}
             </div>
             <button

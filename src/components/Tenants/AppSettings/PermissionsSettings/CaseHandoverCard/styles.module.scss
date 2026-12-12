@@ -12,9 +12,9 @@
    shared card title (22/700) for this card to match the design system. */
 
 .cardTitleM3 {
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 400;
-    line-height: 32px;
+    line-height: 2rem;
 }
 
 /* Figma "Additional Features Element": checkbox + label + trailing control,
@@ -32,10 +32,10 @@
 .helperText {
     margin: 4px 0 12px;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 400;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .reasonTabs {
@@ -60,7 +60,7 @@
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
     cursor: pointer;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     white-space: nowrap;
@@ -71,8 +71,8 @@
 }
 
 .reasonTabActive {
-    border-bottom-color: var(--admin-control-selected, var(--m3-primary, #a5000a));
-    color: var(--admin-control-selected, var(--m3-primary, #a5000a));
+    border-bottom-color: var(--oriso-primary-text, #a5000a);
+    color: var(--oriso-primary-text, #a5000a);
     font-weight: 600;
 }
 
@@ -94,9 +94,9 @@
 .placeholderHint {
     margin: 8px 0 0;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .consentRows {
@@ -118,7 +118,7 @@
 }
 
 .languageChip {
-    height: 32px;
+    height: 2rem;
     padding: 0 12px;
     border: 1px solid var(--m3-outline-variant, #c4c7c8);
     appearance: none;
@@ -127,7 +127,7 @@
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
     cursor: pointer;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
     white-space: nowrap;
@@ -164,14 +164,14 @@
     margin-bottom: 2px;
     padding: mui.$mui-unit calc(mui.$mui-unit * 2) 0;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .notificationFieldInput {
     display: block;
-    min-height: 102px;
+    min-height: 6.375rem;
     width: 100%;
     box-sizing: border-box;
     margin: 0;
@@ -181,9 +181,9 @@
     resize: vertical;
     color: var(--admin-form-field-text, var(--m3-on-surface, #1b1b1c));
     font-family: inherit;
-    font-size: 15px;
+    font-size: 0.9375rem;
     letter-spacing: 0.3px;
-    line-height: 22px;
+    line-height: 1.375rem;
     overflow-wrap: anywhere;
 
     &:focus-visible {
@@ -200,19 +200,19 @@
 .notificationFieldText {
     margin: 0;
     color: var(--admin-form-field-text, var(--m3-on-surface, #1b1b1c));
-    font-size: 15px;
+    font-size: 0.9375rem;
     letter-spacing: 0.3px;
-    line-height: 22px;
+    line-height: 1.375rem;
     overflow-wrap: anywhere;
 }
 
 .templateHintBelow {
     margin: 14px 0 4px;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
     text-align: left;
 }
 
@@ -244,7 +244,7 @@
     color: var(--m3-secondary, #4c555f);
     cursor: pointer;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     gap: 8px;
     letter-spacing: 0.1px;
@@ -279,8 +279,8 @@
     border-radius: 8px;
     background: var(--m3-surface-container, #f0edee);
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 /* ORISO-Admin#1558: inside the Mailberatung tile, no card shell of its own. */
@@ -300,6 +300,6 @@
 
 .translateHint {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }

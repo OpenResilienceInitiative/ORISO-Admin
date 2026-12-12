@@ -3,7 +3,6 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next, useTranslation } from 'react-i18next';
 import { Checkbox, ConfigProvider, Form } from 'antd';
 import TextField from '@mui/material/TextField';
-import { ThemeProvider } from '@mui/material/styles';
 import deDE from 'antd/es/locale/de_DE';
 import enGB from 'antd/es/locale/en_GB';
 import frFR from 'antd/es/locale/fr_FR';
@@ -17,7 +16,7 @@ import { Modal } from '../../../components/Modal';
 import { M3Button } from '../../../components/M3Button';
 import { FilterChip } from '../../../components/FilterChip';
 import { MuiFormField } from '../../../components/mui/MuiFormField';
-import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
+import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import type { CounsellorTopicPermission } from '../../../api/counsellorOnboarding/counsellorOnboarding';
 import { topics } from './fixtures';
 import { resources } from './copy';
@@ -50,7 +49,13 @@ const antLocales = {
     ru: ruRU,
     tr: trTR,
     uk: ukUA,
-    ti: { ...enGB, locale: 'ti', Modal: { okText: 'ኣተግብር', cancelText: 'ሰርዝ', justOkText: 'እሺ' } },
+    ti: {
+        ...enGB,
+        locale: 'ti',
+        // Close: https://translations.telegram.org/tigrinya-ti/android/login/
+        global: { ...enGB.global, close: 'ዕጸው' },
+        Modal: { okText: 'ኣተግብር', cancelText: 'ሰርዝ', justOkText: 'እሺ' },
+    },
 };
 
 const TopicSelection = ({
@@ -115,7 +120,10 @@ const TopicSelection = ({
         </TextField>
     );
     return (
-        <ConfigProvider locale={antLocales[language]}>
+        <ConfigProvider
+            locale={antLocales[language]}
+            modal={{ closable: { 'aria-label': antLocales[language].global?.close } }}
+        >
             <main className={styles.proposal} lang={language} dir="ltr">
                 <p className={styles.notice}>{t('preview')}</p>
                 {!open && languageControl}
@@ -272,9 +280,9 @@ export const TopicSelectionProposal = (props: TopicSelectionProposalProps) => {
     }, [props.initialLanguage]);
     return (
         <I18nextProvider i18n={locale}>
-            <ThemeProvider theme={orisoMuiTheme}>
+            <OrisoMuiThemeProvider>
                 <TopicSelection {...props} />
-            </ThemeProvider>
+            </OrisoMuiThemeProvider>
         </I18nextProvider>
     );
 };

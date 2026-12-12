@@ -46,7 +46,7 @@
 .dialogCard {
     /* The surface follows the colour scheme, so the focus ring and the (i) icon follow it too (>= 3:1 in light and dark).
        applyAdminTheme checks the Träger colour against the card and falls back when it is too pale (#1168). */
-    --admin-focus-ring-color: var(--admin-focus-ring-on-surface, var(--m3-primary, #a5000a));
+    --admin-focus-ring-color: var(--admin-focus-ring-on-surface, var(--oriso-primary-text, #a5000a));
     --tile-help-color: var(--m3-on-surface-variant, #444748);
 
     /* A card that is not being edited shows its values at full strength (ORISO-Admin#1313). */
@@ -109,9 +109,9 @@
         margin-bottom: 0;
         color: var(--m3-on-surface);
         font-family: var(--m3-body-font-family);
-        font-size: calc(1.5rem * var(--admin-personal-text-scale, 1));
+        font-size: 1.5rem;
         font-weight: 400;
-        line-height: calc(2rem * var(--admin-personal-text-scale, 1));
+        line-height: 2rem;
         text-align: center;
 
         /* Long German compounds break at a syllable instead of mid-word on a phone-width card. */
@@ -130,9 +130,9 @@
     .title {
         color: var(--m3-on-surface);
         font-family: var(--m3-body-font-family);
-        font-size: calc(1.5rem * var(--admin-personal-text-scale, 1));
+        font-size: 1.5rem;
         font-weight: 400;
-        line-height: calc(2rem * var(--admin-personal-text-scale, 1));
+        line-height: 2rem;
         text-align: center;
 
         /* Long German compounds break at a syllable instead of mid-word on a phone-width card. */
@@ -180,9 +180,9 @@
     margin-top: 5px;
     margin-bottom: 20px;
     color: var(--label-color);
-    font-size: calc(0.875rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.875rem;
     font-weight: 400;
-    line-height: calc(1rem * var(--admin-personal-text-scale, 1));
+    line-height: 1rem;
     white-space: pre-line;
 }
 
@@ -191,9 +191,9 @@
     margin: 16px 0 0;
     color: var(--m3-on-surface-variant);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
     white-space: pre-line;
 }
 

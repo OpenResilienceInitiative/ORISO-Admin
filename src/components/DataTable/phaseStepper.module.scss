@@ -79,7 +79,7 @@
 }
 
 .current .dot {
-    border: 2px solid var(--m3-primary, #a5000a);
+    border: 2px solid var(--oriso-primary-text, #a5000a);
     background: var(--m3-surface-container-lowest, #ffffff);
 }
 
@@ -98,6 +98,7 @@
 
 .warning .dot {
     background: var(--admin-status-warning, #ff9f00);
+    // stylelint-disable-next-line oriso/scheme-ink -- the warning fill is fixed (#ff9f00) in every scheme; this is its own on-ink
     color: #442c00;
 }
 
@@ -107,12 +108,12 @@
 }
 
 .mark {
-    font: 700 9px/1 var(--m3-body-font-family);
+    font: 700 0.5625rem/1 var(--m3-body-font-family);
 }
 
 .activeLabel {
     color: var(--m3-on-surface-variant, #444748);
-    font: 500 12px/16px var(--m3-body-font-family);
+    font: 500 0.75rem/1rem var(--m3-body-font-family);
     letter-spacing: 0.3px;
 }
 
@@ -168,9 +169,9 @@
 }
 
 .stamp {
-    min-height: 16px;
+    min-height: 1rem;
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 11px/16px var(--m3-body-font-family);
+    font: 400 0.6875rem/1rem var(--m3-body-font-family);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.4px;
     white-space: nowrap;

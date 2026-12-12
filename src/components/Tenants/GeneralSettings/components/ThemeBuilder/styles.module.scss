@@ -9,7 +9,7 @@
 
 .themeTextButton {
     display: inline-flex;
-    height: 40px;
+    height: 2.5rem;
     align-items: center;
     justify-content: center;
     gap: 8px;
@@ -18,13 +18,13 @@
     border-radius: 100px;
     appearance: none;
     background: transparent;
-    color: #273270;
+    color: var(--admin-scheme-on-surface, #273270);
     cursor: pointer;
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .themeFullscreenModalWrap {
@@ -87,26 +87,26 @@
     svg {
         width: 40px;
         height: 40px;
-        color: #444748;
+        color: var(--admin-scheme-on-surface-variant, #444748);
     }
 
     h2 {
         margin: 0;
-        color: #1b1b1c;
+        color: var(--admin-scheme-on-surface, #1b1b1c);
         font-family: var(--m3-body-font-family);
-        font-size: 32px;
+        font-size: 2rem;
         font-weight: 400;
         letter-spacing: 0;
-        line-height: 40px;
+        line-height: 2.5rem;
     }
 
     p {
         margin: 0;
-        color: #444748;
-        font-size: 14px;
+        color: var(--admin-scheme-on-surface-variant, #444748);
+        font-size: 0.875rem;
         font-weight: 400;
         letter-spacing: 0.25px;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 }
 
@@ -180,12 +180,12 @@
 }
 
 .phonePreviewLabel {
-    color: #444748;
+    color: var(--admin-scheme-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .phoneFrame {
@@ -196,14 +196,17 @@
 }
 
 .phoneFrame:before {
+    /* Black glass behind the status bar. Measured against the PNG's clear
+       area: it reaches into the frame's rounded top corners and under the
+       screen's top edge, so no page colour shows between frame and bar. */
     position: absolute;
     z-index: 0;
-    top: 2.8%;
-    right: 5.1%;
-    left: 5.1%;
-    height: 8.9%;
+    top: 1.6%;
+    right: 4.5%;
+    left: 4.5%;
+    height: 10.4%;
     background: #000000;
-    border-radius: 48px 48px 0 0;
+    border-radius: 15.2% 15.2% 0 0 / 65% 65% 0 0;
     content: '';
 }
 
@@ -238,9 +241,10 @@
     align-items: center;
     justify-content: center;
     background: #e8eaed;
+    // stylelint-disable-next-line oriso/scheme-ink -- part of the fixed device mock in the theme preview (a picture of the phone, not Admin UI)
     color: #000000;
     font-family: Arial, sans-serif;
-    font-size: clamp(9px, 1vw, 14px);
+    font-size: clamp(0.5625rem, 1vw, 0.875rem);
     line-height: 1;
     pointer-events: none;
 }
@@ -272,7 +276,7 @@
     justify-content: center;
     padding: 16px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-align: center;
 }
 
@@ -305,21 +309,21 @@
 
         // The colour's name; the purpose line under it is a <p> with its own style.
         .colorSelector span {
-            color: #1b1b1c;
-            font-size: 14px;
+            color: var(--admin-scheme-on-surface, #1b1b1c);
+            font-size: 0.875rem;
             font-weight: 500;
-            line-height: 20px;
+            line-height: 1.25rem;
         }
 
         .colorSelector h4 {
             overflow: hidden;
             margin: 0;
-            color: #1b1b1c;
-            font-size: 12px;
+            color: var(--admin-scheme-on-surface, #1b1b1c);
+            font-size: 0.75rem;
             font-variant-numeric: tabular-nums;
             font-weight: 400;
             letter-spacing: 0.4px;
-            line-height: 16px;
+            line-height: 1rem;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
@@ -382,12 +386,12 @@
 }
 
 .colorHex {
-    color: #1b1b1c;
+    color: var(--admin-scheme-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .colorSwatch {
@@ -405,18 +409,18 @@
 }
 
 .colorLabel {
-    color: #1b1b1c;
-    font-size: 14px;
+    color: var(--admin-scheme-on-surface, #1b1b1c);
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 // What the colour is used for, one line under its name (#1374).
 .colorDescription {
-    color: #444748;
-    font-size: 12px;
+    color: var(--admin-scheme-on-surface-variant, #444748);
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 // Doubled class: MuiColorField's own `max-width: 270px` has the same specificity, and which
@@ -446,12 +450,12 @@
     padding: 0;
     border: 0;
     margin: 0 0 10px;
-    color: #444748;
+    color: var(--admin-scheme-on-surface-variant, #444748);
     float: left;
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .presetOptions {
@@ -526,12 +530,12 @@
 
 .presetStatus {
     margin: 10px 0 0;
-    color: #444748;
+    color: var(--admin-scheme-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 @media (max-width: 1100px) {

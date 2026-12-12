@@ -20,6 +20,7 @@ vi.mock('./components/LogoAndFavicon', () => ({ LogoAndFavicon: () => <i data-te
 vi.mock('./components/AssistantIdentity', () => ({ AssistantIdentity: () => <i data-testid="assistant" /> }));
 vi.mock('./components/Languages', () => ({ Languages: () => <i data-testid="languages" /> }));
 vi.mock('./components/ThemeBuilder', () => ({ ThemeBuilder: () => <i data-testid="theme" /> }));
+vi.mock('./components/AvatarSets', () => ({ AvatarSets: () => <i data-testid="avatar-sets" /> }));
 vi.mock('./components/NameAndSlogan', () => ({ NameAndSlogan: () => <i data-testid="name" /> }));
 vi.mock('./components/TypeOfLanguage', () => ({ TypeOfLanguage: () => <i data-testid="language-type" /> }));
 vi.mock('./components/EditingRightsCard', () => ({ EditingRightsCard: () => <i data-testid="rights" /> }));
@@ -36,6 +37,17 @@ describe('GeneralSettings: the Träger admin sees their own Träger information 
             (tile) => tile.getAttribute('data-testid'),
         );
         expect(order).toEqual(['own-tenant-information', 'traeger-contact-person', 'name', 'language-type', 'rights']);
+    });
+
+    // The two-column span is geometry; the browser story `MasterData` checks it.
+    it('puts the Träger information and the contact person in the same first row', () => {
+        render(<GeneralSettings section="masterData" />);
+
+        const information = screen.getByTestId('own-tenant-information').parentElement;
+        const contact = screen.getByTestId('traeger-contact-person').parentElement;
+        // The two tall tiles share the first raster row; the short tiles follow in a row of their own.
+        expect(information?.parentElement).toBe(contact?.parentElement);
+        expect(screen.getByTestId('name').closest('[data-admin-card-grid]')).not.toBe(information?.parentElement);
     });
 
     it('lets the Träger admin set the default contact person of their own Träger (ORISO-Admin#1534)', () => {
