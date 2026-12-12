@@ -93,8 +93,8 @@ export const useDeletionSettings = () => {
             };
             try {
                 if (plan.deletion) {
-                    // No revision check on the server for this store: compare with a fresh read, so a
-                    // stale draft is refused like a 409 instead of overwriting another admin's values.
+                    // Compare with a fresh read first, so a stale draft stops before any value is sent.
+                    // The server also refuses each change whose expectedValue is no longer stored (409).
                     if (plan.deletionBase && !sameDeletionValues(plan.deletionBase, await getDeletionSettings())) {
                         throw new Error(FETCH_ERRORS.CONFLICT);
                     }

@@ -41,7 +41,11 @@ export const DELETION_PRESETS = ['KDG_DEFAULTS', 'DSGVO_DEFAULTS'] as const;
 export type DeletionPreset = (typeof DELETION_PRESETS)[number];
 
 export interface DeletionSettingsUpdate {
-    changes: { key: DeletionSettingKey; value: string }[];
+    /**
+     * `expectedValue` is the value the card showed. The UserService refuses the whole save with 409
+     * when the stored value is no longer the same, so a second admin cannot overwrite it unseen.
+     */
+    changes: { key: DeletionSettingKey; value: string; expectedValue: string }[];
     /** The preset the platform admin clicked; null for a change of single values. */
     preset: DeletionPreset | null;
 }

@@ -19,7 +19,7 @@ export const getDeletionSettings = () =>
         responseHandling,
     }) as Promise<DeletionSettings>;
 
-/** Platform admins only: 400 out of range, 403 for other roles, 409 on a concurrent first save. */
+/** Platform admins only: 400 out of range, 403 for other roles, 409 when a value changed since it was read. */
 export const updateDeletionSettings = (update: DeletionSettingsUpdate) =>
     // SAFETY: with FETCH_SUCCESS.CONTENT fetchData resolves to the parsed body, the confirmed DeletionSettings.
     fetchData({

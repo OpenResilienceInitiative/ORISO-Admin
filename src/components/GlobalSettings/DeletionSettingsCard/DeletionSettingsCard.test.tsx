@@ -250,7 +250,7 @@ describe('saving', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         await waitFor(() =>
             expect(body).toEqual({
-                changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' }],
+                changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' }],
                 preset: null,
             }),
         );
@@ -359,6 +359,7 @@ describe('saving', () => {
         expect((sent.deletion as { changes: unknown[] }).changes).toContainEqual({
             key: 'deletion.chatType.MAIL.readWindow',
             value: 'P7D',
+            expectedValue: 'P14D',
         });
         expect(sent.accountInactivity).toEqual({ askerMonths: 6, consultantMonths: 6, otherMonths: 6, revision: 3 });
         expect(sent.temporaryAccounts).toMatchObject({ callDeleteAfterMinutes: 5, revision: 5 });
@@ -705,7 +706,9 @@ describe('draft base', () => {
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
         const plan: DeletionSavePlan = onSave.mock.calls[1][0];
         expect(plan.sessionPolicy).toBeUndefined();
-        expect(plan.deletion?.changes).toEqual([{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' }]);
+        expect(plan.deletion?.changes).toEqual([
+            { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' },
+        ]);
     });
 
     it('shows the values that loaded meanwhile once the draft is closed', async () => {

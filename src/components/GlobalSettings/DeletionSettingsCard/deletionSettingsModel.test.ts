@@ -127,12 +127,22 @@ describe('save plan', () => {
         expect(planSave(base, valuesOf(base), null).deletionBase).toBeUndefined();
     });
 
+    it('sends with each change the value the card showed, so the UserService refuses a stale save', () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const target = valuesOf(base);
+        const shown = valuesOf(base).deletion['deletion.chatType.MAIL.readWindow'];
+        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
+        expect(planSave(base, target, null).deletion?.changes).toEqual([
+            { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: minutesToIso(shown) },
+        ]);
+    });
+
     it('sends changed durations as ISO-8601 without a preset', () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         const target = valuesOf(base);
         target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
         expect(planSave(base, target, null).deletion).toEqual({
-            changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' }],
+            changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' }],
             preset: null,
         });
     });
@@ -160,13 +170,13 @@ describe('save plan', () => {
         });
         expect(plan.deletion).toEqual({
             changes: [
-                { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' },
-                { key: 'deletion.chatType.MAIL.retention', value: 'P180D' },
-                { key: 'deletion.chatType.LIVE_CHAT.retention', value: 'P1D' },
-                { key: 'deletion.chatType.GROUP_CHAT.readWindow', value: 'P7D' },
-                { key: 'deletion.chatType.GROUP_CHAT.retention', value: 'P14D' },
-                { key: 'deletion.chatType.INTERNAL_GROUP_CHAT.retention', value: 'P30D' },
-                { key: 'deletion.deletedAdviceSeekerNotice', value: 'P14D' },
+                { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' },
+                { key: 'deletion.chatType.MAIL.retention', value: 'P180D', expectedValue: 'P365D' },
+                { key: 'deletion.chatType.LIVE_CHAT.retention', value: 'P1D', expectedValue: 'P2D' },
+                { key: 'deletion.chatType.GROUP_CHAT.readWindow', value: 'P7D', expectedValue: 'P14D' },
+                { key: 'deletion.chatType.GROUP_CHAT.retention', value: 'P14D', expectedValue: 'P30D' },
+                { key: 'deletion.chatType.INTERNAL_GROUP_CHAT.retention', value: 'P30D', expectedValue: 'P90D' },
+                { key: 'deletion.deletedAdviceSeekerNotice', value: 'P14D', expectedValue: 'P30D' },
             ],
             preset: 'KDG_DEFAULTS',
         });

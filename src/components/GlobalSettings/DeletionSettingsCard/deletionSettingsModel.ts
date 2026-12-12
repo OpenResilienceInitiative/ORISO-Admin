@@ -288,8 +288,9 @@ export interface DeletionSavePlan {
     sessionPolicy?: SessionPolicyWithAdmin;
     deletion?: DeletionSettingsUpdate;
     /**
-     * The deletion settings `deletion` was planned from. The UserService checks no revision on
-     * this PUT, so the save reads them again first and stops when another admin changed them.
+     * The deletion settings `deletion` was planned from. The save reads them again first and stops
+     * early when another admin changed them; the UserService also refuses each change whose
+     * `expectedValue` is no longer stored, which closes the gap between that read and the PUT.
      */
     deletionBase?: DeletionSettings;
 }
@@ -359,8 +360,9 @@ export const planSave = (
         const nextDeletion = target.deletion;
         const changes = DELETION_SETTING_KEYS.flatMap((key) => {
             const after = nextDeletion[key];
-            return after !== undefined && current.deletion?.[key] !== undefined && current.deletion[key] !== after
-                ? [{ key, value: minutesToIso(after) }]
+            const before = current.deletion?.[key];
+            return after !== undefined && before !== undefined && before !== after
+                ? [{ key, value: minutesToIso(after), expectedValue: minutesToIso(before) }]
                 : [];
         });
         // The UserService refuses an empty list of changes; the preset is logged with the values it sets.
