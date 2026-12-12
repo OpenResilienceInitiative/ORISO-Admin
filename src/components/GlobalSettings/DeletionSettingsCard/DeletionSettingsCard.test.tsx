@@ -682,6 +682,24 @@ describe('draft base', () => {
         await userEvent.click(await consultant.findByRole('button', { name: 'Änderung verwerfen' }));
         expect(consultant.queryByText(/Jemand hat „Angemeldet bleiben“ inzwischen ausgeschaltet/)).toBeNull();
         expect(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' })).not.toBeChecked();
+        // The discarded maximum was the only edit: the next save has nothing left to send.
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByRole('button', { name: 'Bearbeiten' })).toBeVisible();
+        expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends neither the discarded maximum nor the option with the next save', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        await userEvent.click(await panel('Beratende').findByRole('button', { name: 'Änderung verwerfen' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '7');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+        const plan: DeletionSavePlan = onSave.mock.calls[1][0];
+        expect(plan.sessionPolicy).toBeUndefined();
+        expect(plan.deletion?.changes).toEqual([{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D' }]);
     });
 
     it('shows the values that loaded meanwhile once the draft is closed', async () => {
