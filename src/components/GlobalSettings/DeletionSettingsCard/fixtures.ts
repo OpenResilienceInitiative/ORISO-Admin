@@ -11,8 +11,11 @@ const LIMITS = new Map([
     ['deletion.chatType.GROUP_CHAT.readWindow', READ_WINDOW_LIMITS],
 ]);
 
-/** A complete answer of all four stores, every value on the given preset. For tests and stories. */
-export const deletionFixture = (preset: DeletionPreset, validSince: string | null = '2026-12-11T18:40:00Z') => {
+/**
+ * A complete answer of all four stores, every value on the given preset. For tests and stories.
+ * The default date is midday UTC, so it reads as 11 December from UTC−11 to UTC+11.
+ */
+export const deletionFixture = (preset: DeletionPreset, validSince: string | null = '2026-12-11T12:00:00Z') => {
     const values = DELETION_PRESET_VALUES[preset];
     const settings: DeletionSetting[] = DELETION_SETTING_KEYS.map((key) => ({
         key,
