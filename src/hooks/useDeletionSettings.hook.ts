@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { FETCH_ERRORS } from '../api/fetchData';
+import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 import { getAccountInactivitySettings, updateAccountInactivitySettings } from '../api/tenant/accountInactivitySettings';
 import { getSessionPolicySettings, updateSessionPolicySettings } from '../api/tenant/sessionPolicySettings';
 import { getDeletionSettings, updateDeletionSettings } from '../api/user/deletionSettings';
@@ -38,14 +39,7 @@ const unavailableReason = (error: Error | null): UnavailableReason => {
 
 const QUERY = { retry: false, refetchOnWindowFocus: false } as const;
 
-/** fetchData rejects with an Error whose message is a FETCH_ERRORS code, or with the raw Response. */
-export const deletionSaveErrorKey = (error: SaveFailure) => {
-    if (!(error instanceof Error)) return 'globalSettings.deletion.error.generic';
-    if (error.message === FETCH_ERRORS.CONFLICT) return 'globalSettings.deletion.error.conflict';
-    if (error.message === FETCH_ERRORS.BAD_REQUEST) return 'globalSettings.deletion.error.invalid';
-    if (error.message === FETCH_ERRORS.FORBIDDEN) return 'globalSettings.deletion.error.forbidden';
-    return 'globalSettings.deletion.error.generic';
-};
+export const deletionSaveErrorKey = (error: SaveFailure) => settingsSaveErrorKey('globalSettings.deletion', error);
 
 /**
  * The four stores the "Löschen" card shows (ADR-049 D8). Each keeps its own endpoint and query

@@ -3,16 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { snackbar } from '../components/Snackbar';
 import { getAccountInactivitySettings, updateAccountInactivitySettings } from '../api/tenant/accountInactivitySettings';
 import { FETCH_ERRORS } from '../api/fetchData';
+import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 
 export const ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY = ['account-inactivity-settings'] as const;
 
-const errorKey = (error: unknown) => {
-    if (!(error instanceof Error)) return 'globalSettings.accountInactivity.error.generic';
-    if (error.message === FETCH_ERRORS.CONFLICT) return 'globalSettings.accountInactivity.error.conflict';
-    if (error.message === FETCH_ERRORS.BAD_REQUEST) return 'globalSettings.accountInactivity.error.invalid';
-    if (error.message === FETCH_ERRORS.FORBIDDEN) return 'globalSettings.accountInactivity.error.forbidden';
-    return 'globalSettings.accountInactivity.error.generic';
-};
+const errorKey = (error: unknown) => settingsSaveErrorKey('globalSettings.accountInactivity', error);
 
 export const useAccountInactivitySettings = (enabled = true) => {
     const { t } = useTranslation();

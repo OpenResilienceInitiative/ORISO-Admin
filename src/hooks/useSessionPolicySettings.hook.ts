@@ -7,18 +7,12 @@ import {
     updateSessionPolicySettings,
 } from '../api/tenant/sessionPolicySettings';
 import { FETCH_ERRORS } from '../api/fetchData';
+import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 
 export const SESSION_POLICY_SETTINGS_QUERY_KEY = ['session-policy-settings'] as const;
 export const SESSION_POLICY_HISTORY_QUERY_KEY = ['session-policy-settings', 'history'] as const;
 
-/** fetchData rejects with an Error whose message is a FETCH_ERRORS code, or with the raw Response. */
-const errorKey = (error: Error | Response) => {
-    if (!(error instanceof Error)) return 'globalSettings.sessionPolicy.error.generic';
-    if (error.message === FETCH_ERRORS.CONFLICT) return 'globalSettings.sessionPolicy.error.conflict';
-    if (error.message === FETCH_ERRORS.BAD_REQUEST) return 'globalSettings.sessionPolicy.error.invalid';
-    if (error.message === FETCH_ERRORS.FORBIDDEN) return 'globalSettings.sessionPolicy.error.forbidden';
-    return 'globalSettings.sessionPolicy.error.generic';
-};
+const errorKey = (error: Error | Response) => settingsSaveErrorKey('globalSettings.sessionPolicy', error);
 
 export const useSessionPolicySettings = (enabled = true) => {
     const { t } = useTranslation();
