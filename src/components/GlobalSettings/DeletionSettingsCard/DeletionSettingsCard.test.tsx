@@ -523,6 +523,44 @@ describe('save base', () => {
     });
 });
 
+describe('draft base', () => {
+    const card = (data: DeletionCardData, onSave = vi.fn()) => (
+        <MemoryRouter>
+            <DeletionSettingsCard data={data} isLoading={false} isSaving={false} readOnly={false} onSave={onSave} />
+        </MemoryRouter>
+    );
+
+    it('keeps values that load while a draft is open out of it, so nothing unsaved looks editable', async () => {
+        const onSave = vi.fn();
+        const full = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card({ ...full, deletion: undefined }, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+
+        // The deletion settings arrive while the draft is open.
+        rerender(card(full, onSave));
+        expect(screen.queryAllByLabelText('Lesefrist nach Löschung')).toHaveLength(0);
+        expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.calls[0][0]).toEqual({
+            accountInactivity: { ...full.accountInactivity, askerMonths: 9 },
+        });
+    });
+
+    it('shows the values that loaded meanwhile once the draft is closed', async () => {
+        const full = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card({ ...full, deletion: undefined }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        rerender(card(full));
+        await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+        expect(await panel('Mail Beratung').findByLabelText('Lesefrist nach Löschung')).toHaveValue(14);
+    });
+});
+
 describe('rebaseDraft', () => {
     it('moves untouched fields to the new base and keeps what the user changed', () => {
         const oldBase = { accountInactivity_askerMonths: 12, accountInactivity_consultantMonths: 12 };

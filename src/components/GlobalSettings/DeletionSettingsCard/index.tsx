@@ -548,13 +548,14 @@ export const DeletionSettingsCard = ({
     const [editing, setEditing] = useState(false);
     /** The values the form was last filled from: the base of the draft being edited. */
     const synced = useRef<DeletionCardData>(data);
+    /** The same base for rendering: while a draft is open, it decides which stores have fields. */
+    const [draftBase, setDraftBase] = useState<DeletionCardData>(data);
     /** Set when a save fails; the store values read back after it become the draft's base. */
     const rebaseAfterFailure = useRef(false);
     // All of it, revisions and fields of other cards included: the save base must not go stale.
     const signature = JSON.stringify(data);
     // Each area stands on its own store: a failed deletion read leaves the older stores editable.
     const loaded = Boolean(data.deletion || data.accountInactivity || data.temporaryAccounts || data.sessionPolicy);
-    const policyGroups = sessionGroupsOf(data.sessionPolicy);
     // A preset sets every value the admin may see. While one of those stores failed to load, it
     // would stay as it was without notice; a store that is not for this admin (403) is no reason.
     const presetIncomplete =
@@ -624,195 +625,205 @@ export const DeletionSettingsCard = ({
                     });
                 }}
             >
-                {({ editing: isEditing, form }) => (
-                    <>
-                        <SyncForm
-                            signature={signature}
-                            editing={isEditing}
-                            onSync={() => {
-                                rebaseAfterFailure.current = false;
-                                form.setFieldsValue(toFormValues(values));
-                                synced.current = data;
-                            }}
-                            onRebase={() => {
-                                // The card reopened with the draft after a failed save. What part of it
-                                // was saved is now confirmed: a retry sends only the rest.
-                                if (!rebaseAfterFailure.current) return;
-                                rebaseAfterFailure.current = false;
-                                // Fields the user left alone take what another admin may have saved meanwhile.
-                                form.setFieldsValue(
-                                    rebaseDraft(
-                                        form.getFieldsValue(true),
-                                        toFormValues(valuesOf(synced.current)),
-                                        toFormValues(values),
-                                    ),
-                                );
-                                synced.current = data;
-                            }}
-                            onEditingChange={setEditing}
-                        />
-                        {readOnly && <HintText className={styles.readOnly}>{t(`${PREFIX}.readOnlyHint`)}</HintText>}
-                        {Boolean(error) && (
-                            <Notify
-                                retry
-                                quietText={t('notify.tile.notLoaded')}
-                                causeKey="globalSettings:load"
-                                title={t('notify.title.globalSettings')}
-                                severity="error"
-                            >
-                                {t(`${PREFIX}.error.load`)}
-                            </Notify>
-                        )}
-                        {loaded && (
-                            <div className={styles.body}>
-                                <TileSections>
-                                    <PresetBar
-                                        // With a store missing, the card cannot tell which profile is in place.
-                                        profile={presetIncomplete ? undefined : profile}
-                                        readOnly={readOnly}
-                                        disabled={presetIncomplete || isEditing || isSaving || isLoading}
-                                        incomplete={presetIncomplete}
-                                        onApply={setPendingPreset}
-                                    />
-                                </TileSections>
+                {({ editing: isEditing, form }) => {
+                    // An open draft shows the stores of its base only: a store that loads meanwhile
+                    // would look editable, but the save leaves out what the base does not have.
+                    const shown = isEditing ? draftBase : data;
+                    const shownGroups = sessionGroupsOf(shown.sessionPolicy);
+                    return (
+                        <>
+                            <SyncForm
+                                signature={signature}
+                                editing={isEditing}
+                                onSync={() => {
+                                    rebaseAfterFailure.current = false;
+                                    form.setFieldsValue(toFormValues(values));
+                                    synced.current = data;
+                                    setDraftBase(data);
+                                }}
+                                onRebase={() => {
+                                    // The card reopened with the draft after a failed save. What part of it
+                                    // was saved is now confirmed: a retry sends only the rest.
+                                    if (!rebaseAfterFailure.current) return;
+                                    rebaseAfterFailure.current = false;
+                                    // Fields the user left alone take what another admin may have saved meanwhile.
+                                    form.setFieldsValue(
+                                        rebaseDraft(
+                                            form.getFieldsValue(true),
+                                            toFormValues(valuesOf(synced.current)),
+                                            toFormValues(values),
+                                        ),
+                                    );
+                                    synced.current = data;
+                                    setDraftBase(data);
+                                }}
+                                onEditingChange={setEditing}
+                            />
+                            {readOnly && <HintText className={styles.readOnly}>{t(`${PREFIX}.readOnlyHint`)}</HintText>}
+                            {Boolean(error) && (
+                                <Notify
+                                    retry
+                                    quietText={t('notify.tile.notLoaded')}
+                                    causeKey="globalSettings:load"
+                                    title={t('notify.title.globalSettings')}
+                                    severity="error"
+                                >
+                                    {t(`${PREFIX}.error.load`)}
+                                </Notify>
+                            )}
+                            {loaded && (
+                                <div className={styles.body}>
+                                    <TileSections>
+                                        <PresetBar
+                                            // With a store missing, the card cannot tell which profile is in place.
+                                            profile={presetIncomplete ? undefined : profile}
+                                            readOnly={readOnly}
+                                            disabled={presetIncomplete || isEditing || isSaving || isLoading}
+                                            incomplete={presetIncomplete}
+                                            onApply={setPendingPreset}
+                                        />
+                                    </TileSections>
 
-                                <Area id="accounts">
-                                    {ACCOUNT_INACTIVITY_FIELDS.map((field) => (
-                                        <TileSections.Section
-                                            key={field}
-                                            id={`deletion-inactive-${field}`}
-                                            icon={INACTIVITY_ICONS[field]}
-                                            title={t(`${PREFIX}.inactive.${field}.title`)}
-                                            note={t(`${PREFIX}.inactive.${field}.description`)}
-                                        >
-                                            {data.accountInactivity ? (
-                                                <div className={styles.setting}>
-                                                    <WholeNumberField
-                                                        name={inactivityName(field)}
-                                                        label={t(`${PREFIX}.inactive.field`)}
-                                                        max={2147483647}
-                                                    />
-                                                    <Validity
-                                                        settingKey={configurationLogKey.accountInactivity(field)}
-                                                        appliesTo={APPLIES_TO.accountInactivity[field]}
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <Unavailable reason={unavailable.accountInactivity ?? 'failed'} />
-                                            )}
-                                        </TileSections.Section>
-                                    ))}
-                                    <TileSections.Section
-                                        id="deletion-never-wrote"
-                                        icon={<HowToRegOutlinedIcon />}
-                                        title={t(`${PREFIX}.neverWrote.title`)}
-                                        note={t(`${PREFIX}.neverWrote.description`)}
-                                    >
-                                        <HintText>{t(`${PREFIX}.neverWrote.notYet`)}</HintText>
-                                    </TileSections.Section>
-                                    <TileSections.Section
-                                        id="deletion-temporary"
-                                        icon={<GppGoodOutlinedIcon />}
-                                        title={t(`${PREFIX}.temporary.title`)}
-                                        note={t(`${PREFIX}.temporary.description`)}
-                                    >
-                                        {data.temporaryAccounts ? (
-                                            <div className={styles.setting}>
-                                                {TEMPORARY_ACCOUNT_FIELDS.map((field) => (
-                                                    <div key={field} className={styles.setting}>
+                                    <Area id="accounts">
+                                        {ACCOUNT_INACTIVITY_FIELDS.map((field) => (
+                                            <TileSections.Section
+                                                key={field}
+                                                id={`deletion-inactive-${field}`}
+                                                icon={INACTIVITY_ICONS[field]}
+                                                title={t(`${PREFIX}.inactive.${field}.title`)}
+                                                note={t(`${PREFIX}.inactive.${field}.description`)}
+                                            >
+                                                {shown.accountInactivity ? (
+                                                    <div className={styles.setting}>
                                                         <WholeNumberField
-                                                            name={temporaryName(field)}
-                                                            label={t(`${PREFIX}.temporary.${field}`)}
-                                                            max={TEMPORARY_ACCOUNT_LIMITS[field].max}
+                                                            name={inactivityName(field)}
+                                                            label={t(`${PREFIX}.inactive.field`)}
+                                                            max={2147483647}
                                                         />
                                                         <Validity
-                                                            settingKey={configurationLogKey.temporaryAccounts(field)}
-                                                            appliesTo={APPLIES_TO.temporaryAccounts}
+                                                            settingKey={configurationLogKey.accountInactivity(field)}
+                                                            appliesTo={APPLIES_TO.accountInactivity[field]}
                                                         />
                                                     </div>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <Unavailable reason={unavailable.temporaryAccounts ?? 'failed'} />
-                                        )}
-                                    </TileSections.Section>
-                                </Area>
-
-                                <Area id="chats">
-                                    {!data.deletion && <DeletionUnavailable id="deletion-chat-unavailable" />}
-                                    {Boolean(data.deletion) &&
-                                        CHAT_PANELS.map((panel) => (
-                                            <TileSections.Section
-                                                key={panel.id}
-                                                id={`deletion-chat-${panel.id}`}
-                                                icon={panel.icon}
-                                                title={t(`${PREFIX}.chat.${panel.id}.title`)}
-                                                note={t(`${PREFIX}.chat.${panel.id}.description`)}
-                                            >
-                                                {panel.keys.map((key) => (
-                                                    <DurationField key={key} settingKey={key} data={data} />
-                                                ))}
+                                                ) : (
+                                                    <Unavailable reason={unavailable.accountInactivity ?? 'failed'} />
+                                                )}
                                             </TileSections.Section>
                                         ))}
-                                </Area>
-
-                                <Area
-                                    id="archive"
-                                    before={
-                                        <div className={styles.hints}>
-                                            <HintText title={t(`${PREFIX}.archive.first.title`)}>
-                                                {t(`${PREFIX}.archive.first.description`)}
-                                            </HintText>
-                                            <HintText title={t(`${PREFIX}.archive.restore.title`)}>
-                                                {t(`${PREFIX}.archive.restore.description`)}
-                                            </HintText>
-                                        </div>
-                                    }
-                                >
-                                    {data.deletion ? (
                                         <TileSections.Section
-                                            id="deletion-notice"
-                                            icon={<CommentsDisabledOutlinedIcon />}
-                                            title={t(`${PREFIX}.notice.title`)}
-                                            note={t(`${PREFIX}.notice.description`)}
+                                            id="deletion-never-wrote"
+                                            icon={<HowToRegOutlinedIcon />}
+                                            title={t(`${PREFIX}.neverWrote.title`)}
+                                            note={t(`${PREFIX}.neverWrote.description`)}
                                         >
-                                            <DurationField
-                                                settingKey="deletion.deletedAdviceSeekerNotice"
-                                                data={data}
-                                            />
+                                            <HintText>{t(`${PREFIX}.neverWrote.notYet`)}</HintText>
                                         </TileSections.Section>
-                                    ) : (
-                                        <DeletionUnavailable id="deletion-notice-unavailable" />
-                                    )}
-                                </Area>
+                                        <TileSections.Section
+                                            id="deletion-temporary"
+                                            icon={<GppGoodOutlinedIcon />}
+                                            title={t(`${PREFIX}.temporary.title`)}
+                                            note={t(`${PREFIX}.temporary.description`)}
+                                        >
+                                            {shown.temporaryAccounts ? (
+                                                <div className={styles.setting}>
+                                                    {TEMPORARY_ACCOUNT_FIELDS.map((field) => (
+                                                        <div key={field} className={styles.setting}>
+                                                            <WholeNumberField
+                                                                name={temporaryName(field)}
+                                                                label={t(`${PREFIX}.temporary.${field}`)}
+                                                                max={TEMPORARY_ACCOUNT_LIMITS[field].max}
+                                                            />
+                                                            <Validity
+                                                                settingKey={configurationLogKey.temporaryAccounts(
+                                                                    field,
+                                                                )}
+                                                                appliesTo={APPLIES_TO.temporaryAccounts}
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <Unavailable reason={unavailable.temporaryAccounts ?? 'failed'} />
+                                            )}
+                                        </TileSections.Section>
+                                    </Area>
 
-                                <Area id="signIn">
-                                    {data.sessionPolicy ? (
-                                        policyGroups.map((group) => (
+                                    <Area id="chats">
+                                        {!shown.deletion && <DeletionUnavailable id="deletion-chat-unavailable" />}
+                                        {Boolean(shown.deletion) &&
+                                            CHAT_PANELS.map((panel) => (
+                                                <TileSections.Section
+                                                    key={panel.id}
+                                                    id={`deletion-chat-${panel.id}`}
+                                                    icon={panel.icon}
+                                                    title={t(`${PREFIX}.chat.${panel.id}.title`)}
+                                                    note={t(`${PREFIX}.chat.${panel.id}.description`)}
+                                                >
+                                                    {panel.keys.map((key) => (
+                                                        <DurationField key={key} settingKey={key} data={shown} />
+                                                    ))}
+                                                </TileSections.Section>
+                                            ))}
+                                    </Area>
+
+                                    <Area
+                                        id="archive"
+                                        before={
+                                            <div className={styles.hints}>
+                                                <HintText title={t(`${PREFIX}.archive.first.title`)}>
+                                                    {t(`${PREFIX}.archive.first.description`)}
+                                                </HintText>
+                                                <HintText title={t(`${PREFIX}.archive.restore.title`)}>
+                                                    {t(`${PREFIX}.archive.restore.description`)}
+                                                </HintText>
+                                            </div>
+                                        }
+                                    >
+                                        {shown.deletion ? (
                                             <TileSections.Section
-                                                key={group}
-                                                id={`deletion-sign-in-${group}`}
-                                                icon={SESSION_ICONS[group]}
-                                                title={t(`${PREFIX}.signIn.${group}.title`)}
-                                                note={t(`${PREFIX}.signIn.${group}.description`)}
+                                                id="deletion-notice"
+                                                icon={<CommentsDisabledOutlinedIcon />}
+                                                title={t(`${PREFIX}.notice.title`)}
+                                                note={t(`${PREFIX}.notice.description`)}
                                             >
-                                                <SessionGroupFields group={group} />
+                                                <DurationField
+                                                    settingKey="deletion.deletedAdviceSeekerNotice"
+                                                    data={shown}
+                                                />
                                             </TileSections.Section>
-                                        ))
-                                    ) : (
-                                        <TileSections.Section
-                                            wide
-                                            id="deletion-sign-in-unavailable"
-                                            title={t(`${PREFIX}.section.signIn.title`)}
-                                        >
-                                            <Unavailable reason={unavailable.sessionPolicy ?? 'failed'} />
-                                        </TileSections.Section>
-                                    )}
-                                </Area>
-                            </div>
-                        )}
-                    </>
-                )}
+                                        ) : (
+                                            <DeletionUnavailable id="deletion-notice-unavailable" />
+                                        )}
+                                    </Area>
+
+                                    <Area id="signIn">
+                                        {shown.sessionPolicy ? (
+                                            shownGroups.map((group) => (
+                                                <TileSections.Section
+                                                    key={group}
+                                                    id={`deletion-sign-in-${group}`}
+                                                    icon={SESSION_ICONS[group]}
+                                                    title={t(`${PREFIX}.signIn.${group}.title`)}
+                                                    note={t(`${PREFIX}.signIn.${group}.description`)}
+                                                >
+                                                    <SessionGroupFields group={group} />
+                                                </TileSections.Section>
+                                            ))
+                                        ) : (
+                                            <TileSections.Section
+                                                wide
+                                                id="deletion-sign-in-unavailable"
+                                                title={t(`${PREFIX}.section.signIn.title`)}
+                                            >
+                                                <Unavailable reason={unavailable.sessionPolicy ?? 'failed'} />
+                                            </TileSections.Section>
+                                        )}
+                                    </Area>
+                                </div>
+                            )}
+                        </>
+                    );
+                }}
             </CardEditable>
             {pendingPreset && !editing && (
                 <Modal
