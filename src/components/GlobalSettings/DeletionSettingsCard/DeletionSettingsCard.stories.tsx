@@ -11,6 +11,12 @@ import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
 import { CONFIGURATION_LOG_PATH, DeletionSettingsCardContainer } from '.';
 
+import { toIntlLocale } from '../../../utils/language';
+/** The fixture date as the card formats it: the day depends on the host time zone. */
+const fixtureDate = new Intl.DateTimeFormat(toIntlLocale('de'), { dateStyle: 'long' }).format(
+    new Date(deletionFixture('DSGVO_DEFAULTS').deletion!.settings[0].validSince!),
+);
+
 const URL = {
     deletion: '*/service/useradmin/deletion-settings',
     accountInactivity: '*/controls/account-inactivity',
@@ -102,7 +108,7 @@ export const Default: Story = {
         await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
         await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeEnabled();
         const validity = canvas.getByTestId('validity-deletion.chatType.MAIL.readWindow');
-        await expect(validity).toHaveTextContent('Gilt seit 11. Dezember 2026 · für neue Ratsuchende');
+        await expect(validity).toHaveTextContent(`Gilt seit ${fixtureDate} · für neue Ratsuchende`);
         // A link to the configuration log only once that tab has a route (ORISO-Admin#1368).
         await expect(validity.tagName).toBe(CONFIGURATION_LOG_PATH ? 'A' : 'SPAN');
         await expect(canvas.getAllByText('Wird noch nicht angewendet').length).toBeGreaterThan(0);

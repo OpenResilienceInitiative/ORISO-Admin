@@ -21,6 +21,12 @@ import {
     rebaseDraft,
 } from '.';
 
+import { toIntlLocale } from '../../../utils/language';
+/** The fixture date as the card formats it: the day depends on the host time zone. */
+const fixtureDate = new Intl.DateTimeFormat(toIntlLocale('de'), { dateStyle: 'long' }).format(
+    new Date(deletionFixture('DSGVO_DEFAULTS').deletion!.settings[0].validSince!),
+);
+
 const URL = {
     deletion: '*/service/useradmin/deletion-settings',
     accountInactivity: '*/controls/account-inactivity',
@@ -104,7 +110,7 @@ describe('each value', () => {
     it('shows since when it applies and whom it affects (D2)', async () => {
         showCard();
         const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
-        expect(mail).toHaveTextContent('Gilt seit 11. Dezember 2026 · für neue Ratsuchende');
+        expect(mail).toHaveTextContent(`Gilt seit ${fixtureDate} · für neue Ratsuchende`);
         expect(screen.getByTestId('validity-deletion.chatType.INTERNAL_GROUP_CHAT.retention')).toHaveTextContent(
             '· sofort für Beratende',
         );
