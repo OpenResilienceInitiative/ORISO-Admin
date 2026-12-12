@@ -174,6 +174,23 @@ export const rebaseDraft = (draft: FormValues, oldBase: FormValues, newBase: For
     );
 };
 
+/**
+ * The user groups where a rebase turns "stay signed in" off under a maximum the user changed. The
+ * field hides while the option is off and the save keeps the stored maximum, so the change would
+ * be dropped without notice; the admin decides instead.
+ */
+export const staySignedInConflicts = (draft: FormValues, oldBase: FormValues, newBase: FormValues) =>
+    SESSION_GROUPS.filter((group) => {
+        const option = sessionName(group, 'staySignedInEnabled');
+        const days = sessionName(group, 'staySignedInMaxDays');
+        return (
+            draft[option] === oldBase[option] &&
+            oldBase[option] === true &&
+            newBase[option] === false &&
+            draft[days] !== oldBase[days]
+        );
+    });
+
 /* ------------------------------------------------------------------ small parts */
 
 const formatDuration = (minutes: number, t: TFunction) => {
@@ -319,7 +336,16 @@ const WholeNumberField = ({
     );
 };
 
-const SessionGroupFields = ({ group }: { group: SessionGroup }) => {
+const SessionGroupFields = ({
+    group,
+    conflict = false,
+    onDiscard,
+}: {
+    group: SessionGroup;
+    /** Another admin turned the option off while this draft changed the maximum. */
+    conflict?: boolean;
+    onDiscard?: () => void;
+}) => {
     const { t } = useTranslation();
     const staySignedIn = useMuiFieldValue<boolean>(sessionName(group, 'staySignedInEnabled'));
     const maxDays = STAY_SIGNED_IN_LIMIT_DAYS[group];
@@ -354,6 +380,14 @@ const SessionGroupFields = ({ group }: { group: SessionGroup }) => {
                 name={sessionName(group, 'staySignedInEnabled')}
                 label={t(`${PREFIX}.signIn.staySignedIn`)}
             />
+            {conflict && !staySignedIn && (
+                <HintText
+                    title={t(`${PREFIX}.signIn.switchConflict.title`)}
+                    actions={[{ label: t(`${PREFIX}.signIn.switchConflict.discard`), onClick: () => onDiscard?.() }]}
+                >
+                    {t(`${PREFIX}.signIn.switchConflict.description`)}
+                </HintText>
+            )}
             {/* The days only mean something while the option is offered; the stored value stays. */}
             {staySignedIn && (
                 <MuiNumberFormField
@@ -550,6 +584,8 @@ export const DeletionSettingsCard = ({
     const synced = useRef<DeletionCardData>(data);
     /** The same base for rendering: while a draft is open, it decides which stores have fields. */
     const [draftBase, setDraftBase] = useState<DeletionCardData>(data);
+    /** Groups whose changed "stay signed in" maximum met another admin's "off" (see staySignedInConflicts). */
+    const [switchConflicts, setSwitchConflicts] = useState<SessionGroup[]>([]);
     /** Set when a save fails; the store values read back after it become the draft's base. */
     const rebaseAfterFailure = useRef(false);
     // All of it, revisions and fields of other cards included: the save base must not go stale.
@@ -614,6 +650,18 @@ export const DeletionSettingsCard = ({
                     const formValues: FormValues = options?.form?.getFieldsValue(true) ?? {};
                     const base = synced.current;
                     const baseValues = valuesOf(base);
+                    // The admin has to decide first: turn the option on again or discard the maximum.
+                    const undecided = switchConflicts.some(
+                        (group) =>
+                            formValues[sessionName(group, 'staySignedInEnabled')] !== true &&
+                            num(formValues[sessionName(group, 'staySignedInMaxDays')]) !==
+                                baseValues.sessionPolicy?.[group]?.staySignedInMaxDays,
+                    );
+                    if (undecided) {
+                        snackbar.error({ content: t(`${PREFIX}.signIn.switchConflict.blocked`) });
+                        options?.onError?.();
+                        return;
+                    }
                     const target = fromFormValues({ ...toFormValues(baseValues), ...formValues }, baseValues);
                     const plan = planSave(base, target, null);
                     if (isEmptyPlan(plan)) return;
@@ -637,6 +685,7 @@ export const DeletionSettingsCard = ({
                                 editing={isEditing}
                                 onSync={() => {
                                     rebaseAfterFailure.current = false;
+                                    setSwitchConflicts((open) => (open.length ? [] : open));
                                     form.setFieldsValue(toFormValues(values));
                                     synced.current = data;
                                     setDraftBase(data);
@@ -649,14 +698,12 @@ export const DeletionSettingsCard = ({
                                     // newer snapshot, so a retry carries the newest revision.
                                     if (signature === JSON.stringify(synced.current)) return;
                                     rebaseAfterFailure.current = false;
+                                    const draft: FormValues = form.getFieldsValue(true);
+                                    const oldBase = toFormValues(valuesOf(synced.current));
+                                    const newBase = toFormValues(values);
+                                    setSwitchConflicts(staySignedInConflicts(draft, oldBase, newBase));
                                     // Fields the user left alone take what another admin may have saved meanwhile.
-                                    form.setFieldsValue(
-                                        rebaseDraft(
-                                            form.getFieldsValue(true),
-                                            toFormValues(valuesOf(synced.current)),
-                                            toFormValues(values),
-                                        ),
-                                    );
+                                    form.setFieldsValue(rebaseDraft(draft, oldBase, newBase));
                                     synced.current = data;
                                     setDraftBase(data);
                                 }}
@@ -809,7 +856,20 @@ export const DeletionSettingsCard = ({
                                                     title={t(`${PREFIX}.signIn.${group}.title`)}
                                                     note={t(`${PREFIX}.signIn.${group}.description`)}
                                                 >
-                                                    <SessionGroupFields group={group} />
+                                                    <SessionGroupFields
+                                                        group={group}
+                                                        conflict={switchConflicts.includes(group)}
+                                                        onDiscard={() => {
+                                                            form.setFieldsValue({
+                                                                [sessionName(group, 'staySignedInMaxDays')]:
+                                                                    synced.current.sessionPolicy?.[group]
+                                                                        ?.staySignedInMaxDays,
+                                                            });
+                                                            setSwitchConflicts((open) =>
+                                                                open.filter((other) => other !== group),
+                                                            );
+                                                        }}
+                                                    />
                                                 </TileSections.Section>
                                             ))
                                         ) : (

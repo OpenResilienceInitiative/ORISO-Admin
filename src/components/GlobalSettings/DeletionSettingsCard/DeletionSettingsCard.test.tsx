@@ -584,6 +584,73 @@ describe('draft base', () => {
         });
     });
 
+    /** Changes the consultants' maximum to 10 days, fails the save, then another admin's "off" arrives. */
+    const switchedOffMeanwhile = async (onSave: ReturnType<typeof vi.fn>) => {
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(before, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const maxDays = panel('Beratende').getByLabelText('Höchstens (Tage)');
+        await userEvent.clear(maxDays);
+        await userEvent.type(maxDays, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.sessionPolicy = {
+            ...after.sessionPolicy!,
+            consultant: { ...after.sessionPolicy!.consultant, staySignedInEnabled: false },
+            revision: 8,
+        };
+        rerender(card(after, onSave));
+        return after;
+    };
+    /** The first save fails; the ones after it go through. */
+    const failFirst = () => {
+        let calls = 0;
+        return vi.fn((_plan: DeletionSavePlan, options?: { onError?: () => void }) => {
+            calls += 1;
+            if (calls === 1) options?.onError?.();
+        });
+    };
+
+    it('does not drop a changed maximum when another admin turned "stay signed in" off meanwhile', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        const consultant = panel('Beratende');
+        expect(await consultant.findByText(/Jemand hat „Angemeldet bleiben“ inzwischen ausgeschaltet/)).toBeVisible();
+        // Not turned on again on its own.
+        expect(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' })).not.toBeChecked();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(
+            await screen.findByText('Bitte entscheiden Sie erst, was mit der geänderten Höchstdauer geschehen soll.'),
+        ).toBeVisible();
+        expect(onSave).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'Speichern' })).toBeVisible();
+    });
+
+    it('saves the maximum once the admin turns the option on again', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        const consultant = panel('Beratende');
+        await userEvent.click(await consultant.findByRole('switch', { name: '„Angemeldet bleiben“ anbieten' }));
+        expect(consultant.getByLabelText('Höchstens (Tage)')).toHaveValue(10);
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+        expect(onSave.mock.calls[1][0].sessionPolicy).toMatchObject({
+            consultant: { staySignedInEnabled: true, staySignedInMaxDays: 10 },
+            revision: 8,
+        });
+    });
+
+    it('lets the admin discard the changed maximum and keep the option off', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        const consultant = panel('Beratende');
+        await userEvent.click(await consultant.findByRole('button', { name: 'Änderung verwerfen' }));
+        expect(consultant.queryByText(/Jemand hat „Angemeldet bleiben“ inzwischen ausgeschaltet/)).toBeNull();
+        expect(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' })).not.toBeChecked();
+    });
+
     it('shows the values that loaded meanwhile once the draft is closed', async () => {
         const full = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card({ ...full, deletion: undefined }));
