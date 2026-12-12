@@ -12,6 +12,7 @@ import type {
     DeletionSavePlan,
     SessionPolicyWithAdmin,
 } from '../components/GlobalSettings/DeletionSettingsCard/deletionSettingsModel';
+import { sameDeletionValues } from '../components/GlobalSettings/DeletionSettingsCard/deletionSettingsModel';
 import { ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY } from './useAccountInactivitySettings.hook';
 import { SESSION_POLICY_SETTINGS_QUERY_KEY } from './useSessionPolicySettings.hook';
 import { TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY } from './useTemporaryAccountSettings.hook';
@@ -92,6 +93,11 @@ export const useDeletionSettings = () => {
             };
             try {
                 if (plan.deletion) {
+                    // No revision check on the server for this store: compare with a fresh read, so a
+                    // stale draft is refused like a 409 instead of overwriting another admin's values.
+                    if (plan.deletionBase && !sameDeletionValues(plan.deletionBase, await getDeletionSettings())) {
+                        throw new Error(FETCH_ERRORS.CONFLICT);
+                    }
                     await keep(DELETION_SETTINGS_QUERY_KEY, await updateDeletionSettings(plan.deletion));
                 }
                 if (plan.accountInactivity) {

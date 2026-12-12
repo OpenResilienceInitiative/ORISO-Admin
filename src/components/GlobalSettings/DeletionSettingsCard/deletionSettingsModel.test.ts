@@ -119,6 +119,14 @@ describe('save plan', () => {
         expect(plan.deletion).toBeUndefined();
     });
 
+    it('keeps the deletion values the plan was made from, to compare before writing', () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const target = valuesOf(base);
+        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
+        expect(planSave(base, target, null).deletionBase).toBe(base.deletion);
+        expect(planSave(base, valuesOf(base), null).deletionBase).toBeUndefined();
+    });
+
     it('sends changed durations as ISO-8601 without a preset', () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         const target = valuesOf(base);

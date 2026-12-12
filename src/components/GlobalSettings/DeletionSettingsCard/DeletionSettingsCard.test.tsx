@@ -256,6 +256,39 @@ describe('saving', () => {
         expect(await profile()).toBe('Aktuell: Individuell');
     });
 
+    it('does not overwrite deletion values another admin saved while the draft was open', async () => {
+        // The UserService checks no revision on this PUT; the card reads again right before it.
+        let sent = false;
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '7');
+        const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+        server.use(
+            http.get(URL.deletion, () =>
+                HttpResponse.json({
+                    settings: saved.settings.map((setting) =>
+                        setting.key === 'deletion.chatType.LIVE_CHAT.retention'
+                            ? { ...setting, value: 'P3D' }
+                            : setting,
+                    ),
+                }),
+            ),
+            http.put(URL.deletion, () => {
+                sent = true;
+                return HttpResponse.json(saved);
+            }),
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(
+            await screen.findByText(
+                'Jemand hat die Löschregeln gerade geändert. Bitte laden Sie neu und versuchen Sie es erneut.',
+            ),
+        ).toBeVisible();
+        expect(sent).toBe(false);
+    });
+
     it('keeps the stored "stay signed in" maximum when the option is turned off', async () => {
         let body: unknown;
         server.use(

@@ -24,7 +24,8 @@ vi.mock('../api/tenant/sessionPolicySettings', () => ({
     updateSessionPolicySettings: vi.fn(),
 }));
 
-import { DELETION_SETTINGS_QUERY_KEY, useDeletionSettings } from './useDeletionSettings.hook';
+import { FETCH_ERRORS } from '../api/fetchData';
+import { DELETION_SETTINGS_QUERY_KEY, DeletionSaveError, useDeletionSettings } from './useDeletionSettings.hook';
 
 const dsgvo = deletionFixture('DSGVO_DEFAULTS');
 const kdg = deletionFixture('KDG_DEFAULTS');
@@ -63,5 +64,46 @@ describe('useDeletionSettings saving', () => {
         });
         expect(queryClient.getQueryData(DELETION_SETTINGS_QUERY_KEY)).toEqual(kdg.deletion);
         expect(result.current.data.deletion).toEqual(kdg.deletion);
+    });
+    // The UserService does not check a revision on this PUT: a stale draft would overwrite newer values.
+    describe('reads the deletion settings again right before writing them', () => {
+        const render = async () => {
+            const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+            const wrapper = ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            );
+            mocks.getDeletion.mockResolvedValueOnce(dsgvo.deletion);
+            const hook = renderHook(() => useDeletionSettings(), { wrapper });
+            await waitFor(() => expect(hook.result.current.data.deletion).toEqual(dsgvo.deletion));
+            return hook;
+        };
+        const change = { changes: [{ key: 'deletion.chatType.MAIL.readWindow' as const, value: 'P7D' }], preset: null };
+
+        it('refuses to write when another admin changed them since the draft began', async () => {
+            const { result } = await render();
+            const newer = {
+                settings: dsgvo.deletion!.settings.map((setting) =>
+                    setting.key === 'deletion.chatType.LIVE_CHAT.retention' ? { ...setting, value: 'P3D' } : setting,
+                ),
+            };
+            mocks.getDeletion.mockResolvedValue(newer);
+            const onError = vi.fn();
+            act(() => result.current.save({ deletion: change, deletionBase: dsgvo.deletion }, { onError }));
+            await waitFor(() => expect(onError).toHaveBeenCalled());
+            expect(mocks.updateDeletion).not.toHaveBeenCalled();
+            const error: unknown = onError.mock.calls[0][0];
+            expect(error).toBeInstanceOf(DeletionSaveError);
+            expect(error instanceof DeletionSaveError && error.message).toBe(FETCH_ERRORS.CONFLICT);
+        });
+
+        it('writes when the values are still those the draft began with', async () => {
+            const { result } = await render();
+            mocks.getDeletion.mockResolvedValue(dsgvo.deletion);
+            mocks.updateDeletion.mockResolvedValueOnce(dsgvo.deletion);
+            const onSuccess = vi.fn();
+            act(() => result.current.save({ deletion: change, deletionBase: dsgvo.deletion }, { onSuccess }));
+            await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+            expect(mocks.updateDeletion).toHaveBeenCalledWith(change);
+        });
     });
 });

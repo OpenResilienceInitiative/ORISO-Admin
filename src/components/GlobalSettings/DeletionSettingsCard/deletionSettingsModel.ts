@@ -287,7 +287,19 @@ export interface DeletionSavePlan {
     temporaryAccounts?: TemporaryAccountSettings;
     sessionPolicy?: SessionPolicyWithAdmin;
     deletion?: DeletionSettingsUpdate;
+    /**
+     * The deletion settings `deletion` was planned from. The UserService checks no revision on
+     * this PUT, so the save reads them again first and stops when another admin changed them.
+     */
+    deletionBase?: DeletionSettings;
 }
+
+/** Whether two answers of the deletion store hold the same values (durations compared by length). */
+export const sameDeletionValues = (a: DeletionSettings, b: DeletionSettings) => {
+    const left = valuesOf({ deletion: a }).deletion;
+    const right = valuesOf({ deletion: b }).deletion;
+    return DELETION_SETTING_KEYS.every((key) => left[key] === right[key]);
+};
 
 /**
  * The requests that bring `base` to `target`. A store without a change gets no request. The
@@ -352,7 +364,10 @@ export const planSave = (
                 : [];
         });
         // The UserService refuses an empty list of changes; the preset is logged with the values it sets.
-        if (changes.length > 0) plan.deletion = { changes, preset };
+        if (changes.length > 0) {
+            plan.deletion = { changes, preset };
+            plan.deletionBase = base.deletion;
+        }
     }
     return plan;
 };

@@ -700,7 +700,9 @@ export const DeletionSettingsCard = ({
                                     // was saved is now confirmed: a retry sends only the rest.
                                     if (!rebaseAfterFailure.current) return;
                                     // A readback that failed keeps the cached values. Then wait for a
-                                    // newer snapshot, so a retry carries the newest revision.
+                                    // newer snapshot, so a retry carries the newest revision (the older
+                                    // stores) or the newest values (the deletion store, compared again
+                                    // right before its PUT, because the server checks no revision there).
                                     if (signature === JSON.stringify(synced.current)) return;
                                     rebaseAfterFailure.current = false;
                                     const draft: FormValues = form.getFieldsValue(true);
