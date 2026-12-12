@@ -1,8 +1,9 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LogsTabsLayout } from './LogsTabsLayout';
+import { useLogScope } from './common/LogScopeContext';
 import routePathNames from '../../appConfig';
 
 const t = (key: string) => key;
@@ -67,7 +68,7 @@ describe('LogsTabsLayout', () => {
     it('gives a Träger admin the supervision and case-handover tabs, never the platform audit', () => {
         renderLayout({ showSupervisor: true, showCaseHandover: true, showInactive: false, showDeletion: false });
 
-        expect(tabTargets()).toEqual([routePathNames.logs, routePathNames.caseHandoverLogs]);
+        expect(tabTargets()).toEqual([routePathNames.caseHandoverLogs, routePathNames.logs]);
     });
 
     it('gives a Beratungsstellen-Admin the same tabbed section, not a separate menu entry', () => {
@@ -89,13 +90,13 @@ describe('LogsTabsLayout', () => {
         });
 
         expect(tabTargets()).toEqual([
-            routePathNames.logs,
             routePathNames.caseHandoverLogs,
+            routePathNames.logs,
             routePathNames.addonAuditLogs,
         ]);
     });
 
-    it('puts the case sharing tab right after case handover for admins who may edit Beratungsstellen', () => {
+    it('puts the case sharing tab right after case handover and supervision for admins who may edit Beratungsstellen', () => {
         renderLayout({
             showSupervisor: true,
             showCaseHandover: true,
@@ -105,8 +106,8 @@ describe('LogsTabsLayout', () => {
         });
 
         expect(tabTargets()).toEqual([
-            routePathNames.logs,
             routePathNames.caseHandoverLogs,
+            routePathNames.logs,
             routePathNames.caseSharingLogs,
         ]);
     });
@@ -150,5 +151,71 @@ describe('LogsTabsLayout', () => {
         const active = screen.getAllByRole('tab').filter((tab) => tab.getAttribute('aria-current') === 'page');
         expect(active).toHaveLength(1);
         expect(active[0].getAttribute('href')).toBe(routePathNames.caseHandoverLogs);
+    });
+
+    // ORISO-Admin#1368: which tabs each role sees (App.tsx passes the flags from caseHandoverAccess).
+    it('gives the platform admin every tab: Fallübergaben, Supervision, Fallteilung, Inaktivität, Löschprotokoll, Add-ons', () => {
+        renderLayout({
+            showSupervisor: true,
+            showCaseHandover: true,
+            showCaseSharing: true,
+            showInactive: true,
+            showDeletion: true,
+            showAddons: true,
+        });
+
+        expect(tabTargets()).toEqual([
+            routePathNames.caseHandoverLogs,
+            routePathNames.logs,
+            routePathNames.caseSharingLogs,
+            routePathNames.inactiveAccountAuditLogs,
+            routePathNames.deletionAuditLogs,
+            routePathNames.addonAuditLogs,
+        ]);
+    });
+
+    it('gives a Träger admin Fallübergaben, Supervision, Fallteilung, Inaktivität and Add-ons', () => {
+        renderLayout({
+            showSupervisor: true,
+            showCaseHandover: true,
+            showCaseSharing: true,
+            showInactive: true,
+            showDeletion: false,
+            showAddons: true,
+            scope: { kind: 'traeger', tenantName: 'Caritas Springfield', agencyPicker: true },
+        });
+
+        expect(tabTargets()).toEqual([
+            routePathNames.caseHandoverLogs,
+            routePathNames.logs,
+            routePathNames.caseSharingLogs,
+            routePathNames.inactiveAccountAuditLogs,
+            routePathNames.addonAuditLogs,
+        ]);
+    });
+
+    it('gives the tab pages the admin scope', () => {
+        const ScopeProbe = () => <span>{useLogScope().kind}</span>;
+        render(
+            <MemoryRouter initialEntries={[routePathNames.caseHandoverLogs]}>
+                <Routes>
+                    <Route
+                        element={
+                            <LogsTabsLayout
+                                showSupervisor
+                                showCaseHandover
+                                showInactive={false}
+                                showDeletion={false}
+                                scope={{ kind: 'agency', tenantName: 'Caritas Springfield', agencyPicker: true }}
+                            />
+                        }
+                    >
+                        <Route path={routePathNames.caseHandoverLogs} element={<ScopeProbe />} />
+                    </Route>
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        expect(screen.getByText('agency')).toBeInTheDocument();
     });
 });

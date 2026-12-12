@@ -9,25 +9,30 @@ import { AdminSegmentedTabs, AdminSegmentedTabItem } from '../../components/Admi
 import { useRegisterMobileNav } from '../../components/AdminMobileNav/MobileNavContext';
 import { useIsDesktopLayout } from '../../hooks/useIsDesktopLayout.hook';
 import routePathNames from '../../appConfig';
+import { LogScopeContext, type LogScope } from './common/LogScopeContext';
 import { ReactComponent as PowerOffIcon } from '../../resources/img/svg/power_off.svg';
 import { ReactComponent as FaceNodIcon } from '../../resources/img/svg/face_nod.svg';
 import { ReactComponent as DeleteIcon } from '../../resources/img/svg/delete.svg';
 import { ReactComponent as AddonsIcon } from '../../resources/img/svg/nav-glyphs/addons.svg';
 
 interface LogsTabsLayoutProps {
-    /** Supervision audit — every admin with consultant read except the platform admin. */
+    /** Supervision audit — same rights as the case-handover log, platform admin included (ORISO-Admin#1368). */
     showSupervisor: boolean;
     /** Case-handover audit requires the case-handover admin permission. */
     showCaseHandover: boolean;
     /** Case sharing model per Beratungsstelle over time: admins who may edit Beratungsstellen. */
     showCaseSharing?: boolean;
-    /** Inactive-account audit is super-admin only. */
+    /** Inactive-account audit: platform and Träger admins (ORISO-Admin#1368). */
     showInactive: boolean;
     /** Deletion log (who deleted what) is platform-admin only. */
     showDeletion: boolean;
     /** Add-on audit entries follow the Add-ons section's visibility. */
     showAddons?: boolean;
+    /** Whose entries the admin reads; the tab pages show it in the filter bar (ORISO-Admin#1368). */
+    scope?: LogScope;
 }
+
+const PLATFORM_SCOPE: LogScope = { kind: 'platform', agencyPicker: true };
 
 /**
  * The single "Logs" section: one page, URL-driven tabs, and only the tabs the current admin may
@@ -42,12 +47,21 @@ export const LogsTabsLayout = ({
     showInactive,
     showDeletion,
     showAddons = false,
+    scope = PLATFORM_SCOPE,
 }: LogsTabsLayoutProps) => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const isDesktopLayout = useIsDesktopLayout();
 
     const tabs: AdminSegmentedTabItem[] = [];
+    if (showCaseHandover) {
+        tabs.push({
+            id: 'case-handover',
+            label: t('sidebar.caseHandoverLogs', String(t('caseHandoverLogs.title'))),
+            icon: <FaceNodIcon />,
+            to: routePathNames.caseHandoverLogs,
+        });
+    }
     if (showSupervisor) {
         tabs.push({
             id: 'supervisors',
@@ -55,16 +69,9 @@ export const LogsTabsLayout = ({
             icon: <PersonSearchIcon />,
             to: routePathNames.logs,
             // `/admin/logs` is a prefix of every sibling tab route — without an exact match the
-            // supervision tab would stay highlighted on the case-handover and inactive tabs.
+            // supervision tab would stay highlighted on the case-handover and inactive tabs. It keeps
+            // that address for existing links; the tab order puts Fallübergaben first (ORISO-Admin#1368).
             end: true,
-        });
-    }
-    if (showCaseHandover) {
-        tabs.push({
-            id: 'case-handover',
-            label: t('sidebar.caseHandoverLogs', String(t('caseHandoverLogs.title'))),
-            icon: <FaceNodIcon />,
-            to: routePathNames.caseHandoverLogs,
         });
     }
     if (showCaseSharing) {
@@ -141,7 +148,9 @@ export const LogsTabsLayout = ({
                     <AdminSegmentedTabs ariaLabel={String(t('logs.title'))} items={tabs} />
                 </Page.Title>
             )}
-            <Outlet />
+            <LogScopeContext.Provider value={scope}>
+                <Outlet />
+            </LogScopeContext.Provider>
         </Page>
     );
 };

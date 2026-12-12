@@ -68,11 +68,11 @@ export const resolveLogsPage = (
     canReadAddonAuditLogs = false,
     canReadCaseSharingLogs = false,
 ): string | null => {
-    if (canReadSupervisorLogs) {
-        return routePathNames.logs;
-    }
     if (canReadCaseHandoverLogs) {
         return routePathNames.caseHandoverLogs;
+    }
+    if (canReadSupervisorLogs) {
+        return routePathNames.logs;
     }
     if (canReadCaseSharingLogs) {
         return routePathNames.caseSharingLogs;
