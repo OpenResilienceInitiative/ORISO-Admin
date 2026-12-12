@@ -5389,6 +5389,8 @@
     "tenants.permissions.intro.legend.adjustable": "the level below may change it",
     "tenants.permissions.intro.legend.enforced": "set from above",
     "tenants.permissions.supervision.title": "Supervision",
+    "tenants.permissions.supervision.multiple": "Multiple supervisors per case",
+    "tenants.permissions.supervision.multipleHint": "Both the provider and the counselling centre must enable this.",
     "tenants.permissions.supervision.description": "A supervisor reads along in a conversation and advises the counsellor in a protected chat. Here you switch supervision on and set what the supervision chat offers. Whether it can be requested in Mail counselling and Live Chat is set by the \"Supervision\" switch among the additional features of each.",
     "tenants.permissions.supervision.configure": "Configure",
     "tenants.permissions.supervision.configureNeedsMaster": "Available once supervision is activated.",
