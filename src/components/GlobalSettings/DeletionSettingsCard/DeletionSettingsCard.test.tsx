@@ -117,7 +117,7 @@ describe('each value', () => {
         expect(configurationLogHref('deletion.chatType.MAIL.readWindow', '/admin/logs/configuration')).toBe(
             '/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow',
         );
-        expect(configurationLogHref('sessionPolicy.asker', undefined)).toBeUndefined();
+        expect(configurationLogHref('sessionPolicy.asker', '')).toBeUndefined();
     });
 
     // The tab comes with the Logs pages (ORISO-Admin#1368); a link before that would open "page not found".
