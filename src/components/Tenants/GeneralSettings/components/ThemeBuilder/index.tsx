@@ -8,9 +8,12 @@ import { coloursHelp } from './help';
 import { ColorPresets } from './ColorPresets';
 import { ContrastBadge, ContrastNotice } from '../../../../ContrastBadge';
 import { MuiColorField } from '../../../../mui/MuiColorField';
+import { MuiSliderField } from '../../../../mui/MuiSliderField';
+import { M3Button } from '../../../../M3Button';
 import { SideScrollerFooter } from '../../../../SideScrollerFooter';
 import { useAppConfigContext } from '../../../../../context/useAppConfig';
 import { usePublicTenantData } from '../../../../../hooks/usePublicTenantData.hook';
+import { usePublicPlatformBranding } from '../../../../../hooks/usePlatformBranding.hook';
 import { useTenantAppearanceFormData } from '../../../../../hooks/useTenantAppearanceFormData';
 import { isReadOnlySetting } from '../../../../../utils/serverSettingsMeta';
 import { computeOrisoPalette } from '../../../../../utils/theme/orisoScheme';
@@ -20,6 +23,9 @@ import {
     getAccentDark,
     getAccentLight,
     getSignal,
+    GREY_WARMTH_MAX,
+    GREY_WARMTH_MIN,
+    isGreyWarmth,
     readSeeds,
     TenantSeeds,
 } from '../../../../../utils/themeSeeds';
@@ -30,6 +36,17 @@ import { HintText } from '../../../../HintText';
 import { normalizeHexColor } from '../../../../../utils/colorContrastRating';
 import { Modal } from '../../../../Modal';
 
+/** `greyWarmth` is optional so callers built before the field keep working (unlocked). */
+interface ThemeLocks {
+    accentDark: boolean;
+    accentLight: boolean;
+    signal: boolean;
+    greyWarmth?: boolean;
+}
+
+const PLATFORM_TENANT_ID = '0';
+const GREY_WARMTH_FIELD = ['theming', 'greyWarmth'];
+
 interface ThemeBuilderProps {
     tenantId: string;
     readOnly?: boolean;
@@ -38,16 +55,28 @@ interface ThemeBuilderProps {
 interface ThemeBuilderFormProps {
     form: FormInstance;
     storedSeeds: TenantSeeds;
-    locks: { accentDark: boolean; accentLight: boolean; signal: boolean };
+    locks: ThemeLocks;
     editing: boolean;
     saveRejected?: boolean;
+    platformGreyWarmth?: number | null;
+    ownGreyWarmth?: number | null;
 }
 
 interface ThemeEditorModalProps {
     open: boolean;
     initialValues: Record<string, unknown>;
     storedSeeds: TenantSeeds;
-    locks: { accentDark: boolean; accentLight: boolean; signal: boolean };
+    locks: ThemeLocks;
+    /**
+     * The platform's Grautonwärme from GET /tenant/public/platform, never the current domain's tenant.
+     * Omit it when unknown or on the platform itself: then no reset and no "Folgt der Plattform".
+     */
+    platformGreyWarmth?: number | null;
+    /**
+     * The Träger's raw stored value (tenantadmin read): a number is its own choice, null means it
+     * follows the platform, undefined means unknown (then no reset and no platform hint).
+     */
+    ownGreyWarmth?: number | null;
     onCancel: () => void;
     onSubmit: (values: any) => void;
 }
@@ -66,6 +95,102 @@ const seedSignalTooClose = (seeds: TenantSeeds): boolean => {
 
 const SCROLL_EPSILON = 8;
 
+/** The grey warmth in the draft form, else the stored one; null in the form means not set. */
+const draftGreyWarmth = (formValue: number | null | undefined, storedSeeds: TenantSeeds): number | undefined => {
+    if (isGreyWarmth(formValue)) {
+        return formValue;
+    }
+    return formValue === undefined ? storedSeeds.greyWarmth : undefined;
+};
+
+/** "+4", "−4" (minus sign, read as "minus"), "0". */
+export const formatGreyWarmth = (value: number): string => {
+    if (value > 0) {
+        return `+${value}`;
+    }
+    return value < 0 ? `\u2212${Math.abs(value)}` : '0';
+};
+
+const GREY_WARMTH_MARKS = [
+    { value: GREY_WARMTH_MIN, label: 'settings.colors.greyWarmth.cool' },
+    { value: 0, label: 'settings.colors.greyWarmth.neutral' },
+    { value: GREY_WARMTH_MAX, label: 'settings.colors.greyWarmth.warm' },
+];
+
+/**
+ * Grautonwärme (TenantService feat/grey-warmth-theming, ORISO-Frontend#2981): one slider −12 … +12.
+ *
+ * - Not set shows as neutral 0 with a hint.
+ * - "Folgt der Plattform" only when the stored value is null (or a reset is pending) and the platform
+ *   value is known. An own value equal to the platform's stays own (TenantService 9f2668f).
+ * - "Wie Plattform" sends the platform's value, which the server stores as "follow the platform"
+ *   when it differs from the stored own value.
+ */
+const GreyWarmthField = ({
+    form,
+    value,
+    disabled,
+    platformGreyWarmth,
+    ownGreyWarmth,
+}: {
+    form: FormInstance;
+    value?: number;
+    disabled: boolean;
+    platformGreyWarmth?: number | null;
+    ownGreyWarmth?: number | null;
+}) => {
+    const { t } = useTranslation();
+    const rootRef = useRef<HTMLDivElement>(null);
+    const isSet = isGreyWarmth(value);
+    // Both facts must be known: a guess would reset a Träger to another tenant's value.
+    const originKnown = isGreyWarmth(platformGreyWarmth) && ownGreyWarmth !== undefined;
+    // The stored value differs from the platform's: saving the platform value makes it inherit.
+    const canInherit = originKnown && ownGreyWarmth !== platformGreyWarmth;
+    const followsPlatform = isSet && canInherit && value === platformGreyWarmth;
+    const offerReset = !disabled && canInherit && value !== platformGreyWarmth;
+    let status: string | undefined;
+    if (!isSet) {
+        status = 'settings.colors.greyWarmth.unset';
+    } else if (followsPlatform) {
+        status = 'settings.colors.greyWarmth.inherited';
+    }
+
+    const resetToPlatform = () => {
+        form.setFieldValue(GREY_WARMTH_FIELD, platformGreyWarmth);
+        // The button goes away with the reset: keep the keyboard on the slider it changed.
+        rootRef.current?.querySelector<HTMLInputElement>('input[type="range"]')?.focus();
+    };
+
+    return (
+        <div className={styles.greyWarmth} ref={rootRef} data-testid="grey-warmth">
+            <MuiSliderField
+                name={GREY_WARMTH_FIELD}
+                label="settings.colors.greyWarmth"
+                help="settings.colors.greyWarmth.purpose"
+                range={false}
+                min={GREY_WARMTH_MIN}
+                max={GREY_WARMTH_MAX}
+                step={1}
+                emptyValue={0}
+                marks={GREY_WARMTH_MARKS}
+                valueLabelFormat={formatGreyWarmth}
+                disabled={disabled}
+            />
+            <div className={styles.greyWarmthStatus}>
+                {/* Always mounted, so a screen reader hears the hint when it appears. */}
+                <HintText aria-live="polite" data-testid="grey-warmth-status">
+                    {status ? t(status) : ''}
+                </HintText>
+                {offerReset && (
+                    <M3Button variant="text" onClick={resetToPlatform}>
+                        {t('settings.colors.greyWarmth.reset')}
+                    </M3Button>
+                )}
+            </div>
+        </div>
+    );
+};
+
 /** Pause after the last colour change before the draft phone takes the new colours. */
 const PREVIEW_DEBOUNCE_MS = 300;
 
@@ -76,7 +201,7 @@ const PREVIEW_DEBOUNCE_MS = 300;
  */
 const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
     const [settled, setSettled] = useState(seeds);
-    const key = [getAccentDark(seeds), getAccentLight(seeds), getSignal(seeds)].join('|');
+    const key = [getAccentDark(seeds), getAccentLight(seeds), getSignal(seeds), seeds.greyWarmth].join('|');
     useEffect(() => {
         // Every change settles after the pause; a dark accent that is not a full colour yet keeps the
         // last full one, so edits of the other two colours are never dropped.
@@ -145,11 +270,20 @@ const ThemeSummary = ({ seeds }: { seeds: TenantSeeds }) => {
     );
 };
 
-const ThemeBuilderForm = ({ form, storedSeeds, locks, editing, saveRejected = false }: ThemeBuilderFormProps) => {
+const ThemeBuilderForm = ({
+    form,
+    storedSeeds,
+    locks,
+    editing,
+    saveRejected = false,
+    platformGreyWarmth,
+    ownGreyWarmth,
+}: ThemeBuilderFormProps) => {
     const { t } = useTranslation();
     const accentDark = Form.useWatch(['theming', 'primaryColor'], form);
     const accentLight = Form.useWatch(['theming', 'accent'], form);
     const signal = Form.useWatch(['theming', 'signal'], form);
+    const greyWarmth = Form.useWatch(GREY_WARMTH_FIELD, form);
     const draftSeeds: TenantSeeds = {
         accentDark: accentDark ?? getAccentDark(storedSeeds),
         accentLight: accentLight ?? getAccentLight(storedSeeds),
@@ -208,6 +342,13 @@ const ThemeBuilderForm = ({ form, storedSeeds, locks, editing, saveRejected = fa
                     showContrast
                     name={['theming', 'signal']}
                     disabled={locks.signal}
+                />
+                <GreyWarmthField
+                    form={form}
+                    value={draftGreyWarmth(greyWarmth, storedSeeds)}
+                    disabled={Boolean(locks.greyWarmth)}
+                    platformGreyWarmth={platformGreyWarmth}
+                    ownGreyWarmth={ownGreyWarmth}
                 />
             </div>
             <ContrastNotice
@@ -274,6 +415,8 @@ export const ThemeEditorModal = ({
     initialValues,
     storedSeeds,
     locks,
+    platformGreyWarmth,
+    ownGreyWarmth,
     onCancel,
     onSubmit,
 }: ThemeEditorModalProps) => {
@@ -288,10 +431,12 @@ export const ThemeEditorModal = ({
     const accentDark = Form.useWatch(['theming', 'primaryColor'], form);
     const accentLight = Form.useWatch(['theming', 'accent'], form);
     const signal = Form.useWatch(['theming', 'signal'], form);
+    const greyWarmth = Form.useWatch(GREY_WARMTH_FIELD, form);
     const draftSeeds: TenantSeeds = {
         accentDark: accentDark ?? getAccentDark(storedSeeds),
         accentLight: accentLight ?? getAccentLight(storedSeeds),
         signal: signal ?? getSignal(storedSeeds),
+        greyWarmth: draftGreyWarmth(greyWarmth, storedSeeds),
     };
 
     const previewSeeds = useSettledPreviewSeeds(draftSeeds);
@@ -454,6 +599,8 @@ export const ThemeEditorModal = ({
                             locks={locks}
                             editing
                             saveRejected={saveRejected}
+                            platformGreyWarmth={platformGreyWarmth}
+                            ownGreyWarmth={ownGreyWarmth}
                         />
                     </div>
                     <div className={styles.themePreviewRegion}>
@@ -506,6 +653,10 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const { settings } = useAppConfigContext();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
+    // Grautonwärme needs the raw stored value (null = follows the platform) and the platform's own
+    // value; the current domain's tenant above may be another Träger.
+    const { data: ownData, isLoading: ownLoading } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
+    const { data: platformBranding, isLoading: platformLoading } = usePublicPlatformBranding();
 
     const locks = {
         accentDark:
@@ -523,16 +674,30 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
         signal:
             readOnly ||
             isReadOnlySetting(settings.serverSettingsMeta, ['signal', 'theming.signal', 'brandingSignalColor']),
+        // TenantService AppearanceLockedFields names it `theming.greyWarmth`.
+        greyWarmth: readOnly || isReadOnlySetting(settings.serverSettingsMeta, ['greyWarmth', 'theming.greyWarmth']),
     };
     const storedSeeds = readSeeds(data?.theming);
     const inheritedSeeds = readSeeds(inheritedData?.theming);
     const effectiveAccentDark = getAccentDark(storedSeeds) || getAccentDark(inheritedSeeds);
     const effectiveAccentLight = getAccentLight(storedSeeds) || getAccentLight(inheritedSeeds);
     const effectiveSignal = getSignal(storedSeeds) || getSignal(inheritedSeeds);
+    // Only null inherits: 0 is a deliberate neutral choice.
+    const storedOwnGreyWarmth = ownData ? readSeeds(ownData.theming).greyWarmth ?? null : undefined;
+    const platformValue = platformBranding ? readSeeds(platformBranding.theming).greyWarmth : undefined;
+    const effectiveGreyWarmth =
+        storedOwnGreyWarmth === undefined
+            ? storedSeeds.greyWarmth ?? platformValue
+            : storedOwnGreyWarmth ?? platformValue;
+    // The platform tenant follows nobody: no reset and no "Folgt der Plattform" there.
+    const isPlatformTenant = tenantId === PLATFORM_TENANT_ID;
+    const platformGreyWarmth = isPlatformTenant ? undefined : platformValue;
+    const ownGreyWarmth = isPlatformTenant ? undefined : storedOwnGreyWarmth;
     const effectiveSeeds: TenantSeeds = {
         accentDark: effectiveAccentDark,
         accentLight: effectiveAccentLight,
         signal: effectiveSignal,
+        greyWarmth: effectiveGreyWarmth,
         primary: effectiveAccentDark,
         accent: effectiveAccentLight,
     };
@@ -542,29 +707,34 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
             primaryColor: effectiveAccentDark ?? tokens['--oriso-app-accent-dark'],
             accent: effectiveAccentLight ?? tokens['--oriso-app-accent-light'],
             signal: effectiveSignal ?? tokens['--m3-error'],
+            greyWarmth: effectiveGreyWarmth ?? null,
         },
     };
     const onSubmit = (values) => {
+        const submittedGreyWarmth = values.theming?.greyWarmth;
         mutate({
             theming: buildSeedUpdate({
                 accentDark: values.theming?.primaryColor,
                 accentLight: values.theming?.accent,
                 signal: values.theming?.signal,
+                // Only a moved slider or a reset is sent: an untouched inherited value sent back would
+                // count as a change of a locked field, and an unset 0 would become a choice.
+                greyWarmth: submittedGreyWarmth === initialValues.theming.greyWarmth ? undefined : submittedGreyWarmth,
             }),
         });
         setEditorOpen(false);
     };
-    const canEdit = !(locks.accentDark && locks.accentLight && locks.signal);
+    const canEdit = !(locks.accentDark && locks.accentLight && locks.signal && locks.greyWarmth);
 
     return (
         <>
             <CardEditable
-                key={`theme-builder-${effectiveAccentDark}-${effectiveAccentLight}-${effectiveSignal}-${locks.accentDark}-${locks.accentLight}-${locks.signal}`}
+                key={`theme-builder-${effectiveAccentDark}-${effectiveAccentLight}-${effectiveSignal}-${effectiveGreyWarmth}-${locks.accentDark}-${locks.accentLight}-${locks.signal}-${locks.greyWarmth}`}
                 allowEdit={canEdit}
                 readOnlyAccess={readOnly}
                 // The inherited Träger colours decide the editor's start values: no editing before
                 // they are loaded (review on Admin#1764).
-                isLoading={isLoading || inheritedLoading}
+                isLoading={isLoading || inheritedLoading || ownLoading || platformLoading}
                 titleKey="settings.colors"
                 subTitle={t<string>('settings.colors.howto')}
                 onEdit={() => setEditorOpen(true)}
@@ -584,6 +754,8 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                     initialValues={initialValues}
                     storedSeeds={effectiveSeeds}
                     locks={locks}
+                    platformGreyWarmth={platformGreyWarmth}
+                    ownGreyWarmth={ownGreyWarmth}
                     onCancel={() => setEditorOpen(false)}
                     onSubmit={onSubmit}
                 />

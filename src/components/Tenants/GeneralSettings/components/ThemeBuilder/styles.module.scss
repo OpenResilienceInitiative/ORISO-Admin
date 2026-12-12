@@ -423,3 +423,33 @@
         bottom: 16px;
     }
 }
+
+// Grautonwärme under the three colours: the slider's own padding keeps its marks inside the panel.
+.greyWarmth {
+    padding: 8px 0 4px;
+
+    :global {
+        // The end labels sit inside the track's ends instead of overhanging the column.
+        .MuiSlider-markLabel[data-index='0'] {
+            transform: translateX(0);
+        }
+
+        .MuiSlider-markLabel[data-index='2'] {
+            transform: translateX(-100%);
+        }
+
+        // Help and status start where the track starts.
+        .MuiFormHelperText-root {
+            margin-inline: 0;
+        }
+    }
+}
+
+.greyWarmthStatus {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    gap: 4px 12px;
+}

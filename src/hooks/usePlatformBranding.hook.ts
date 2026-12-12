@@ -16,8 +16,13 @@ type Theming = TenantData['theming'] | null | undefined;
 export const pickPlatformTheming = (platform: TenantData | null | undefined, tenant: Theming): Theming =>
     platform?.theming ?? tenant;
 
-export const usePlatformBranding = () => {
-    const platform = useQuery({
+/**
+ * The platform's own answer (GET /tenant/public/platform) with no fallback: `data` is null when the
+ * TenantService gave none. For values that must really be the platform's, such as the Grautonwärme a
+ * Träger resets to; never the current domain's tenant.
+ */
+export const usePublicPlatformBranding = () =>
+    useQuery({
         queryKey: [PLATFORM_BRANDING_KEY],
         queryFn: async () => {
             try {
@@ -29,6 +34,9 @@ export const usePlatformBranding = () => {
         retry: false,
         staleTime: 60_000,
     });
+
+export const usePlatformBranding = () => {
+    const platform = usePublicPlatformBranding();
     const tenant = usePublicTenantData();
 
     const tenantSettled = tenant.isFetched || !tenant.isLoading;

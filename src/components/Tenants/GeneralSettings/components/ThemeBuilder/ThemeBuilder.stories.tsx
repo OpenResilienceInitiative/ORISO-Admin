@@ -316,3 +316,139 @@ export const StandardDialogActions: Story = {
         await expect(args.onCancel).not.toHaveBeenCalled();
     },
 };
+
+const WARMTH_SLIDER = { name: /^(Grautonwärme|Grey warmth)$/ };
+const WARMTH_RESET = { name: /^(Wie Plattform|Same as platform)$/ };
+// The app's own greys for these values (ORISO-Frontend#2981), see orisoScheme.greyWarmth.test.ts.
+const WARM_6_SURFACE = '#fff8f5';
+const COOL_2_SURFACE = '#fbf9fa';
+const withWarmth = (greyWarmth: number | null) => ({
+    initialValues: { theming: { primaryColor: '#a5000a', accent: '#ffe2de', signal: '#b1005e', greyWarmth } },
+    storedSeeds: {
+        accentDark: '#a5000a',
+        accentLight: '#ffe2de',
+        signal: '#b1005e',
+        ...(greyWarmth === null ? {} : { greyWarmth }),
+    },
+});
+
+/**
+ * Grautonwärme: a Träger with its own warm +6 under a platform at −2. „Wie Plattform“ puts the slider
+ * on the platform's value (saved, the server stores „follow the platform“) and the draft phone follows.
+ */
+export const GreyWarmthOwnValue: Story = {
+    args: { ...withWarmth(6), platformGreyWarmth: -2, ownGreyWarmth: 6, onSubmit: fn() },
+    play: async ({ canvasElement, args }) => {
+        const body = modalBody(canvasElement);
+        const slider = await body.findByRole('slider', WARMTH_SLIDER);
+        await expect(slider).toHaveAttribute('aria-valuetext', '+6');
+        const [, draft] = body.getAllByTestId('theme-preview-mock');
+        await expect(draft.style.getPropertyValue('--m3-surface')).toBe(WARM_6_SURFACE);
+
+        await userEvent.click(body.getByRole('button', WARMTH_RESET));
+        await expect(slider).toHaveAttribute('aria-valuetext', '\u22122');
+        await expect(slider).toHaveFocus();
+        await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await waitFor(() => expect(draft.style.getPropertyValue('--m3-surface')).toBe(COOL_2_SURFACE));
+        await userEvent.click(body.getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
+        await expect(args.onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ theming: expect.objectContaining({ greyWarmth: -2 }) }),
+        );
+    },
+};
+
+/** Nothing set anywhere: the slider rests on neutral 0, says „nicht gesetzt“, and the phone gets no warmth. */
+export const GreyWarmthUnset: Story = {
+    args: { ...withWarmth(null), ownGreyWarmth: null },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '0');
+        await waitFor(() => expect(body.getByText(/^(Nicht gesetzt|Not set)/)).toBeVisible());
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        // No warmth: the phones keep today's greys.
+        body.getAllByTestId('theme-preview-mock').forEach((mock) =>
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#fcf9f9'),
+        );
+    },
+};
+
+/** The Träger stores no own value (null) and shows the platform's cool −4; there is nothing to reset. */
+export const GreyWarmthFollowsPlatform: Story = {
+    args: { ...withWarmth(-4), platformGreyWarmth: -4, ownGreyWarmth: null },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22124');
+        await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+    },
+};
+
+/** Locked by the platform (`theming.greyWarmth` read-only): the slider is disabled and offers no reset. */
+export const GreyWarmthLocked: Story = {
+    args: {
+        ...withWarmth(6),
+        platformGreyWarmth: -2,
+        ownGreyWarmth: 6,
+        locks: { accentDark: false, accentLight: false, signal: false, greyWarmth: true },
+    },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toBeDisabled();
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+    },
+};
+
+export const GreyWarmthDark: Story = {
+    args: { ...withWarmth(6), platformGreyWarmth: -2, ownGreyWarmth: 6 },
+    globals: { scheme: 'dark' },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
+        await waitFor(() => expect(body.getByText(/^(Grautonwärme|Grey warmth)$/)).toBeVisible());
+        await expect(body.getByRole('button', WARMTH_RESET)).toBeVisible();
+    },
+};
+
+/**
+ * Own +6, but the platform value is unknown (GET /tenant/public/platform gave nothing): neither „Wie
+ * Plattform“ nor „Folgt der Plattform“, so a Träger is never reset to another tenant's value.
+ */
+export const GreyWarmthPlatformUnknown: Story = {
+    args: { ...withWarmth(6), ownGreyWarmth: 6 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        await expect(body.queryByText(/^(Folgt der Plattform|Follows the platform)$/)).not.toBeInTheDocument();
+        await expect(body.getByTestId('grey-warmth-status')).toHaveAttribute('aria-live', 'polite');
+    },
+};
+
+/** Both phones at a warm +8: warm paper surfaces, cool lines, as the app will draw them. */
+export const GreyWarmthWarmPreview: Story = {
+    args: { ...withWarmth(8), platformGreyWarmth: 0, ownGreyWarmth: 8 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+8');
+        body.getAllByTestId('theme-preview-mock').forEach((mock) => {
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#fff8f5');
+            expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#ffeadf');
+            expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#c4c6cd');
+        });
+    },
+};
+
+/** Both phones at a cool −8: blue-grey surfaces, warm lines. */
+export const GreyWarmthCoolPreview: Story = {
+    args: { ...withWarmth(-8), platformGreyWarmth: 0, ownGreyWarmth: -8 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22128');
+        body.getAllByTestId('theme-preview-mock').forEach((mock) => {
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#f7f9ff');
+            expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#eaeef6');
+            expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#d4c3bb');
+        });
+    },
+};
