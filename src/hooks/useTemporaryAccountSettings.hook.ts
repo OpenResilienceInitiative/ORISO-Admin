@@ -7,7 +7,7 @@ import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 
 export const TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY = ['temporary-account-settings'] as const;
 
-const errorKey = (error: unknown) => settingsSaveErrorKey('globalSettings.temporaryAccounts', error);
+const errorKey = (error: Error | Response) => settingsSaveErrorKey('globalSettings.temporaryAccounts', error);
 
 /** One resource behind both cards; each save sends the whole object with the current revision. */
 export const useTemporaryAccountSettings = (enabled = true) => {

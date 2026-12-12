@@ -14,7 +14,6 @@ describe('settingsSaveErrorKey', () => {
         [new Error(FETCH_ERRORS.FORBIDDEN), 'globalSettings.deletion.error.forbidden'],
         [new Error('anything else'), 'globalSettings.deletion.error.generic'],
         [new Response(null, { status: 500 }), 'globalSettings.deletion.error.generic'],
-        ['not an error', 'globalSettings.deletion.error.generic'],
     ])('maps %s to %s', (error, key) => {
         expect(settingsSaveErrorKey('globalSettings.deletion', error)).toBe(key);
     });

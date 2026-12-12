@@ -7,7 +7,7 @@ import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 
 export const ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY = ['account-inactivity-settings'] as const;
 
-const errorKey = (error: unknown) => settingsSaveErrorKey('globalSettings.accountInactivity', error);
+const errorKey = (error: Error | Response) => settingsSaveErrorKey('globalSettings.accountInactivity', error);
 
 export const useAccountInactivitySettings = (enabled = true) => {
     const { t } = useTranslation();

@@ -5,7 +5,7 @@ import { FETCH_ERRORS } from '../api/fetchData';
  * a FETCH_ERRORS code, or with the raw Response. Each store keeps its own texts under
  * `<prefix>.error.{conflict,invalid,forbidden,generic}`.
  */
-export const settingsSaveErrorKey = (prefix: string, error: unknown) => {
+export const settingsSaveErrorKey = (prefix: string, error: Error | Response) => {
     if (!(error instanceof Error)) return `${prefix}.error.generic`;
     if (error.message === FETCH_ERRORS.CONFLICT) return `${prefix}.error.conflict`;
     if (error.message === FETCH_ERRORS.BAD_REQUEST) return `${prefix}.error.invalid`;
