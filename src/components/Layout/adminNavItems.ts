@@ -3,6 +3,7 @@ import { canOpenTenantLegalSettings } from '../../constants/agencyAdminLanding';
 import {
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
+    canSeeConfigurationLogsFor,
     canSeeDeletionAuditLogsFor,
     canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
@@ -67,6 +68,7 @@ export const resolveLogsPage = (
     canReadDeletionAuditLogs = false,
     canReadAddonAuditLogs = false,
     canReadCaseSharingLogs = false,
+    canReadConfigurationLogs = false,
 ): string | null => {
     if (canReadCaseHandoverLogs) {
         return routePathNames.caseHandoverLogs;
@@ -85,6 +87,9 @@ export const resolveLogsPage = (
     }
     if (canReadAddonAuditLogs) {
         return routePathNames.addonAuditLogs;
+    }
+    if (canReadConfigurationLogs) {
+        return routePathNames.configurationLogs;
     }
     return null;
 };
@@ -138,6 +143,7 @@ export const buildAdminNavItems = ({
         canSeeDeletionAuditLogsFor(isSuperAdmin, can),
         canSeeAddonsSection({ isSuperAdmin, can }),
         canSeeCaseSharingLogsFor(can),
+        canSeeConfigurationLogsFor(isSuperAdmin, hasRole),
     );
 
     if (canSeeSettingsMenu) {

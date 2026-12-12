@@ -2,6 +2,7 @@ import routePathNames from '../../appConfig';
 import {
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
+    canSeeConfigurationLogsFor,
     canSeeDeletionAuditLogsFor,
     canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
@@ -121,6 +122,14 @@ export const buildAdminNavTree = (context: AdminNavTreeContext): Record<string, 
             to: routePathNames.addonAuditLogs,
             labelKey: 'sidebar.addonAudit',
             fallbackKey: 'addonAudit.title',
+        });
+    }
+    if (canSeeConfigurationLogsFor(isSuperAdmin, hasRole)) {
+        logs.push({
+            id: 'logs:configuration',
+            to: routePathNames.configurationLogs,
+            labelKey: 'sidebar.configurationLogs',
+            fallbackKey: 'logs.configuration.title',
         });
     }
 

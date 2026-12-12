@@ -128,3 +128,30 @@ describe('scopeLogFilters', () => {
         expect(scopeLogFilters(shared, { tenant: true, agency: true, types: ['GRANTED', 'BOGUS'] })).toEqual(shared);
     });
 });
+
+// ORISO-Admin#1368: the Konfiguration tab filters by one setting; the Löschen card links to it by key.
+describe('settingKey', () => {
+    it('reads, writes, sends and counts a setting key from a deep link', () => {
+        const state = readLogListState(params('settingKey=deletion.chatType.MAIL.readWindow'));
+        expect(state.filters.settingKey).toBe('deletion.chatType.MAIL.readWindow');
+        expect(writeLogListState(state).toString()).toBe('settingKey=deletion.chatType.MAIL.readWindow');
+        expect(appendLogFilters(new URLSearchParams(), state.filters).toString()).toBe(
+            'settingKey=deletion.chatType.MAIL.readWindow',
+        );
+        expect(activeFilterCount(state.filters)).toBe(1);
+    });
+
+    it('drops a setting key that is not a plain dotted key', () => {
+        expect(readLogListState(params('settingKey=%3Cscript%3E')).filters.settingKey).toBeUndefined();
+        expect(readLogListState(params(`settingKey=${'a'.repeat(121)}`)).filters.settingKey).toBeUndefined();
+        expect(readLogListState(params('settingKey=')).filters.settingKey).toBeUndefined();
+    });
+
+    it('is dropped on every log that does not filter by setting', () => {
+        const filters = { ...EMPTY_LOG_FILTERS, settingKey: 'deletion.deletedAdviceSeekerNotice' };
+        expect(scopeLogFilters(filters, { tenant: true, agency: true, types: [] }).settingKey).toBeUndefined();
+        expect(scopeLogFilters(filters, { tenant: true, agency: true, types: [], setting: true }).settingKey).toBe(
+            'deletion.deletedAdviceSeekerNotice',
+        );
+    });
+});

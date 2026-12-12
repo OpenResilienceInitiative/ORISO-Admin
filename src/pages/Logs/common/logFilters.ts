@@ -11,6 +11,11 @@ export interface LogFilters {
     tenantId: number | null;
     agencyId: number | null;
     types: string[];
+    /**
+     * One setting of the Konfiguration tab (`deletion.chatType.MAIL.readWindow`); the Löschen card links to the
+     * tab with it. Unset on every other tab.
+     */
+    settingKey?: string;
 }
 
 export interface LogListState {
@@ -40,6 +45,10 @@ const readDay = (value: string | null): string => {
     return real && year >= 1970 ? match[0] : '';
 };
 
+// A dotted setting key as the UserService stores it; anything else in a link is ignored.
+const SETTING_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,119}$/;
+const readSettingKey = (value: string | null) => (value && SETTING_KEY.test(value) ? value : undefined);
+
 export const isLogDay = (value: string): boolean => readDay(value) !== '';
 
 const readId = (value: string | null): number | null => {
@@ -54,15 +63,18 @@ export const readLogListState = (params: URLSearchParams): LogListState => {
     const to = readDay(params.get('to'));
     const page = Number(params.get('page'));
     const perPage = Number(params.get('perPage'));
+    const filters: LogFilters = {
+        from,
+        // Days compare as text; a "to" before "from" would only earn a 400.
+        to: from && to && to < from ? '' : to,
+        tenantId: readId(params.get('tenantId')),
+        agencyId: readId(params.get('agencyId')),
+        types: [...new Set(params.getAll('type').filter((type) => /^[A-Z_]+$/.test(type)))],
+    };
+    const settingKey = readSettingKey(params.get('settingKey'));
+    if (settingKey) filters.settingKey = settingKey;
     return {
-        filters: {
-            from,
-            // Days compare as text; a "to" before "from" would only earn a 400.
-            to: from && to && to < from ? '' : to,
-            tenantId: readId(params.get('tenantId')),
-            agencyId: readId(params.get('agencyId')),
-            types: [...new Set(params.getAll('type').filter((type) => /^[A-Z_]+$/.test(type)))],
-        },
+        filters,
         page: Number.isInteger(page) && page > 0 ? page : 1,
         perPage: LOG_PAGE_SIZES.includes(perPage) ? perPage : DEFAULT_LOG_PER_PAGE,
     };
@@ -79,6 +91,7 @@ export const appendLogFilters = (
     if (tenant && filters.tenantId != null) params.append('tenantId', String(filters.tenantId));
     if (agency && filters.agencyId != null) params.append('agencyId', String(filters.agencyId));
     filters.types.forEach((type) => params.append('type', type));
+    if (filters.settingKey) params.append('settingKey', filters.settingKey);
     return params;
 };
 
@@ -91,9 +104,14 @@ export const writeLogListState = ({ filters, page, perPage }: LogListState): URL
 
 /** Set filters, each once; several types are one filter. Shown on the "Filter" button. */
 export const activeFilterCount = (filters: LogFilters): number =>
-    [filters.from, filters.to, filters.tenantId, filters.agencyId, filters.types.length > 0].filter(
-        (value) => value !== '' && value !== null && value !== false,
-    ).length;
+    [
+        filters.from,
+        filters.to,
+        filters.tenantId,
+        filters.agencyId,
+        filters.types.length > 0,
+        filters.settingKey ?? '',
+    ].filter((value) => value !== '' && value !== null && value !== false).length;
 
 /** What a tab and the signed-in admin can filter by (ORISO-Admin#1368). */
 export interface LogFilterSupport {
@@ -103,15 +121,22 @@ export interface LogFilterSupport {
     agency: boolean;
     /** The types this log knows. */
     types: readonly string[];
+    /** True only for the Konfiguration tab, which filters by one setting. */
+    setting?: boolean;
 }
 
 /**
  * Drops what does not apply here: a Träger from a link a platform admin shared, a Beratungsstelle on a log
  * without one, a type of another tab. Neither the request nor the count on the "Filter" button sees them.
  */
-export const scopeLogFilters = (filters: LogFilters, support: LogFilterSupport): LogFilters => ({
-    ...filters,
-    tenantId: support.tenant ? filters.tenantId : null,
-    agencyId: support.agency ? filters.agencyId : null,
-    types: filters.types.filter((type) => support.types.includes(type)),
-});
+export const scopeLogFilters = (filters: LogFilters, support: LogFilterSupport): LogFilters => {
+    const scoped: LogFilters = {
+        from: filters.from,
+        to: filters.to,
+        tenantId: support.tenant ? filters.tenantId : null,
+        agencyId: support.agency ? filters.agencyId : null,
+        types: filters.types.filter((type) => support.types.includes(type)),
+    };
+    if (support.setting && filters.settingKey) scoped.settingKey = filters.settingKey;
+    return scoped;
+};

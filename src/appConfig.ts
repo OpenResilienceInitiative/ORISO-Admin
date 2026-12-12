@@ -125,6 +125,8 @@ export const caseHandoverLogsEndpoint = `${userServiceURL}/service/users/case-ha
 export const caseHandoverReasonPoliciesEndpoint = `${userServiceURL}/service/users/case-handover/reason-policies`;
 export const inactiveAccountAuditLogsEndpoint = `${userServiceURL}/service/users/inactive-accounts/audit-logs`;
 export const deletionAuditLogsEndpoint = `${userServiceURL}/service/users/deletion-audit-logs`;
+/** Changes of the global settings, newest first; every admin reads it (ADR-049 D4, UserService#1941). */
+export const configurationChangesEndpoint = `${userServiceURL}/service/useradmin/configuration-changes`;
 export const agencyAdminsSearchEndpoint = `${userServiceURL}/service/useradmin/agencyadmins/search`;
 export const adminListPreferencesEndpoint = `${userServiceURL}/service/useradmin/list-preferences`;
 export const adminStatisticsDashboardEndpoint = `${userServiceURL}/service/useradmin/statistics/dashboard`;
@@ -183,6 +185,7 @@ const routePathNames = {
     inactiveAccountAuditLogs: '/admin/logs/inactive-accounts',
     deletionAuditLogs: '/admin/logs/deletions',
     addonAuditLogs: '/admin/logs/addons',
+    configurationLogs: '/admin/logs/configuration',
     userProfile: '/admin/profil/',
     termsAndConditions: '/admin/agb',
     imprint: '/impressum',
