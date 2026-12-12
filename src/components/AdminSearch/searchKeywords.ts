@@ -359,6 +359,9 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'locale',
     ],
     'appearance:colors': [
+        // The mail accent is the dark accent (ORISO-Frontend#2926).
+        'e-mail farbe',
+        'email colour',
         'farbe',
         'farben',
         'farbschema',
@@ -471,14 +474,12 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'zugangsdaten',
         'systembenachrichtigungen',
         'benachrichtigungen per e-mail',
-        'e-mail farbe',
         'mail server',
         'outgoing mail',
         'sender',
         'credentials',
         'system notifications',
         'notification emails',
-        'email colour',
     ],
     'smtp:test': [
         'test mail',

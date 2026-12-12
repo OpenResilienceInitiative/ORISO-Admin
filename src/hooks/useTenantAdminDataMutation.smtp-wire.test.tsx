@@ -47,7 +47,6 @@ const savedTenant = (): TenantAdminData => ({
             username: 'synthetic-smtp-user',
             passwordSet: true,
             from: 'sender@example.test',
-            emailThemeColor: '#145080',
         },
         featureAnonymousChatEnabled: true,
         activeLanguages: ['de', 'en'],
@@ -142,11 +141,11 @@ const saveThroughHttp = async (patch: Partial<TenantAdminData>) => {
 describe('tenant SMTP mode through the real mutation, serializer and HTTP request', () => {
     it('sends only the editor platform projection instead of restoring stored OWN fields', async () => {
         const body = await saveThroughHttp({
-            settings: { smtpMode: 'PLATFORM', smtp: { enabled: false, emailThemeColor: '#236090' } },
+            settings: { smtpMode: 'PLATFORM', smtp: { enabled: false } },
         });
 
         expect(body.settings.smtpMode).toBe('PLATFORM');
-        expect(body.settings.smtp).toEqual({ enabled: false, emailThemeColor: '#236090' });
+        expect(body.settings.smtp).toEqual({ enabled: false });
         expect(body.name).toBe('Synthetic tenant');
         expect(body.settings.featureAnonymousChatEnabled).toBe(true);
         expect(body.settings.activeLanguages).toEqual(['de', 'en']);
@@ -178,6 +177,19 @@ describe('tenant SMTP mode through the real mutation, serializer and HTTP reques
         expect(body.settings.smtpMode).toBe('PLATFORM');
         expect(body.settings.smtp).toEqual(savedTenant().settings.smtp);
         expect(body.settings.featureAnonymousChatEnabled).toBe(false);
+    });
+
+    // ORISO-Frontend#2926: the mail accent is the Träger's dark accent. A legacy stored
+    // `smtp.emailThemeColor` is dropped on the next save instead of being echoed back for ever.
+    it.each([
+        ['an own-server save', { settings: { smtpMode: 'OWN' as const, smtp: { from: 'new@example.test' } } }],
+        ['an unrelated update', { settings: { featureAnonymousChatEnabled: false } }],
+    ])('drops a legacy e-mail accent colour on %s', async (_label, patch) => {
+        (currentTenant.settings.smtp as Record<string, unknown>).emailThemeColor = '#0f3b8f';
+        const body = await saveThroughHttp(patch);
+
+        expect(body.settings.smtp).not.toHaveProperty('emailThemeColor');
+        expect(body.settings.smtp?.host).toBe('own.smtp.example.test');
     });
 
     it('does not infer a projection from a mode-only update', async () => {

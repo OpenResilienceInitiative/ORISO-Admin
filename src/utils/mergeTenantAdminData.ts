@@ -53,6 +53,11 @@ export const mergeTenantAdminData = (
     return finalData;
 };
 
+/** A stored SMTP block that may still carry the retired e-mail accent colour. */
+type RetiredSmtpFields = NonNullable<NonNullable<TenantAdminData['settings']>['smtp']> & {
+    emailThemeColor?: string | null;
+};
+
 /** Normalize only the invalid read-model echo; local cache merges retain the original shape. */
 export const serializeTenantAdminDataUpdate = (
     currentTenantData: TenantAdminData | undefined,
@@ -60,10 +65,18 @@ export const serializeTenantAdminDataUpdate = (
 ): string => {
     const payload = mergeTenantAdminData(currentTenantData, formData);
     if (formData.settings?.smtpMode === 'PLATFORM' && formData.settings.smtp) {
-        // The SMTP editor explicitly projects PLATFORM to disabled transport plus
-        // theme colour. Deep-merging would restore the stored OWN server fields.
+        // The SMTP editor explicitly projects PLATFORM to a disabled transport only.
+        // Deep-merging would restore the stored OWN server fields.
         // Mode-only and unrelated updates keep their normal preservation behaviour.
         payload.settings = { ...payload.settings, smtp: { ...formData.settings.smtp } };
+    }
+    const storedSmtp: RetiredSmtpFields | undefined = payload.settings?.smtp;
+    if (storedSmtp && storedSmtp.emailThemeColor !== undefined) {
+        // Retired (ORISO-Frontend#2926): mails take the Träger's dark accent. Never echo a stored
+        // legacy value back, so it disappears on the next save.
+        const smtp: RetiredSmtpFields = { ...storedSmtp };
+        delete smtp.emailThemeColor;
+        payload.settings = { ...payload.settings, smtp };
     }
     if (
         !Object.prototype.hasOwnProperty.call(formData, 'licensing') &&
