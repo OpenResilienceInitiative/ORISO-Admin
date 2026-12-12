@@ -74,9 +74,15 @@ export interface LogTableProps {
     perPage: number;
     onPageChange: (page: number) => void;
     onPageSizeChange: (perPage: number) => void;
+    /**
+     * Other names for single columns, already translated. The Konfiguration tab names the place columns after
+     * what a global setting is: Bereich, Einstellung, Gilt für.
+     */
+    columnLabels?: Partial<Record<LogColumnKey, string>>;
 }
 
 const COLUMN_KEYS = ['time', 'traeger', 'agency', 'actor', 'subject', 'change'] as const;
+export type LogColumnKey = (typeof COLUMN_KEYS)[number];
 
 /**
  * The one table of every log tab (ORISO-Admin#1368, decision 4A): Zeit · Träger · Beratungsstelle · Wer ·
@@ -98,6 +104,7 @@ export const LogTable = ({
     perPage,
     onPageChange,
     onPageSizeChange,
+    columnLabels,
 }: LogTableProps) => {
     const { t, i18n } = useTranslation();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +112,10 @@ export const LogTable = ({
     const stacked = layout === 'phone';
     const stickyTop = useStickyPageHeaderOffset(containerRef);
 
-    const columns: DataTableColumn[] = COLUMN_KEYS.map((key) => ({ key, label: t(`logs.columns.${key}`) }));
+    const columns: DataTableColumn[] = COLUMN_KEYS.map((key) => ({
+        key,
+        label: columnLabels?.[key] ?? t(`logs.columns.${key}`),
+    }));
     const formatTime = (iso: string | null) =>
         iso
             ? new Date(iso).toLocaleString(toIntlLocale(i18n.language), { dateStyle: 'medium', timeStyle: 'short' })

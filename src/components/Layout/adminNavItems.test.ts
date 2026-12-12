@@ -44,6 +44,12 @@ describe('resolveLogsPage', () => {
         expect(resolveLogsPage(false, true, false, false, true)).toBe(routePathNames.caseHandoverLogs);
     });
 
+    // ORISO-Admin#1368: the configuration log is the one log every admin reads; it comes last.
+    it('lands on the configuration log last, and only when nothing else is readable', () => {
+        expect(resolveLogsPage(false, false, false, false, false, false, true)).toBe(routePathNames.configurationLogs);
+        expect(resolveLogsPage(false, true, false, false, false, false, true)).toBe(routePathNames.caseHandoverLogs);
+    });
+
     it('returns null when the admin may read no log view', () => {
         expect(resolveLogsPage(false, false, false)).toBeNull();
     });
@@ -236,10 +242,23 @@ describe('buildAdminNavItems', () => {
         expect(items.some((item) => item.key === 'agency')).toBe(false);
     });
 
-    it('shows no log entry for an admin who can read neither consultants nor Beratungsstellen', () => {
+    // ORISO-Admin#1368: every admin reads the configuration log, so this admin lands there instead of no entry.
+    it('lands an admin who can read neither consultants nor Beratungsstellen on the configuration log', () => {
         const items = build({
             isSuperAdmin: false,
             hasRole: hasRoleFor(UserRole.RestrictedAgencyAdmin),
+            can: canFor({ action: PermissionAction.Update, resource: Resource.Agency }),
+            labels,
+            settingsPath: '/admin/theme-settings/legal',
+        });
+
+        expect(items.find((item) => item.key === 'logs')?.to).toBe(routePathNames.configurationLogs);
+    });
+
+    it('shows no log entry for an account without an admin role and without log rights', () => {
+        const items = build({
+            isSuperAdmin: false,
+            hasRole: hasRoleFor(UserRole.TopicAdmin),
             can: canFor({ action: PermissionAction.Update, resource: Resource.Agency }),
             labels,
             settingsPath: '/admin/theme-settings/legal',

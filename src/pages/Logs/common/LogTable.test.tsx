@@ -72,6 +72,23 @@ describe('LogTable', () => {
         expect(screen.getByRole('status')).toHaveTextContent('logs.count:1');
     });
 
+    // The Konfiguration tab names the place columns after what a global setting is (ORISO-Admin#1368).
+    it('takes other names for single columns and keeps the rest', () => {
+        renderTable({ columnLabels: { traeger: 'Bereich', agency: 'Einstellung', subject: 'Gilt für' } });
+        expect(
+            within(screen.getByRole('table'))
+                .getAllByRole('columnheader')
+                .map((cell) => cell.textContent),
+        ).toEqual([
+            'logs.columns.time',
+            'Bereich',
+            'Einstellung',
+            'logs.columns.actor',
+            'Gilt für',
+            'logs.columns.change',
+        ]);
+    });
+
     it('offers "Filter zurücksetzen" on an empty, filtered result', async () => {
         const { onResetFilters } = renderTable({ rows: [], total: 0, hasFilters: true, hasPeriod: true });
         expect(screen.getByText('logs.empty.title')).toBeInTheDocument();

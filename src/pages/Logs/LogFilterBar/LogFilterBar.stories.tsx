@@ -15,7 +15,13 @@ import {
     phone,
     pickerHandlers,
 } from '../../../utils/storybook/logStoryFixtures';
-import { LogFilterBar, LOG_FILTER_BAR_BANDS, LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY, type LogFilterBarProps } from '.';
+import {
+    LogFilterBar,
+    LOG_FILTER_BAR_BANDS,
+    LOG_FILTER_BAR_BANDS_SETTINGS,
+    LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY,
+    type LogFilterBarProps,
+} from '.';
 
 const TYPES = [
     { value: 'GRANTED', label: 'Gewährt' },
@@ -229,5 +235,52 @@ export const Phone: Story = {
         await waitFor(() => expect(canvas.getByLabelText('Von')).toBeVisible());
         await expect(canvas.getByRole('combobox', { name: 'Typ' })).toBeInTheDocument();
         await expectContained(canvasElement, '[role="group"] > * > *');
+    },
+};
+
+const SETTINGS = [
+    { value: 'deletion.chatType.MAIL.readWindow', label: 'Mail Beratung: Lesefrist nach Löschung' },
+    {
+        value: 'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
+        label: 'Interne Gruppenchats: Archivierte Besprechung löschen nach',
+    },
+    { value: 'deletion.deletedAdviceSeekerNotice', label: 'Hinweis „Gelöschte:r Ratsuchende:r“ entfernen nach' },
+];
+
+const SETTING_LINKED: LogFilters = {
+    ...EMPTY_LOG_FILTERS,
+    from: '2026-12-01',
+    to: '2026-12-11',
+    settingKey: 'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
+};
+
+/**
+ * The Konfiguration tab (ORISO-Admin#1368): global settings belong to no Träger or Beratungsstelle, so the bar
+ * offers Von, Bis and Einstellung. Opened from the Löschen card, the setting is already chosen, by name.
+ */
+export const SettingsDeepLinked: Story = {
+    decorators: [inContainer(LOG_FILTER_BAR_BANDS_SETTINGS.wideFrom)],
+    args: { typeOptions: [], settingOptions: SETTINGS, tenantFilter: false, agencyFilter: false, scope: AGENCY_SCOPE },
+    render: (args) => <Stateful {...args} initial={SETTING_LINKED} />,
+    play: async ({ canvasElement, canvas, args, userEvent }) => {
+        await waitFor(() => expect(canvasElement.querySelector('[data-layout="row"]')).not.toBeNull());
+        await expect(canvas.getByTitle('Interne Gruppenchats: Archivierte Besprechung löschen nach')).toBeVisible();
+        await expect(canvas.queryByText('Träger')).toBeNull();
+        await expect(canvas.queryByRole('combobox', { name: 'Typ' })).toBeNull();
+        await expectContained(canvasElement, 'fieldset > *');
+        await userEvent.click(canvas.getByRole('button', { name: 'Zurücksetzen' }));
+        await expect(args.onReset).toHaveBeenCalled();
+    },
+};
+
+/** One pixel below the settings bar's threshold it folds behind "Filter", which counts the three filters. */
+export const SettingsJustBelowRowThreshold: Story = {
+    decorators: [inContainer(LOG_FILTER_BAR_BANDS_SETTINGS.wideFrom - 1)],
+    args: { typeOptions: [], settingOptions: SETTINGS, tenantFilter: false, agencyFilter: false, scope: AGENCY_SCOPE },
+    render: (args) => <Stateful {...args} initial={SETTING_LINKED} />,
+    play: async ({ canvasElement, canvas }) => {
+        await waitFor(() => expect(canvasElement.querySelector('[data-layout="folded"]')).not.toBeNull());
+        await expect(canvas.getByRole('button', { name: /^Filter/ })).toHaveTextContent('3');
+        await expectContained(canvasElement, '[role="group"] > *');
     },
 };

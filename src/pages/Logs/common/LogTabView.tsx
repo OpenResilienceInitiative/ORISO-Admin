@@ -4,7 +4,7 @@ import { HintText } from '../../../components/HintText';
 import { LogFilterBar, type LogFilterOption } from '../LogFilterBar';
 import { useLogScope } from './LogScopeContext';
 import type { LogRow } from './logRows';
-import { LogTable, logErrorKind } from './LogTable';
+import { LogTable, logErrorKind, type LogColumnKey } from './LogTable';
 import type { LogFiltersState } from './useLogFilters';
 import styles from './logTabView.module.scss';
 
@@ -15,6 +15,15 @@ export interface LogTabViewProps {
     typeOptions: LogFilterOption[];
     /** False for a log without Beratungsstelle (the inactivity log). */
     agencyFilter?: boolean;
+    /**
+     * False for a log of global settings (the Konfiguration tab): no Träger filter, and no "Sie sehen Einträge
+     * von …", because every admin reads the same entries.
+     */
+    tenantFilter?: boolean;
+    /** The settings of the Konfiguration tab; shows the "Einstellung" select. */
+    settingOptions?: LogFilterOption[];
+    /** Other names for single columns, already translated. */
+    columnLabels?: Partial<Record<LogColumnKey, string>>;
     filters: LogFiltersState;
     query: { isLoading: boolean; isError: boolean; error: Error | null; refetch: () => void };
     rows: LogRow[];
@@ -30,6 +39,9 @@ export const LogTabView = ({
     intro,
     typeOptions,
     agencyFilter = true,
+    tenantFilter = true,
+    settingOptions,
+    columnLabels,
     filters,
     query,
     rows,
@@ -45,12 +57,13 @@ export const LogTabView = ({
         if (pastTheEnd) filters.replacePage(lastPage);
     }, [pastTheEnd, lastPage, filters]);
 
+    // Global settings are the same for every admin: no "Sie sehen Einträge von …".
     let scopeHint: string | null = null;
-    if (scope.kind === 'traeger') {
+    if (tenantFilter && scope.kind === 'traeger') {
         scopeHint = scope.tenantName
             ? t('logs.scope.traeger', { traeger: scope.tenantName })
             : t('logs.scope.traegerUnnamed');
-    } else if (scope.kind === 'agency') {
+    } else if (tenantFilter && scope.kind === 'agency') {
         scopeHint = t('logs.scope.agency');
     }
 
@@ -69,6 +82,8 @@ export const LogTabView = ({
                 typeOptions={typeOptions}
                 scope={scope}
                 agencyFilter={agencyFilter}
+                tenantFilter={tenantFilter}
+                settingOptions={settingOptions}
             />
             <LogTable
                 ariaLabel={title}
@@ -86,6 +101,7 @@ export const LogTabView = ({
                 perPage={filters.perPage}
                 onPageChange={filters.setPage}
                 onPageSizeChange={filters.setPerPage}
+                columnLabels={columnLabels}
             />
         </section>
     );

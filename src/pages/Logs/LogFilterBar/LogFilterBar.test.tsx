@@ -106,4 +106,54 @@ describe('LogFilterBar', () => {
         expect(screen.getByRole('combobox', { name: 'Träger' })).toHaveValue('logs.filters.optionUnknown');
         expect(screen.getByRole('combobox', { name: 'Beratungsstelle' })).toHaveValue('logs.filters.optionUnknown');
     });
+
+    // The Konfiguration tab (ORISO-Admin#1368): global settings have no Träger, Beratungsstelle or type.
+    describe('on a log of global settings', () => {
+        const SETTINGS = [
+            { value: 'deletion.chatType.MAIL.readWindow', label: 'Mail Beratung: Lesefrist nach Löschung' },
+            { value: 'deletion.deletedAdviceSeekerNotice', label: 'Hinweis entfernen nach' },
+        ];
+        const renderSettingsBar = (filters = EMPTY_LOG_FILTERS) => {
+            const onChange = vi.fn();
+            const onReset = vi.fn();
+            render(
+                <LogFilterBar
+                    filters={filters}
+                    onChange={onChange}
+                    onReset={onReset}
+                    typeOptions={[]}
+                    settingOptions={SETTINGS}
+                    tenantFilter={false}
+                    agencyFilter={false}
+                    scope={{ kind: 'agency', agencyPicker: true }}
+                />,
+            );
+            return { onChange, onReset };
+        };
+
+        it('offers Von, Bis and the setting, and neither a Träger, a Beratungsstelle nor a type', () => {
+            renderSettingsBar();
+            expect(screen.getByRole('combobox', { name: 'logs.filters.setting' })).toBeInTheDocument();
+            expect(screen.queryByTestId('log-filter-tenant-locked')).toBeNull();
+            expect(screen.queryByRole('combobox', { name: 'Träger' })).toBeNull();
+            expect(screen.queryByRole('combobox', { name: 'Beratungsstelle' })).toBeNull();
+            expect(screen.queryByRole('combobox', { name: 'logs.filters.type' })).toBeNull();
+            expect(mocks.agencyQueries.every((options) => options.enabled === false)).toBe(true);
+        });
+
+        it('shows the setting of a deep link by name, counts it, and resets it', () => {
+            const { onReset } = renderSettingsBar({
+                ...EMPTY_LOG_FILTERS,
+                settingKey: 'deletion.chatType.MAIL.readWindow',
+            });
+            expect(screen.getByTitle('Mail Beratung: Lesefrist nach Löschung')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'logs.filters.clear' }));
+            expect(onReset).toHaveBeenCalledTimes(1);
+        });
+
+        it('names a linked setting the Admin has no text for, never as a blank', () => {
+            renderSettingsBar({ ...EMPTY_LOG_FILTERS, settingKey: 'sessionPolicy.asker' });
+            expect(screen.getByTitle('logs.values.unknownCode')).toBeInTheDocument();
+        });
+    });
 });

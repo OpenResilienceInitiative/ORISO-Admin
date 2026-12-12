@@ -23,6 +23,11 @@ import styles from './logFilterBar.module.scss';
  */
 export const LOG_FILTER_BAR_BANDS: ListBands = { phoneBelow: 1100, wideFrom: 1100 };
 export const LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY: ListBands = { phoneBelow: 900, wideFrom: 900 };
+/**
+ * The Konfiguration tab has four controls (Von, Bis, Einstellung, Zurücksetzen) with a wider setting select;
+ * it keeps the 900px band of the five-control bar (checked in ConfigurationLogs.stories.tsx).
+ */
+export const LOG_FILTER_BAR_BANDS_SETTINGS = LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY;
 
 // Both lists are small; one page is the whole set (as in the user lists' scope filters).
 const ALL = 10000;
@@ -43,7 +48,24 @@ export interface LogFilterBarProps {
     scope: LogScope;
     /** False for a log without Beratungsstelle (the inactivity log). */
     agencyFilter?: boolean;
+    /**
+     * False for a log of global settings (the Konfiguration tab): they belong to no Träger, so neither the
+     * picker nor the locked Träger is shown.
+     */
+    tenantFilter?: boolean;
+    /** The settings of the Konfiguration tab, already translated; shows the "Einstellung" select. */
+    settingOptions?: LogFilterOption[];
 }
+
+/** A setting from a link that the list does not know stays selectable and named: "Unbekannt (key)". */
+const withLinkedSetting = (
+    options: LogFilterOption[],
+    settingKey: string | undefined,
+    t: (key: string, values?: Record<string, string>) => string,
+): LogFilterOption[] =>
+    settingKey && !options.some((option) => option.value === settingKey)
+        ? [...options, { value: settingKey, label: t('logs.values.unknownCode', { code: settingKey }) }]
+        : options;
 
 const optionId = (id: number | null) => (id == null ? [] : [String(id)]);
 const pickedId = ([id]: string[]) => (id ? Number(id) : null);
@@ -63,19 +85,20 @@ export const LogFilterBar = ({
     typeOptions,
     scope,
     agencyFilter = true,
+    tenantFilter = true,
+    settingOptions,
 }: LogFilterBarProps) => {
     const { t } = useTranslation();
     const containerRef = useRef<HTMLDivElement>(null);
-    const layout = useMeasuredListLayout(
-        containerRef,
-        agencyFilter ? LOG_FILTER_BAR_BANDS : LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY,
-    );
+    let bands = agencyFilter ? LOG_FILTER_BAR_BANDS : LOG_FILTER_BAR_BANDS_WITHOUT_AGENCY;
+    if (settingOptions) bands = LOG_FILTER_BAR_BANDS_SETTINGS;
+    const layout = useMeasuredListLayout(containerRef, bands);
     const folded = layout === 'phone';
     const activeCount = activeFilterCount(filters);
     const platform = scope.kind === 'platform';
     const showAgency = agencyFilter && scope.agencyPicker;
 
-    const tenantsQuery = useTenantsData({ perPage: ALL, enabled: platform });
+    const tenantsQuery = useTenantsData({ perPage: ALL, enabled: platform && tenantFilter });
     // The AgencyService scopes the list to the caller: a Beratungsstellen-Admin gets only their own.
     const agenciesQuery = useAgenciesData({ pageSize: ALL, enabled: showAgency });
 
@@ -126,24 +149,26 @@ export const LogFilterBar = ({
                     onCommit={(to) => onChange({ to })}
                 />
             </div>
-            <div className={styles.field}>
-                {platform ? (
-                    <ScopeFilter
-                        kind="tenant"
-                        options={tenantOptions}
-                        loading={tenantsQuery.isLoading}
-                        // A linked ID without a name in the list is labelled, never shown as the number.
-                        unknownLabel={t(
-                            tenantsQuery.isLoading ? 'logs.filters.optionLoading' : 'logs.filters.optionUnknown',
-                        )}
-                        value={optionId(filters.tenantId)}
-                        // A Beratungsstelle belongs to one Träger: a new Träger drops it.
-                        onChange={(ids) => onChange({ tenantId: pickedId(ids), agencyId: null })}
-                    />
-                ) : (
-                    lockedTenant
-                )}
-            </div>
+            {tenantFilter && (
+                <div className={styles.field}>
+                    {platform ? (
+                        <ScopeFilter
+                            kind="tenant"
+                            options={tenantOptions}
+                            loading={tenantsQuery.isLoading}
+                            // A linked ID without a name in the list is labelled, never shown as the number.
+                            unknownLabel={t(
+                                tenantsQuery.isLoading ? 'logs.filters.optionLoading' : 'logs.filters.optionUnknown',
+                            )}
+                            value={optionId(filters.tenantId)}
+                            // A Beratungsstelle belongs to one Träger: a new Träger drops it.
+                            onChange={(ids) => onChange({ tenantId: pickedId(ids), agencyId: null })}
+                        />
+                    ) : (
+                        lockedTenant
+                    )}
+                </div>
+            )}
             {showAgency && (
                 <div className={styles.field}>
                     <ScopeFilter
@@ -160,18 +185,34 @@ export const LogFilterBar = ({
                     />
                 </div>
             )}
-            <div className={styles.field}>
-                <FloatingLabelSelect
-                    label={t('logs.filters.type')}
-                    mode="multiple"
-                    allowClear
-                    maxTagCount="responsive"
-                    aria-label={t('logs.filters.type')}
-                    value={filters.types}
-                    options={typeOptions}
-                    onChange={(types: string[]) => onChange({ types })}
-                />
-            </div>
+            {settingOptions && (
+                <div className={styles.setting}>
+                    <FloatingLabelSelect
+                        label={t('logs.filters.setting')}
+                        allowClear
+                        showSearch
+                        optionFilterProp="label"
+                        aria-label={t('logs.filters.setting')}
+                        value={filters.settingKey ?? null}
+                        options={withLinkedSetting(settingOptions, filters.settingKey, t)}
+                        onChange={(settingKey?: string | null) => onChange({ settingKey: settingKey || undefined })}
+                    />
+                </div>
+            )}
+            {typeOptions.length > 0 && (
+                <div className={styles.field}>
+                    <FloatingLabelSelect
+                        label={t('logs.filters.type')}
+                        mode="multiple"
+                        allowClear
+                        maxTagCount="responsive"
+                        aria-label={t('logs.filters.type')}
+                        value={filters.types}
+                        options={typeOptions}
+                        onChange={(types: string[]) => onChange({ types })}
+                    />
+                </div>
+            )}
         </>
     );
 

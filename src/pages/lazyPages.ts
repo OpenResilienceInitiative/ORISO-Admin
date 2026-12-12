@@ -58,6 +58,7 @@ export const LazyServiceNoticesPage = lazyNamed(() => import('./TenantSettings/S
 export const LazySupervisorLogsPage = lazyNamed(() => import('./Logs/SupervisorLogs'), 'SupervisorLogsPage');
 export const LazyCaseHandoverLogsPage = lazyNamed(() => import('./Logs/CaseHandoverLogs'), 'CaseHandoverLogsPage');
 export const LazyCaseSharingLogsPage = lazyNamed(() => import('./Logs/CaseSharingLogs'), 'CaseSharingLogsPage');
+export const LazyConfigurationLogsPage = lazyNamed(() => import('./Logs/ConfigurationLogs'), 'ConfigurationLogsPage');
 export const LazyInactiveAccountAuditLogsPage = lazyNamed(
     () => import('./Logs/InactiveAccountAuditLogs'),
     'InactiveAccountAuditLogsPage',

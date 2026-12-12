@@ -29,6 +29,7 @@ import { UserRole } from './enums/UserRole';
 import {
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
+    canSeeConfigurationLogsFor,
     canSeeDeletionAuditLogsFor,
     canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
@@ -49,6 +50,7 @@ import {
     LazyAppSettingsPage,
     LazyCaseHandoverLogsPage,
     LazyCaseSharingLogsPage,
+    LazyConfigurationLogsPage,
     LazyCounsellorInvitesTab,
     LazyErstantwortSettingsPage,
     LazyGreetingSettingsPage,
@@ -214,6 +216,8 @@ export const App = () => {
     const visibleLinksTabs = resolveVisibleLinksTabs({ isSuperAdmin, hasRole });
     const showSupervisorLogs = canSeeSupervisorLogs(isSuperAdmin, can);
     const showInactiveAuditLogs = canSeeInactiveAuditLogsFor(isSuperAdmin, can);
+    // Every admin reads the global settings' history (ADR-049 D4, ORISO-Admin#1368).
+    const showConfigurationLogs = canSeeConfigurationLogsFor(isSuperAdmin, hasRole);
     // Whose entries the logs show; the Träger name comes from the tenant the admin signed in to (#1368).
     const logScope = {
         kind: logScopeKindFor(isSuperAdmin, can),
@@ -402,6 +406,7 @@ export const App = () => {
                                             showInactive={showInactiveAuditLogs}
                                             showDeletion={canSeeDeletionAuditLogs}
                                             showAddons={showAddons}
+                                            showConfiguration={showConfigurationLogs}
                                             scope={logScope}
                                         />
                                     }
@@ -441,6 +446,13 @@ export const App = () => {
                                     <Route
                                         path={routePathNames.addonAuditLogs}
                                         element={requireRouteAccess(showAddons, <LazyAddonAuditLogsPage />)}
+                                    />
+                                    <Route
+                                        path={routePathNames.configurationLogs}
+                                        element={requireRouteAccess(
+                                            showConfigurationLogs,
+                                            <LazyConfigurationLogsPage />,
+                                        )}
                                     />
                                 </Route>
                                 <Route path={routePathNames.userProfile} element={<LazyUserProfile />} />
