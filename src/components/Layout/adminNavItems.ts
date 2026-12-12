@@ -38,6 +38,8 @@ export interface AdminNavContext {
     labels: AdminNavLabels;
     /** Pre-resolved default settings route (depends on role + release toggles). */
     settingsPath: string;
+    /** Entries of add-on apps in `admin.navigation`, as the registry offers them to this admin. */
+    addonItems?: AdminSidebarNavItem[];
 }
 
 /**
@@ -105,6 +107,7 @@ export const buildAdminNavItems = ({
     can,
     labels,
     settingsPath,
+    addonItems = [],
 }: AdminNavContext): AdminSidebarNavItem[] => {
     const statisticsItem: AdminSidebarNavItem = {
         key: 'statistics',
@@ -205,6 +208,8 @@ export const buildAdminNavItems = ({
             activeMatch: { paths: [routePathNames.addons], mode: 'startsWith' },
         });
     }
+    // Add-on apps with an entry of their own: the registry already decided who sees them.
+    items.push(...addonItems);
     // Every log view lives behind ONE "Logs" entry that opens a tabbed page (ORISO-Admin#84). The
     // platform admin already had exactly one entry; splitting it for the other roles is what made
     // the menu look duplicated. The entry lands on the first tab the role may read, and stays

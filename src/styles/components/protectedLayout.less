@@ -322,3 +322,18 @@
         }
     }
 }
+
+/* An add-on's navigation icon (`admin.navigation`): its SVG as a mask over the text colour, so it
+   follows the inactive, hover and active colours of the built-in icons. */
+
+.urlNavIcon {
+    display: block;
+    width: 24px;
+    height: 24px;
+    background-color: currentColor;
+}
+
+.protectedLayout .mainMenu .urlNavIcon {
+    width: 100%;
+    height: 100%;
+}

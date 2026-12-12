@@ -22,6 +22,8 @@ const seedFacts = (tenantId: number, facts: Record<string, unknown>) => (client:
 const BASE_HANDLERS = [
     http.get('*/service/users/data', () => HttpResponse.json({ firstName: 'Kim' })),
     http.get('*/service/tenant/public/*', () => HttpResponse.json({ id: 1, name: 'Demo', settings: {} })),
+    // The navigation asks for add-on apps with an entry of their own; none here.
+    http.get('*/service/addons/registry', () => HttpResponse.json({ contract: 'oriso-addon/v1', addons: [] })),
 ];
 
 /** The DPA status comes from the gate's shared query, so stories answer the endpoint instead of seeding it. */

@@ -13,6 +13,11 @@ export interface AdminSidebarNavItem {
     label: string;
     /** Path handed to `<NavIcon>` to pick the icon (matches the NavIcon switch cases). */
     iconPath: string;
+    /**
+     * A monochrome SVG drawn in the link's colour instead of a built-in icon, for entries the
+     * navigation does not know in advance (add-on apps in `admin.navigation`).
+     */
+    iconUrl?: string;
     /** Forwarded to `NavLink` — exact-match only when true. */
     end?: boolean;
     /**
@@ -80,7 +85,7 @@ const NavItemLink = ({
         data-tour-target={`admin-nav-${item.key}`}
         className={({ isActive }) => (isActive || isPathMatch(currentPath, item.activeMatch) ? 'active' : '')}
     >
-        <NavIcon path={item.iconPath} />
+        <NavIcon path={item.iconPath} url={item.iconUrl} />
         <span lang={lang}>{item.label}</span>
     </NavLink>
 );

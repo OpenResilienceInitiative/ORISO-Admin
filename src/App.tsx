@@ -38,6 +38,7 @@ import { LegacyAppSettingsRedirect } from './pages/Tenants/Edit/LegacyAppSetting
 import {
     LazyAddonAdminPage,
     LazyAddonAuditLogsPage,
+    LazyAddonNavigationPage,
     LazyAddonsLayout,
     LazyAddonsOverview,
     LazyAgencyList,
@@ -533,6 +534,12 @@ export const App = () => {
                                         <Route path="*" element={<Navigate to={routePathNames.addons} replace />} />
                                     )}
                                 </Route>
+                                {/* Add-on apps with a navigation entry of their own: the registry decides who sees
+                                    them (also SuperAdmin-only platform pages), so no route gate of its own. */}
+                                <Route
+                                    path={`${routePathNames.addonApps}/:addonName/:appId/*`}
+                                    element={<LazyAddonNavigationPage />}
+                                />
                                 {visibleLinksTabs.length > 0 && (
                                     <Route path="/admin/links" element={<LazyLinksPage />}>
                                         <Route index element={<LazyLinksIndexRedirect />} />
