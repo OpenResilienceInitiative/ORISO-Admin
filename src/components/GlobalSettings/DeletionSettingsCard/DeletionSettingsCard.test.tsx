@@ -11,7 +11,7 @@ import { SnackbarHost } from '../../Snackbar';
 import i18n from '../../../i18n';
 import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import type { DeletionPreset } from '../../../types/DeletionSettings';
-import type { DeletionCardData } from './deletionSettingsModel';
+import type { DeletionCardData, DeletionSavePlan } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
 import {
     CONFIGURATION_LOG_PATH,
@@ -548,6 +548,39 @@ describe('draft base', () => {
         await waitFor(() => expect(onSave).toHaveBeenCalled());
         expect(onSave.mock.calls[0][0]).toEqual({
             accountInactivity: { ...full.accountInactivity, askerMonths: 9 },
+        });
+    });
+
+    it('retries against a newer snapshot that arrives after a failed save whose readback brought nothing', async () => {
+        const plans: DeletionSavePlan[] = [];
+        const onSave = vi.fn((plan: DeletionSavePlan, options?: { onError?: () => void }) => {
+            plans.push(plan);
+            // The first save fails, and reading the stores back fails too: the data stays as it was.
+            if (plans.length === 1) options?.onError?.();
+        });
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(before, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        await userEvent.clear(field);
+        await userEvent.type(field, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(plans).toHaveLength(1));
+        await screen.findByRole('button', { name: 'Speichern' });
+        // The failed readback keeps the cached values: the card renders again with the same data.
+        rerender(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
+
+        // Later a newer snapshot lands while the draft is still open.
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.temporaryAccounts = { ...after.temporaryAccounts!, hidePasswordField: true, revision: 6 };
+        rerender(card(after, onSave));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(plans).toHaveLength(2));
+        expect(plans[1].temporaryAccounts).toMatchObject({
+            callDeleteAfterMinutes: 10,
+            hidePasswordField: true,
+            revision: 6,
         });
     });
 

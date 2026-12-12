@@ -645,6 +645,9 @@ export const DeletionSettingsCard = ({
                                     // The card reopened with the draft after a failed save. What part of it
                                     // was saved is now confirmed: a retry sends only the rest.
                                     if (!rebaseAfterFailure.current) return;
+                                    // A readback that failed keeps the cached values. Then wait for a
+                                    // newer snapshot, so a retry carries the newest revision.
+                                    if (signature === JSON.stringify(synced.current)) return;
                                     rebaseAfterFailure.current = false;
                                     // Fields the user left alone take what another admin may have saved meanwhile.
                                     form.setFieldsValue(
