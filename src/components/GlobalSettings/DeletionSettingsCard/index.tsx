@@ -594,8 +594,13 @@ export const DeletionSettingsCard = ({
     const loaded = Boolean(data.deletion || data.accountInactivity || data.temporaryAccounts || data.sessionPolicy);
     // A preset sets every value the admin may see. While one of those stores failed to load, it
     // would stay as it was without notice; a store that is not for this admin (403) is no reason.
+    // A failed reload counts too: the last values stay cached, but they may be stale.
     const presetIncomplete =
-        !data.deletion || OLDER_STORES.some((store) => !data[store] && unavailable[store] !== 'forbidden');
+        !data.deletion ||
+        Boolean(error) ||
+        OLDER_STORES.some(
+            (store) => unavailable[store] === 'failed' || (!data[store] && unavailable[store] !== 'forbidden'),
+        );
 
     const applyPreset = useCallback(() => {
         if (!pendingPreset) return;

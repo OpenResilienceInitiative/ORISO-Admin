@@ -760,6 +760,31 @@ describe('presets with a store missing', () => {
         );
     });
 
+    it('locks the presets when a reload failed, although the last values are still shown', async () => {
+        // React Query keeps the cached data when a refetch fails: the store reports "failed" with data.
+        const onSave = vi.fn();
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        const card = (props: { unavailable?: object; error?: unknown }) => (
+            <MemoryRouter>
+                <DeletionSettingsCard
+                    data={data}
+                    isLoading={false}
+                    isSaving={false}
+                    readOnly={false}
+                    onSave={onSave}
+                    {...props}
+                />
+            </MemoryRouter>
+        );
+        const { rerender } = render(card({ unavailable: { accountInactivity: 'failed' } }));
+        expect(
+            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+        ).toBeVisible();
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        rerender(card({ error: new Error('FAILED') }));
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+    });
+
     it('checks again on confirm, because a store can fail while the dialog is open', async () => {
         const onSave = vi.fn();
         const card = (data: DeletionCardData, unavailable = {}) => (
