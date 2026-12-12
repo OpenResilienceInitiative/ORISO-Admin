@@ -3,7 +3,10 @@ import { DPIA_CHAPTERS } from './DpiaChapters';
 import { usePublicDpiaMasterData } from '../../hooks/usePublicDpiaMasterData.hook';
 import styles from './styles.module.scss';
 
-/** Public composition seam. Routing/edit-save-readback acceptance belongs to #735. */
+/**
+ * Public composition seam. Routing/edit-save-readback acceptance belongs to #735.
+ * The public view omits the editorial internal annotations; the review preview keeps them.
+ */
 export const PublicDpiaDocument = () => {
     const query = usePublicDpiaMasterData();
     if (query.isPending)
@@ -23,6 +26,7 @@ export const PublicDpiaDocument = () => {
         <DpiaDocumentPage
             masterData={masterData}
             chapters={DPIA_CHAPTERS}
+            internalNotesAvailable={false}
             initialPreset={masterData?.supervisoryAuthority?.legalFramework === 'GDPR' ? 'dsgvo' : 'kdg'}
         />
     );

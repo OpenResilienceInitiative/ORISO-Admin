@@ -81,6 +81,11 @@ export interface DpiaDocumentPageProps {
     initialPreset?: CompliancePreset;
     /** Whether the ochre internal annotations start visible. */
     initialShowInternalNotes?: boolean;
+    /**
+     * Whether the internal annotations and their toggle exist at all. The public publication view
+     * passes `false`; the internal review preview keeps them. A presentation choice, not access control.
+     */
+    internalNotesAvailable?: boolean;
     /** Explicit preview figures; public documents resolve the typed master-data record. */
     keyFigures?: KeyFigure[];
     /** Verified chapter content, rendered below the overview sections. */
@@ -99,6 +104,7 @@ export const DpiaDocumentPage = ({
     nextReviewDate,
     initialPreset = 'kdg',
     initialShowInternalNotes = false,
+    internalNotesAvailable = true,
     keyFigures,
     children,
     masterData,
@@ -111,7 +117,8 @@ export const DpiaDocumentPage = ({
     const resolvedReviewDate = dpiaValue(nextReviewDate || masterData?.document?.nextReviewDate);
     const resolvedKeyFigures = keyFigures ?? toDpiaKeyFigures(masterData);
     const [preset, setPreset] = useState<CompliancePreset>(initialPreset);
-    const [showInternalNotes, setShowInternalNotes] = useState(initialShowInternalNotes);
+    const [internalNotesToggled, setShowInternalNotes] = useState(initialShowInternalNotes);
+    const showInternalNotes = internalNotesAvailable && internalNotesToggled;
     const pageRef = useRef<HTMLDivElement>(null);
     const appbarRef = useRef<HTMLElement>(null);
     const chapterNavRef = useRef<HTMLElement>(null);
@@ -167,15 +174,20 @@ export const DpiaDocumentPage = ({
                         <span className={styles.version}>
                             v{documentVersion} · {resolvedDocumentDate}
                         </span>
-                        <button
-                            type="button"
-                            className={styles.notesToggle}
-                            aria-pressed={showInternalNotes}
-                            onClick={() => setShowInternalNotes((on) => !on)}
-                        >
-                            <span className={cx(styles.knob, showInternalNotes && styles.knobOn)} aria-hidden="true" />
-                            Interne Anmerkungen
-                        </button>
+                        {internalNotesAvailable && (
+                            <button
+                                type="button"
+                                className={styles.notesToggle}
+                                aria-pressed={showInternalNotes}
+                                onClick={() => setShowInternalNotes((on) => !on)}
+                            >
+                                <span
+                                    className={cx(styles.knob, showInternalNotes && styles.knobOn)}
+                                    aria-hidden="true"
+                                />
+                                Interne Anmerkungen
+                            </button>
+                        )}
                     </div>
                 </header>
 

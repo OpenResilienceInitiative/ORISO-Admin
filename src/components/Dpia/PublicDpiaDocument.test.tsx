@@ -3,6 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getPublicDpiaMasterData } from '../../api/tenant/getPublicDpiaMasterData';
 import { PublicDpiaDocument } from './PublicDpiaDocument';
+import { DpiaDocumentPage } from './DpiaDocumentPage';
+import { DPIA_CHAPTERS } from './DpiaChapters';
 import { populatedMasterData } from './__fixtures__/masterData';
 
 vi.mock('../../api/tenant/getPublicDpiaMasterData', () => ({ getPublicDpiaMasterData: vi.fn() }));
@@ -123,5 +125,26 @@ describe('public DPIA master data through the real query hook', () => {
             'Stand: Nicht hinterlegt',
         );
         noArtifactFallback();
+    });
+    it('omits the internal annotations and their toggle from the public view', async () => {
+        vi.mocked(getPublicDpiaMasterData).mockResolvedValue(populatedMasterData);
+        const { container } = renderPublic();
+        await screen.findByRole('main');
+        expect(screen.queryByRole('button', { name: /Interne Anmerkungen/ })).not.toBeInTheDocument();
+        expect(screen.queryByText(/^Intern ·/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Dokumentationsstand/)).not.toBeInTheDocument();
+        // Substantive evidence outside the internal notes stays available to the public.
+        expect(container.querySelector('[data-evidence-key="megolm"]')).toBeInTheDocument();
+    });
+});
+
+describe('internal DPIA review view', () => {
+    it('keeps the internal annotations and their toggle', () => {
+        render(<DpiaDocumentPage chapters={DPIA_CHAPTERS} masterData={populatedMasterData} />);
+        const toggle = screen.getByRole('button', { name: /Interne Anmerkungen/ });
+        expect(screen.queryByText(/^Intern ·/)).not.toBeInTheDocument();
+        fireEvent.click(toggle);
+        expect(screen.getAllByText(/^Intern ·/).length).toBeGreaterThan(0);
+        expect(screen.getByText(/Dokumentationsstand/)).toBeInTheDocument();
     });
 });
