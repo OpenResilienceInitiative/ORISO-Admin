@@ -4,8 +4,8 @@ import type { DpiaMasterData } from '../../types/dpiaMasterData';
 
 /** Public, read-only endpoint intentionally has no Authorization header. */
 export const getPublicDpiaMasterData = () =>
-    // SAFETY: fetchData resolves to the parsed body, which the public DPIA endpoint defines as a
-    // DpiaMasterData record; the silent error handlers resolve to null instead of a body.
+    // SAFETY: fetchData resolves only on a 2xx response, to the parsed body, which the public DPIA
+    // endpoint defines as a DpiaMasterData record or JSON null. Every non-2xx response rejects.
     fetchData({
         url: `${baseTenantPublicEndpoint}/dpia`,
         method: FETCH_METHODS.GET,

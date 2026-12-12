@@ -37,7 +37,11 @@ try {
                 page.evaluate(() => ({
                     viewport: innerWidth,
                     document: document.documentElement.scrollWidth,
-                    tables: [...document.querySelectorAll('[role="region"][tabindex="0"]')].map((element) => ({
+                    tables: [
+                        ...document.querySelectorAll(
+                            '[role="region"][tabindex="0"], section[aria-label][tabindex="0"]',
+                        ),
+                    ].map((element) => ({
                         label:
                             element.getAttribute('aria-label') ||
                             document.getElementById(element.getAttribute('aria-labelledby'))?.textContent,

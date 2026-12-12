@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getPublicDpiaMasterData } from '../../api/tenant/getPublicDpiaMasterData';
 import { PublicDpiaDocument } from './PublicDpiaDocument';
 import { DpiaDocumentPage } from './DpiaDocumentPage';
 import { DPIA_CHAPTERS } from './DpiaChapters';
 import { populatedMasterData } from './__fixtures__/masterData';
+import { PUBLIC_DPIA_MASTER_DATA_KEY } from '../../hooks/usePublicDpiaMasterData.hook';
 
 vi.mock('../../api/tenant/getPublicDpiaMasterData', () => ({ getPublicDpiaMasterData: vi.fn() }));
 const renderPublic = () =>
@@ -125,6 +126,28 @@ describe('public DPIA master data through the real query hook', () => {
             'Stand: Nicht hinterlegt',
         );
         noArtifactFallback();
+    });
+    it('keeps a loaded document when a background refetch fails', async () => {
+        vi.mocked(getPublicDpiaMasterData).mockResolvedValueOnce(populatedMasterData);
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(
+            <QueryClientProvider client={client}>
+                <PublicDpiaDocument />
+            </QueryClientProvider>,
+        );
+        await screen.findByRole('main');
+        vi.mocked(getPublicDpiaMasterData).mockRejectedValueOnce(new Error('503'));
+        await act(async () => {
+            await client.refetchQueries();
+            // Let the query observer deliver the failed refetch to the component.
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+        });
+        expect(client.getQueryState([PUBLIC_DPIA_MASTER_DATA_KEY])?.status).toBe('error');
+        expect(screen.getByRole('main')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.getByText('Beispielberatung Test gGmbH')).toBeInTheDocument();
     });
     it('omits the internal annotations and their toggle from the public view', async () => {
         vi.mocked(getPublicDpiaMasterData).mockResolvedValue(populatedMasterData);

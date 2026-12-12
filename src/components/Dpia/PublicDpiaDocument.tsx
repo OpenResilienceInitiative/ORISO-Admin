@@ -10,7 +10,8 @@ import styles from './styles.module.scss';
 export const PublicDpiaDocument = () => {
     const query = usePublicDpiaMasterData();
     if (query.isPending) return <output className={styles.documentState}>DPIA-Stammdaten werden geladen …</output>;
-    if (query.isError)
+    // A failed background refetch keeps the loaded document; only a first load without data fails.
+    if (query.isError && query.data === undefined)
         return (
             <p className={styles.documentState} role="alert">
                 DPIA-Stammdaten sind derzeit nicht verfügbar.
