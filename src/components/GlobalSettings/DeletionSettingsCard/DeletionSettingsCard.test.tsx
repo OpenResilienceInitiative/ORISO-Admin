@@ -198,7 +198,12 @@ describe('saving', () => {
         server.use(
             http.put(URL.deletion, async ({ request }) => {
                 body = await request.json();
-                return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+                const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+                return HttpResponse.json({
+                    settings: saved.settings.map((setting) =>
+                        setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, value: 'P7D' } : setting,
+                    ),
+                });
             }),
             http.put(URL.accountInactivity, () => {
                 others.push('accountInactivity');
@@ -219,6 +224,10 @@ describe('saving', () => {
         );
         expect(others).toEqual([]);
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+        // The closed card shows what the server confirmed.
+        await waitFor(() => expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled());
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        expect(await profile()).toBe('Aktuell: Individuell');
     });
 
     it('keeps the stored "stay signed in" maximum when the option is turned off', async () => {
