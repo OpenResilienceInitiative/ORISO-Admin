@@ -1,4 +1,5 @@
 import { useMutation, UseMutationOptions, useQueryClient } from '@tanstack/react-query';
+import { invalidateInviteEmailPreviews } from './inviteEmailPreviewCache';
 import { fetchData, FETCH_ERRORS, FETCH_METHODS, FETCH_SUCCESS } from '../api/fetchData';
 import { tenantAdminEndpoint } from '../appConfig';
 import { buildInternalSubdomain } from '../utils/buildInternalSubdomain';
@@ -87,6 +88,8 @@ export const useAddOrUpdateTenant = ({ id, ...options }: UseAddOrUpdateTenantOpt
         onSuccess: (responseData, variables, onMutateResult, context) => {
             queryClient.setQueryData(['TENANT', responseData.id], { ...responseData, ...variables });
             queryClient.invalidateQueries({ queryKey: [TENANTS_QUERY_KEY] });
+            // The Träger name is in every invite mail (ORISO-Frontend#2926).
+            invalidateInviteEmailPreviews(queryClient, responseData.id);
             options?.onSuccess?.(responseData, variables, onMutateResult, context);
         },
     });
