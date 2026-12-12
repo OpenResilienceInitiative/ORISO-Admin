@@ -184,7 +184,7 @@ export const SectionsWithIcons: Story = {
                     Lesefrist nach Löschung: 14 Tage
                 </TileSections.Section>
                 <TileSections.Section id="live" title="Live Chat" icon={<ForumOutlinedIcon />}>
-                    Nach dem Ende löschen nach: 48 Stunden
+                    Löschfrist nach dem Ende: 48 Stunden
                 </TileSections.Section>
             </TileSections>
         </Frame>

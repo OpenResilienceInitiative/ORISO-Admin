@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -140,7 +142,7 @@ describe('each value', () => {
     it('shows a duration in its largest whole unit', async () => {
         showCard();
         await screen.findByTestId('deletion-profile');
-        expect(panel('Live Chat').getByLabelText('Nach dem Ende löschen nach')).toHaveValue(2);
+        expect(panel('Live Chat').getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
         expect(panel('Mail Beratung').getByLabelText('Archivierte Beratung löschen nach')).toHaveValue(365);
     });
 
@@ -473,7 +475,7 @@ describe('save base', () => {
         rerender(card(after));
 
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Temporäre Gastkonten').getByLabelText('Nach dem Anruf löschen nach (Minuten)');
+        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
         await userEvent.clear(field);
         await userEvent.type(field, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -540,5 +542,22 @@ describe('loading', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         await waitFor(() => expect(sent.accountInactivity).toEqual({ ...dsgvo.accountInactivity, askerMonths: 9 }));
         expect(sent.deletion).toBeUndefined();
+    });
+});
+
+describe('field labels', () => {
+    // A label stands before its duration: "nach … nach 2 Tage" / "after … after 2 days" reads twice.
+    it.each([
+        ['de', /\bnach\b.*\bnach\b/i],
+        ['en', /\bafter\b.*\bafter\b/i],
+    ])('name the point in time once (%s)', (language, twice) => {
+        const locale: Record<string, string> = JSON.parse(
+            readFileSync(resolve(__dirname, `../../../locales/${language}/translation.json`), 'utf8'),
+        );
+        const labels = Object.entries(locale)
+            .filter(([key]) => /^globalSettings\.deletion\.(key\.|temporary\.call)/.test(key))
+            .map(([, label]) => label);
+        expect(labels.length).toBeGreaterThan(5);
+        expect(labels.filter((label) => twice.test(label))).toEqual([]);
     });
 });
