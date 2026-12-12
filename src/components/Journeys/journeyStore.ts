@@ -1,5 +1,11 @@
 /* eslint-disable max-classes-per-file -- the two errors of the store port belong together */
-import type { Journey, JourneyLevel } from './journey';
+import {
+    DEFAULT_REGISTRATION_ENTRY,
+    registrationEntryProblems,
+    type Journey,
+    type JourneyLevel,
+    type RegistrationEntry,
+} from './journey';
 import type { JourneyLayer } from './journeyEditing';
 import { isDraftId, issueDraftIds } from './ids';
 
@@ -19,6 +25,11 @@ export interface StoredLayer {
     version: number;
 }
 
+export interface StoredEntry {
+    entry: RegistrationEntry;
+    version: number;
+}
+
 export interface JourneyStore {
     loadPlatform(): Promise<StoredJourney[]>;
     savePlatform(journey: Journey, version: number): Promise<StoredJourney>;
@@ -26,6 +37,9 @@ export interface JourneyStore {
     loadLayers(level: Exclude<JourneyLevel, 'platform'>, ownerId: string): Promise<StoredLayer[]>;
     /** Resolves `undefined` when the layer is empty and was removed. */
     saveLayer(layer: JourneyLayer, version: number): Promise<StoredLayer | undefined>;
+    /** Version 0 with the default entry while none is stored. Platform only. */
+    loadEntry(): Promise<StoredEntry>;
+    saveEntry(entry: RegistrationEntry, version: number): Promise<StoredEntry>;
 }
 
 /** Someone saved after this admin loaded: reload, then edit again. */
@@ -199,7 +213,14 @@ export const saveLayerChanges = async (
 };
 
 /** A store in memory with the same version and id rules as the server; for stories and tests. */
-export const memoryJourneyStore = (initial: Journey[] = [], layers: JourneyLayer[] = []): JourneyStore => {
+export const memoryJourneyStore = (
+    initial: Journey[] = [],
+    layers: JourneyLayer[] = [],
+    initialEntry?: RegistrationEntry,
+): JourneyStore => {
+    let storedEntry: StoredEntry = initialEntry
+        ? { entry: structuredClone(initialEntry), version: 1 }
+        : { entry: DEFAULT_REGISTRATION_ENTRY, version: 0 };
     const journeys = new Map<string, StoredJourney>(
         initial.map((journey) => [journey.id, { journey: structuredClone(journey), version: 1 }]),
     );
@@ -240,6 +261,14 @@ export const memoryJourneyStore = (initial: Journey[] = [], layers: JourneyLayer
             const entry = { layer: issueDraftIds(structuredClone(layer)), version: version + 1 };
             stored.set(key, entry);
             return structuredClone(entry);
+        },
+        loadEntry: async () => structuredClone(storedEntry),
+        saveEntry: async (next, version) => {
+            check(storedEntry.version, version);
+            const problem = registrationEntryProblems(next)[0];
+            if (problem) throw new JourneyRejectedError(`${problem.field}: ${problem.code}`);
+            storedEntry = { entry: structuredClone(next), version: version + 1 };
+            return structuredClone(storedEntry);
         },
     };
 };

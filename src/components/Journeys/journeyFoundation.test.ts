@@ -160,30 +160,28 @@ describe('order, kinds and copies (#1566)', () => {
     const idOf = (journey: Journey, core: string) =>
         journey.phases.departure.find((step) => step.core === core)?.id as string;
 
-    it('moves the postcode down only together with the Beratungsstelle (Frank, 2026-11-24)', () => {
+    it('moves the postcode on its own (ADR-040 decision 9)', () => {
         const journey = mail();
         const postcode = idOf(journey, 'postcode');
         expect(canMoveBy(journey, 'departure', postcode, 1)).toBe(true);
         const steps = moveStep(journey, 'departure', postcode, 2).phases.departure;
-        const at = steps.findIndex((step) => step.id === postcode);
-        expect(steps[at + 1].core).toBe('agency');
+        expect(steps.map((step) => step.core).slice(0, 3)).toEqual(['topic', 'agency', 'postcode']);
     });
 
-    it('does not offer "move up" for the step right after the topic', () => {
+    it('offers no "move up" for the step right after the topic: the topic stays first (ADR-040 T1)', () => {
         const journey = mail();
         const second = journey.phases.departure[1];
         expect(canMoveBy(journey, 'departure', second.id, -1)).toBe(false);
     });
 
-    it('puts a postcode added back before the Beratungsstelle', () => {
+    it('adds a postcode back at the end, where it was asked for', () => {
         const journey = mail();
         const without: Journey = {
             ...journey,
             phases: { ...journey.phases, departure: journey.phases.departure.filter((s) => s.core !== 'postcode') },
         };
         const back = addStep(without, 'departure', { kind: 'core', core: 'postcode' }, 'pc');
-        const order = back.phases.departure.map((step) => step.core);
-        expect(order.indexOf('postcode')).toBeLessThan(order.indexOf('agency'));
+        expect(back.phases.departure.at(-1)?.core).toBe('postcode');
     });
 
     it('refuses a step kind the phase does not have', () => {
