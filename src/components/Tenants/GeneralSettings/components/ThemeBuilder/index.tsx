@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Form, FormInstance, Modal } from 'antd';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Form, FormInstance } from 'antd';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
-import { appURL } from '../../../../../appConfig';
 import { CardEditable } from '../../../../CardEditable';
 import { coloursHelp } from './help';
 import { ColorPresets } from './ColorPresets';
@@ -25,9 +24,11 @@ import {
     TenantSeeds,
 } from '../../../../../utils/themeSeeds';
 import iphoneFrame from '../../../../../resources/img/theme-preview/iphone-14-pro.png';
-import { buildPreviewUrl } from './previewUrl';
+import { ThemePreviewMock } from './ThemePreviewMock';
 import styles from './styles.module.scss';
 import { HintText } from '../../../../HintText';
+import { normalizeHexColor } from '../../../../../utils/colorContrastRating';
+import { Modal } from '../../../../Modal';
 
 interface ThemeBuilderProps {
     tenantId: string;
@@ -49,11 +50,6 @@ interface ThemeEditorModalProps {
     locks: { accentDark: boolean; accentLight: boolean; signal: boolean };
     onCancel: () => void;
     onSubmit: (values: any) => void;
-    /**
-     * Origin serving the end-user app. Defaults to configured `appURL`.
-     * Stories and unit tests MUST pass a stub so they never hit the network.
-     */
-    appBaseUrl?: string;
 }
 
 const seedIsTooPale = (seeds: TenantSeeds): boolean => {
@@ -69,6 +65,37 @@ const seedSignalTooClose = (seeds: TenantSeeds): boolean => {
 };
 
 const SCROLL_EPSILON = 8;
+
+/** Pause after the last colour change before the draft phone takes the new colours. */
+const PREVIEW_DEBOUNCE_MS = 300;
+
+/**
+ * The draft seeds the phone shows: they follow the form only after a pause, and only while the dark
+ * accent is a full colour, so dragging the picker does not recolour the phone on every step and a
+ * partial value never shows (review on ORISO-Frontend#2926).
+ */
+const useSettledPreviewSeeds = (seeds: TenantSeeds): TenantSeeds => {
+    const [settled, setSettled] = useState(seeds);
+    const key = [getAccentDark(seeds), getAccentLight(seeds), getSignal(seeds)].join('|');
+    useEffect(() => {
+        // Every change settles after the pause; a dark accent that is not a full colour yet keeps the
+        // last full one, so edits of the other two colours are never dropped.
+        const timer = window.setTimeout(
+            () =>
+                setSettled((previous) => ({
+                    ...seeds,
+                    accentDark: normalizeHexColor(getAccentDark(seeds))
+                        ? getAccentDark(seeds)
+                        : getAccentDark(previous),
+                })),
+            PREVIEW_DEBOUNCE_MS,
+        );
+        return () => window.clearTimeout(timer);
+        // `key` stands for the three colours; `seeds` is a new object on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
+    return settled;
+};
 
 const getThemeRows = (tokens: Record<string, string>, t: (key: string) => string) => [
     {
@@ -203,57 +230,40 @@ const ThemeBuilderForm = ({ form, storedSeeds, locks, editing, saveRejected = fa
     );
 };
 
-// The configured app host, or nothing: the mock-up must not show a host this environment does not
-// serve (ORISO-Helm#368).
-const previewHost = (appBaseUrl: string): string => {
-    try {
-        return new URL(appBaseUrl).host;
-    } catch {
-        return '';
-    }
-};
-
 const PhoneThemePreview = ({
     labelKey,
+    mockLabelKey,
     seeds,
-    appBaseUrl = appURL,
 }: {
     labelKey: string;
+    mockLabelKey: string;
     seeds: TenantSeeds;
-    appBaseUrl?: string;
 }) => {
     const { t } = useTranslation();
-    const url = buildPreviewUrl(appBaseUrl, seeds);
+    const captionId = useId();
+    const descriptionId = useId();
+    // Nothing to show before there is a full dark accent: the palette would fall back to Caritas red.
+    const hasAccentDark = Boolean(normalizeHexColor(getAccentDark(seeds)));
 
+    // A picture, not a page (product owner, 11 Dec): no iframe, no app URL. Screen readers get the
+    // caption as name and one sentence as description; the fake chat inside is hidden and inert.
     return (
-        <figure className={styles.phonePreview}>
-            <figcaption className={styles.phonePreviewLabel}>{t(labelKey)}</figcaption>
+        <figure className={styles.phonePreview} aria-labelledby={captionId} aria-describedby={descriptionId}>
+            <figcaption id={captionId} className={styles.phonePreviewLabel}>
+                {t(labelKey)}
+            </figcaption>
+            <span id={descriptionId} hidden>
+                {t(mockLabelKey)}
+            </span>
             <div className={styles.phoneFrame}>
                 <div className={styles.phoneScreen}>
-                    {url ? (
-                        <div className={styles.frameWrap}>
-                            {/* No CSP frame-ancestors on the app today; recommended
-                                in ORISO-Frontend#144 if embedding constraints are
-                                added later. Do not invent a CSP in this repo. */}
-                            <iframe
-                                key={url}
-                                className={styles.frame}
-                                src={url}
-                                title={t('theme.builder.preview.frameTitle')}
-                                data-testid="preview-frame"
-                                sandbox="allow-scripts allow-same-origin"
-                                tabIndex={-1}
-                            />
-                            <div className={styles.frameShield} data-testid="preview-frame-shield" />
-                        </div>
+                    {hasAccentDark ? (
+                        <ThemePreviewMock seeds={seeds} />
                     ) : (
-                        <div className={styles.frameEmpty}>{t('theme.builder.preview.empty')}</div>
+                        <div className={styles.screenEmpty}>{t('theme.builder.preview.empty')}</div>
                     )}
                 </div>
                 <img className={styles.phoneFrameImage} src={iphoneFrame} alt="" aria-hidden="true" />
-                <span className={styles.phoneAddressText} aria-hidden="true" data-testid="preview-address">
-                    {previewHost(appBaseUrl)}
-                </span>
             </div>
         </figure>
     );
@@ -266,7 +276,6 @@ export const ThemeEditorModal = ({
     locks,
     onCancel,
     onSubmit,
-    appBaseUrl = appURL,
 }: ThemeEditorModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
@@ -285,11 +294,17 @@ export const ThemeEditorModal = ({
         signal: signal ?? getSignal(storedSeeds),
     };
 
+    const previewSeeds = useSettledPreviewSeeds(draftSeeds);
+
+    // Load the stored colours when the dialog opens, not on every parent render: the parent builds
+    // `initialValues` anew each time, and a background refetch must not wipe the admin's draft.
+    const wasOpen = useRef(false);
     useEffect(() => {
-        if (open) {
+        if (open && !wasOpen.current) {
             form.setFieldsValue(initialValues);
             setSaveRejected(false);
         }
+        wasOpen.current = open;
     }, [form, initialValues, open]);
 
     const handleFinish = (values: { theming?: { primaryColor?: string; accent?: string } }) => {
@@ -405,13 +420,20 @@ export const ThemeEditorModal = ({
     return (
         <Modal
             open={open}
-            footer={null}
-            closable={false}
-            destroyOnHidden
-            width="100vw"
-            className={styles.themeFullscreenModal}
-            wrapClassName={styles.themeFullscreenModalWrap}
-            onCancel={onCancel}
+            icon={<PaletteOutlinedIcon />}
+            titleKey="settings.colors"
+            descriptionKey="settings.colors.howto"
+            descriptionFullWidth
+            cancelLabelKey="card.edit.cancel"
+            okLabelKey="card.edit.save"
+            onConfirm={() => form.submit()}
+            onClose={onCancel}
+            // A stray click beside the wide sheet must not throw away edited colours; Abbrechen, X and
+            // Escape still close it.
+            maskClosable={false}
+            width={1080}
+            scrollableBody
+            wrapperTestId="theme-editor-dialog"
         >
             <Form
                 validateTrigger={['onSubmit', 'onChange']}
@@ -423,15 +445,9 @@ export const ThemeEditorModal = ({
                 initialValues={initialValues}
                 onFinish={handleFinish}
                 onFinishFailed={handleFinishFailed}
-                className={styles.themeEditorForm}
             >
                 <div className={styles.themeEditorShell}>
-                    <aside className={styles.themeEditorPanel}>
-                        <div className={styles.themeEditorIntro}>
-                            <PaletteOutlinedIcon />
-                            <h2>{t('settings.colors')}</h2>
-                            <p>{t('settings.colors.howto')}</p>
-                        </div>
+                    <div className={styles.themeEditorPanel}>
                         <ThemeBuilderForm
                             form={form}
                             storedSeeds={storedSeeds}
@@ -439,15 +455,7 @@ export const ThemeEditorModal = ({
                             editing
                             saveRejected={saveRejected}
                         />
-                        <div className={styles.themeEditorActions}>
-                            <button className={styles.themeTextButton} type="button" onClick={onCancel}>
-                                {t('card.edit.cancel')}
-                            </button>
-                            <button className={styles.themeTextButton} type="submit">
-                                {t('card.edit.save')}
-                            </button>
-                        </div>
-                    </aside>
+                    </div>
                     <div className={styles.themePreviewRegion}>
                         {/* Focusable scroll region: keyboard users must reach the panel
                             to pan between phones when it still overflows (axe:
@@ -461,13 +469,13 @@ export const ThemeEditorModal = ({
                         >
                             <PhoneThemePreview
                                 labelKey="theme.builder.preview.current"
+                                mockLabelKey="theme.builder.preview.mockCurrent"
                                 seeds={storedSeeds}
-                                appBaseUrl={appBaseUrl}
                             />
                             <PhoneThemePreview
                                 labelKey="theme.builder.preview.new"
-                                seeds={draftSeeds}
-                                appBaseUrl={appBaseUrl}
+                                mockLabelKey="theme.builder.preview.mockNew"
+                                seeds={previewSeeds}
                             />
                         </section>
                         {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
@@ -497,7 +505,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const [editorOpen, setEditorOpen] = useState(false);
     const { settings } = useAppConfigContext();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
-    const { data: inheritedData } = usePublicTenantData();
+    const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
 
     const locks = {
         accentDark:
@@ -554,7 +562,9 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                 key={`theme-builder-${effectiveAccentDark}-${effectiveAccentLight}-${effectiveSignal}-${locks.accentDark}-${locks.accentLight}-${locks.signal}`}
                 allowEdit={canEdit}
                 readOnlyAccess={readOnly}
-                isLoading={isLoading}
+                // The inherited Träger colours decide the editor's start values: no editing before
+                // they are loaded (review on Admin#1764).
+                isLoading={isLoading || inheritedLoading}
                 titleKey="settings.colors"
                 subTitle={t<string>('settings.colors.howto')}
                 onEdit={() => setEditorOpen(true)}
@@ -566,9 +576,11 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
             >
                 <ThemeSummary seeds={effectiveSeeds} />
             </CardEditable>
-            {canEdit && (
+            {/* Mounted only while open: every opening starts from the stored colours, and the shared
+                Modal hands focus back to Bearbeiten when it unmounts. */}
+            {canEdit && editorOpen && (
                 <ThemeEditorModal
-                    open={editorOpen}
+                    open
                     initialValues={initialValues}
                     storedSeeds={effectiveSeeds}
                     locks={locks}
