@@ -19,9 +19,6 @@ vi.mock('../../components/GlobalSettings/TranslationApiKeysCardContainer', () =>
 vi.mock('../../components/GlobalSettings/DocumentMasterDataCardContainer', () => ({
     DocumentMasterDataCardContainer: () => <div data-testid="document-card" />,
 }));
-vi.mock('../../components/GlobalSettings/AccountInactivitySettingsCard', () => ({
-    AccountInactivitySettingsCardContainer: () => <div />,
-}));
 vi.mock('../../components/GlobalSettings/OneTopicPerAgencySettingsCard', () => ({
     OneTopicPerAgencySettingsCardContainer: () => <div data-testid="topics-card" />,
 }));
@@ -37,8 +34,8 @@ vi.mock('../../components/GlobalSettings/TemporaryAccountSettingsCards', () => (
 vi.mock('../../components/GlobalSettings/ChatRecoverySettingsCard', () => ({
     ChatRecoverySettingsCard: () => <div />,
 }));
-vi.mock('../../components/GlobalSettings/SessionPolicySettingsCard', () => ({
-    SessionPolicySettingsCardContainer: () => <div data-testid="session-policy-card" />,
+vi.mock('../../components/GlobalSettings/DeletionSettingsCard', () => ({
+    DeletionSettingsCardContainer: () => <div data-testid="deletion-settings-card" />,
 }));
 vi.mock('../../components/GlobalSettings/StatisticsSettingsCard', () => ({
     StatisticsSettingsCardContainer: () => <div data-testid="statistics-settings-card" />,
