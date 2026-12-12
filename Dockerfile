@@ -11,8 +11,11 @@ FROM ${ADMIN_RUNTIME_IMAGE}
 # raise it with the next OpenSSL CVE.
 # sqlite-libs 3.54.1-r0 (pulled in by nodejs) fixes CVE-2026-119373, -119374
 # and -119379.
+# nodejs 24.24.0-r0 fixes CVE-2026-143941, -143942, -143943 and -143948 (HIGH,
+# Trivy image gate from 11 Dec 2026). The floor also misses a cached layer
+# that still holds 24.22.3-r0.
 RUN apk upgrade --no-cache \
-    && apk add --no-cache nodejs 'libxml2>=2.13.9-r5' \
+    && apk add --no-cache 'nodejs>=24.24.0-r0' 'libxml2>=2.13.9-r5' \
         'libssl3>=3.5.10-r0' 'libcrypto3>=3.5.10-r0' \
         'sqlite-libs>=3.54.1-r0' \
     && node --version
