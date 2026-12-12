@@ -9,7 +9,7 @@ import type { DeletionPreset } from '../../../types/DeletionSettings';
 import { CardGrid } from '../../CardGrid';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
-import { DeletionSettingsCardContainer } from '.';
+import { CONFIGURATION_LOG_PATH, DeletionSettingsCardContainer } from '.';
 
 const URL = {
     deletion: '*/service/useradmin/deletion-settings',
@@ -101,11 +101,10 @@ export const Default: Story = {
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
         await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeEnabled();
-        const link = canvas.getByTestId('validity-deletion.chatType.MAIL.readWindow');
-        // The app runs under /admin, so the router puts its base path in front.
-        await expect(link.getAttribute('href')).toMatch(
-            /\/logs\/configuration\?settingKey=deletion\.chatType\.MAIL\.readWindow$/,
-        );
+        const validity = canvas.getByTestId('validity-deletion.chatType.MAIL.readWindow');
+        await expect(validity).toHaveTextContent('Gilt seit 11. Dezember 2026 · für neue Ratsuchende');
+        // A link to the configuration log only once that tab has a route (ORISO-Admin#1368).
+        await expect(validity.tagName).toBe(CONFIGURATION_LOG_PATH ? 'A' : 'SPAN');
         await expect(canvas.getAllByText('Wird noch nicht angewendet').length).toBeGreaterThan(0);
     },
 };

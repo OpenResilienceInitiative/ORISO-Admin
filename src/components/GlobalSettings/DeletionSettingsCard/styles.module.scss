@@ -64,6 +64,14 @@
     line-height: 1rem;
 }
 
+/* ADR-049 D2 under each value, as text while the configuration log tab does not exist yet. */
+.validityText {
+    align-self: flex-start;
+    color: var(--m3-on-surface-variant);
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
 /* ADR-049 D2 under each value, a link to its history in the configuration log. */
 .validity {
     align-self: flex-start;

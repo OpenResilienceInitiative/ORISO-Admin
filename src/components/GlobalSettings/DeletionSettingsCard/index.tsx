@@ -191,14 +191,21 @@ const areaTitleKey = (key: DeletionSettingKey) =>
         ? `${PREFIX}.notice.title`
         : `${PREFIX}.chat.${key.split('.')[2]}.title`;
 
-/** Where the configuration log shows the history of one value (the log tab is built in ORISO-Admin#1367). */
-export const configurationLogHref = (settingKey: string) =>
-    `${routePathNames.logs}/configuration?settingKey=${encodeURIComponent(settingKey)}`;
+/**
+ * The configuration log tab. Its route comes with the Logs pages (ORISO-Admin#1368); until it is
+ * registered, a link would open "page not found", so the values show their date as plain text.
+ */
+const ROUTES: Partial<Record<string, string>> = routePathNames;
+export const CONFIGURATION_LOG_PATH = ROUTES.configurationLogs;
+
+/** Where the configuration log shows the history of one value; undefined while that tab does not exist. */
+export const configurationLogHref = (settingKey: string, logPath = CONFIGURATION_LOG_PATH) =>
+    logPath ? `${logPath}?settingKey=${encodeURIComponent(settingKey)}` : undefined;
 
 /**
  * ADR-049 D2 under each value: since when it applies and whom a change affects. It links to the
- * value's history in the configuration log. `since`: a date, null for the default, undefined when
- * the store does not report it.
+ * value's history in the configuration log once that tab exists. `since`: a date, null for the
+ * default, undefined when the store does not report it.
  */
 const Validity = ({
     settingKey,
@@ -214,8 +221,16 @@ const Validity = ({
     if (since === null) start = t(`${PREFIX}.validity.default`);
     else if (since) start = t(`${PREFIX}.validity.since`, { date: formatDate(since, i18n.language) });
     const text = `${start} · ${t(`${PREFIX}.validity.${appliesTo}`)}`;
+    const href = configurationLogHref(settingKey);
+    if (!href) {
+        return (
+            <span className={styles.validityText} data-testid={`validity-${settingKey}`}>
+                {text}
+            </span>
+        );
+    }
     return (
-        <Link className={styles.validity} to={configurationLogHref(settingKey)} data-testid={`validity-${settingKey}`}>
+        <Link className={styles.validity} to={href} data-testid={`validity-${settingKey}`}>
             {text}
         </Link>
     );

@@ -13,7 +13,13 @@ import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSes
 import type { DeletionPreset } from '../../../types/DeletionSettings';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
-import { DeletionSettingsCard, DeletionSettingsCardContainer, rebaseDraft } from '.';
+import {
+    CONFIGURATION_LOG_PATH,
+    DeletionSettingsCard,
+    DeletionSettingsCardContainer,
+    configurationLogHref,
+    rebaseDraft,
+} from '.';
 
 const URL = {
     deletion: '*/service/useradmin/deletion-settings',
@@ -95,20 +101,40 @@ describe('preset detection', () => {
 });
 
 describe('each value', () => {
-    it('shows since when it applies and whom it affects (D2), linking to the configuration log', async () => {
+    it('shows since when it applies and whom it affects (D2)', async () => {
         showCard();
         const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
         expect(mail).toHaveTextContent('Gilt seit 11. Dezember 2026 · für neue Ratsuchende');
-        expect(mail).toHaveAttribute('href', '/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow');
         expect(screen.getByTestId('validity-deletion.chatType.INTERNAL_GROUP_CHAT.retention')).toHaveTextContent(
             '· sofort für Beratende',
         );
         expect(screen.getByTestId('validity-accountInactivity.consultantMonths')).toHaveTextContent(
             'sofort für Beratende',
         );
+    });
+
+    it('builds the configuration log address with the value as filter', () => {
+        expect(configurationLogHref('deletion.chatType.MAIL.readWindow', '/admin/logs/configuration')).toBe(
+            '/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow',
+        );
+        expect(configurationLogHref('sessionPolicy.asker', undefined)).toBeUndefined();
+    });
+
+    // The tab comes with the Logs pages (ORISO-Admin#1368); a link before that would open "page not found".
+    it.runIf(!CONFIGURATION_LOG_PATH)('shows the date as plain text while that tab has no route', async () => {
+        showCard();
+        const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+        expect(mail.tagName).toBe('SPAN');
+        expect(screen.queryByRole('link', { name: /Gilt seit/ })).toBeNull();
+    });
+
+    it.runIf(CONFIGURATION_LOG_PATH)('links each value to its history once that tab exists', async () => {
+        showCard();
+        const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+        expect(mail).toHaveAttribute('href', `${CONFIGURATION_LOG_PATH}?settingKey=deletion.chatType.MAIL.readWindow`);
         expect(screen.getByTestId('validity-sessionPolicy.asker')).toHaveAttribute(
             'href',
-            '/admin/logs/configuration?settingKey=sessionPolicy.asker',
+            `${CONFIGURATION_LOG_PATH}?settingKey=sessionPolicy.asker`,
         );
     });
 
