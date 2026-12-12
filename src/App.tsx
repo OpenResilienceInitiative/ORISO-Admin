@@ -149,7 +149,6 @@ export const App = () => {
     const canManageGlobalSettings = isSuperAdmin && can(PermissionAction.Update, Resource.Tenant);
     const canReadTopics = can(PermissionAction.Read, Resource.Topic);
     const canEditTopics = can([PermissionAction.Update, PermissionAction.Create], Resource.Topic);
-    const topicsAvailable = canReadTopics || canEditTopics || Boolean(data?.settings?.featureTopicsEnabled);
     const canOpenSettings = canReadTenant || canReadLegalText;
     const settingsRoutes = [
         {
@@ -336,26 +335,23 @@ export const App = () => {
                                     path={`${routePathNames.agency}/:id/initial-meeting`}
                                     element={<AgencyInitialMeetingRedirect />}
                                 />
-                                {topicsAvailable && (
-                                    <>
-                                        <Route
-                                            path={routePathNames.topics}
-                                            element={requireRouteAccess(
-                                                canReadTopics,
-                                                isSuperAdmin ? (
-                                                    // The platform admin keeps the catalogue under Settings → Themen.
-                                                    <Navigate to={`${routePathNames.themeSettings}/topics`} replace />
-                                                ) : (
-                                                    <LazyTopicList />
-                                                ),
-                                            )}
-                                        />
-                                        <Route
-                                            path={`${routePathNames.topics}/:id`}
-                                            element={requireRouteAccess(canEditTopics, <LazyTopicEditOrAdd />)}
-                                        />
-                                    </>
-                                )}
+                                {/* Topics are always on (ORISO-Frontend#2926); access follows the topic permissions. */}
+                                <Route
+                                    path={routePathNames.topics}
+                                    element={requireRouteAccess(
+                                        canReadTopics,
+                                        isSuperAdmin ? (
+                                            // The platform admin keeps the catalogue under Settings → Themen.
+                                            <Navigate to={`${routePathNames.themeSettings}/topics`} replace />
+                                        ) : (
+                                            <LazyTopicList />
+                                        ),
+                                    )}
+                                />
+                                <Route
+                                    path={`${routePathNames.topics}/:id`}
+                                    element={requireRouteAccess(canEditTopics, <LazyTopicEditOrAdd />)}
+                                />
                                 {/* Start page for every role (ORISO-Admin#1323). */}
                                 <Route path={routePathNames.home} element={<LazyHomePage />} />
                                 {/* Bare /admin goes to Home; without this the catch-all below would flash "not found". */}

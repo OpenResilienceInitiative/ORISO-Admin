@@ -28,7 +28,6 @@ import { AgencySettings } from './components/AgencySettings';
 import { AgencyDepartmentDetails } from './components/DepartmentDetails';
 import { AgencyGeneralInformation } from './components/GeneralInformation';
 import { RegistrationSettings } from './components/RegistrationSettings';
-import { NoTopicConfirmModal } from './components/NoTopicConfirm';
 import { ManagedEntityStatus } from '../../../components/EntityStatusCard';
 import { AgencyMasterDataTile } from './components/MasterDataTile';
 import { AgencyTileGrid, type AgencyTile, type AgencyTileLayout } from './AgencyTileGrid';
@@ -81,6 +80,10 @@ function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
     return data?.length === 0 || (data?.length === 1 && data[0].from === '00000' && data[0].until === '99999');
 }
 
+/** ORISO-Frontend#2926: the service's reason when an active centre would be left without a topic. */
+const AGENCY_CONTAINS_NO_TOPICS = 'AGENCY_CONTAINS_NO_TOPICS';
+const NO_TOPIC_KEY = 'entityStatus.activationNoTopic';
+
 const DEFAULT_MIN_AGE = 18;
 const DEFAULT_MAX_AGE = 100;
 
@@ -128,21 +131,7 @@ const AgencyPageEditForm = ({
     const { can: canDo } = useUserPermissions();
     const [isReadOnly, setReadOnly] = useState(isEditing);
     const [submitted, setSubmitted] = useState(false);
-    const [pendingNoTopicForm, setPendingNoTopicForm] = useState<Record<string, unknown> | null>(null);
-    const [pendingStatusConfirmation, setPendingStatusConfirmation] = useState<{
-        entityId: string;
-        resolve: (approved: boolean) => void;
-    } | null>(null);
-    // Leaving the selected centre must cancel its outstanding approval, never write its status later.
-    // The cleanup also runs when the pending value changes to null after an answer. That is safe only because a
-    // promise settles once: `confirmNoTopicActivation` resolves with true before it clears the state, so the
-    // `resolve(false)` of this cleanup comes second and changes nothing. Keep that order.
-    useEffect(() => () => pendingStatusConfirmation?.resolve(false), [id, pendingStatusConfirmation]);
     const [departmentFieldRequest, setDepartmentFieldRequest] = useState(0);
-    const [pendingCardSave, setPendingCardSave] = useState<{
-        formData: Record<string, unknown>;
-        options?: { onError?: () => void; form?: ReturnType<typeof Form.useForm>[0] };
-    } | null>(null);
     const { data: agencyData, isLoading, error: agencyError } = useAgencyData({ id });
     // 403 and 404 are surfaced identically here so a foreign agency's mere existence
     // isn't observable from the UI. Any other failure keeps rendering the (empty) page
@@ -162,11 +151,7 @@ const AgencyPageEditForm = ({
     } = useDpaGate(tenantId ?? 0, !isEditing && isTenantScopedAdmin);
     const [form] = Form.useForm();
     const { mutate, mutateAsync, isPending: isAgencySaving } = useAgencyUpdate(id);
-    const {
-        data: tenantTopics,
-        isLoading: tenantTopicsLoading,
-        isError: tenantTopicsError,
-    } = useTenantTopics(true, true, { failClosed: true });
+    const { data: tenantTopics } = useTenantTopics(true);
     const legalDataMissing = useAgencyLegalDataMissing(agencyData);
     const hasNewLegalTemplate = useHasUnreadLegalProposals('agency', id, isEditing && !isAgencyInaccessible);
     let legalTabIcon: ReactElement | null = null;
@@ -297,6 +282,23 @@ const AgencyPageEditForm = ({
         };
     }, []);
 
+    /**
+     * ORISO-Frontend#2926: a Beratungsstelle cannot be active without a topic. The message lands on the
+     * topic field when the form shows one, otherwise it is said in a notification.
+     */
+    const showNoTopicError = useCallback(
+        (cardForm?: ReturnType<typeof Form.useForm>[0]) => {
+            const message = t(NO_TOPIC_KEY);
+            if (cardForm && isFieldMounted(cardForm, 'topicIds')) {
+                cardForm.setFields([{ name: 'topicIds', errors: [message] }]);
+                cardForm.scrollToField('topicIds', { focus: true });
+                return;
+            }
+            snackbar.error({ message });
+        },
+        [t],
+    );
+
     const persistAgency = useCallback(
         (formData) => {
             if (!isEditing && !canCreateAgency) return;
@@ -334,12 +336,30 @@ const AgencyPageEditForm = ({
                     setSubmitted(false);
                     setReadOnly(true);
                 },
-                () => {
-                    if (isMounted.current) setSubmitted(false);
+                (error) => {
+                    if (!isMounted.current) return;
+                    setSubmitted(false);
+                    if (
+                        error instanceof Response &&
+                        error.status === 400 &&
+                        error.headers.get('X-Reason') === AGENCY_CONTAINS_NO_TOPICS
+                    ) {
+                        showNoTopicError(form);
+                    }
                 },
             );
         },
-        [buildAgencyUpdateData, canCreateAgency, isEditing, isSuperAdmin, mutateAsync, navigate, t],
+        [
+            buildAgencyUpdateData,
+            canCreateAgency,
+            form,
+            isEditing,
+            isSuperAdmin,
+            mutateAsync,
+            navigate,
+            showNoTopicError,
+            t,
+        ],
     );
 
     /**
@@ -381,17 +401,19 @@ const AgencyPageEditForm = ({
                 return;
             }
 
-            const isActivatingCounselling =
-                formData.online === true && (!agencyData?.id || initialValues.online === false);
-            const tenantOffersTopics = (tenantTopics?.length ?? 0) > 0;
-            if (isActivatingCounselling && tenantOffersTopics && normalizeTopicIds(formData.topicIds).length === 0) {
-                setPendingNoTopicForm(formData);
+            // ORISO-Frontend#2926: a centre that is online needs at least one topic. Say so on the topic field.
+            // Only where that field is shown (the Träger offers topics); otherwise the service creates the
+            // centre offline anyway.
+            const topicFieldShown = (tenantTopics?.length ?? 0) > 0;
+            if (topicFieldShown && formData.online === true && normalizeTopicIds(formData.topicIds).length === 0) {
+                showNoTopicError(form);
+                setSubmitted(false);
                 return;
             }
 
             persistAgency(formData);
         },
-        [agencyData?.id, form, initialValues.online, isSuperAdmin, persistAgency, t, tenantTopics?.length],
+        [form, isSuperAdmin, persistAgency, showNoTopicError, t, tenantTopics?.length],
     );
 
     const persistCard = useCallback(
@@ -403,6 +425,14 @@ const AgencyPageEditForm = ({
             mutate(formData, {
                 onError: async (error) => {
                     options?.onError?.();
+                    if (
+                        error instanceof Response &&
+                        error.status === 400 &&
+                        error.headers.get('X-Reason') === AGENCY_CONTAINS_NO_TOPICS
+                    ) {
+                        showNoTopicError(options?.form);
+                        return;
+                    }
                     const validationError = await parseAgencyFieldValidationError(error);
                     if (validationError) {
                         const message = t(validationError.translationKey);
@@ -439,77 +469,12 @@ const AgencyPageEditForm = ({
                 },
             });
         },
-        [isEditing, mutate, t],
+        [isEditing, mutate, showNoTopicError, t],
     );
 
-    let activationBlockedReason: string | undefined;
-    if (tenantTopicsLoading) activationBlockedReason = 'entityStatus.activationTopicsLoading';
-    else if (tenantTopicsError) activationBlockedReason = 'entityStatus.activationTopicsError';
-    const beforeStatusChange = useCallback(
-        async (active: boolean, currentActive: boolean) => {
-            if (!active || currentActive) return true;
-            if (activationBlockedReason) return false;
-            if ((tenantTopics?.length ?? 0) === 0 || normalizeTopicIds(initialValues.topicIds).length > 0) return true;
-            return new Promise<boolean>((resolve) => {
-                setPendingStatusConfirmation({ entityId: id ?? '', resolve });
-            });
-        },
-        [id, activationBlockedReason, initialValues.topicIds, tenantTopics?.length],
-    );
-
-    const confirmNoTopicActivation = useCallback(() => {
-        if (pendingStatusConfirmation) {
-            pendingStatusConfirmation.resolve(pendingStatusConfirmation.entityId === id);
-            setPendingStatusConfirmation(null);
-            return;
-        }
-        if (pendingCardSave) {
-            const pending = pendingCardSave;
-            setPendingCardSave(null);
-            persistCard(pending.formData, pending.options);
-            return;
-        }
-
-        const formData = pendingNoTopicForm;
-        setPendingNoTopicForm(null);
-        if (formData) {
-            persistAgency(formData);
-        }
-    }, [id, pendingStatusConfirmation, pendingCardSave, pendingNoTopicForm, persistAgency, persistCard]);
-
-    const cancelNoTopicActivation = useCallback(() => {
-        if (pendingStatusConfirmation) {
-            pendingStatusConfirmation.resolve(false);
-            setPendingStatusConfirmation(null);
-            return;
-        }
-        if (pendingCardSave) {
-            pendingCardSave.options?.onError?.();
-            setPendingCardSave(null);
-            return;
-        }
-
-        setPendingNoTopicForm(null);
-        setSubmitted(false);
-    }, [pendingStatusConfirmation, pendingCardSave]);
-
-    const onSaveCard = useCallback(
-        (formData, options?: { onError?: () => void; form?: ReturnType<typeof Form.useForm>[0] }) => {
-            const isActivatingCounselling = formData.online === true && initialValues.online === false;
-            const tenantOffersTopics = (tenantTopics?.length ?? 0) > 0;
-            if (
-                isActivatingCounselling &&
-                tenantOffersTopics &&
-                normalizeTopicIds(formData.topicIds ?? initialValues.topicIds).length === 0
-            ) {
-                setPendingCardSave({ formData, options });
-                return;
-            }
-
-            persistCard(formData, options);
-        },
-        [initialValues.online, initialValues.topicIds, persistCard, tenantTopics?.length],
-    );
+    // ORISO-Frontend#2926: without a saved topic the centre cannot be switched active; the status block
+    // says so and keeps its save closed. The service refuses the same (AGENCY_CONTAINS_NO_TOPICS).
+    const activationBlockedReason = normalizeTopicIds(initialValues.topicIds).length === 0 ? NO_TOPIC_KEY : undefined;
 
     const onCancel = useCallback(() => {
         if (isEditing) {
@@ -530,7 +495,7 @@ const AgencyPageEditForm = ({
                     node: (
                         <AgencyMasterDataTile
                             initialValues={initialValues}
-                            onSave={onSaveCard}
+                            onSave={persistCard}
                             departmentFieldRequest={departmentFieldRequest}
                             status={
                                 <ManagedEntityStatus
@@ -540,7 +505,6 @@ const AgencyPageEditForm = ({
                                     entityId={id}
                                     canManage
                                     targetTenantId={agencyTenantId}
-                                    onBeforeChange={beforeStatusChange}
                                     activationBlockedReason={activationBlockedReason}
                                 />
                             }
@@ -654,7 +618,7 @@ const AgencyPageEditForm = ({
                     'agency.edit.settings.legal.responsible.title',
                     responsibleTileStatus(agencyData),
                 ),
-                node: <ResponsibleSettings initialValues={initialValues} onSave={onSaveCard} />,
+                node: <ResponsibleSettings initialValues={initialValues} onSave={persistCard} />,
             },
             {
                 id: 'data-protection-contact',
@@ -663,7 +627,7 @@ const AgencyPageEditForm = ({
                     'agency.edit.settings.legal.contact.title',
                     dataProtectionContactTileStatus(agencyData, traegerDpo),
                 ),
-                node: <ContactSettings initialValues={initialValues} onSave={onSaveCard} traegerDpo={traegerDpo} />,
+                node: <ContactSettings initialValues={initialValues} onSave={persistCard} traegerDpo={traegerDpo} />,
             },
             {
                 id: 'contract-documents',
@@ -814,11 +778,6 @@ const AgencyPageEditForm = ({
                     )}
             </Page.BackWithActions>
             {agencyContent}
-            {(pendingNoTopicForm ||
-                pendingCardSave ||
-                (pendingStatusConfirmation && pendingStatusConfirmation.entityId === id)) && (
-                <NoTopicConfirmModal onConfirm={confirmNoTopicActivation} onClose={cancelNoTopicActivation} />
-            )}
         </Page>
     );
 };

@@ -85,7 +85,6 @@ const Stage = ({
                 showTenant={showTenant}
                 tenantNameOf={(row) => row.tenantName}
                 showTopics={showTopics}
-                markMissingTopics
                 onEdit={fn()}
                 onDelete={fn()}
                 ariaLabel="Beratungsstellen"

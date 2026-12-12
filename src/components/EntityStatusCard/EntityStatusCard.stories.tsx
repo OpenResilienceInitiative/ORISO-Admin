@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved
 import { expect, userEvent, within, waitFor } from 'storybook/test';
 import { http, HttpResponse, delay } from 'msw';
-import type { AnyHandler } from 'msw';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import i18n from '../../i18n';
 import { snackbar } from '../Snackbar';
@@ -660,9 +659,7 @@ export const CentreDetailsMobile: Story = {
             (client) => {
                 client.setQueryData(['AGENCY', '7'], centreFixture);
                 client.setQueryData(['AGENCY_POST_CODES', '7'], []);
-                SUPPORTED_LANGUAGES.forEach((language) =>
-                    client.setQueryData(['ALL_TOPICS', true, language, 'fail-closed'], []),
-                );
+                SUPPORTED_LANGUAGES.forEach((language) => client.setQueryData(['ALL_TOPICS', true, language], []));
                 client.setQueryData(['TRAEGER_DPO', 1], null);
             },
         ),
@@ -823,6 +820,11 @@ export const ActivationNeedsCounsellor: Story = prerequisiteRefusal(
     'AGENCY_CONTAINS_NO_CONSULTANTS',
     'Ordnen Sie der Beratungsstelle zuerst mindestens eine beratende Person zu.',
 );
+/** ORISO-Frontend#2926: the service refuses a centre without a topic (AGENCY_CONTAINS_NO_TOPICS). */
+export const ActivationNeedsTopic: Story = prerequisiteRefusal(
+    'AGENCY_CONTAINS_NO_TOPICS',
+    'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.',
+);
 export const ActivationNeedsPostcodeCoverageEnglish: Story = {
     ...prerequisiteRefusal('INVALID_OFFLINE_STATUS', 'Set the counselling centre’s postcode coverage first.'),
     beforeEach: async () => {
@@ -839,7 +841,7 @@ handlerResets.push(() => {
     topiclessActive = false;
     topiclessCommands = [];
 });
-const renderTopiclessCentre = (topicsLoaded = true) =>
+const renderTopiclessCentre = () =>
     withSeededAdminProviders(
         () => (
             <Routes>
@@ -850,14 +852,17 @@ const renderTopiclessCentre = (topicsLoaded = true) =>
         (client) => {
             client.setQueryData(['AGENCY', '7'], topiclessCentre);
             client.setQueryData(['AGENCY_POST_CODES', '7'], []);
-            if (topicsLoaded)
-                SUPPORTED_LANGUAGES.forEach((language) =>
-                    client.setQueryData(['ALL_TOPICS', true, language, 'fail-closed'], [offeredTopic]),
-                );
+            SUPPORTED_LANGUAGES.forEach((language) =>
+                client.setQueryData(['ALL_TOPICS', true, language], [offeredTopic]),
+            );
             client.setQueryData(['TRAEGER_DPO', 1], null);
         },
     );
-export const TopiclessCentreActivationConfirmation: Story = {
+/**
+ * ORISO-Frontend#2926: a Beratungsstelle without a topic cannot be switched active. The status block
+ * keeps its save closed and says what is missing; no status command is sent.
+ */
+export const TopiclessCentreActivationBlocked: Story = {
     ...CentreDetailsMobile,
     beforeEach: async () => {
         // Raised snackbars outlive a previously rendered story; start this consumer clean.
@@ -952,86 +957,15 @@ export const TopiclessCentreActivationConfirmation: Story = {
             expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
         );
         await expect(await canvas.findByText('Ada Beispiel')).toBeVisible();
-        await expect(
-            canvas.queryByText(String(i18n.t('agency.form.registrationSettings.assigned.loadError'))),
-        ).not.toBeInTheDocument();
-        await expect(body.queryByText(String(i18n.t('message.error.default')))).not.toBeInTheDocument();
         await userEvent.click(within(canvas.getByTestId('entity-status-edit')).getByRole('button'));
         await userEvent.click(within(canvas.getByTestId('entity-status-switch')).getByRole('switch'));
-        await userEvent.click(within(canvas.getByTestId('entity-status-save')).getByRole('button'));
-        let dialog = await body.findByRole('dialog');
-        await expect(topiclessCommands).toHaveLength(0);
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
-        await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());
+        // No "activate anyway": the save stays closed and the block says what is missing.
+        await expect(within(canvas.getByTestId('entity-status-save')).getByRole('button')).toBeDisabled();
+        await expect(canvas.getByTestId('entity-status-activation-blocked')).toHaveTextContent(
+            String(i18n.t('entityStatus.activationNoTopic')),
+        );
+        await expect(body.queryByRole('dialog')).not.toBeInTheDocument();
         await expect(topiclessCommands).toHaveLength(0);
         await expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false');
-        await waitFor(() => expect(within(canvas.getByTestId('entity-status-save')).getByRole('button')).toBeEnabled());
-        await userEvent.click(within(canvas.getByTestId('entity-status-save')).getByRole('button'));
-        dialog = await body.findByRole('dialog');
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Trotzdem aktivieren' }));
-        await waitFor(() =>
-            expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
-        );
-        await expect(topiclessCommands).toEqual([{ active: true }]);
-        await expect(canvas.getByText('Ada Beispiel')).toBeVisible();
-        await expect(
-            canvas.queryByText(String(i18n.t('agency.form.registrationSettings.assigned.loadError'))),
-        ).not.toBeInTheDocument();
-        await expect(body.queryByText(String(i18n.t('message.error.default')))).not.toBeInTheDocument();
-        // The snackbar host keeps an empty live region mounted; only one that says something is an alert raised.
-        await expect(body.queryAllByRole('alert').filter((alert) => alert.textContent?.trim())).toHaveLength(0);
-    },
-};
-
-let releaseOfferedTopics: (() => void) | undefined;
-let offeredTopicGate: Promise<void>;
-handlerResets.push(() => {
-    offeredTopicGate = new Promise<void>((resolve) => {
-        releaseOfferedTopics = resolve;
-    });
-});
-export const DeferredTopicLookup: Story = {
-    ...TopiclessCentreActivationConfirmation,
-    render: () => renderTopiclessCentre(false),
-    parameters: {
-        msw: {
-            handlers: [
-                http.get('*/service/topic*', async () => {
-                    await offeredTopicGate;
-                    return HttpResponse.json([offeredTopic]);
-                }),
-                // The base story declares `msw: { handlers: [...] }` (an array of handlers).
-                ...((TopiclessCentreActivationConfirmation.parameters?.msw as { handlers?: AnyHandler[] } | undefined)
-                    ?.handlers ?? []),
-            ],
-        },
-    },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        const body = within(canvasElement.ownerDocument.body);
-        await waitFor(() =>
-            expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
-        );
-        await expect(await canvas.findByText('Ada Beispiel')).toBeVisible();
-        await userEvent.click(within(canvas.getByTestId('entity-status-edit')).getByRole('button'));
-        await userEvent.click(within(canvas.getByTestId('entity-status-switch')).getByRole('switch'));
-        const save = within(canvas.getByTestId('entity-status-save')).getByRole('button');
-        await expect(save).toBeDisabled();
-        await expect(canvas.getByTestId('entity-status-activation-blocked')).toHaveTextContent('Themen werden geladen');
-        await expect(topiclessCommands).toHaveLength(0);
-        if (!releaseOfferedTopics) throw new Error('Deferred topic authority was not initialized');
-        releaseOfferedTopics();
-        await waitFor(() => expect(save).toBeEnabled());
-        await userEvent.click(save);
-        const dialog = await body.findByRole('dialog');
-        await expect(topiclessCommands).toHaveLength(0);
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Trotzdem aktivieren' }));
-        await waitFor(() =>
-            expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
-        );
-        await expect(topiclessCommands).toEqual([{ active: true }]);
-        await expect(body.queryByText(String(i18n.t('message.error.default')))).not.toBeInTheDocument();
-        // The snackbar host keeps an empty live region mounted; only one that says something is an alert raised.
-        await expect(body.queryAllByRole('alert').filter((alert) => alert.textContent?.trim())).toHaveLength(0);
     },
 };
