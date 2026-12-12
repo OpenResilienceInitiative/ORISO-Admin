@@ -65,7 +65,7 @@ describe('useDeletionSettings saving', () => {
         expect(queryClient.getQueryData(DELETION_SETTINGS_QUERY_KEY)).toEqual(kdg.deletion);
         expect(result.current.data.deletion).toEqual(kdg.deletion);
     });
-    // The UserService does not check a revision on this PUT: a stale draft would overwrite newer values.
+    // The early read refuses a stale draft before writing; the UserService's expectedValue check covers the gap after it.
     describe('reads the deletion settings again right before writing them', () => {
         const render = async () => {
             const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -77,7 +77,10 @@ describe('useDeletionSettings saving', () => {
             await waitFor(() => expect(hook.result.current.data.deletion).toEqual(dsgvo.deletion));
             return hook;
         };
-        const change = { changes: [{ key: 'deletion.chatType.MAIL.readWindow' as const, value: 'P7D' }], preset: null };
+        const change = {
+            changes: [{ key: 'deletion.chatType.MAIL.readWindow' as const, value: 'P7D', expectedValue: 'P14D' }],
+            preset: null,
+        };
 
         it('refuses to write when another admin changed them since the draft began', async () => {
             const { result } = await render();
@@ -104,6 +107,20 @@ describe('useDeletionSettings saving', () => {
             act(() => result.current.save({ deletion: change, deletionBase: dsgvo.deletion }, { onSuccess }));
             await waitFor(() => expect(onSuccess).toHaveBeenCalled());
             expect(mocks.updateDeletion).toHaveBeenCalledWith(change);
+        });
+
+        it('reports a conflict when another admin saved between the early read and the write', async () => {
+            const { result } = await render();
+            mocks.getDeletion.mockResolvedValue(dsgvo.deletion);
+            mocks.updateDeletion.mockRejectedValueOnce(new Error(FETCH_ERRORS.CONFLICT));
+            const onError = vi.fn();
+            act(() => result.current.save({ deletion: change, deletionBase: dsgvo.deletion }, { onError }));
+            await waitFor(() => expect(onError).toHaveBeenCalled());
+            expect(mocks.updateDeletion).toHaveBeenCalledWith(change);
+            const error: unknown = onError.mock.calls[0][0];
+            expect(error).toBeInstanceOf(DeletionSaveError);
+            expect(error instanceof DeletionSaveError && error.message).toBe(FETCH_ERRORS.CONFLICT);
+            expect(error instanceof DeletionSaveError && error.partial).toBe(false);
         });
     });
 });
