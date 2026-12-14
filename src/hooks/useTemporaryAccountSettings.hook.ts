@@ -3,16 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { snackbar } from '../components/Snackbar';
 import { getTemporaryAccountSettings, updateTemporaryAccountSettings } from '../api/user/temporaryAccountSettings';
 import { FETCH_ERRORS } from '../api/fetchData';
+import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 
 export const TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY = ['temporary-account-settings'] as const;
 
-const errorKey = (error: unknown) => {
-    if (!(error instanceof Error)) return 'globalSettings.temporaryAccounts.error.generic';
-    if (error.message === FETCH_ERRORS.CONFLICT) return 'globalSettings.temporaryAccounts.error.conflict';
-    if (error.message === FETCH_ERRORS.BAD_REQUEST) return 'globalSettings.temporaryAccounts.error.invalid';
-    if (error.message === FETCH_ERRORS.FORBIDDEN) return 'globalSettings.temporaryAccounts.error.forbidden';
-    return 'globalSettings.temporaryAccounts.error.generic';
-};
+const errorKey = (error: Error | Response) => settingsSaveErrorKey('globalSettings.temporaryAccounts', error);
 
 /** One resource behind both cards; each save sends the whole object with the current revision. */
 export const useTemporaryAccountSettings = (enabled = true) => {

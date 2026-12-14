@@ -1,0 +1,203 @@
+import { useEffect, type ReactElement } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+// eslint-disable-next-line import/no-unresolved -- Storybook subpath export.
+import { expect, waitFor } from 'storybook/test';
+import { delay, http, HttpResponse } from 'msw';
+import { getSessionAccessToken, getSessionRefreshToken, setSessionTokens } from '../../../api/auth/tokenSessionStore';
+import i18n from '../../../i18n';
+import type { DeletionPreset } from '../../../types/DeletionSettings';
+import { CardGrid } from '../../CardGrid';
+import type { DeletionCardData } from './deletionSettingsModel';
+import { deletionFixture } from './fixtures';
+import { CONFIGURATION_LOG_PATH, DeletionSettingsCardContainer } from '.';
+
+import { toIntlLocale } from '../../../utils/language';
+/** The fixture date as the card formats it: the day depends on the host time zone. */
+const fixtureDate = new Intl.DateTimeFormat(toIntlLocale('de'), { dateStyle: 'long' }).format(
+    new Date(deletionFixture('DSGVO_DEFAULTS').deletion!.settings[0].validSince!),
+);
+
+const URL = {
+    deletion: '*/service/useradmin/deletion-settings',
+    accountInactivity: '*/controls/account-inactivity',
+    temporaryAccounts: '*/service/users/admin/temporary-account-settings',
+    sessionPolicy: '*/controls/session-policy',
+};
+
+/** An unsigned fixture token: the card only reads the claims. */
+const tokenFor = (claims: object) => `${btoa('{}')}.${btoa(JSON.stringify(claims))}.fixture`;
+const PLATFORM_ADMIN = tokenFor({ realm_access: { roles: ['agency-admin', 'tenant-admin'] }, tenantId: 0 });
+const TENANT_ADMIN = tokenFor({ realm_access: { roles: ['tenant-admin'] }, tenantId: 4 });
+const FIXTURE_REFRESH_TOKEN = 'storybook-refresh-fixture';
+
+let originalTokens: { access: string | null; refresh: string | null } | undefined;
+const rememberOriginalTokens = () => {
+    originalTokens ??= { access: getSessionAccessToken(), refresh: getSessionRefreshToken() };
+};
+
+/** Signs the story in with a fixture token and restores the real session on unmount. */
+const WithSession = ({ token, children }: { token: string; children: ReactElement }) => {
+    rememberOriginalTokens();
+    setSessionTokens(token, FIXTURE_REFRESH_TOKEN);
+
+    useEffect(() => {
+        rememberOriginalTokens();
+        setSessionTokens(token, FIXTURE_REFRESH_TOKEN);
+        i18n.changeLanguage('de').catch(() => undefined);
+    }, [token]);
+
+    useEffect(
+        () => () => {
+            if (originalTokens) {
+                setSessionTokens(originalTokens.access, originalTokens.refresh);
+                originalTokens = undefined;
+            }
+        },
+        [],
+    );
+
+    return children;
+};
+
+const serve = (data: DeletionCardData) => [
+    http.get(URL.deletion, () => HttpResponse.json(data.deletion)),
+    http.get(URL.accountInactivity, () => HttpResponse.json(data.accountInactivity)),
+    http.get(URL.temporaryAccounts, () => HttpResponse.json(data.temporaryAccounts)),
+    http.get(URL.sessionPolicy, () => HttpResponse.json(data.sessionPolicy)),
+];
+
+/** The DSGVO profile with one value changed: the card then reports "Individuell". */
+const customised = (): DeletionCardData => {
+    const data = deletionFixture('DSGVO_DEFAULTS');
+    return {
+        ...data,
+        deletion: data.deletion && {
+            settings: data.deletion.settings.map((setting) =>
+                setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, value: 'P3D' } : setting,
+            ),
+        },
+    };
+};
+
+const servePreset = (preset: DeletionPreset) => serve(deletionFixture(preset));
+
+const meta = {
+    component: DeletionSettingsCardContainer,
+    decorators: [
+        (Story, context) => (
+            <WithSession token={context.parameters.token ?? PLATFORM_ADMIN}>
+                <CardGrid>
+                    <CardGrid.Item span={3}>
+                        <Story />
+                    </CardGrid.Item>
+                </CardGrid>
+            </WithSession>
+        ),
+    ],
+    beforeEach({ msw }) {
+        msw.use(...servePreset('DSGVO_DEFAULTS'));
+    },
+} satisfies Meta<typeof DeletionSettingsCardContainer>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** What a platform admin sees on a fresh platform: the DSGVO defaults, every value editable. */
+export const Default: Story = {
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeEnabled();
+        const validity = canvas.getByTestId('validity-deletion.chatType.MAIL.readWindow');
+        await expect(validity).toHaveTextContent(`Gilt seit ${fixtureDate} · für neue Ratsuchende`);
+        // A link to the configuration log only once that tab has a route (ORISO-Admin#1368).
+        await expect(validity.tagName).toBe(CONFIGURATION_LOG_PATH ? 'A' : 'SPAN');
+        await expect(canvas.getAllByText('Wird noch nicht angewendet').length).toBeGreaterThan(0);
+    },
+};
+
+export const Kdg: Story = {
+    name: 'KDG-Defaults',
+    beforeEach({ msw }) {
+        msw.use(...servePreset('KDG_DEFAULTS'));
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText('Aktuell: KDG-Defaults')).toBeVisible();
+    },
+};
+
+export const Dsgvo: Story = {
+    name: 'DSGVO-Defaults',
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+    },
+};
+
+/** One value differs from every profile: the card reports "Individuell". */
+export const Individuell: Story = {
+    beforeEach({ msw }) {
+        msw.use(...serve(customised()));
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText('Aktuell: Individuell')).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeEnabled();
+    },
+};
+
+/** Träger and Beratungsstelle admins read the rules but cannot change them (ADR-049 D4). */
+export const ReadOnly: Story = {
+    parameters: { token: TENANT_ADMIN },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(URL.accountInactivity, () => new HttpResponse(null, { status: 403 })),
+            http.get(URL.temporaryAccounts, () => new HttpResponse(null, { status: 403 })),
+            http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })),
+        );
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
+        await expect(canvas.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+        await expect(canvas.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+    },
+};
+
+/** The deletion settings are still on their way. */
+export const Loading: Story = {
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(URL.deletion, async () => {
+                await delay(60_000);
+                return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('heading', { name: 'Löschen' })).toBeVisible();
+        await waitFor(() => expect(canvas.queryByTestId('deletion-profile')).toBeNull());
+    },
+};
+
+/** The deletion settings could not be loaded: no profile and no presets; the other stores stay editable. */
+export const ErrorState: Story = {
+    name: 'Error',
+    beforeEach({ msw }) {
+        msw.use(http.get(URL.deletion, () => new HttpResponse(null, { status: 500 })));
+    },
+    play: async ({ canvas }) => {
+        // The tile says it could not load; the pop-up with the reason and "retry" sits in the snackbar host.
+        await expect(await canvas.findByText('Dieser Bereich konnte nicht geladen werden.')).toBeVisible();
+        await expect(canvas.queryByTestId('deletion-profile')).toBeNull();
+        // The presets need the deletion values; the stores that loaded stay editable.
+        await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        await expect(canvas.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
+        await expect(canvas.getByRole('button', { name: 'Bearbeiten' })).toBeEnabled();
+    },
+};
+
+/** The card at phone width: the sub-cards stack. */
+export const Phone: Story = {
+    globals: { viewport: { value: 'phone', isRotated: false } },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+        await expect(canvas.getByRole('group', { name: 'Mail Beratung' })).toBeVisible();
+    },
+};

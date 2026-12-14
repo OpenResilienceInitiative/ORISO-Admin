@@ -1,0 +1,890 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { MemoryRouter } from 'react-router-dom';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { SnackbarHost } from '../../Snackbar';
+import i18n from '../../../i18n';
+import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSessionStore';
+import type { DeletionPreset } from '../../../types/DeletionSettings';
+import type { DeletionCardData, DeletionSavePlan } from './deletionSettingsModel';
+import { deletionFixture } from './fixtures';
+import {
+    CONFIGURATION_LOG_PATH,
+    DeletionSettingsCard,
+    DeletionSettingsCardContainer,
+    configurationLogHref,
+    rebaseDraft,
+} from '.';
+
+import { toIntlLocale } from '../../../utils/language';
+/** The fixture date as the card formats it: the day depends on the host time zone. */
+const fixtureDate = new Intl.DateTimeFormat(toIntlLocale('de'), { dateStyle: 'long' }).format(
+    new Date(deletionFixture('DSGVO_DEFAULTS').deletion!.settings[0].validSince!),
+);
+
+const URL = {
+    deletion: '*/service/useradmin/deletion-settings',
+    accountInactivity: '*/controls/account-inactivity',
+    temporaryAccounts: '*/service/users/admin/temporary-account-settings',
+    sessionPolicy: '*/controls/session-policy',
+};
+
+const serve = (data: DeletionCardData) => [
+    http.get(URL.deletion, () => HttpResponse.json(data.deletion)),
+    http.get(URL.accountInactivity, () => HttpResponse.json(data.accountInactivity)),
+    http.get(URL.temporaryAccounts, () => HttpResponse.json(data.temporaryAccounts)),
+    http.get(URL.sessionPolicy, () => HttpResponse.json(data.sessionPolicy)),
+];
+
+const server = setupServer(...serve(deletionFixture('DSGVO_DEFAULTS')));
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterAll(() => server.close());
+afterEach(() => {
+    server.resetHandlers();
+    clearSessionTokens();
+});
+
+const signIn = (platformAdmin: boolean) =>
+    setSessionTokens(
+        `header.${btoa(
+            JSON.stringify(
+                platformAdmin
+                    ? { realm_access: { roles: ['agency-admin', 'tenant-admin'] }, tenantId: 0 }
+                    : { realm_access: { roles: ['tenant-admin'] }, tenantId: 4 },
+            ),
+        )}.signature`,
+        null,
+    );
+
+beforeEach(async () => {
+    render(<SnackbarHost />);
+    signIn(true);
+    await i18n.changeLanguage('de');
+});
+
+const showCard = () =>
+    render(
+        <MemoryRouter>
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <DeletionSettingsCardContainer />
+            </QueryClientProvider>
+        </MemoryRouter>,
+    );
+
+const panel = (name: string) => within(screen.getByRole('group', { name }));
+const profile = async () => (await screen.findByTestId('deletion-profile')).textContent;
+
+describe('preset detection', () => {
+    it.each<[DeletionPreset, string]>([
+        ['DSGVO_DEFAULTS', 'Aktuell: DSGVO-Defaults'],
+        ['KDG_DEFAULTS', 'Aktuell: KDG-Defaults'],
+    ])('names %s when every value follows it', async (preset, text) => {
+        server.use(...serve(deletionFixture(preset)));
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe(text));
+    });
+
+    it('says "Individuell" as soon as one value differs', async () => {
+        const data = deletionFixture('KDG_DEFAULTS');
+        data.accountInactivity = { ...data.accountInactivity!, otherMonths: 7 };
+        server.use(...serve(data));
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
+    });
+
+    it('speaks English', async () => {
+        await i18n.changeLanguage('en');
+        server.use(...serve(deletionFixture('DSGVO_DEFAULTS')));
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe('Current: GDPR defaults'));
+        expect(screen.getByRole('button', { name: 'Apply KDG defaults' })).toBeEnabled();
+    });
+});
+
+describe('each value', () => {
+    it('shows since when it applies and whom it affects (D2)', async () => {
+        showCard();
+        const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+        expect(mail).toHaveTextContent(`Gilt seit ${fixtureDate} · für neue Ratsuchende`);
+        expect(screen.getByTestId('validity-deletion.chatType.INTERNAL_GROUP_CHAT.retention')).toHaveTextContent(
+            '· sofort für Beratende',
+        );
+        expect(screen.getByTestId('validity-accountInactivity.consultantMonths')).toHaveTextContent(
+            'sofort für Beratende',
+        );
+    });
+
+    it('builds the configuration log address with the value as filter', () => {
+        expect(configurationLogHref('deletion.chatType.MAIL.readWindow', '/admin/logs/configuration')).toBe(
+            '/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow',
+        );
+        expect(configurationLogHref('sessionPolicy.asker', '')).toBeUndefined();
+    });
+
+    // The tab comes with the Logs pages (ORISO-Admin#1368); a link before that would open "page not found".
+    it.runIf(!CONFIGURATION_LOG_PATH)('shows the date as plain text while that tab has no route', async () => {
+        showCard();
+        const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+        expect(mail.tagName).toBe('SPAN');
+        expect(screen.queryByRole('link', { name: /Gilt seit/ })).toBeNull();
+    });
+
+    it.runIf(CONFIGURATION_LOG_PATH)('links each value to its history once that tab exists', async () => {
+        showCard();
+        const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+        expect(mail).toHaveAttribute('href', `${CONFIGURATION_LOG_PATH}?settingKey=deletion.chatType.MAIL.readWindow`);
+        expect(screen.getByTestId('validity-sessionPolicy.asker')).toHaveAttribute(
+            'href',
+            `${CONFIGURATION_LOG_PATH}?settingKey=sessionPolicy.asker`,
+        );
+    });
+
+    it('names the default while no one changed it', async () => {
+        showCard();
+        expect(await screen.findByTestId('validity-deletion.chatType.MAIL.retention')).toHaveTextContent(
+            'Standardwert seit Einführung · für neue Ratsuchende',
+        );
+    });
+
+    it('says which values no deletion job uses yet', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(6);
+    });
+
+    it.each([
+        ['de', 'minutes', '1 Minute', '2 Minuten'],
+        ['de', 'hours', '1 Stunde', '2 Stunden'],
+        ['de', 'days', '1 Tag', '2 Tage'],
+        ['en', 'minutes', '1 minute', '2 minutes'],
+        ['en', 'hours', '1 hour', '2 hours'],
+        ['en', 'days', '1 day', '2 days'],
+    ])('names %s %s in the singular and the plural', async (language, unit, one, two) => {
+        await i18n.changeLanguage(language);
+        expect(i18n.t(`globalSettings.deletion.duration.${unit}`, { count: 1 })).toBe(one);
+        expect(i18n.t(`globalSettings.deletion.duration.${unit}`, { count: 2 })).toBe(two);
+    });
+
+    it('shows a duration in its largest whole unit', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        expect(panel('Live Chat').getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
+        expect(panel('Mail Beratung').getByLabelText('Archivierte Beratung löschen nach')).toHaveValue(365);
+    });
+
+    it('shows the admins row only when the sign-in settings carry it', async () => {
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        delete data.sessionPolicy!.admin;
+        server.use(...serve(data));
+        showCard();
+        await screen.findByRole('group', { name: 'Beratende' });
+        expect(screen.queryByRole('group', { name: 'Admins' })).toBeNull();
+    });
+
+    it('shows the archive rules that cannot be set as text', async () => {
+        showCard();
+        expect(await screen.findByText('Erst ins Archiv, dann löschen')).toBeVisible();
+        expect(screen.queryByRole('group', { name: 'Erst ins Archiv, dann löschen' })).toBeNull();
+    });
+});
+
+describe('read only (ADR-049 D4)', () => {
+    it.each([
+        ['global-support-admin', { realm_access: { roles: ['global-support-admin', 'user-admin'] }, tenantId: 0 }],
+        ['restricted-consultant-admin', { realm_access: { roles: ['restricted-consultant-admin'] }, tenantId: 4 }],
+    ])('shows the rules read-only to a %s, who may read but not save them', async (_role, claims) => {
+        setSessionTokens(`header.${btoa(JSON.stringify(claims))}.signature`, null);
+        showCard();
+        expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
+        expect(screen.getByTestId('deletion-profile')).toHaveTextContent('Aktuell: DSGVO-Defaults');
+        expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('lets Träger and Beratungsstelle admins read but not change the rules', async () => {
+        signIn(false);
+        server.use(
+            http.get(URL.accountInactivity, () => new HttpResponse(null, { status: 403 })),
+            http.get(URL.temporaryAccounts, () => new HttpResponse(null, { status: 403 })),
+            http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })),
+        );
+        showCard();
+        expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
+        expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
+        expect(screen.getAllByText('Diese Werte sieht nur der Plattform-Admin.').length).toBeGreaterThan(0);
+        expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+    });
+});
+
+describe('saving', () => {
+    it('sends a changed duration as ISO-8601 without a preset, and nothing to the other stores', async () => {
+        let body: unknown;
+        const others: string[] = [];
+        server.use(
+            http.put(URL.deletion, async ({ request }) => {
+                body = await request.json();
+                const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+                return HttpResponse.json({
+                    settings: saved.settings.map((setting) =>
+                        setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, value: 'P7D' } : setting,
+                    ),
+                });
+            }),
+            http.put(URL.accountInactivity, () => {
+                others.push('accountInactivity');
+                return HttpResponse.json({});
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '7');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() =>
+            expect(body).toEqual({
+                changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' }],
+                preset: null,
+            }),
+        );
+        expect(others).toEqual([]);
+        expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+        // The closed card shows what the server confirmed.
+        await waitFor(() => expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled());
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        expect(await profile()).toBe('Aktuell: Individuell');
+    });
+
+    it('does not overwrite deletion values another admin saved while the draft was open', async () => {
+        // The UserService checks no revision on this PUT; the card reads again right before it.
+        let sent = false;
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '7');
+        const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+        server.use(
+            http.get(URL.deletion, () =>
+                HttpResponse.json({
+                    settings: saved.settings.map((setting) =>
+                        setting.key === 'deletion.chatType.LIVE_CHAT.retention'
+                            ? { ...setting, value: 'P3D' }
+                            : setting,
+                    ),
+                }),
+            ),
+            http.put(URL.deletion, () => {
+                sent = true;
+                return HttpResponse.json(saved);
+            }),
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(
+            await screen.findByText(
+                'Jemand hat die Löschregeln gerade geändert. Bitte laden Sie neu und versuchen Sie es erneut.',
+            ),
+        ).toBeVisible();
+        expect(sent).toBe(false);
+    });
+
+    it('keeps the stored "stay signed in" maximum when the option is turned off', async () => {
+        let body: unknown;
+        server.use(
+            http.put(URL.sessionPolicy, async ({ request }) => {
+                body = await request.json();
+                return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').sessionPolicy);
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const consultant = panel('Beratende');
+        const maxDays = consultant.getByLabelText('Höchstens (Tage)');
+        await userEvent.clear(maxDays);
+        await userEvent.type(maxDays, '10');
+        await userEvent.click(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() =>
+            expect(body).toMatchObject({
+                consultant: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
+            }),
+        );
+    });
+
+    it('rejects a read window beyond 30 days before sending it', async () => {
+        let sent = false;
+        server.use(
+            http.put(URL.deletion, () => {
+                sent = true;
+                return HttpResponse.json({});
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '31');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText('Erlaubt: 1 Minute bis 30 Tage.')).toBeVisible();
+        expect(sent).toBe(false);
+    });
+
+    it('applies a preset to every store and names it in the deletion request', async () => {
+        const base = deletionFixture('DSGVO_DEFAULTS');
+        const sent: Record<string, unknown> = {};
+        const answer = (store: keyof typeof URL, reply: unknown) =>
+            http.put(URL[store], async ({ request }) => {
+                sent[store] = await request.json();
+                return HttpResponse.json(reply);
+            });
+        const kdg = deletionFixture('KDG_DEFAULTS');
+        server.use(
+            answer('deletion', kdg.deletion),
+            answer('accountInactivity', kdg.accountInactivity),
+            answer('temporaryAccounts', kdg.temporaryAccounts),
+            answer('sessionPolicy', kdg.sessionPolicy),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() => expect(Object.keys(sent)).toHaveLength(4));
+        expect(sent.deletion).toMatchObject({ preset: 'KDG_DEFAULTS' });
+        expect((sent.deletion as { changes: unknown[] }).changes).toContainEqual({
+            key: 'deletion.chatType.MAIL.readWindow',
+            value: 'P7D',
+            expectedValue: 'P14D',
+        });
+        expect(sent.accountInactivity).toEqual({ askerMonths: 6, consultantMonths: 6, otherMonths: 6, revision: 3 });
+        expect(sent.temporaryAccounts).toMatchObject({ callDeleteAfterMinutes: 5, revision: 5 });
+        expect(sent.sessionPolicy).toMatchObject({
+            asker: { inactivityMinutes: 15, staySignedInEnabled: true, staySignedInMaxDays: 7 },
+            consultant: {
+                staySignedInEnabled: false,
+                staySignedInMaxDays: base.sessionPolicy!.consultant.staySignedInMaxDays,
+            },
+            revision: 7,
+        });
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: KDG-Defaults'));
+    });
+
+    it('checks a preset against the loaded limits before it writes any store', async () => {
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        data.deletion!.settings = data.deletion!.settings.map((setting) =>
+            setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, max: 'P6D' } : setting,
+        );
+        const sent: string[] = [];
+        server.use(
+            ...serve(data),
+            ...Object.entries(URL).map(([store, url]) =>
+                http.put(url, () => {
+                    sent.push(store);
+                    return HttpResponse.json({});
+                }),
+            ),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(
+            await screen.findByText(
+                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur 1 Minute bis 6 Tage. Es wurde nichts gespeichert.',
+            ),
+        ).toBeVisible();
+        expect(sent).toEqual([]);
+    });
+
+    it('sends nothing and reports no save when the preset is already in place', async () => {
+        const sent: string[] = [];
+        server.use(
+            ...serve(deletionFixture('KDG_DEFAULTS')),
+            ...Object.entries(URL).map(([store, url]) =>
+                http.put(url, () => {
+                    sent.push(store);
+                    return HttpResponse.json({});
+                }),
+            ),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(
+            await screen.findByText('Die Werte entsprechen bereits KDG-Defaults. Es wurde nichts geändert.'),
+        ).toBeVisible();
+        expect(screen.queryByText('Löschregeln gespeichert.')).toBeNull();
+        expect(sent).toEqual([]);
+    });
+
+    it.each([
+        [409, 'Jemand hat die Löschregeln gerade geändert. Bitte laden Sie neu und versuchen Sie es erneut.'],
+        [400, 'Ein Wert liegt außerhalb des erlaubten Bereichs. Bitte prüfen Sie die Eingaben.'],
+        [403, 'Nur Plattform-Admins dürfen die Löschregeln ändern.'],
+        [500, 'Die Löschregeln konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.'],
+    ])('explains a %s answer without the server text', async (status, message) => {
+        server.use(http.put(URL.deletion, () => new HttpResponse('plain server text', { status })));
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(await screen.findByText(message)).toBeVisible();
+        expect(screen.queryByText('plain server text')).toBeNull();
+    });
+
+    it('says when only part of a save went through and shows what was saved', async () => {
+        const kdg = deletionFixture('KDG_DEFAULTS');
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        let written = false;
+        server.use(
+            // After the failure the card reads every store again: the deletion values are the saved ones.
+            http.get(URL.deletion, () => HttpResponse.json(written ? kdg.deletion : dsgvo.deletion)),
+            http.put(URL.deletion, () => {
+                written = true;
+                return HttpResponse.json(kdg.deletion);
+            }),
+            http.put(URL.accountInactivity, () => new HttpResponse(null, { status: 409 })),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+        expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\. Jemand hat/)).toBeVisible();
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(12);
+    });
+
+    it('keeps the unsaved part of a draft after a partial save and sends only that on retry', async () => {
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+        saved.settings = saved.settings.map((setting) =>
+            setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, value: 'P7D' } : setting,
+        );
+        const deletionPuts: unknown[] = [];
+        let inactivityBody: unknown;
+        let inactivityAnswer = 409;
+        server.use(
+            http.get(URL.deletion, () => HttpResponse.json(deletionPuts.length ? saved : dsgvo.deletion)),
+            http.put(URL.deletion, async ({ request }) => {
+                deletionPuts.push(await request.json());
+                return HttpResponse.json(saved);
+            }),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                inactivityBody = await request.json();
+                if (inactivityAnswer !== 200) return new HttpResponse(null, { status: inactivityAnswer });
+                return HttpResponse.json({ ...dsgvo.accountInactivity, askerMonths: 9, revision: 4 });
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(readWindow);
+        await userEvent.type(readWindow, '7');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\./)).toBeVisible();
+
+        // The card reopens with the draft; the unsaved value is still there.
+        expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+
+        inactivityAnswer = 200;
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+        expect(inactivityBody).toEqual({ ...dsgvo.accountInactivity, askerMonths: 9 });
+        // The read window was saved the first time; the retry does not send it again.
+        expect(deletionPuts).toHaveLength(1);
+    });
+    it("lets untouched fields take another admin's change before a retry", async () => {
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        // Meanwhile another admin set the consultants to 6 months.
+        const theirs = { ...dsgvo.accountInactivity!, consultantMonths: 6, revision: 4 };
+        const bodies: unknown[] = [];
+        server.use(
+            http.get(URL.accountInactivity, () => HttpResponse.json(bodies.length ? theirs : dsgvo.accountInactivity)),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                bodies.push(await request.json());
+                if (bodies.length === 1) return new HttpResponse(null, { status: 409 });
+                return HttpResponse.json({ ...theirs, askerMonths: 9, revision: 5 });
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText(/Jemand hat die Löschregeln gerade geändert/)).toBeVisible();
+
+        expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
+        await waitFor(() =>
+            expect(panel('Inaktive Konten · Beratende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(6),
+        );
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+        expect(bodies[1]).toEqual({ askerMonths: 9, consultantMonths: 6, otherMonths: 12, revision: 4 });
+    });
+});
+
+describe('save base', () => {
+    it('saves against the newest confirmed values when another card changed the store meanwhile', async () => {
+        const onSave = vi.fn();
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const card = (data: DeletionCardData) => (
+            <MemoryRouter>
+                <DeletionSettingsCard data={data} isLoading={false} isSaving={false} readOnly={false} onSave={onSave} />
+            </MemoryRouter>
+        );
+        const { rerender } = render(card(before));
+        // The temporary-account card of the page saved its own field: new revision, same values here.
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.temporaryAccounts = { ...after.temporaryAccounts!, hidePasswordField: true, revision: 6 };
+        rerender(card(after));
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        await userEvent.clear(field);
+        await userEvent.type(field, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.calls[0][0].temporaryAccounts).toMatchObject({
+            callDeleteAfterMinutes: 10,
+            hidePasswordField: true,
+            revision: 6,
+        });
+    });
+});
+
+describe('draft base', () => {
+    const card = (data: DeletionCardData, onSave = vi.fn()) => (
+        <MemoryRouter>
+            <DeletionSettingsCard data={data} isLoading={false} isSaving={false} readOnly={false} onSave={onSave} />
+        </MemoryRouter>
+    );
+
+    it('keeps values that load while a draft is open out of it, so nothing unsaved looks editable', async () => {
+        const onSave = vi.fn();
+        const full = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card({ ...full, deletion: undefined }, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+
+        // The deletion settings arrive while the draft is open.
+        rerender(card(full, onSave));
+        expect(screen.queryAllByLabelText('Lesefrist nach Löschung')).toHaveLength(0);
+        expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.calls[0][0]).toEqual({
+            accountInactivity: { ...full.accountInactivity, askerMonths: 9 },
+        });
+    });
+
+    it('retries against a newer snapshot that arrives after a failed save whose readback brought nothing', async () => {
+        const plans: DeletionSavePlan[] = [];
+        const onSave = vi.fn((plan: DeletionSavePlan, options?: { onError?: () => void }) => {
+            plans.push(plan);
+            // The first save fails, and reading the stores back fails too: the data stays as it was.
+            if (plans.length === 1) options?.onError?.();
+        });
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(before, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        await userEvent.clear(field);
+        await userEvent.type(field, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(plans).toHaveLength(1));
+        await screen.findByRole('button', { name: 'Speichern' });
+        // The failed readback keeps the cached values: the card renders again with the same data.
+        rerender(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
+
+        // Later a newer snapshot lands while the draft is still open.
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.temporaryAccounts = { ...after.temporaryAccounts!, hidePasswordField: true, revision: 6 };
+        rerender(card(after, onSave));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(plans).toHaveLength(2));
+        expect(plans[1].temporaryAccounts).toMatchObject({
+            callDeleteAfterMinutes: 10,
+            hidePasswordField: true,
+            revision: 6,
+        });
+    });
+
+    /** Changes the consultants' maximum to 10 days, fails the save, then another admin's "off" arrives. */
+    const switchedOffMeanwhile = async (onSave: ReturnType<typeof vi.fn>) => {
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(before, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const maxDays = panel('Beratende').getByLabelText('Höchstens (Tage)');
+        await userEvent.clear(maxDays);
+        await userEvent.type(maxDays, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.sessionPolicy = {
+            ...after.sessionPolicy!,
+            consultant: { ...after.sessionPolicy!.consultant, staySignedInEnabled: false },
+            revision: 8,
+        };
+        rerender(card(after, onSave));
+        return after;
+    };
+    /** The first save fails; the ones after it go through. */
+    const failFirst = () => {
+        let calls = 0;
+        return vi.fn((_plan: DeletionSavePlan, options?: { onError?: () => void }) => {
+            calls += 1;
+            if (calls === 1) options?.onError?.();
+        });
+    };
+
+    it('does not drop a changed maximum when another admin turned "stay signed in" off meanwhile', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        const consultant = panel('Beratende');
+        expect(await consultant.findByText(/Jemand hat „Angemeldet bleiben“ inzwischen ausgeschaltet/)).toBeVisible();
+        // Not turned on again on its own.
+        expect(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' })).not.toBeChecked();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(
+            await screen.findByText('Bitte entscheiden Sie erst, was mit der geänderten Höchstdauer geschehen soll.'),
+        ).toBeVisible();
+        expect(onSave).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'Speichern' })).toBeVisible();
+    });
+
+    it('saves the maximum once the admin turns the option on again', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        const consultant = panel('Beratende');
+        await userEvent.click(await consultant.findByRole('switch', { name: '„Angemeldet bleiben“ anbieten' }));
+        expect(consultant.getByLabelText('Höchstens (Tage)')).toHaveValue(10);
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+        expect(onSave.mock.calls[1][0].sessionPolicy).toMatchObject({
+            consultant: { staySignedInEnabled: true, staySignedInMaxDays: 10 },
+            revision: 8,
+        });
+    });
+
+    it('lets the admin discard the changed maximum and keep the option off', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        const consultant = panel('Beratende');
+        await userEvent.click(await consultant.findByRole('button', { name: 'Änderung verwerfen' }));
+        expect(consultant.queryByText(/Jemand hat „Angemeldet bleiben“ inzwischen ausgeschaltet/)).toBeNull();
+        expect(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' })).not.toBeChecked();
+        // The discarded maximum was the only edit: the next save has nothing left to send.
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        expect(await screen.findByRole('button', { name: 'Bearbeiten' })).toBeVisible();
+        expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends neither the discarded maximum nor the option with the next save', async () => {
+        const onSave = failFirst();
+        await switchedOffMeanwhile(onSave);
+        await userEvent.click(await panel('Beratende').findByRole('button', { name: 'Änderung verwerfen' }));
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(field);
+        await userEvent.type(field, '7');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+        const plan: DeletionSavePlan = onSave.mock.calls[1][0];
+        expect(plan.sessionPolicy).toBeUndefined();
+        expect(plan.deletion?.changes).toEqual([
+            { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' },
+        ]);
+    });
+
+    it('shows the values that loaded meanwhile once the draft is closed', async () => {
+        const full = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card({ ...full, deletion: undefined }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        rerender(card(full));
+        await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+        expect(await panel('Mail Beratung').findByLabelText('Lesefrist nach Löschung')).toHaveValue(14);
+    });
+});
+
+describe('rebaseDraft', () => {
+    it('moves untouched fields to the new base and keeps what the user changed', () => {
+        const oldBase = { accountInactivity_askerMonths: 12, accountInactivity_consultantMonths: 12 };
+        const newBase = { accountInactivity_askerMonths: 12, accountInactivity_consultantMonths: 6 };
+        const draft = { accountInactivity_askerMonths: 9, accountInactivity_consultantMonths: 12 };
+        expect(rebaseDraft(draft, oldBase, newBase)).toEqual({ accountInactivity_consultantMonths: 6 });
+    });
+
+    it('treats amount and unit of a duration as one field', () => {
+        const amount = 'deletion_chatType_MAIL_readWindow_amount';
+        const unit = 'deletion_chatType_MAIL_readWindow_unit';
+        const oldBase = { [amount]: 14, [unit]: 'days' as const };
+        const newBase = { [amount]: 12, [unit]: 'hours' as const };
+        // Only the amount was typed: the unit must not jump to the new base's unit.
+        expect(rebaseDraft({ [amount]: 7, [unit]: 'days' }, oldBase, newBase)).toEqual({});
+        expect(rebaseDraft({ ...oldBase }, oldBase, newBase)).toEqual(newBase);
+    });
+});
+
+describe('loading', () => {
+    it('reports a failed load of the deletion settings', async () => {
+        server.use(http.get(URL.deletion, () => new HttpResponse(null, { status: 500 })));
+        showCard();
+        expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
+        expect(screen.queryByTestId('deletion-profile')).toBeNull();
+    });
+
+    it('keeps the stores that loaded editable when the deletion settings fail', async () => {
+        const sent: Record<string, unknown> = {};
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        server.use(
+            http.get(URL.deletion, () => new HttpResponse(null, { status: 500 })),
+            http.put(URL.deletion, async ({ request }) => {
+                sent.deletion = await request.json();
+                return HttpResponse.json({});
+            }),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                sent.accountInactivity = await request.json();
+                return HttpResponse.json({ ...dsgvo.accountInactivity, askerMonths: 9, revision: 4 });
+            }),
+        );
+        showCard();
+        expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
+        expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(panel('Beratende').getByLabelText('Höchstens (Tage)')).toHaveValue(30);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(sent.accountInactivity).toEqual({ ...dsgvo.accountInactivity, askerMonths: 9 }));
+        expect(sent.deletion).toBeUndefined();
+    });
+});
+
+describe('presets with a store missing', () => {
+    it('blocks the presets while a store failed to load, and says why', async () => {
+        server.use(http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 500 })));
+        showCard();
+        expect(
+            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+        ).toBeVisible();
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeDisabled();
+        // Without the sign-in rules the card cannot tell which profile is in place.
+        expect(screen.queryByTestId('deletion-profile')).toBeNull();
+    });
+
+    it('applies a preset to the stores an admin may see when another store is not for them', async () => {
+        const sent: Record<string, unknown> = {};
+        const kdg = deletionFixture('KDG_DEFAULTS');
+        server.use(
+            http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })),
+            http.put(URL.deletion, async ({ request }) => {
+                sent.deletion = await request.json();
+                return HttpResponse.json(kdg.deletion);
+            }),
+            http.put(URL.accountInactivity, async ({ request }) => {
+                sent.accountInactivity = await request.json();
+                return HttpResponse.json(kdg.accountInactivity);
+            }),
+            http.put(URL.temporaryAccounts, async ({ request }) => {
+                sent.temporaryAccounts = await request.json();
+                return HttpResponse.json(kdg.temporaryAccounts);
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        expect(
+            await screen.findByText(/Alle angezeigten Werte dieser Karte werden auf KDG-Defaults gesetzt/),
+        ).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+        await waitFor(() =>
+            expect(Object.keys(sent).sort()).toEqual(['accountInactivity', 'deletion', 'temporaryAccounts']),
+        );
+    });
+
+    it('locks the presets when a reload failed, although the last values are still shown', async () => {
+        // React Query keeps the cached data when a refetch fails: the store reports "failed" with data.
+        const onSave = vi.fn();
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        const card = (props: { unavailable?: object; error?: unknown }) => (
+            <MemoryRouter>
+                <DeletionSettingsCard
+                    data={data}
+                    isLoading={false}
+                    isSaving={false}
+                    readOnly={false}
+                    onSave={onSave}
+                    {...props}
+                />
+            </MemoryRouter>
+        );
+        const { rerender } = render(card({ unavailable: { accountInactivity: 'failed' } }));
+        expect(
+            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+        ).toBeVisible();
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        rerender(card({ error: new Error('FAILED') }));
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+    });
+
+    it('checks again on confirm, because a store can fail while the dialog is open', async () => {
+        const onSave = vi.fn();
+        const card = (data: DeletionCardData, unavailable = {}) => (
+            <MemoryRouter>
+                <DeletionSettingsCard
+                    data={data}
+                    unavailable={unavailable}
+                    isLoading={false}
+                    isSaving={false}
+                    readOnly={false}
+                    onSave={onSave}
+                />
+            </MemoryRouter>
+        );
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(data));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await screen.findByRole('button', { name: 'Übernehmen' });
+        rerender(card({ ...data, sessionPolicy: undefined }, { sessionPolicy: 'failed' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+        expect(
+            await screen.findAllByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+        ).not.toHaveLength(0);
+        expect(onSave).not.toHaveBeenCalled();
+    });
+});
+
+describe('field labels', () => {
+    // A label stands before its duration: "nach … nach 2 Tage" / "after … after 2 days" reads twice.
+    it.each([
+        ['de', /\bnach\b.*\bnach\b/i],
+        ['en', /\bafter\b.*\bafter\b/i],
+    ])('name the point in time once (%s)', (language, twice) => {
+        const locale: Record<string, string> = JSON.parse(
+            readFileSync(resolve(__dirname, `../../../locales/${language}/translation.json`), 'utf8'),
+        );
+        const labels = Object.entries(locale)
+            .filter(([key]) => /^globalSettings\.deletion\.(key\.|temporary\.call)/.test(key))
+            .map(([, label]) => label);
+        expect(labels.length).toBeGreaterThan(5);
+        expect(labels.filter((label) => twice.test(label))).toEqual([]);
+    });
+});

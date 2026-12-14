@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { http, HttpResponse, delay } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, waitFor, within } from 'storybook/test';
+import { deletionFixture } from '../../components/GlobalSettings/DeletionSettingsCard/fixtures';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { UserRole } from '../../enums/UserRole';
 import { setStoryAuth, withAdminProviders } from '../../utils/storybook/adminStoryDecorators';
@@ -57,6 +58,10 @@ const platformAdminHandlers = [
             messageRetention: 'GUEST_DECIDES',
             revision: 0,
         }),
+    ),
+    // The "Löschen" card (ADR-049) reads its own store next to the three above.
+    http.get('*/service/useradmin/deletion-settings', () =>
+        HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion),
     ),
     http.get('*/service/useradmin/statistics/settings', () =>
         HttpResponse.json({
