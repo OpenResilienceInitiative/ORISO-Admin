@@ -629,9 +629,15 @@ const centreFixture = {
     },
     content: {},
 };
+/** The matching tile reads the centre's criteria and the platform check-in questions. */
+const matchingTileHandlers = () => [
+    http.get('*/service/agencyadmin/agencies/7/matching', () => HttpResponse.json({ match: 'all', rules: [] })),
+    http.get('*/service/useradmin/journeys/platform', () => HttpResponse.json([])),
+];
 /** What the master data tile of the centre page reads besides the centre itself. */
 const centreTileHandlers = () => [
     ...contactPersonReadHandlers(),
+    ...matchingTileHandlers(),
     http.get('*/service/useradmin/agencies/7/consultants*', () => HttpResponse.json({ total: 0, _embedded: [] })),
     http.get('*/service/users/consultants/search*', () => HttpResponse.json({ total: 0, _embedded: [] })),
     http.get('*/service/agencyadmin/postcoderanges/7', () =>
@@ -871,6 +877,7 @@ export const TopiclessCentreActivationConfirmation: Story = {
         msw: {
             handlers: [
                 ...contactPersonReadHandlers(),
+                ...matchingTileHandlers(),
                 http.get('*/service/agencyadmin/agencies/7/status', () =>
                     HttpResponse.json({
                         agencyId: 7,

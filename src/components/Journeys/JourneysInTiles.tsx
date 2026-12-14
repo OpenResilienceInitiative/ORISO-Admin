@@ -81,7 +81,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
         () =>
             topicQuery.data
                 ?.filter((topic): topic is typeof topic & { id: number } => typeof topic.id === 'number')
-                .map((topic) => ({ id: topic.id, name: topic.name })),
+                .map((topic) => ({ id: topic.id, name: topic.name, active: topic.status !== 'INACTIVE' })),
         [topicQuery.data],
     );
     const workspace = useJourneyWorkspace(store, scope, topics, on, false);
@@ -130,6 +130,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 level={scope.level}
                 saving={workspace.saving}
                 saveBlocked={workspace.failure === 'conflict'}
+                entry={opened.base.entry?.entry}
                 notice={
                     <>
                         {pruned > 0 && (
@@ -146,8 +147,8 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                         />
                     </>
                 }
-                onSave={async (next) => {
-                    if ((await workspace.save(next, opened.base)).ok) setOpen(undefined);
+                onSave={async (next, entry) => {
+                    if ((await workspace.save(next, opened.base, entry)).ok) setOpen(undefined);
                 }}
                 onClose={close}
             />

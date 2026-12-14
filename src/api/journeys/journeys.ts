@@ -1,12 +1,13 @@
 import { journeysEndpoint } from '../../appConfig';
-import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
-import type { Journey } from '../../components/Journeys/journey';
+import { FETCH_ERRORS, FETCH_METHODS, FETCH_SUCCESS, fetchData } from '../fetchData';
+import { DEFAULT_REGISTRATION_ENTRY, type Journey } from '../../components/Journeys/journey';
 import type { JourneyLayer } from '../../components/Journeys/journeyEditing';
 import {
     JourneyConflictError,
     JourneyRejectedError,
     type JourneyStore,
     type StoredJourney,
+    type StoredEntry,
     type StoredLayer,
 } from '../../components/Journeys/journeyStore';
 
@@ -58,6 +59,8 @@ const call = async (url: string, method: string, body?: unknown) => {
     }
 };
 
+const ENTRY_PATH = `${journeysEndpoint}/registration-entry`;
+
 const toJourney = (entry: JourneyEntryDTO): StoredJourney => ({ journey: entry.journey, version: entry.version });
 
 /** The real store. Pass it to the Journeys section where the page mounts it (ORISO-Admin#1571). */
@@ -107,4 +110,64 @@ export const httpJourneyStore: JourneyStore = {
         const entry = (await response.json()) as LayerEntryDTO;
         return { layer: { ...layer, phases: entry.phases }, version: entry.version };
     },
+    loadEntry: async () => {
+        const answer: StoredEntry | undefined = await call(ENTRY_PATH, FETCH_METHODS.GET);
+        return answer?.entry ? answer : { version: 0, entry: DEFAULT_REGISTRATION_ENTRY };
+    },
+    saveEntry: async (entry, version) => {
+        const response = await call(ENTRY_PATH, FETCH_METHODS.PUT, { version, entry });
+        const stored: StoredEntry = await response.json();
+        return stored;
+    },
+};
+
+export interface UploadedJourneyImage {
+    id: string;
+    contentType: string;
+    width?: number;
+    height?: number;
+}
+
+export type JourneyImageRefusal = 'type' | 'size' | 'other';
+
+const REFUSALS = new Map<string, JourneyImageRefusal>([
+    ['image type not allowed', 'type'],
+    ['image too large', 'size'],
+]);
+
+/** The server refused an upload; `refusal` is what its message names. */
+export class JourneyImageRejectedError extends Error {
+    readonly refusal: JourneyImageRefusal;
+
+    constructor(readonly reason: string) {
+        super('JOURNEY_IMAGE_REJECTED');
+        this.name = 'JourneyImageRejectedError';
+        this.refusal = REFUSALS.get(reason) ?? 'other';
+    }
+}
+
+export const uploadJourneyImage = async (file: Blob, fileName: string): Promise<UploadedJourneyImage> => {
+    const body = new FormData();
+    body.append('file', file, fileName);
+    try {
+        const stored: UploadedJourneyImage = await fetchData({
+            url: `${journeysEndpoint}/images`,
+            method: FETCH_METHODS.POST,
+            skipAuth: false,
+            bodyData: body,
+            responseHandling: [
+                FETCH_ERRORS.FORBIDDEN,
+                FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
+                FETCH_ERRORS.CATCH_ALL_SILENT,
+                FETCH_SUCCESS.CONTENT,
+            ],
+        });
+        return stored;
+    } catch (error) {
+        if (error instanceof Response && error.status === 400) {
+            const answer = await error.json().catch(() => ({}));
+            throw new JourneyImageRejectedError(String(answer.error ?? answer.message ?? ''));
+        }
+        throw error;
+    }
 };
