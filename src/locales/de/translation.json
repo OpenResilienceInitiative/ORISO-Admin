@@ -1438,6 +1438,7 @@
     "deletionAudit.actor.AGENCY_ADMIN": "Beratungsstellen-Admin",
     "deletionAudit.actor.CONSULTANT": "Berater:in",
     "deletionAudit.actor.UNKNOWN": "Unbekannt",
+    "caseHandoverLogs.error.forbidden": "Sie haben keine Berechtigung, die Fallübergaben zu sehen.",
     "caseHandoverLogs.title": "Fallübergabe-Logs",
     "caseHandoverLogs.subTitle": "Audit-Einträge zu Fallübergaben (wer, wann, Grund, Ergebnis). Die Richtlinien werden unter Einstellungen → Berechtigungen verwaltet.",
     "caseHandoverLogs.table.createdAt": "Erstellt am",
