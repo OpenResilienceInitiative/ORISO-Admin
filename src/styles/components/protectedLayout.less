@@ -167,19 +167,6 @@
                 list-style: none;
             }
 
-            // Keep the native drag target and its width stable on classic scrollbars.
-            @media (forced-colors: none) {
-                .upperSidebar,
-                .lowerSidebar {
-                    scrollbar-width: thin;
-                    scrollbar-color: transparent transparent;
-
-                    &[data-scrolling='true'] {
-                        scrollbar-color: var(--admin-stage-on-surface-muted) transparent;
-                    }
-                }
-            }
-
             .upperSidebar {
                 // Takes what is left above the account group and scrolls only if even that is too short.
                 min-height: 0;

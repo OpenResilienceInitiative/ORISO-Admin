@@ -2,6 +2,7 @@ import { Suspense, useEffect, type ReactElement } from 'react';
 import i18next from 'i18next';
 import 'antd/dist/reset.css';
 import './styles/App.less';
+import './styles/scrollSurfaces.scss';
 import './app.css';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AdminNotFound } from './pages/ErrorPages/AdminNotFound';

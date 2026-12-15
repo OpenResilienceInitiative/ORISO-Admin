@@ -383,10 +383,11 @@ export const ShortWindow: Story = {
         }
         await expect(getComputedStyle(upper).scrollbarColor).toBe(idle);
         await expect(getComputedStyle(lower).scrollbarColor).toBe(idle);
-        upper.scrollTop = 100;
+        const start = upper.scrollTop;
+        upper.scrollTop = start === 0 ? 100 : 0;
         await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).not.toBe(idle));
         await expect(upper.clientWidth).toBe(width);
         await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).toBe(idle), { timeout: 2000 });
-        await expect(upper.scrollTop).toBeGreaterThan(0);
+        await expect(upper.scrollTop).not.toBe(start);
     },
 };

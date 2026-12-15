@@ -2,66 +2,27 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
-/*
- * JOB10 (owner report, 2026-08-19): "Remove the scrollbars in firefox, edge,
- * safari browsers, or that you only see them when scrolling. Also in the main
- * signup module they are even more visible."
- *
- * The screenshot shows a permanent grey scroll TRACK down the right edge of
- * the contract document box. macOS paints overlay scrollbars that already fade
- * when idle; Firefox and Edge paint a classic always-on track, which is why
- * only those browsers were named.
- *
- * The chosen treatment is trackless-thin ("quiet"), NOT hidden — see
- * src/styles/_scrollbars.scss for the full reasoning. The short version: every
- * surface below is a VERTICAL reader or form scroller, and the thumb is the
- * only thing that tells a reader a contract continues past the fold. Deleting
- * it would trade a cosmetic complaint for a WCAG 2.2 regression. The full-hide
- * pattern stays where it already lives: horizontal control rows that carry
- * their own edge-fade and arrow affordances.
- *
- * These assertions read the stylesheets as text (the convention established by
- * legalReader.styles.test.ts). If one goes red, either a scroll surface lost
- * its treatment or someone swapped it for the full-hide pattern. Do not
- * "fix" a failure by deleting the assertion — read _scrollbars.scss first.
- */
-
 const read = (relativePath: string) => readFileSync(resolve(__dirname, '..', relativePath), 'utf8');
 
 const scrollbarsPartial = readFileSync(resolve(__dirname, './_scrollbars.scss'), 'utf8');
 
-// The prose above the mixin names both `scrollbar-width: none` and the webkit
-// pseudo-element while explaining why they are NOT used here, so the negative
-// assertions below have to read the mixin BODY rather than the whole file.
-const quietMixinBody = scrollbarsPartial.match(/@mixin quiet\s*{[\s\S]*?\n}/)?.[0] ?? '';
-
 describe('quiet scrollbar mixin', () => {
-    it('thins the scrollbar and makes the track transparent', () => {
-        // Two declarations, both standard properties. `transparent` as the
-        // second `scrollbar-color` value IS the fix: it removes the grey
-        // channel while leaving the thumb to do its job.
-        expect(quietMixinBody).toMatch(/scrollbar-width:\s*thin;/);
-        expect(quietMixinBody).toMatch(/scrollbar-color:\s*var\(--m3-outline-variant, #c4c7c8\) transparent;/);
+    it('keeps native controls in forced colors and reveals the thumb only while scrolling', () => {
+        expect(scrollbarsPartial).toContain('@media not (forced-colors: active)');
+        expect(scrollbarsPartial).toContain('scrollbar-width: thin;');
+        expect(scrollbarsPartial).toContain('--oriso-native-scroll-thumb: transparent;');
+        expect(scrollbarsPartial).toMatch(/&\[data-oriso-scrolling\]\s*{\s*--oriso-native-scroll-thumb:/);
+        expect(scrollbarsPartial).toContain('scrollbar-color: var(--oriso-native-scroll-thumb) transparent;');
     });
 
-    it('never pairs the standard properties with the webkit pseudo-element', () => {
-        // Chromium drops that styling the moment `scrollbar-width` is set
-        // (documented in globalSearchBar.module.scss). A webkit block here
-        // would be dead code that reads as a live fallback.
-        expect(quietMixinBody).not.toMatch(/-webkit-scrollbar/);
+    it('uses the WebKit fallback only without standard color support', () => {
+        expect(scrollbarsPartial).toMatch(/@supports not \(scrollbar-color: auto\)[\s\S]*&::-webkit-scrollbar-thumb/);
     });
 
-    it('does not hide the scrollbar outright', () => {
-        // `scrollbar-width: none` here would silently strip the affordance
-        // from every surface that includes the mixin.
-        expect(quietMixinBody).not.toMatch(/scrollbar-width:\s*none/);
+    it('keeps the native drag target', () => {
+        expect(scrollbarsPartial).not.toContain('scrollbar-width: none');
     });
-
-    it('stays silent in the compiled bundle', () => {
-        // Four modules `@use` this partial, and Sass copies a loud comment
-        // block into the compiled output of every one of them. Matches a
-        // comment OPENING a line, so the partial's own prose can still quote
-        // the syntax it is warning about.
+    it('keeps comments out of every compiled consumer', () => {
         expect(scrollbarsPartial).not.toMatch(/^\s*\/\*/m);
     });
 });
@@ -87,14 +48,8 @@ describe('the legal/contract reader — surface 1 of the owner report', () => {
 
 describe('the signup surfaces — surface 2 of the owner report ("even more visible")', () => {
     it('quiets the public page shell, the scroller the app gave back to the page', () => {
-        // publicLayout.less is in the LESS pipeline and cannot @use the SCSS
-        // partial, so it repeats the two declarations literally. This test is
-        // what keeps that copy honest.
-        const publicLayout = read('styles/components/publicLayout.less');
-        expect(publicLayout).toMatch(/\.publicLayout\s*{[\s\S]*scrollbar-width:\s*thin;/);
-        expect(publicLayout).toMatch(
-            /\.publicLayout\s*{[\s\S]*scrollbar-color:\s*var\(--m3-outline-variant, #c4c7c8\) transparent;/,
-        );
+        const shells = read('styles/scrollSurfaces.scss');
+        expect(shells).toMatch(/\.publicLayout[^{]*{\s*@include scrollbars\.quiet;/);
     });
 
     it('quiets the onboarding sheet body without giving up its stable gutter', () => {

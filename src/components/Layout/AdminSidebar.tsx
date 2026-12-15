@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Layout } from 'antd';
 import { NavLink } from 'react-router-dom';
 import { NavIcon } from './NavIcon';
@@ -91,24 +90,6 @@ const NavItemLink = ({
     </NavLink>
 );
 
-const SidebarList = ({ className, children }: PropsWithChildren<{ className: string }>) => {
-    const [scrolling, setScrolling] = useState(false);
-    const idleTimer = useRef<number | undefined>(undefined);
-    useEffect(() => () => window.clearTimeout(idleTimer.current), []);
-
-    const showThumb = () => {
-        setScrolling(true);
-        window.clearTimeout(idleTimer.current);
-        idleTimer.current = window.setTimeout(() => setScrolling(false), 800);
-    };
-
-    return (
-        <ul className={className} data-scrolling={scrolling} onScroll={showThumb}>
-            {children}
-        </ul>
-    );
-};
-
 /**
  * Presentational admin navigation sidebar. Every permission / visibility / routing decision
  * is made by the caller and passed in as resolved props — this component holds no hooks for
@@ -120,7 +101,7 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
     <Sider width={96}>
         <div className="logo" />
         <nav className="mainMenu" data-tour-target="admin-navigation">
-            <SidebarList className="upperSidebar">
+            <ul className="upperSidebar">
                 {items.map((item) => (
                     <li key={item.key} className="menuItem">
                         <NavItemLink item={item} lang={lang} currentPath={currentPath} />
@@ -143,9 +124,9 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                         </div>
                     </li>
                 )}
-            </SidebarList>
+            </ul>
 
-            <SidebarList className="lowerSidebar">
+            <ul className="lowerSidebar">
                 {account && (
                     <li className="menuItem">
                         <NavItemLink item={account} lang={lang} currentPath={currentPath} />
@@ -160,7 +141,7 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                         </span>
                     </button>
                 </li>
-            </SidebarList>
+            </ul>
         </nav>
     </Sider>
 );
