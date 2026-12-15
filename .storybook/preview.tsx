@@ -36,6 +36,8 @@ import { SnackbarHost, snackbar } from '../src/components/Snackbar';
 import '../src/i18n';
 import { installScrollActivity } from '../src/utils/scrollActivity';
 
+// Tall stories can scroll the preview viewport independently of their panels.
+document.documentElement.classList.add('orisoScrollSurface');
 installScrollActivity(document);
 
 // Static modules and assets may load normally. Product requests must be backed

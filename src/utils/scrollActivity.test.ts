@@ -30,3 +30,16 @@ it('tracks nested scroll areas independently from their latest scroll', () => {
         outer.remove();
     }
 });
+
+it('marks the viewport when the document scrolls', () => {
+    vi.useFakeTimers();
+    const remove = installScrollActivity(document);
+    try {
+        document.dispatchEvent(new Event('scroll'));
+        expect(document.documentElement.hasAttribute('data-oriso-scrolling')).toBe(true);
+        vi.advanceTimersByTime(800);
+        expect(document.documentElement.hasAttribute('data-oriso-scrolling')).toBe(false);
+    } finally {
+        remove();
+    }
+});

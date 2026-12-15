@@ -1,6 +1,7 @@
 @use './scrollbars';
 
 // The page shells and portal hosts use global classes from the layout adapters.
+.orisoScrollSurface,
 .publicLayout,
 .ant-modal-wrap,
 .ant-modal-body {

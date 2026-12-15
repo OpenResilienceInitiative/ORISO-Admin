@@ -90,14 +90,16 @@ const meta = {
     title: 'Molecules/AdminSidebar',
     component: AdminSidebar,
     parameters: { layout: 'fullscreen' },
-    // The real rail is `height: 100vh`; render it inside a fixed-height frame so the whole
-    // sidebar is shown in one piece instead of overflowing a short Storybook canvas.
+    // Fit the preview viewport unless a story explicitly simulates a fixed screen height.
     // Sider must live inside an antd Layout; `protectedLayout` pulls in the app sidebar styles.
     decorators: [
         (Story, { parameters }) => (
             <div
                 className="adminSidebarStoryFrame"
-                style={{ display: 'flex', height: (parameters.frameHeight as number | undefined) ?? 760 }}
+                style={{
+                    display: 'flex',
+                    height: (parameters.frameHeight as number | undefined) ?? 'min(760px, 100dvh)',
+                }}
             >
                 <style>{`.adminSidebarStoryFrame .ant-layout-sider{height:100%!important;min-height:0!important}`}</style>
                 <Layout className="protectedLayout" style={{ height: '100%', minHeight: 0 }}>
