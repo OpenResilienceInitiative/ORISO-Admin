@@ -376,6 +376,16 @@ export const ShortWindow: Story = {
         const upper = canvasElement.querySelector<HTMLElement>('.upperSidebar')!;
         const lower = canvasElement.querySelector<HTMLElement>('.lowerSidebar')!;
         const idle = 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)';
+        const rail = upper.closest('.ant-layout-sider')!.getBoundingClientRect();
+        const expectSpacing = async (group: HTMLElement) => {
+            const box = group.getBoundingClientRect();
+            const button = group.querySelector('a')!.getBoundingClientRect();
+            await expect(rail.right - box.right).toBeLessThanOrEqual(4);
+            await expect(box.left + group.clientWidth - button.right).toBeGreaterThanOrEqual(4);
+            await expect(button.left - rail.left).toBe(22);
+        };
+        await expectSpacing(upper);
+        await expectSpacing(lower);
         const width = upper.clientWidth;
         await expect(upper.scrollHeight).toBeGreaterThan(upper.clientHeight);
         await expect(lower.scrollHeight).toBeLessThanOrEqual(lower.clientHeight + 1);
@@ -397,6 +407,7 @@ export const ShortWindow: Story = {
         try {
             lower.style.maxHeight = '90px';
             await expect(lower.scrollHeight).toBeGreaterThan(lower.clientHeight);
+            await expectSpacing(lower);
             lower.scrollTop = 40;
             await waitFor(() => expect(getComputedStyle(lower).scrollbarColor).not.toBe(idle));
             await expect(getComputedStyle(upper).scrollbarColor).toBe(idle);

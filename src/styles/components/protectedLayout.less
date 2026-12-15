@@ -132,8 +132,7 @@
     .protectedLayout {
         padding-bottom: 0;
 
-        // Sidebar raster from Figma 1285-80496: 128px wide with a 16px inset
-        // around the nav icons.
+        // Keep the 128px sidebar raster from Figma 1285-80496.
         .ant-layout-sider {
             position: sticky;
             top: 0;
@@ -151,11 +150,15 @@
         }
 
         .mainMenu {
+            @button-start: 22px;
+
             height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 16px;
+            // The native track sits inside the right inset. Windows adds another
+            // 2px between the edge of its thin track and the visible thumb.
+            padding: 16px 2px 16px @button-start;
 
             ul {
                 display: flex;
@@ -167,20 +170,29 @@
                 list-style: none;
             }
 
+            > ul {
+                align-items: flex-start;
+                padding-right: 4px;
+
+                // Align both lists even when only one scrolls or the OS overlays the thumb.
+                > li {
+                    max-width: calc(var(--admin-sidebar-width, 128px) - @button-start - 16px);
+                }
+            }
+
             .upperSidebar {
                 // Takes what is left above the account group and scrolls only if even that is too short.
                 min-height: 0;
                 flex: 0 1 auto;
                 overflow-y: auto;
                 gap: 4px;
-                padding: 0;
             }
 
             .lowerSidebar {
                 // Never squeezed: "Mein Account" and "Verlassen" stay whole at any text size (ORISO-Admin#1742).
                 flex-shrink: 0;
                 gap: 4px;
-                padding: 8px 0 0;
+                padding-top: 8px;
             }
 
             .menuSection {
