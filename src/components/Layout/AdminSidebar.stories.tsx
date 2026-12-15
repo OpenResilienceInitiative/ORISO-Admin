@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Layout } from 'antd';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import routePathNames from '../../appConfig';
 import { Resource } from '../../enums/Resource';
 import { UserRole } from '../../enums/UserRole';
@@ -363,5 +363,30 @@ export const TextSize200Laptop: Story = {
         const { upper } = await expectRailIntact(canvasElement);
         await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
         await expect(canvas.getByRole('link', { name: 'Logs' })).toBeVisible();
+    },
+};
+
+/** A short window keeps account actions in place while the main menu scrolls. */
+export const ShortWindow: Story = {
+    args: SuperAdmin.args,
+    parameters: { frameHeight: 480 },
+    play: async ({ canvasElement }) => {
+        const upper = canvasElement.querySelector<HTMLElement>('.upperSidebar')!;
+        const lower = canvasElement.querySelector<HTMLElement>('.lowerSidebar')!;
+        const idle = 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)';
+        const width = upper.clientWidth;
+        await expect(upper.scrollHeight).toBeGreaterThan(upper.clientHeight);
+        await expect(lower.scrollHeight).toBeLessThanOrEqual(lower.clientHeight + 1);
+        if (window.matchMedia('(forced-colors: active)').matches || !CSS.supports('scrollbar-color', 'auto')) {
+            await expect(getComputedStyle(upper).scrollbarWidth).not.toBe('none');
+            return;
+        }
+        await expect(getComputedStyle(upper).scrollbarColor).toBe(idle);
+        await expect(getComputedStyle(lower).scrollbarColor).toBe(idle);
+        upper.scrollTop = 100;
+        await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).not.toBe(idle));
+        await expect(upper.clientWidth).toBe(width);
+        await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).toBe(idle), { timeout: 2000 });
+        await expect(upper.scrollTop).toBeGreaterThan(0);
     },
 };

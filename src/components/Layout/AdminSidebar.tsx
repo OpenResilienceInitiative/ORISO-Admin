@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Layout } from 'antd';
 import { NavLink } from 'react-router-dom';
 import { NavIcon } from './NavIcon';
@@ -90,6 +91,24 @@ const NavItemLink = ({
     </NavLink>
 );
 
+const SidebarList = ({ className, children }: PropsWithChildren<{ className: string }>) => {
+    const [scrolling, setScrolling] = useState(false);
+    const idleTimer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(idleTimer.current), []);
+
+    const showThumb = () => {
+        setScrolling(true);
+        window.clearTimeout(idleTimer.current);
+        idleTimer.current = window.setTimeout(() => setScrolling(false), 800);
+    };
+
+    return (
+        <ul className={className} data-scrolling={scrolling} onScroll={showThumb}>
+            {children}
+        </ul>
+    );
+};
+
 /**
  * Presentational admin navigation sidebar. Every permission / visibility / routing decision
  * is made by the caller and passed in as resolved props — this component holds no hooks for
@@ -101,7 +120,7 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
     <Sider width={96}>
         <div className="logo" />
         <nav className="mainMenu" data-tour-target="admin-navigation">
-            <ul className="upperSidebar">
+            <SidebarList className="upperSidebar">
                 {items.map((item) => (
                     <li key={item.key} className="menuItem">
                         <NavItemLink item={item} lang={lang} currentPath={currentPath} />
@@ -109,22 +128,24 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                 ))}
 
                 {activityLogs && activityLogs.items.length > 0 && (
-                    <li className="menuSection" role="group" aria-label={activityLogs.label}>
-                        <span className="menuSectionLabel" lang={lang}>
-                            {activityLogs.label}
-                        </span>
-                        <ul className="menuSectionItems">
-                            {activityLogs.items.map((item) => (
-                                <li key={item.key} className="menuItem">
-                                    <NavItemLink item={item} lang={lang} currentPath={currentPath} />
-                                </li>
-                            ))}
-                        </ul>
+                    <li className="menuSection">
+                        <div role="group" aria-label={activityLogs.label}>
+                            <span className="menuSectionLabel" lang={lang}>
+                                {activityLogs.label}
+                            </span>
+                            <ul className="menuSectionItems">
+                                {activityLogs.items.map((item) => (
+                                    <li key={item.key} className="menuItem">
+                                        <NavItemLink item={item} lang={lang} currentPath={currentPath} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </li>
                 )}
-            </ul>
+            </SidebarList>
 
-            <ul className="lowerSidebar">
+            <SidebarList className="lowerSidebar">
                 {account && (
                     <li className="menuItem">
                         <NavItemLink item={account} lang={lang} currentPath={currentPath} />
@@ -139,7 +160,7 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                         </span>
                     </button>
                 </li>
-            </ul>
+            </SidebarList>
         </nav>
     </Sider>
 );
