@@ -389,5 +389,18 @@ export const ShortWindow: Story = {
         await expect(upper.clientWidth).toBe(width);
         await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).toBe(idle), { timeout: 2000 });
         await expect(upper.scrollTop).not.toBe(start);
+
+        // Simulate a short window where even the account group overflows.
+        const { maxHeight } = lower.style;
+        try {
+            lower.style.maxHeight = '90px';
+            await expect(lower.scrollHeight).toBeGreaterThan(lower.clientHeight);
+            lower.scrollTop = 40;
+            await waitFor(() => expect(getComputedStyle(lower).scrollbarColor).not.toBe(idle));
+            await expect(getComputedStyle(upper).scrollbarColor).toBe(idle);
+            await waitFor(() => expect(getComputedStyle(lower).scrollbarColor).toBe(idle), { timeout: 2000 });
+        } finally {
+            lower.style.maxHeight = maxHeight;
+        }
     },
 };

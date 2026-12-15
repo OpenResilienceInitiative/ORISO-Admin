@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parse } from 'postcss';
+import { compileString } from 'sass';
 import { describe, expect, it } from 'vite-plus/test';
 
 const read = (relativePath: string) => readFileSync(resolve(__dirname, '..', relativePath), 'utf8');
@@ -16,7 +18,16 @@ describe('quiet scrollbar mixin', () => {
     });
 
     it('uses the WebKit fallback only without standard color support', () => {
-        expect(scrollbarsPartial).toMatch(/@supports not \(scrollbar-color: auto\)[\s\S]*&::-webkit-scrollbar-thumb/);
+        const { css } = compileString(`${scrollbarsPartial}
+.probe { @include quiet; }`);
+        const guards: string[] = [];
+        parse(css).walkRules('.probe::-webkit-scrollbar-thumb', (rule) => {
+            const { parent } = rule;
+            if (parent?.type === 'atrule') {
+                guards.push(`@${parent.name} ${parent.params}`);
+            }
+        });
+        expect(guards).toEqual(['@supports not (scrollbar-color: auto)']);
     });
 
     it('keeps the native drag target', () => {

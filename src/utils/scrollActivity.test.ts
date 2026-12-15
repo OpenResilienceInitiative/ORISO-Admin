@@ -17,6 +17,7 @@ it('tracks nested scroll areas independently from their latest scroll', () => {
         expect(inner.hasAttribute('data-oriso-scrolling')).toBe(true);
         expect(outer.hasAttribute('data-oriso-scrolling')).toBe(false);
         outer.dispatchEvent(new Event('scroll'));
+        expect(outer.hasAttribute('data-oriso-scrolling')).toBe(true);
         vi.advanceTimersByTime(600);
         inner.dispatchEvent(new Event('scroll'));
         vi.advanceTimersByTime(200);
