@@ -49,6 +49,7 @@ export const CaseHandoverExplanationLevelControl = ({
             <div className={styles.copy}>
                 <span className={styles.label}>{label}</span>
                 <span className={styles.meta}>{t(levelKey(value))}</span>
+                <span className={styles.supportingText}>{t(`${levelKey(value)}.description`)}</span>
                 {rule}
             </div>
             <M3FabMenu
@@ -66,7 +67,9 @@ export const CaseHandoverExplanationLevelControl = ({
                 disabled={pending || disabled}
                 onOpenChange={onOpenChange}
                 onSelect={(key) => onChange(key as CaseHandoverExplanationLevel)}
-                openLabel={`${label}: ${t('tenants.permissions.policy.openMenu')} – ${t(levelKey(value))}`}
+                openLabel={`${label}: ${t('tenants.permissions.card.caseHandover.explanation.open')} – ${t(
+                    levelKey(value),
+                )}`}
                 closeLabel={t('tenants.permissions.policy.closeMenu')}
             />
         </div>

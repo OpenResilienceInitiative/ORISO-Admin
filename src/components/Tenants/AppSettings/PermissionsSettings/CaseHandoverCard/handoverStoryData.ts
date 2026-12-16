@@ -68,3 +68,31 @@ export const handoverExample = (policies: CaseHandoverReasonPolicy[], inherited 
         }),
     ),
 });
+
+// A save contains only the edited reason. Restore inherited fields from the original platform fixture.
+export function mergeStoryRules(
+    current: CaseHandoverPolicies,
+    patch: CaseHandoverPolicies,
+    defaults: CaseHandoverPolicies,
+) {
+    const reasons = { ...current.reasons };
+    Object.entries(patch.reasons).forEach(([code, reason]) => {
+        const original = defaults.reasons[code];
+        reasons[code] = {
+            ...reason,
+            ...(reason.clientConsent?.inherited && {
+                clientConsent: original.clientConsent,
+                clientConsentRequired: original.clientConsentRequired,
+                approvalRoles: original.approvalRoles,
+            }),
+            ...(reason.explanationLevel?.inherited && { explanationLevel: original.explanationLevel }),
+            ...(reason.maxAccessDurationMinutes?.inherited && {
+                maxAccessDurationMinutes: original.maxAccessDurationMinutes,
+            }),
+            ...(reason.clientNotificationTemplates.inherited && {
+                clientNotificationTemplates: original.clientNotificationTemplates,
+            }),
+        };
+    });
+    return { reasons };
+}

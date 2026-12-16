@@ -1,11 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath the eslint node resolver can't see (resolves for tsc/Vite)
 import { expect, fn, screen, userEvent, within } from 'storybook/test';
-import { changeRule, toRows } from './handoverPolicies';
-import { handoverExample, shippedTemplates, storyTemplatesFor } from './handoverStoryData';
+import {
+    applyClientConsentPolicy,
+    applyExplanationLevel,
+    applyMaxAccessDuration,
+    applyNotificationTemplate,
+} from './caseHandoverCardUtils';
+import { changeRule, toRows, type Rule } from './handoverPolicies';
+import { handoverExample, mergeStoryRules, shippedTemplates, storyTemplatesFor } from './handoverStoryData';
 import { walkThroughTileHelp } from '../../../../TileHelp/tileHelpStory.matrix';
-import { CaseHandoverCardView } from './CaseHandoverCardView';
+import { CaseHandoverCardView, type CaseHandoverCardViewProps } from './CaseHandoverCardView';
 import type { CaseHandoverReasonPolicy } from '../../../../../types/caseHandoverReasonPolicy';
 import { PermissionsStoryFrame } from '../PermissionsStoryFrame';
 
@@ -75,10 +82,69 @@ const previewTranslation = async (code: string, language?: keyof typeof adviceNo
 
 const sampleRules = (inherited = false) => handoverExample(policies, inherited);
 
+// Mirror the container's controlled inputs, including stories that start with an open menu.
+function InteractiveCard(args: CaseHandoverCardViewProps) {
+    const [menu, setMenu] = useState(args.openPolicyMenu);
+    const [rules, setRules] = useState(args.rules);
+    const [legacyRows, setLegacyRows] = useState(args.policies);
+    const rows = rules ? toRows(rules) : legacyRows;
+    const update = (code: string, field: Rule, next: CaseHandoverReasonPolicy[]) => {
+        if (!rules || !args.rules) {
+            setLegacyRows(next);
+            return;
+        }
+        const patch = changeRule(
+            rules,
+            code,
+            field,
+            'edit',
+            next.find((row) => row.code === code),
+        );
+        setRules(mergeStoryRules(rules, patch, args.rules));
+    };
+    return (
+        <CaseHandoverCardView
+            {...args}
+            policies={rows}
+            rules={rules}
+            openPolicyMenu={menu}
+            onOpenPolicyMenu={setMenu}
+            onChangeRule={
+                args.onChangeRule &&
+                ((code, field, change) => {
+                    args.onChangeRule?.(code, field, change);
+                    if (rules && args.rules)
+                        setRules(mergeStoryRules(rules, changeRule(rules, code, field, change), args.rules));
+                })
+            }
+            onClientConsentPolicyChange={(code, consent) => {
+                args.onClientConsentPolicyChange(code, consent);
+                update(code, 'clientConsent', applyClientConsentPolicy(rows, code, consent));
+            }}
+            onExplanationLevelChange={
+                args.onExplanationLevelChange &&
+                ((code, level) => {
+                    args.onExplanationLevelChange?.(code, level);
+                    update(code, 'explanationLevel', applyExplanationLevel(rows, code, level));
+                })
+            }
+            onMaxAccessDurationChange={(code, minutes) => {
+                args.onMaxAccessDurationChange(code, minutes);
+                update(code, 'maxAccessDurationMinutes', applyMaxAccessDuration(rows, code, minutes));
+            }}
+            onNotificationTemplateChange={(code, language, text) => {
+                args.onNotificationTemplateChange(code, language, text);
+                update(code, 'clientNotificationTemplates', applyNotificationTemplate(rows, code, language, text));
+            }}
+        />
+    );
+}
+
 const meta = {
     title: 'Settings/Einstellungen/Funktionszugriff/CaseHandoverCard',
     id: 'organisms-permissions-casehandovercard',
     component: CaseHandoverCardView,
+    render: (args) => <InteractiveCard {...args} />,
     parameters: {
         layout: 'padded',
         design: {
@@ -257,9 +323,7 @@ export const SaveFailed: Story = {
     // The container passes the translated text; the story does the same in the active locale.
     render: function SaveFailedStory(args) {
         const { t } = useTranslation();
-        return (
-            <CaseHandoverCardView {...args} saveError={t('tenants.permissions.card.caseHandover.saveFailed.other')} />
-        );
+        return <InteractiveCard {...args} saveError={t('tenants.permissions.card.caseHandover.saveFailed.other')} />;
     },
     play: async ({ args }) => {
         const alert = await screen.findByTestId('case-handover-save-error');
@@ -290,7 +354,11 @@ export const PlatformDefaults: Story = {
         await expect(action.parentElement).toBe(
             canvas.getByRole('tab', { name: /Russisch|Russian/ }).parentElement?.parentElement,
         );
-        await userEvent.click(within(action).getByRole('button'));
+        const translate = within(action).getByRole('button');
+        await expect(translate).toHaveTextContent(/^$/);
+        await expect(translate).toHaveAccessibleName(/Russisch|Russian/);
+        await expect(translate.getBoundingClientRect().width).toBe(32);
+        await userEvent.click(translate);
         await expect(await canvas.findByTestId('case-handover-template-preview')).toHaveTextContent('{{duration}}');
         await userEvent.click(canvas.getByRole('button', { name: /Verwerfen|Discard/ }));
         await expect(canvas.getByTestId('case-handover-template-input')).toBeEnabled();
@@ -309,6 +377,11 @@ export const PlatformDefaults: Story = {
             value: 'SILENT',
             mode: 'SUGGESTED',
         });
+        await userEvent.click(canvas.getByRole('button', { name: /Beteiligung auswählen|Choose how/ }));
+        await userEvent.click(
+            canvas.getByRole('button', { name: /^(Sofort, Widerspruch möglich|Immediately, can object)$/ }),
+        );
+        await userEvent.click(canvas.getByRole('tab', { name: /Rat benötigt|Advice needed/ }));
     },
 };
 
@@ -329,21 +402,46 @@ export const InheritedRules: Story = {
         await expect(args.onChangeRule).toHaveBeenCalledWith('ADVICE_REQUESTED', 'clientConsent', 'ENFORCED');
     },
 };
+const defaults = sampleRules();
+const silentRules = mergeStoryRules(
+    defaults,
+    changeRule(defaults, 'ADVICE_REQUESTED', 'clientConsent', 'edit', {
+        ...policies[0],
+        clientConsent: { value: 'SILENT', mode: 'SUGGESTED' },
+    }),
+    defaults,
+);
 export const SilentHandover: Story = {
     args: {
         ...PlatformDefaults.args,
-        policies: toRows({
-            reasons: {
-                ...sampleRules().reasons,
-                ...changeRule(sampleRules(), 'ADVICE_REQUESTED', 'clientConsent', 'edit', {
-                    ...policies[0],
-                    clientConsent: { value: 'SILENT', mode: 'SUGGESTED' },
-                }).reasons,
-            },
-        }),
+        rules: silentRules,
+        policies: toRows(silentRules),
     },
     play: async ({ canvas }) => {
         await expect(canvas.getByText(/Gespeicherte Texte|Saved templates/)).toBeVisible();
+        await expect(canvas.queryByTestId('case-handover-template-input')).toBeNull();
+        await userEvent.click(canvas.getByRole('tab', { name: /Ungeplant verhindert|Unplanned unavailability/i }));
+        const choose = async (control: RegExp, option: RegExp, icon: string) => {
+            const trigger = canvas.getByRole('button', { name: control });
+            await userEvent.click(trigger);
+            const choice = canvas.getByRole('button', { name: option });
+            await userEvent.click(choice);
+            await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            await expect(trigger.querySelector('[data-icon]')).toHaveAttribute('data-icon', icon);
+            await expect(trigger).toHaveAccessibleName(new RegExp(` – ${option.source.slice(1)}`));
+        };
+        const consent = /Beteiligung auswählen|Choose how/;
+        const explanation = /Begründung auswählen|Choose explanation requirement/;
+        await choose(consent, /^(Nur informieren|Inform only)$/, 'inform');
+        await expect(canvas.getByTestId('case-handover-template-input')).toBeVisible();
+        await choose(consent, /^(Stille Übergabe|Silent handover)$/, 'silent');
+        await expect(canvas.queryByTestId('case-handover-template-input')).toBeNull();
+        await choose(explanation, /^(Pflicht|Required)$/, 'switch-on');
+        await expect(canvas.getByText(/vor dem Absenden|before sending the request/)).toBeVisible();
+        await choose(explanation, /^(Freiwillig|Optional)$/, 'switch-off');
+        await choose(explanation, /^(Aus|Off)$/, 'silent');
+        await choose(consent, /^(Sofort, Widerspruch möglich|Immediately, can object)$/, 'switch-off');
+        await userEvent.click(canvas.getByRole('tab', { name: /Rat benötigt|Advice needed/ }));
         await expect(canvas.queryByTestId('case-handover-template-input')).toBeNull();
     },
 };
@@ -446,6 +544,9 @@ export const ExplanationLevelMenuOpen: Story = {
         );
         await userEvent.click(canvas.getByRole('button', { name: /^(Required|Pflicht)$/i }));
         await expect(args.onExplanationLevelChange).toHaveBeenCalledWith('ADVICE_REQUESTED', 'REQUIRED');
+        await userEvent.click(
+            canvas.getByRole('button', { name: /Begründung auswählen|Choose explanation requirement/ }),
+        );
     },
 };
 

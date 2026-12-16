@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from 'react';
 import { http, HttpResponse } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath the eslint node resolver can't see (resolves for tsc/Vite)
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { handoverExample } from './CaseHandoverCard/handoverStoryData';
+import { handoverExample, mergeStoryRules } from './CaseHandoverCard/handoverStoryData';
 import { UseAppConfigProvider } from '../../../../context/useAppConfig';
 import i18n from '../../../../i18n';
 import {
@@ -79,12 +79,20 @@ type ViewProps = ComponentProps<typeof PermissionsSettingsView>;
 
 /** Keeps the chosen option, so the story can be clicked through. */
 const InteractiveView = (props: ViewProps) => {
-    const [rules, setRules] = useState(() => handoverExample(policies, props.policyLevel !== 'platform'));
+    const [defaults] = useState(() => handoverExample(policies, props.policyLevel !== 'platform'));
+    const [rules, setRules] = useState(defaults);
     const [policy, setPolicy] = useState<PolicyValue<CaseSharingMode> | undefined>(props.caseSharing?.policy);
     return (
         <PermissionsSettingsView
             {...props}
-            handover={props.caseSharing ? { policies: rules, save: async (next) => setRules(next) } : undefined}
+            handover={
+                props.caseSharing
+                    ? {
+                          policies: rules,
+                          save: async (next) => setRules((current) => mergeStoryRules(current, next, defaults)),
+                      }
+                    : undefined
+            }
             caseSharing={
                 props.caseSharing && {
                     ...props.caseSharing,

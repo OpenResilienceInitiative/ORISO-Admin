@@ -33,6 +33,7 @@ import { CASE_HANDOVER_HELP } from '../tileHelpTopics';
 import styles from './styles.module.scss';
 import { Notify } from '../../../../Notify';
 import { M3Button } from '../../../../M3Button';
+import { IconButton } from '../../../../IconButton';
 import { TranslateIcon } from '../../../../Journeys/TranslateIcon';
 
 export type CaseHandoverCardViewProps = {
@@ -81,7 +82,7 @@ export type CaseHandoverCardViewProps = {
 /** Fill empty languages or review a proposed replacement before saving it. */
 const TemplateTranslateAction = ({
     missing,
-    hasSource,
+    hint,
     disabled,
     translating,
     previewLanguage,
@@ -89,7 +90,7 @@ const TemplateTranslateAction = ({
     onAccept,
 }: {
     missing: number;
-    hasSource: boolean;
+    hint?: string;
     disabled: boolean;
     translating: boolean;
     previewLanguage?: NotificationLanguage;
@@ -105,9 +106,6 @@ const TemplateTranslateAction = ({
             language: t(`language.${previewLanguage}`),
         });
     else if (complete) label = t('tenants.permissions.card.caseHandover.translate.ai');
-    let hint: string | undefined;
-    if (!hasSource) hint = t('tenants.permissions.card.caseHandover.translate.needsGerman');
-    else if (complete) hint = t('tenants.permissions.card.caseHandover.translate.complete');
     if (proposal) {
         return (
             <div className={styles.proposal} data-testid="case-handover-template-preview">
@@ -132,20 +130,18 @@ const TemplateTranslateAction = ({
         );
     }
     return (
-        <div className={styles.translateRow} data-testid="case-handover-template-translate">
-            <M3Button
-                variant="outlined"
+        <div className={styles.translateAction} aria-busy={translating} data-testid="case-handover-template-translate">
+            <IconButton
                 icon={<TranslateIcon />}
-                loading={translating}
-                disabled={disabled || !hasSource || complete}
+                size={32}
+                ariaLabel={label}
+                title={hint ?? label}
+                disabled={translating || disabled || Boolean(hint)}
                 onClick={async () => {
                     const value = await onTranslate();
                     if (value && previewLanguage) setProposal(value);
                 }}
-            >
-                {label}
-            </M3Button>
-            {hint && <span className={styles.translateHint}>{hint}</span>}
+            />
         </div>
     );
 };
@@ -311,6 +307,14 @@ export const CaseHandoverCardView = ({
     const sourceTemplate = getNotificationTemplate(activePolicy, 'de').trim();
     const currentTemplate = getNotificationTemplate(activePolicy, activeLanguage);
     const previewLanguage = activeLanguage !== 'de' && currentTemplate.trim() ? activeLanguage : undefined;
+    const missing = activePolicy ? missingTemplateLanguages(activePolicy).length : 0;
+    const showTranslate = onTranslateTemplates && activePolicy && canEdit;
+    let translationHint: string | undefined;
+    if (showTranslate && !blocked('clientNotificationTemplates')) {
+        if (!sourceTemplate) translationHint = t('tenants.permissions.card.caseHandover.translate.needsGerman');
+        else if (!previewLanguage && !missing)
+            translationHint = t('tenants.permissions.card.caseHandover.translate.complete');
+    }
     const silent = consent.value === 'SILENT';
     const retry = onRetrySave && {
         label: t('tenants.permissions.card.caseHandover.saveFailed.retry'),
@@ -568,7 +572,7 @@ export const CaseHandoverCardView = ({
                                     })}
                                 </div>
 
-                                {onTranslateTemplates && activePolicy && canEdit && (
+                                {showTranslate && (
                                     <TemplateTranslateAction
                                         key={JSON.stringify([
                                             activePolicy.code,
@@ -576,8 +580,8 @@ export const CaseHandoverCardView = ({
                                             sourceTemplate,
                                             currentTemplate,
                                         ])}
-                                        missing={missingTemplateLanguages(activePolicy).length}
-                                        hasSource={Boolean(sourceTemplate)}
+                                        missing={missing}
+                                        hint={translationHint}
                                         previewLanguage={previewLanguage}
                                         disabled={blocked('clientNotificationTemplates')}
                                         translating={translatingReason === activePolicy.code}
@@ -650,6 +654,7 @@ export const CaseHandoverCardView = ({
                                     t('tenants.permissions.card.caseHandover.translate.duration', {
                                         duration: '{{duration}}',
                                     })}
+                                {translationHint && ` ${translationHint}`}
                             </p>
                         </>
                     )}

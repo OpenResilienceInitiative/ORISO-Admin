@@ -588,6 +588,26 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
         },
         20000,
     );
+    it('reflects both saved choices on the closed buttons for planned absence', async () => {
+        const { open, current } = setup();
+        await open();
+        await userEvent.click(await clientConsentButton());
+        await userEvent.click(screen.getByRole('button', { name: 'Inform only' }));
+        await waitFor(() => expect(current().clientConsent).toMatchObject({ value: 'NONE', silent: false }));
+        const informed = await screen.findByRole('button', { name: /Choose how.*Inform only/i });
+        expect(informed.querySelector('[data-icon]')).toHaveAttribute('data-icon', 'inform');
+        expect(screen.getByTestId('case-handover-template-input')).toBeVisible();
+
+        const explanation = await screen.findByRole('button', { name: /Choose explanation requirement.*Optional/i });
+        await waitFor(() => expect(explanation).toBeEnabled());
+        await userEvent.click(explanation);
+        await userEvent.click(screen.getByRole('button', { name: 'Required' }));
+        await waitFor(() => expect(current().explanationLevel).toMatchObject({ value: 'REQUIRED' }));
+        const required = await screen.findByRole('button', { name: /Choose explanation requirement.*Required/i });
+        expect(required.querySelector('[data-icon]')).toHaveAttribute('data-icon', 'switch-on');
+        expect(screen.getByText(/before sending the request/)).toBeVisible();
+    });
+
     it('saves the planned absence template in the right scope and reads it back without changing consent', async () => {
         const { open, current, page, requests } = setup();
         const input = await open();
@@ -623,6 +643,7 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
         if (toggle.getAttribute('aria-expanded') === 'false') await userEvent.click(toggle);
         await userEvent.click(await screen.findByRole('tab', { name: /Planned/i }));
         expect(await clientConsentButton()).toHaveAccessibleName(/Silent handover/);
+        expect((await clientConsentButton()).querySelector('[data-icon]')).toHaveAttribute('data-icon', 'silent');
         expect(screen.queryByTestId('case-handover-template-input')).toBeNull();
         if (level === 'tenant') {
             await userEvent.click(screen.getByRole('button', { name: /advice seeker: Use platform setting/i }));

@@ -105,20 +105,16 @@
     margin-bottom: 4px;
 }
 
-.languageRow,
-.languageChips {
+.languageRow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    padding: mui.$mui-unit 0 mui.$mui-unit * 1.5;
     gap: mui.$mui-unit;
 }
 
-.languageRow {
-    padding: mui.$mui-unit 0 mui.$mui-unit * 1.5;
-}
-
 .languageChips {
-    min-width: 0;
+    display: contents;
 }
 
 .languageChip {
@@ -135,6 +131,19 @@
     font-weight: 500;
     letter-spacing: 0.1px;
     white-space: nowrap;
+}
+
+// Reserve space on the last tab so the 32px action never wraps onto a line of its own.
+// The action stays outside the tablist for keyboard and screen reader users.
+$action-space: 32px + mui.$mui-unit;
+
+.languageChips:has(+ .translateAction) .languageChip:last-child {
+    margin-inline-end: $action-space;
+}
+
+.translateAction {
+    display: flex;
+    margin-inline-start: -$action-space;
 }
 
 .languageChipActive {
@@ -286,12 +295,6 @@
         max-width: 100%;
         white-space: normal;
     }
-}
-
-.translateHint {
-    color: var(--m3-on-surface-variant, #444748);
-    font-size: 0.75rem;
-    line-height: 1rem;
 }
 
 .proposal {
