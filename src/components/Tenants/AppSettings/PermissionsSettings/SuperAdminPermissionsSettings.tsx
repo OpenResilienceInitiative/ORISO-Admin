@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type {
+    CaseHandoverPolicies,
+    CaseSharingPolicies,
+    PolicyValue,
+    RecipientScopePolicy,
+} from '../../../../types/permissionPolicy';
 import { snackbar } from '../../../Snackbar';
 import { useTenantAdminControls } from '../../../../hooks/useTenantAdminControls.hook';
 import {
@@ -28,7 +34,6 @@ import {
 } from './CaseSharingSection/caseSharingMode';
 import { usePendingCaseSharing } from './CaseSharingSection/usePendingCaseSharing';
 import type { PermissionsSettingsCommonArgs, ToggleAfterChangeHandler } from './types';
-import type { PolicyValue, RecipientScopePolicy } from '../../../../types/permissionPolicy';
 import type { TenantAdminControls } from '../../../../types/TenantAdminControls';
 
 export const SuperAdminPermissionsSettings = ({
@@ -111,6 +116,7 @@ export const SuperAdminPermissionsSettings = ({
                 const next = withoutCalendar(
                     withStoredScopeOnly({
                         ...confirmed,
+                        caseHandoverPolicies: undefined,
                         permissionPolicies: { ...confirmed.permissionPolicies, ...changes },
                     }),
                 );
@@ -143,6 +149,7 @@ export const SuperAdminPermissionsSettings = ({
                 confirmedPlatformControls.current = await updateRecipientScope.mutateAsync(
                     withoutCalendar({
                         ...confirmed,
+                        caseHandoverPolicies: undefined,
                         ...toRecipientScopeWrite({ ...next, inherited: false }),
                     }),
                 );
@@ -171,6 +178,7 @@ export const SuperAdminPermissionsSettings = ({
                 confirmedPlatformControls.current = await updateCalendar.mutateAsync(
                     withoutInternalGroupChat({
                         ...confirmed,
+                        caseHandoverPolicies: undefined,
                         ...toCalendarWrite(confirmed.calendar, change),
                     }),
                 );
@@ -186,11 +194,9 @@ export const SuperAdminPermissionsSettings = ({
         [rebuildEffectivePlatformControls, t, updateCalendar],
     );
 
-    // Same queue again (ORISO-TenantService#374). The group-chat scope is left out and kept as stored;
-    // caseHandoverEnabled follows the mode on the server and is read back from the answer.
-    const { pending: pendingCaseSharing, track: trackCaseSharing } = usePendingCaseSharing('platform');
-    const handleCaseSharingSave = useCallback(
-        (next: PolicyValue<CaseSharingMode>) => {
+    // Case sharing and its reason rules must use the same queue and confirmed snapshot.
+    const saveSharingSettings = useCallback(
+        (change: { caseSharing: CaseSharingPolicies } | { caseHandoverPolicies: CaseHandoverPolicies }) => {
             const save = policyMutationQueue.current.then(async () => {
                 const confirmed = confirmedPlatformControls.current;
                 if (!confirmed) throw new Error('Platform controls are not loaded');
@@ -199,21 +205,36 @@ export const SuperAdminPermissionsSettings = ({
                     withoutCalendar(
                         withoutInternalGroupChat({
                             ...confirmed,
-                            caseSharing: { mode: caseSharingPolicyToApi(next) },
+                            caseHandoverPolicies: undefined,
+                            ...change,
                         }),
                     ),
                 );
                 rebuildEffectivePlatformControls();
-                snackbar.success({ message: t('tenants.permissions.caseSharing.saved'), duration: 3 });
             });
             policyMutationQueue.current = save.then(
                 () => undefined,
                 () => undefined,
             );
+            return save;
+        },
+        [rebuildEffectivePlatformControls, updateCalendar],
+    );
+    const handoverPolicies = (effectivePlatformControls ?? platformControls)?.caseHandoverPolicies;
+    const saveHandover = useCallback(
+        (caseHandoverPolicies: CaseHandoverPolicies) => saveSharingSettings({ caseHandoverPolicies }),
+        [saveSharingSettings],
+    );
+    const { pending: pendingCaseSharing, track: trackCaseSharing } = usePendingCaseSharing('platform');
+    const handleCaseSharingSave = useCallback(
+        (next: PolicyValue<CaseSharingMode>) => {
+            const save = saveSharingSettings({ caseSharing: { mode: caseSharingPolicyToApi(next) } }).then(() => {
+                snackbar.success({ message: t('tenants.permissions.caseSharing.saved'), duration: 3 });
+            });
             trackCaseSharing(next, save);
             save.catch(() => snackbar.error({ message: t('tenants.permissions.policy.saveError') }));
         },
-        [rebuildEffectivePlatformControls, t, trackCaseSharing, updateCalendar],
+        [saveSharingSettings, t, trackCaseSharing],
     );
     const caseSharingPolicy = (effectivePlatformControls ?? platformControls)?.caseSharing?.mode;
 
@@ -267,6 +288,7 @@ export const SuperAdminPermissionsSettings = ({
                     policies: (effectivePlatformControls ?? platformControls)?.calendar,
                     onSave: handleCalendarSave,
                 }}
+                handover={handoverPolicies ? { policies: handoverPolicies, save: saveHandover } : undefined}
                 caseSharing={
                     caseSharingPolicy
                         ? {

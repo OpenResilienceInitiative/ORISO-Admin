@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type {
+    CaseHandoverPolicies,
+    CaseSharingPolicies,
+    PolicyValue,
+    RecipientScopePolicy,
+    TenantPermissionPolicies,
+} from '../../../../types/permissionPolicy';
 import { snackbar } from '../../../Snackbar';
 import { useSingleTenantData } from '../../../../hooks/useSingleTenantData';
 import { useTenantAdminDataMutation } from '../../../../hooks/useTenantAdminDataMutation.hook';
@@ -26,7 +33,6 @@ import {
 } from './CaseSharingSection/caseSharingMode';
 import { usePendingCaseSharing } from './CaseSharingSection/usePendingCaseSharing';
 import type { PermissionsSettingsCommonArgs, ToggleAfterChangeHandler } from './types';
-import type { PolicyValue, RecipientScopePolicy, TenantPermissionPolicies } from '../../../../types/permissionPolicy';
 import { Notify } from '../../../Notify';
 import type { CallsPermission } from './derivedLegacySettings';
 import type { TenantAdminData } from '../../../../types/TenantAdminData';
@@ -301,11 +307,9 @@ export const TenantPermissionsSettings = ({
         [rebuildEffectivePolicyData, t, tenantId, updateCalendar],
     );
 
-    // Same queue again (ORISO-TenantService#374). Only `caseSharing` goes out; the backend derives
-    // caseHandoverEnabled from it, so the switches are read back from the saved answer.
-    const { pending: pendingCaseSharing, track: trackCaseSharing } = usePendingCaseSharing(tenantId);
-    const handleCaseSharingSave = useCallback(
-        (next: PolicyValue<CaseSharingMode>) => {
+    // Case sharing and its reason rules must use the same queue and confirmed snapshot.
+    const saveSharingSettings = useCallback(
+        (change: { caseSharing: CaseSharingPolicies } | { caseHandoverPolicies: CaseHandoverPolicies }) => {
             const operationGeneration = tenantGeneration.current;
             const save = policyMutationQueue.current.then(async () => {
                 const confirmed = confirmedPolicyData.current;
@@ -320,21 +324,35 @@ export const TenantPermissionsSettings = ({
                 const saved = await updateCalendar.mutateAsync({
                     tenantId: confirmed.tenantId,
                     policies: {},
-                    caseSharing: { mode: caseSharingPolicyToApi(next) },
+                    ...change,
                 });
                 if (activeTenantId.current !== tenantId || tenantGeneration.current !== operationGeneration) return;
                 confirmedPolicyData.current = saved;
                 rebuildEffectivePolicyData();
-                snackbar.success({ message: t('tenants.permissions.caseSharing.saved'), duration: 3 });
             });
             policyMutationQueue.current = save.then(
                 () => undefined,
                 () => undefined,
             );
+            return save;
+        },
+        [rebuildEffectivePolicyData, tenantId, updateCalendar],
+    );
+    const handoverPolicies = (effectivePolicyData ?? loadedPolicyData)?.caseHandoverPolicies;
+    const saveHandover = useCallback(
+        (caseHandoverPolicies: CaseHandoverPolicies) => saveSharingSettings({ caseHandoverPolicies }),
+        [saveSharingSettings],
+    );
+    const { pending: pendingCaseSharing, track: trackCaseSharing } = usePendingCaseSharing(tenantId);
+    const handleCaseSharingSave = useCallback(
+        (next: PolicyValue<CaseSharingMode>) => {
+            const save = saveSharingSettings({ caseSharing: { mode: caseSharingPolicyToApi(next) } }).then(() => {
+                snackbar.success({ message: t('tenants.permissions.caseSharing.saved'), duration: 3 });
+            });
             trackCaseSharing(next, save);
             save.catch(() => snackbar.error({ message: t('tenants.permissions.policy.saveError') }));
         },
-        [rebuildEffectivePolicyData, t, tenantId, trackCaseSharing, updateCalendar],
+        [saveSharingSettings, t, trackCaseSharing],
     );
     const caseSharingPolicy = (effectivePolicyData ?? loadedPolicyData)?.caseSharing?.mode;
 
@@ -431,6 +449,7 @@ export const TenantPermissionsSettings = ({
                     policies: (effectivePolicyData ?? loadedPolicyData)?.calendar,
                     onSave: handleCalendarSave,
                 }}
+                handover={handoverPolicies ? { policies: handoverPolicies, save: saveHandover } : undefined}
                 caseSharing={
                     caseSharingPolicy
                         ? {

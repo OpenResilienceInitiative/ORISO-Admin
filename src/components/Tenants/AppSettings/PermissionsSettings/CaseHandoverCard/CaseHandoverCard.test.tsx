@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CaseHandoverCard } from './index';
+import { handoverExample } from './handoverStoryData';
 import { CaseHandoverCardView, type CaseHandoverCardViewProps } from './CaseHandoverCardView';
 
 const mocks = vi.hoisted(() => ({
@@ -149,6 +150,15 @@ describe('CaseHandoverCard', () => {
         expect(mocks.policies.map(({ enabled }) => enabled)).toEqual([true, false]);
     });
 
+    it('can change the consent requirement with the legacy reason endpoint', async () => {
+        render(<CaseHandoverCard tenantId={7} />);
+        await userEvent.click(screen.getByRole('button', { name: /consentClient: .*makeRequired/ }));
+        expect(mocks.mutate).toHaveBeenCalledWith(
+            expect.arrayContaining([expect.objectContaining({ clientConsent: { value: 'OPT_IN', mode: 'ENFORCED' } })]),
+            expect.anything(),
+        );
+    });
+
     it('client-consent policy updates only the active reason', async () => {
         const user = userEvent.setup();
         render(<CaseHandoverCard tenantId={7} />);
@@ -156,10 +166,10 @@ describe('CaseHandoverCard', () => {
         // First tab (lowest displayOrder) is active by default.
         await user.click(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
         );
-        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.noneSuggested' }));
+        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.value.NONE' }));
 
         await waitFor(() => {
             expect(mocks.mutate).toHaveBeenCalledWith(
@@ -202,7 +212,7 @@ describe('CaseHandoverCard', () => {
 
         expect(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu – tenants.permissions.consent.optOutEnforced/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open – tenants.permissions.consent.value.OPT_OUT/,
             }),
         ).toBeTruthy();
         expect(screen.getByDisplayValue('1 h 30 min')).toBeTruthy();
@@ -224,6 +234,54 @@ describe('CaseHandoverCard', () => {
         const payload = mocks.mutate.mock.calls.at(-1)?.[0];
         const illPolicy = payload.find((policy: { code: string }) => policy.code === 'COUNSELLOR_IS_ILL');
         expect(illPolicy.clientNotificationTemplates).toEqual({ de: 'Eigener Uebergabetext.' });
+    });
+
+    it('only replaces an existing translation after accepting a valid proposal', async () => {
+        const user = userEvent.setup();
+        const save = vi.fn().mockResolvedValue(undefined);
+        const policies = handoverExample([
+            {
+                code: 'ADVICE_REQUESTED',
+                label: 'Advice',
+                enabled: true,
+                accessAllowed: true,
+                clientConsentRequired: true,
+            },
+        ]);
+        const original = policies.reasons.ADVICE_REQUESTED.clientNotificationTemplates.value;
+        const proposal = 'Pour {{duration}}, {{newAdvisor}} peut lire la conversation.';
+        translateLegalTexts
+            .mockReset()
+            .mockResolvedValueOnce({ translations: { fr: { template: 'Texte sans durée {{newAdvisor}}' } } })
+            .mockResolvedValue({ translations: { fr: { template: proposal } } });
+        const { rerender } = render(<CaseHandoverCard policyLevel="platform" handover={{ policies, save }} />);
+        await user.click(screen.getByRole('tab', { name: 'language.fr' }));
+        const editor = screen.getByTestId('case-handover-template-input');
+        await user.click(editor);
+        await user.keyboard('{End}!{Backspace}');
+        await user.tab();
+        const requestSuggestion = () =>
+            user.click(within(screen.getByTestId('case-handover-template-translate')).getByRole('button'));
+        await requestSuggestion();
+        expect(screen.queryByTestId('case-handover-template-preview')).toBeNull();
+        expect(screen.getByTestId('case-handover-template-input')).toHaveValue(original.fr);
+        await requestSuggestion();
+        expect(translateLegalTexts).toHaveBeenLastCalledWith(expect.objectContaining({ targetLangs: ['fr'] }));
+        expect(await screen.findByTestId('case-handover-template-preview')).toHaveTextContent(proposal);
+        await user.click(screen.getByRole('button', { name: /translate.dismiss/ }));
+        expect(save).not.toHaveBeenCalled();
+        await requestSuggestion();
+        await user.click(screen.getByRole('button', { name: /translate.accept/ }));
+        expect(save).toHaveBeenCalledOnce();
+        expect(save.mock.calls[0][0].reasons.ADVICE_REQUESTED.clientNotificationTemplates.value).toEqual({
+            ...original,
+            fr: proposal,
+        });
+        rerender(<CaseHandoverCard policyLevel="platform" handover={{ policies: save.mock.calls[0][0], save }} />);
+        expect(editor).toHaveValue(proposal);
+        await user.click(editor);
+        await user.tab();
+        expect(save).toHaveBeenCalledOnce();
     });
 
     it('translates the German template into every empty language and keeps {{newAdvisor}} (Frank, 2026-11-24)', async () => {
@@ -274,25 +332,16 @@ describe('CaseHandoverCard', () => {
         expect(screen.getByText('tenants.permissions.card.caseHandover.placeholderHint')).toBeInTheDocument();
         expect(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
         ).toBeDisabled();
         expect(mocks.mutate).not.toHaveBeenCalled();
     });
 
-    it('keeps advisor consent disabled without adding a standalone team-access policy', () => {
+    it('explains who requests advice without a fake approval setting', () => {
         render(<CaseHandoverCard tenantId={7} />);
-
-        const advisor = screen.getByRole('button', {
-            name: 'tenants.permissions.card.caseHandover.consentAdvisor: tenants.permissions.consent.optInEnforced',
-        });
-        expect(advisor).toBeDisabled();
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', {
-                name: /tenants.permissions.card.caseHandover.teamAccessOptOut/,
-            }),
-        ).not.toBeInTheDocument();
+        expect(screen.getByText('tenants.permissions.card.caseHandover.advisor.advice')).toBeVisible();
+        expect(screen.queryByRole('button', { name: /consentAdvisor/ })).toBeNull();
     });
 
     it('removes the former global enforce checkboxes', () => {
@@ -361,19 +410,19 @@ describe('CaseHandoverCard', () => {
 
         await user.click(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
         );
-        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.noneSuggested' }));
+        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.value.NONE' }));
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'tenants.permissions.card.caseHandover.saveFailed.other',
         );
         expect(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
-        ).toHaveAccessibleName(/tenants.permissions.consent.noneSuggested/);
+        ).toHaveAccessibleName(/tenants.permissions.consent.value.NONE/);
     });
 
     it('steps Advice Needed duration by 15 minutes from the three-hour default without a maximum', async () => {
@@ -422,11 +471,6 @@ describe('CaseHandoverCard', () => {
             },
         ];
 
-        const advisorConsentButton = () =>
-            screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentAdvisor: /,
-            });
-
         beforeEach(() => {
             mocks.policies = neutralPolicies;
         });
@@ -449,24 +493,12 @@ describe('CaseHandoverCard', () => {
             const user = userEvent.setup();
             render(<CaseHandoverCard tenantId={7} />);
 
-            expect(advisorConsentButton().querySelector('[data-icon="switch-on"]')).not.toBeNull();
+            expect(screen.getByText('tenants.permissions.card.caseHandover.advisor.advice')).toBeVisible();
 
             await user.click(screen.getByRole('tab', { name: 'Unplanned absence' }));
-            expect(advisorConsentButton().querySelector('[data-icon="silent"]')).not.toBeNull();
+            expect(screen.getByText('tenants.permissions.card.caseHandover.advisor.absent')).toBeVisible();
             expect(screen.queryByRole('button', { name: 'm3NumberField.increase' })).not.toBeInTheDocument();
         });
-    });
-
-    it('still shows counsellor consent as given for the retired advice code', () => {
-        render(<CaseHandoverCard tenantId={7} />);
-
-        expect(
-            screen
-                .getByRole('button', {
-                    name: /tenants.permissions.card.caseHandover.consentAdvisor: /,
-                })
-                .querySelector('[data-icon="switch-on"]'),
-        ).not.toBeNull();
     });
 });
 
