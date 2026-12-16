@@ -18,7 +18,8 @@ export type CaseHandoverReasonPermissionPolicy = {
     labels: MultilingualTextPolicy;
     enabled: PolicyValue<boolean>;
     accessAllowed: PolicyValue<boolean>;
-    clientConsent?: CaseHandoverConsentPolicy;
+    // The tenant API retains the three original values. Presence of silent signals support.
+    clientConsent?: PolicyValue<Exclude<CaseHandoverConsentValue, 'SILENT'>> & { silent?: boolean };
     explanationLevel?: PolicyValue<import('./caseHandoverReasonPolicy').CaseHandoverExplanationLevel>;
     clientConsentRequired: PolicyValue<boolean>;
     approvalRoles: PolicyValue<string[]>;

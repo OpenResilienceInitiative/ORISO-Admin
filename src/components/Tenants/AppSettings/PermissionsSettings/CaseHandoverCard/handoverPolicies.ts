@@ -19,7 +19,10 @@ const order = ['ADVICE_REQUESTED', 'PLANNED_ABSENCE', 'UNPLANNED_ABSENCE', 'ASSI
 
 export function clientPolicy(reason: CaseHandoverReasonPermissionPolicy): CaseHandoverConsentPolicy {
     const legacy = reason.clientConsentRequired;
-    if (reason.clientConsent) return reason.clientConsent;
+    if (reason.clientConsent) {
+        const { value, mode, inherited, silent } = reason.clientConsent;
+        return { value: value === 'NONE' && silent ? 'SILENT' : value, mode, inherited };
+    }
     if (legacy.value) return { ...legacy, value: 'OPT_IN' };
     return { ...legacy, value: legacy.mode === 'ENFORCED' ? 'OPT_OUT' : 'NONE' };
 }
@@ -65,7 +68,8 @@ export function changeRule(
                 change === 'edit' && consent && typeof consent === 'object'
                     ? { ...consent, inherited: false }
                     : update(clientPolicy(reason), undefined);
-            reason.clientConsent = next;
+            const silent = next.value === 'SILENT';
+            reason.clientConsent = { ...next, value: next.value === 'SILENT' ? 'NONE' : next.value, silent };
             // Keep the approval role in step with the consent flag. Never override an inherited lock.
             const roles = reason.approvalRoles;
             if (!(roles.inherited && roles.mode === 'ENFORCED')) {
@@ -86,9 +90,8 @@ export function changeRule(
             );
             break;
         case 'maxAccessDurationMinutes':
-            if (!reason.maxAccessDurationMinutes) throw new Error('Missing access duration');
             reason.maxAccessDurationMinutes = update(
-                reason.maxAccessDurationMinutes,
+                reason.maxAccessDurationMinutes ?? { value: 180, mode: 'SUGGESTED' },
                 row?.maxAccessDurationMinutes ?? undefined,
             );
             break;

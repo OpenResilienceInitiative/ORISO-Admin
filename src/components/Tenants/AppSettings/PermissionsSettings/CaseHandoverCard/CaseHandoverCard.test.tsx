@@ -149,6 +149,15 @@ describe('CaseHandoverCard', () => {
         expect(mocks.policies.map(({ enabled }) => enabled)).toEqual([true, false]);
     });
 
+    it('can change the consent requirement with the legacy reason endpoint', async () => {
+        render(<CaseHandoverCard tenantId={7} />);
+        await userEvent.click(screen.getByRole('button', { name: /consentClient: .*makeRequired/ }));
+        expect(mocks.mutate).toHaveBeenCalledWith(
+            expect.arrayContaining([expect.objectContaining({ clientConsent: { value: 'OPT_IN', mode: 'ENFORCED' } })]),
+            expect.anything(),
+        );
+    });
+
     it('client-consent policy updates only the active reason', async () => {
         const user = userEvent.setup();
         render(<CaseHandoverCard tenantId={7} />);

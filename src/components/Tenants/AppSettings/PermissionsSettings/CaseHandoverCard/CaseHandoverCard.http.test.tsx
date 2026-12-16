@@ -472,7 +472,7 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
             labels: policy({ de: 'Geplant verhindert' }),
             enabled: policy(true),
             accessAllowed: policy(true),
-            clientConsent: policy('OPT_OUT'),
+            clientConsent: { ...policy('OPT_OUT'), silent: false },
             clientConsentRequired: policy(false),
             approvalRoles: policy([]),
             clientNotificationTemplates: policy<Record<string, string>>({ en: 'Before {{newAdvisor}}' }),
@@ -597,7 +597,7 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
         expect(await open()).toHaveValue('Before {{newAdvisor}}!');
         await userEvent.click(await clientConsentButton());
         await userEvent.click(screen.getByRole('button', { name: 'Silent handover' }));
-        await waitFor(() => expect(current().clientConsent.value).toBe('SILENT'));
+        await waitFor(() => expect(current().clientConsent).toMatchObject({ value: 'NONE', silent: true }));
         expect(current().clientConsentRequired).toMatchObject({ value: false, mode: 'SUGGESTED' });
         expect(current().approvalRoles.value).toEqual([]);
         expect(current().clientNotificationTemplates.value.en).toBe('Before {{newAdvisor}}!');

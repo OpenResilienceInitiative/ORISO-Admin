@@ -22,7 +22,7 @@ export const handoverExample = (policies: CaseHandoverReasonPolicy[], inherited 
                     labels: example({ en: row.label }),
                     enabled: example(true, inherited),
                     accessAllowed: example(true, inherited),
-                    clientConsent: example(advice ? 'OPT_IN' : 'OPT_OUT', inherited),
+                    clientConsent: { ...example(advice ? 'OPT_IN' : 'OPT_OUT', inherited), silent: false },
                     clientConsentRequired: example(advice, inherited),
                     approvalRoles: example(advice ? ['CLIENT'] : [], inherited),
                     clientNotificationTemplates: example(template, inherited),

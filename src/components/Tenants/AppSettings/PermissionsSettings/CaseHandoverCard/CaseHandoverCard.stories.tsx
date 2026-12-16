@@ -393,7 +393,7 @@ export const MasterPolicyButtons: Story = {
             name: /(Active|Aktiviert) – (Deactivate|Deaktivieren)$/,
         });
         const lock = canvas.getByRole('button', {
-            name: /(Adjustable|Anpassbar) – (Make it a requirement|Als Vorgabe festlegen)$/,
+            name: /^(Case handover active|Fallübergabe aktiv): (Adjustable|Anpassbar) – (Make it a requirement|Als Vorgabe festlegen)$/,
         });
         await expect(round).toHaveAttribute('aria-pressed', 'true');
         await expect(lock).toHaveAttribute('aria-pressed', 'false');
@@ -412,8 +412,6 @@ export const MasterPolicyButtons: Story = {
     },
 };
 
-/** Figma 1812:12416 — the advice-seeker consent row reuses the FAB menu core,
- * but exposes the five consent-specific states and the information action. */
 /** FE#2040: per reason, the counsellor's explanation text is off (default), optional or required. */
 export const ExplanationLevelMenuOpen: Story = {
     args: {

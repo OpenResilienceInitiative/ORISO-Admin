@@ -200,7 +200,18 @@ export const CaseHandoverCardView = ({
             (inheritedLock(activeRule?.approvalRoles) && activeRule?.approvalRoles.value.includes('CLIENT')),
     );
     const ruleControl = (field: Rule, label: string) => {
-        if (!activeRule || !activePolicy || policyLevel === 'agency') return null;
+        if (!activePolicy || policyLevel === 'agency') return null;
+        if (!activeRule) {
+            if (field !== 'clientConsent' || consent.value === 'NONE' || consent.value === 'SILENT') return null;
+            return (
+                <PolicyModeLock
+                    label={label}
+                    mode={consent.mode}
+                    canSetRule={canEdit && moduleEnabled && !isSaving}
+                    onToggle={(mode) => onClientConsentPolicyChange(activePolicy.code, { value: consent.value, mode })}
+                />
+            );
+        }
         const policy = field === 'clientConsent' ? clientPolicy(activeRule) : activeRule[field];
         if (!policy) return null;
         const isLocal = policyLevel === 'tenant' && policy.inherited === false;
@@ -374,7 +385,7 @@ export const CaseHandoverCardView = ({
                                         'clientConsent',
                                         t('tenants.permissions.card.caseHandover.consentClient'),
                                     )}
-                                    allowSilent={Boolean(activeRule && !roleBlocked)}
+                                    allowSilent={typeof activeRule?.clientConsent?.silent === 'boolean' && !roleBlocked}
                                     level={policyLevel}
                                     open={currentOpenPolicyMenu === `clientConsent:${activeReason.code}`}
                                     pending={isSaving}
