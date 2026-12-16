@@ -35,6 +35,13 @@ import { getTranslationErrorKey } from '../../../LegalSettings/utils/translation
 
 import { changeRule, toRows, type Rule, type HandoverSettings, type ChangeRule } from './handoverPolicies';
 
+function withPendingReason(
+    current: HandoverSettings['policies'] | undefined,
+    draft: HandoverSettings['policies'] | undefined,
+) {
+    return draft ? { reasons: { ...current?.reasons, ...draft.reasons } } : current;
+}
+
 export type CaseHandoverCardProps = {
     handover?: HandoverSettings;
     onPendingChange?: (pending: boolean) => void;
@@ -88,10 +95,8 @@ export const CaseHandoverCard = ({
 
     const [draft, setDraft] = useState<HandoverSettings['policies']>();
     const [saving, setSaving] = useState(false);
-    const rules = useMemo(
-        () => (draft ? { reasons: { ...handover?.policies.reasons, ...draft.reasons } } : handover?.policies),
-        [draft, handover?.policies],
-    );
+    const currentRules = handover?.policies;
+    const rules = useMemo(() => withPendingReason(currentRules, draft), [currentRules, draft]);
     const policies = useMemo(() => (rules ? toRows(rules) : legacyPolicies), [rules, legacyPolicies]);
 
     // A failed save keeps the edit on screen and says so; no silent rollback (FE#1725).

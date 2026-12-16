@@ -6,7 +6,7 @@ import type {
     PermissionPolicyMode,
     PolicyValue,
 } from '../../../../../types/permissionPolicy';
-import { canonicalReasonCode } from './caseHandoverCardUtils';
+import { canonicalReasonCode, resolvedClientConsentPolicy } from './caseHandoverCardUtils';
 
 export type Rule = 'clientConsent' | 'explanationLevel' | 'maxAccessDurationMinutes' | 'clientNotificationTemplates';
 export type ChangeRule = (code: string, field: Rule, change: PermissionPolicyMode | 'inherit') => void;
@@ -63,10 +63,9 @@ export function changeRule(
     }
     switch (field) {
         case 'clientConsent': {
-            const consent = row?.clientConsent;
             const next =
-                change === 'edit' && consent && typeof consent === 'object'
-                    ? { ...consent, inherited: false }
+                change === 'edit' && row
+                    ? { ...resolvedClientConsentPolicy(row), inherited: false }
                     : update(clientPolicy(reason), undefined);
             const silent = next.value === 'SILENT';
             reason.clientConsent = { ...next, value: next.value === 'SILENT' ? 'NONE' : next.value, silent };

@@ -385,7 +385,7 @@ export const CaseHandoverCardView = ({
                                         'clientConsent',
                                         t('tenants.permissions.card.caseHandover.consentClient'),
                                     )}
-                                    allowSilent={typeof activeRule?.clientConsent?.silent === 'boolean' && !roleBlocked}
+                                    allowSilent={activeRule?.clientConsent?.silent != null && !roleBlocked}
                                     level={policyLevel}
                                     open={currentOpenPolicyMenu === `clientConsent:${activeReason.code}`}
                                     pending={isSaving}
@@ -494,14 +494,12 @@ export const CaseHandoverCardView = ({
                                             onKeyDown={(event) => {
                                                 const count = NOTIFICATION_LANGUAGES.length;
                                                 const index = NOTIFICATION_LANGUAGES.indexOf(language);
-                                                const target = (
-                                                    {
-                                                        Home: 0,
-                                                        End: count - 1,
-                                                        ArrowRight: (index + 1) % count,
-                                                        ArrowLeft: (index - 1 + count) % count,
-                                                    } as Record<string, number>
-                                                )[event.key];
+                                                const target = new Map([
+                                                    ['Home', 0],
+                                                    ['End', count - 1],
+                                                    ['ArrowRight', (index + 1) % count],
+                                                    ['ArrowLeft', (index - 1 + count) % count],
+                                                ]).get(event.key);
                                                 if (target === undefined) return;
                                                 event.preventDefault();
                                                 const selected = NOTIFICATION_LANGUAGES[target];
