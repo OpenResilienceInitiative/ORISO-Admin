@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CaseHandoverCard } from './index';
+import { handoverExample } from './handoverStoryData';
 import { CaseHandoverCardView, type CaseHandoverCardViewProps } from './CaseHandoverCardView';
 
 const mocks = vi.hoisted(() => ({
@@ -233,6 +234,45 @@ describe('CaseHandoverCard', () => {
         const payload = mocks.mutate.mock.calls.at(-1)?.[0];
         const illPolicy = payload.find((policy: { code: string }) => policy.code === 'COUNSELLOR_IS_ILL');
         expect(illPolicy.clientNotificationTemplates).toEqual({ de: 'Eigener Uebergabetext.' });
+    });
+
+    it('only replaces an existing translation after accepting a valid proposal', async () => {
+        const user = userEvent.setup();
+        const save = vi.fn().mockResolvedValue(undefined);
+        const policies = handoverExample([
+            {
+                code: 'ADVICE_REQUESTED',
+                label: 'Advice',
+                enabled: true,
+                accessAllowed: true,
+                clientConsentRequired: true,
+            },
+        ]);
+        const original = policies.reasons.ADVICE_REQUESTED.clientNotificationTemplates.value;
+        const proposal = 'Pour {{duration}}, {{newAdvisor}} peut lire la conversation.';
+        translateLegalTexts
+            .mockReset()
+            .mockResolvedValueOnce({ translations: { fr: { template: 'Texte sans durée {{newAdvisor}}' } } })
+            .mockResolvedValue({ translations: { fr: { template: proposal } } });
+        render(<CaseHandoverCard policyLevel="platform" handover={{ policies, save }} />);
+        await user.click(screen.getByRole('tab', { name: 'language.fr' }));
+        const requestSuggestion = () =>
+            user.click(within(screen.getByTestId('case-handover-template-translate')).getByRole('button'));
+        await requestSuggestion();
+        expect(screen.queryByTestId('case-handover-template-preview')).toBeNull();
+        expect(screen.getByTestId('case-handover-template-input')).toHaveValue(original.fr);
+        await requestSuggestion();
+        expect(translateLegalTexts).toHaveBeenLastCalledWith(expect.objectContaining({ targetLangs: ['fr'] }));
+        expect(await screen.findByTestId('case-handover-template-preview')).toHaveTextContent(proposal);
+        await user.click(screen.getByRole('button', { name: /translate.dismiss/ }));
+        expect(save).not.toHaveBeenCalled();
+        await requestSuggestion();
+        await user.click(screen.getByRole('button', { name: /translate.accept/ }));
+        expect(save).toHaveBeenCalledOnce();
+        expect(save.mock.calls[0][0].reasons.ADVICE_REQUESTED.clientNotificationTemplates.value).toEqual({
+            ...original,
+            fr: proposal,
+        });
     });
 
     it('translates the German template into every empty language and keeps {{newAdvisor}} (Frank, 2026-11-24)', async () => {

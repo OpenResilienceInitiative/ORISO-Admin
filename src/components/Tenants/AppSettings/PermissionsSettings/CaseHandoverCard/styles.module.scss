@@ -105,17 +105,20 @@
     margin-bottom: 4px;
 }
 
+.languageRow,
 .languageChips {
     display: flex;
     flex-wrap: wrap;
-    padding: 4px 0 10px;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    align-items: center;
+    gap: mui.$mui-unit;
+}
 
-    &::-webkit-scrollbar {
-        display: none;
-    }
+.languageRow {
+    padding: mui.$mui-unit 0 mui.$mui-unit * 1.5;
+}
+
+.languageChips {
+    min-width: 0;
 }
 
 .languageChip {
@@ -177,6 +180,12 @@
 
 .rule {
     margin-top: mui.$mui-unit * 0.5;
+
+    // PolicyModeLock uses negative side margins to align its icon with the label.
+    // The flex item needs its natural padded width even when this row hugs its content.
+    > button {
+        max-width: none;
+    }
 }
 
 .advisorHint {
@@ -268,14 +277,35 @@
 
 .translateRow {
     display: flex;
+    min-width: 0;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 4px 8px 8px;
+
+    > button {
+        max-width: 100%;
+        white-space: normal;
+    }
 }
 
 .translateHint {
     color: var(--m3-on-surface-variant, #444748);
     font-size: 0.75rem;
     line-height: 1rem;
+}
+
+.proposal {
+    min-width: 0;
+    flex-basis: 100%;
+    padding: mui.$mui-unit * 1.5;
+    border-radius: mui.$mui-unit;
+    background: var(--m3-surface-container);
+    color: var(--m3-on-surface);
+    overflow-wrap: anywhere;
+
+    output {
+        display: block;
+        margin: mui.$mui-unit 0;
+        white-space: pre-wrap;
+    }
 }

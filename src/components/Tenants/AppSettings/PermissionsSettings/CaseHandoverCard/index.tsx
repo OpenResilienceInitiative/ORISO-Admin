@@ -197,13 +197,13 @@ export const CaseHandoverCard = ({
         return () => onPendingChange?.(false);
     }, [pending, onPendingChange]);
 
-    /** Machine-translates the German template of one reason into every language still empty. */
+    /** Existing translations need a preview. Only missing languages may be filled directly. */
     const handleTranslateTemplates = useCallback(
-        async (code: string) => {
+        async (code: string, previewLanguage?: NotificationLanguage) => {
             const policy = policies.find((candidate) => candidate.code === code) ?? null;
             const source = getNotificationTemplate(policy, TEMPLATE_SOURCE_LANGUAGE).trim();
-            const targets = missingTemplateLanguages(policy);
-            if (!source || targets.length === 0) return;
+            const targets = previewLanguage ? [previewLanguage] : missingTemplateLanguages(policy);
+            if (!source || targets.length === 0) return undefined;
             setTranslatingReason(code);
             try {
                 const response = await translateLegalTexts({
@@ -218,13 +218,19 @@ export const CaseHandoverCard = ({
                     if (restored) texts[language] = restored;
                 });
                 const filled = Object.keys(texts).length;
+                if (previewLanguage) {
+                    const preview = texts[previewLanguage];
+                    if (!preview)
+                        snackbar.warning({ title: t('tenants.permissions.card.caseHandover.translate.invalid') });
+                    return preview;
+                }
                 if (filled > 0) {
                     const saved = await persist(
                         applyNotificationTemplates(policies, code, texts),
                         code,
                         'clientNotificationTemplates',
                     );
-                    if (saved === false) return;
+                    if (saved === false) return undefined;
                 }
                 if (filled < targets.length) {
                     snackbar.warning({
@@ -245,6 +251,7 @@ export const CaseHandoverCard = ({
             } finally {
                 setTranslatingReason(null);
             }
+            return undefined;
         },
         [persist, policies, t],
     );
@@ -269,9 +276,10 @@ export const CaseHandoverCard = ({
             saveError={saveFailure ? t(`tenants.permissions.card.caseHandover.saveFailed.${saveFailure}`) : null}
             onRetrySave={handleRetrySave}
             onDiscard={
-                draft
+                saveFailure && (draft || (!rules && Array.isArray(data)))
                     ? () => {
-                          setDraft(undefined);
+                          if (draft) setDraft(undefined);
+                          else if (Array.isArray(data)) setPolicies(data);
                           setSaveFailure(null);
                       }
                     : undefined

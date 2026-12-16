@@ -73,39 +73,77 @@ export type CaseHandoverCardViewProps = {
      * Fills the languages of one reason that have no template yet by machine translation of the
      * German one (POST /tenantadmin/translate). Without it no translate button is shown.
      */
-    onTranslateTemplates?: (code: string) => void;
+    onTranslateTemplates?: (code: string, previewLanguage?: NotificationLanguage) => void | Promise<string | undefined>;
     /** The reason whose templates are being translated right now. */
     translatingReason?: string | null;
 };
 
-/** "Fill the missing languages with AI" under the template; says why when there is nothing to do. */
+/** Fill empty languages or review a proposed replacement before saving it. */
 const TemplateTranslateAction = ({
     missing,
     hasSource,
     disabled,
     translating,
+    previewLanguage,
     onTranslate,
+    onAccept,
 }: {
     missing: number;
     hasSource: boolean;
     disabled: boolean;
     translating: boolean;
-    onTranslate: () => void;
+    previewLanguage?: NotificationLanguage;
+    onTranslate: () => void | Promise<string | undefined>;
+    onAccept: (value: string) => void;
 }) => {
     const { t } = useTranslation();
+    const [proposal, setProposal] = useState<string>();
+    const complete = !previewLanguage && missing === 0;
+    let label = t('tenants.permissions.card.caseHandover.translate.action', { count: missing });
+    if (previewLanguage)
+        label = t('tenants.permissions.card.caseHandover.translate.preview', {
+            language: t(`language.${previewLanguage}`),
+        });
+    else if (complete) label = t('tenants.permissions.card.caseHandover.translate.ai');
     let hint: string | undefined;
     if (!hasSource) hint = t('tenants.permissions.card.caseHandover.translate.needsGerman');
-    else if (missing === 0) hint = t('tenants.permissions.card.caseHandover.translate.complete');
+    else if (complete) hint = t('tenants.permissions.card.caseHandover.translate.complete');
+    if (proposal) {
+        return (
+            <div className={styles.proposal} data-testid="case-handover-template-preview">
+                <strong>{t('tenants.permissions.card.caseHandover.translate.suggestion')}</strong>
+                <output lang={previewLanguage}>{proposal}</output>
+                <div className={styles.translateRow}>
+                    <M3Button
+                        variant="tonal"
+                        disabled={disabled}
+                        onClick={() => {
+                            setProposal(undefined);
+                            onAccept(proposal);
+                        }}
+                    >
+                        {t('tenants.permissions.card.caseHandover.translate.accept')}
+                    </M3Button>
+                    <M3Button variant="text" onClick={() => setProposal(undefined)}>
+                        {t('tenants.permissions.card.caseHandover.translate.dismiss')}
+                    </M3Button>
+                </div>
+            </div>
+        );
+    }
     return (
         <div className={styles.translateRow} data-testid="case-handover-template-translate">
             <M3Button
-                variant="text"
+                variant="outlined"
                 icon={<TranslateIcon />}
                 loading={translating}
-                disabled={disabled || !hasSource || missing === 0}
-                onClick={onTranslate}
+                disabled={disabled || !hasSource || complete}
+                onClick={async () => {
+                    const value = await onTranslate();
+                    if (value && previewLanguage) setProposal(value);
+                }}
             >
-                {t('tenants.permissions.card.caseHandover.translate.action', { count: missing })}
+                {label}
             </M3Button>
             {hint && <span className={styles.translateHint}>{hint}</span>}
         </div>
@@ -261,6 +299,9 @@ export const CaseHandoverCardView = ({
         'clientNotificationTemplates',
         t('tenants.permissions.card.caseHandover.systemNotification'),
     );
+    const sourceTemplate = getNotificationTemplate(activePolicy, 'de').trim();
+    const currentTemplate = getNotificationTemplate(activePolicy, activeLanguage);
+    const previewLanguage = activeLanguage !== 'de' && currentTemplate.trim() ? activeLanguage : undefined;
     const silent = consent.value === 'SILENT';
     const retry = onRetrySave && {
         label: t('tenants.permissions.card.caseHandover.saveFailed.retry'),
@@ -475,52 +516,73 @@ export const CaseHandoverCardView = ({
                                     {templateControl}
                                 </div>
                             )}
-                            <div
-                                className={styles.languageChips}
-                                role="tablist"
-                                aria-label={t('tenants.permissions.card.caseHandover.languagesAria')}
-                            >
-                                {NOTIFICATION_LANGUAGES.map((language) => {
-                                    const isActive = language === activeLanguage;
-                                    return (
-                                        <button
-                                            key={language}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={isActive}
-                                            id={`${templateId}-${language}`}
-                                            aria-controls={templateId}
-                                            tabIndex={isActive ? 0 : -1}
-                                            onKeyDown={(event) => {
-                                                const count = NOTIFICATION_LANGUAGES.length;
-                                                const index = NOTIFICATION_LANGUAGES.indexOf(language);
-                                                const target = new Map([
-                                                    ['Home', 0],
-                                                    ['End', count - 1],
-                                                    ['ArrowRight', (index + 1) % count],
-                                                    ['ArrowLeft', (index - 1 + count) % count],
-                                                ]).get(event.key);
-                                                if (target === undefined) return;
-                                                event.preventDefault();
-                                                const selected = NOTIFICATION_LANGUAGES[target];
-                                                setActiveLanguage(selected);
-                                                document.getElementById(`${templateId}-${selected}`)?.focus();
-                                            }}
-                                            className={`${styles.languageChip} ${
-                                                isActive ? styles.languageChipActive : ''
-                                            }`}
-                                            onClick={() => setActiveLanguage(language)}
-                                        >
-                                            {t(`language.${language}`)}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <div className={styles.languageRow}>
+                                <div
+                                    className={styles.languageChips}
+                                    role="tablist"
+                                    aria-label={t('tenants.permissions.card.caseHandover.languagesAria')}
+                                >
+                                    {NOTIFICATION_LANGUAGES.map((language) => {
+                                        const isActive = language === activeLanguage;
+                                        return (
+                                            <button
+                                                key={language}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={isActive}
+                                                id={`${templateId}-${language}`}
+                                                aria-controls={templateId}
+                                                tabIndex={isActive ? 0 : -1}
+                                                onKeyDown={(event) => {
+                                                    const count = NOTIFICATION_LANGUAGES.length;
+                                                    const index = NOTIFICATION_LANGUAGES.indexOf(language);
+                                                    const target = new Map([
+                                                        ['Home', 0],
+                                                        ['End', count - 1],
+                                                        ['ArrowRight', (index + 1) % count],
+                                                        ['ArrowLeft', (index - 1 + count) % count],
+                                                    ]).get(event.key);
+                                                    if (target === undefined) return;
+                                                    event.preventDefault();
+                                                    const selected = NOTIFICATION_LANGUAGES[target];
+                                                    setActiveLanguage(selected);
+                                                    document.getElementById(`${templateId}-${selected}`)?.focus();
+                                                }}
+                                                className={`${styles.languageChip} ${
+                                                    isActive ? styles.languageChipActive : ''
+                                                }`}
+                                                onClick={() => setActiveLanguage(language)}
+                                            >
+                                                {t(`language.${language}`)}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
 
+                                {onTranslateTemplates && activePolicy && canEdit && (
+                                    <TemplateTranslateAction
+                                        key={JSON.stringify([
+                                            activePolicy.code,
+                                            activeLanguage,
+                                            sourceTemplate,
+                                            currentTemplate,
+                                        ])}
+                                        missing={missingTemplateLanguages(activePolicy).length}
+                                        hasSource={Boolean(sourceTemplate)}
+                                        previewLanguage={previewLanguage}
+                                        disabled={blocked('clientNotificationTemplates')}
+                                        translating={translatingReason === activePolicy.code}
+                                        onTranslate={() => onTranslateTemplates(activePolicy.code, previewLanguage)}
+                                        onAccept={(value) =>
+                                            onNotificationTemplateChange(activePolicy.code, activeLanguage, value)
+                                        }
+                                    />
+                                )}
+                            </div>
                             {activeReason &&
                                 (() => {
                                     const draftKey = `${activeReason.code}|${activeLanguage}`;
-                                    const storedTemplate = getNotificationTemplate(activePolicy, activeLanguage);
+                                    const storedTemplate = currentTemplate;
                                     const value = templateDrafts[draftKey] ?? storedTemplate;
                                     const editable = !blocked('clientNotificationTemplates');
                                     const commitDraft = () => {
@@ -569,17 +631,6 @@ export const CaseHandoverCardView = ({
                                                 }
                                                 onBlur={commitDraft}
                                             />
-                                            {onTranslateTemplates && (
-                                                <TemplateTranslateAction
-                                                    missing={missingTemplateLanguages(activePolicy).length}
-                                                    hasSource={Boolean(
-                                                        getNotificationTemplate(activePolicy, 'de').trim(),
-                                                    )}
-                                                    disabled={!editable}
-                                                    translating={translatingReason === activeReason.code}
-                                                    onTranslate={() => onTranslateTemplates(activeReason.code)}
-                                                />
-                                            )}
                                         </div>
                                     );
                                 })()}
@@ -593,6 +644,11 @@ export const CaseHandoverCardView = ({
                                         newAdvisor: '{{newAdvisor}}',
                                     },
                                 )}
+                                {sourceTemplate.includes('{{duration}}') && ' '}
+                                {sourceTemplate.includes('{{duration}}') &&
+                                    t('tenants.permissions.card.caseHandover.translate.duration', {
+                                        duration: '{{duration}}',
+                                    })}
                             </p>
                         </>
                     )}

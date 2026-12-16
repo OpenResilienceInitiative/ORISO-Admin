@@ -181,6 +181,18 @@ describe('CaseHandoverCard against the reason-policy endpoint', () => {
         expect(await screen.findByTestId('case-handover-save-error')).toHaveTextContent(/not allowed/i);
     });
 
+    it('discards a rejected legacy edit without retrying the write', async () => {
+        server.putStatus = 403;
+        mountCard(7);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
+        const alert = await screen.findByTestId('case-handover-save-error');
+        expect(await clientConsentButton()).toHaveAccessibleName(/Immediately, can object/i);
+        await userEvent.click(within(alert).getByRole('button', { name: /discard change/i }));
+        expect(await clientConsentButton()).toHaveAccessibleName(/Inform only/i);
+        expect(screen.queryByTestId('case-handover-save-error')).not.toBeInTheDocument();
+        expect(server.requests.filter(({ method }) => method === 'PUT')).toHaveLength(1);
+    });
+
     it('retries the failed save from the error message', async () => {
         server.putStatus = 500;
         mountCard(7);
@@ -480,6 +492,7 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
         };
         const requests: string[] = [];
         const payloads: string[][] = [];
+        const baseline = reason;
         const other = { ...reason, code: 'COUNSELLOR_LEFT' };
         let failure = 0;
         let release: () => void = () => {};
@@ -504,6 +517,9 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
                         return new Response(null, { status });
                     }
                     reason = body.caseHandoverPolicies.reasons[code];
+                    if (!platform && reason.clientConsent.inherited) {
+                        reason = { ...reason, clientConsent: baseline.clientConsent };
+                    }
                 }
                 const defaults = { caseHandoverEnabled: policy(true) };
                 return Response.json({
@@ -613,6 +629,14 @@ describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (lev
             await waitFor(() => expect(current().clientConsent.inherited).toBe(true));
             expect(current().clientConsentRequired.inherited).toBe(true);
             expect(current().approvalRoles).toMatchObject({ inherited: true });
+            expect(
+                await screen.findByRole(
+                    'button',
+                    { name: /Advice seeker.*Choose how.*Immediately, can object/i },
+                    PAGE_RENDER,
+                ),
+            ).toBeEnabled();
+            expect(await screen.findByTestId('case-handover-template-input')).toHaveValue('Before {{newAdvisor}}!');
         }
     }, 25000);
 });

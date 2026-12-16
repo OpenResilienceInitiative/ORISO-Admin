@@ -3,21 +3,13 @@ import { useTranslation } from 'react-i18next';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath the eslint node resolver can't see (resolves for tsc/Vite)
 import { expect, fn, screen, userEvent, within } from 'storybook/test';
 import { changeRule, toRows } from './handoverPolicies';
-import { handoverExample } from './handoverStoryData';
+import { handoverExample, shippedTemplates, storyTemplatesFor } from './handoverStoryData';
 import { walkThroughTileHelp } from '../../../../TileHelp/tileHelpStory.matrix';
 import { CaseHandoverCardView } from './CaseHandoverCardView';
 import type { CaseHandoverReasonPolicy } from '../../../../../types/caseHandoverReasonPolicy';
 import { PermissionsStoryFrame } from '../PermissionsStoryFrame';
 
-const adviceNotificationTemplates = {
-    de: 'Du hast einem zeitlich begrenzten Einblick zugestimmt. {{newAdvisor}} kann diese Sitzung für {{duration}} mitlesen. Deine bisherige Berater:in bleibt für dich zuständig.',
-    en: 'You agreed to a time-limited review. {{newAdvisor}} can read this session for {{duration}}. Your current counsellor remains responsible for you.',
-    fr: 'Vous avez accepté une consultation temporaire. {{newAdvisor}} peut consulter cette session pendant {{duration}}. Votre conseiller·ère habituel·le reste responsable de votre accompagnement.',
-    ru: 'Вы согласились на временный просмотр консультации. {{newAdvisor}} может просматривать её в течение {{duration}}. Ваш текущий консультант по-прежнему отвечает за ваше консультирование.',
-    tr: 'Süreli incelemeyi onayladınız. {{newAdvisor}} bu oturumu {{duration}} boyunca okuyabilir. Mevcut danışmanınız sizden sorumlu olmaya devam eder.',
-    uk: 'Ви погодилися на тимчасовий перегляд консультації. {{newAdvisor}} може читати цю сесію протягом {{duration}}. Ваш поточний консультант залишається відповідальним за вас.',
-    ti: 'ንግዜኡ ዝተወሰነ ምርኣይ ተሰማሚዕኩም። {{newAdvisor}} ነዚ ክፍለ ግዜ ን{{duration}} ከንብቦ ይኽእል። እቲ ሕጂ ዘሎ ኣማኻሪኹም ብሓላፍነት ይቕጽል።',
-};
+const adviceNotificationTemplates = shippedTemplates.ADVICE_REQUESTED;
 
 // The four neutral codes UserService serves since US#1245.
 const policies: CaseHandoverReasonPolicy[] = [
@@ -35,6 +27,7 @@ const policies: CaseHandoverReasonPolicy[] = [
     },
     {
         code: 'PLANNED_ABSENCE',
+        clientNotificationTemplates: shippedTemplates.PLANNED_ABSENCE,
         label: 'Planned absence',
         clientConsentRequired: false,
         clientConsent: { value: 'NONE', mode: 'SUGGESTED' },
@@ -52,13 +45,11 @@ const policies: CaseHandoverReasonPolicy[] = [
         enabled: true,
         displayOrder: 40,
         policyAuthority: 'platform-admin-default-case-handover-policy',
-        clientNotificationTemplates: {
-            de: 'Deine bisherige Berater:in ist gerade nicht erreichbar. Damit du nicht warten musst, hat {{newAdvisor}} deinen Fall übernommen.',
-            en: "Your previous counsellor is currently unavailable. So you don't have to wait, {{newAdvisor}} has taken over your case.",
-        },
+        clientNotificationTemplates: shippedTemplates.UNPLANNED_ABSENCE,
     },
     {
         code: 'ASSIGNMENT_ENDED',
+        clientNotificationTemplates: shippedTemplates.ASSIGNMENT_ENDED,
         label: 'Assignment ended',
         clientConsentRequired: false,
         clientConsent: { value: 'OPT_OUT', mode: 'ENFORCED' },
@@ -77,6 +68,10 @@ const RETIRED_CODES: Record<string, string> = {
     ASSIGNMENT_ENDED: 'COUNSELLOR_LEFT',
 };
 const retiredCodePolicies = policies.map((policy) => ({ ...policy, code: RETIRED_CODES[policy.code] }));
+
+// The review never sends a request to an external translation service.
+const previewTranslation = async (code: string, language?: keyof typeof adviceNotificationTemplates) =>
+    language ? storyTemplatesFor(code)?.[language] : undefined;
 
 const sampleRules = (inherited = false) => handoverExample(policies, inherited);
 
@@ -119,6 +114,7 @@ type Story = StoryObj<typeof meta>;
 export const Editable: Story = {
     args: {
         policies,
+        onTranslateTemplates: previewTranslation,
         isLoading: false,
         canEdit: true,
         moduleEnabled: true,
@@ -275,6 +271,7 @@ export const SaveFailed: Story = {
 
 export const PlatformDefaults: Story = {
     args: {
+        onTranslateTemplates: previewTranslation,
         policies: toRows(sampleRules()),
         rules: sampleRules(),
         policyLevel: 'platform',
@@ -286,9 +283,24 @@ export const PlatformDefaults: Story = {
         embedded: true,
     },
     play: async ({ canvas, args }) => {
+        const lock = canvas.getByRole('button', { name: /Begründungstext.*Anpassbar|Explanation.*Adjustable/i });
+        await expect(lock.scrollWidth).toBeLessThanOrEqual(lock.clientWidth);
+        await userEvent.click(canvas.getByRole('tab', { name: /Russisch|Russian/ }));
+        const action = canvas.getByTestId('case-handover-template-translate');
+        await expect(action.parentElement).toBe(
+            canvas.getByRole('tab', { name: /Russisch|Russian/ }).parentElement?.parentElement,
+        );
+        await userEvent.click(within(action).getByRole('button'));
+        await expect(await canvas.findByTestId('case-handover-template-preview')).toHaveTextContent('{{duration}}');
+        await userEvent.click(canvas.getByRole('button', { name: /Verwerfen|Discard/ }));
         await expect(canvas.getByTestId('case-handover-template-input')).toBeEnabled();
         await userEvent.click(canvas.getByRole('tab', { name: /Geplant verhindert|Planned unavailability/ }));
         await expect(canvas.getByText(/abwesende Beratungsperson|absent counsellor/)).toBeVisible();
+        await userEvent.click(canvas.getByRole('tab', { name: /Französisch|French/ }));
+        await expect(canvas.getByTestId('case-handover-template-input')).toHaveValue(
+            shippedTemplates.PLANNED_ABSENCE.fr,
+        );
+        await userEvent.click(canvas.getByRole('tab', { name: /Deutsch|German/ }));
         await userEvent.click(canvas.getByRole('button', { name: /Beteiligung auswählen|Choose how/ }));
         const silent = canvas.getByRole('button', { name: /^Stille Übergabe$|^Silent handover$/ });
         await expect(silent).toHaveAccessibleDescription(/keine E-Mail|no chat notification/i);
@@ -527,10 +539,14 @@ export const TemplateEditing: Story = {
     },
 };
 
-/** "Fehlende Sprachen mit KI übersetzen" under the template: German is the source, every empty language is filled (Frank, 2026-11-24). */
+/** "Fehlende Sprachen mit KI übersetzen" next to the language tabs: German is the source, every empty language is filled (Frank, 2026-11-24). */
 export const TemplateTranslate: Story = {
     args: {
-        policies,
+        policies: policies.map((row) =>
+            row.code === 'UNPLANNED_ABSENCE'
+                ? { ...row, clientNotificationTemplates: { de: shippedTemplates.UNPLANNED_ABSENCE.de } }
+                : row,
+        ),
         isLoading: false,
         canEdit: true,
         moduleEnabled: true,
