@@ -286,7 +286,15 @@ export const CaseHandoverCardView = ({
                     />
                 </div>
             )}
-            {noTenant && <p className={styles.helperText}>{t('tenants.permissions.card.caseHandover.noTenant')}</p>}
+            {noTenant && (
+                <p className={styles.helperText}>
+                    {t(
+                        policyLevel === 'agency'
+                            ? 'tenants.permissions.card.caseHandover.noTenant'
+                            : 'tenants.permissions.card.caseHandover.unavailable',
+                    )}
+                </p>
+            )}
             {!noTenant && !canEdit && (!isLoading || loadError) && (
                 <p className={styles.readOnlyNote} data-testid="case-handover-read-only-note">
                     {t('tenants.permissions.card.caseHandover.readOnlyNote')}
