@@ -156,10 +156,10 @@ describe('CaseHandoverCard', () => {
         // First tab (lowest displayOrder) is active by default.
         await user.click(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
         );
-        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.noneSuggested' }));
+        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.value.NONE' }));
 
         await waitFor(() => {
             expect(mocks.mutate).toHaveBeenCalledWith(
@@ -202,7 +202,7 @@ describe('CaseHandoverCard', () => {
 
         expect(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu – tenants.permissions.consent.optOutEnforced/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open – tenants.permissions.consent.value.OPT_OUT/,
             }),
         ).toBeTruthy();
         expect(screen.getByDisplayValue('1 h 30 min')).toBeTruthy();
@@ -274,25 +274,16 @@ describe('CaseHandoverCard', () => {
         expect(screen.getByText('tenants.permissions.card.caseHandover.placeholderHint')).toBeInTheDocument();
         expect(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
         ).toBeDisabled();
         expect(mocks.mutate).not.toHaveBeenCalled();
     });
 
-    it('keeps advisor consent disabled without adding a standalone team-access policy', () => {
+    it('explains who requests advice without a fake approval setting', () => {
         render(<CaseHandoverCard tenantId={7} />);
-
-        const advisor = screen.getByRole('button', {
-            name: 'tenants.permissions.card.caseHandover.consentAdvisor: tenants.permissions.consent.optInEnforced',
-        });
-        expect(advisor).toBeDisabled();
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', {
-                name: /tenants.permissions.card.caseHandover.teamAccessOptOut/,
-            }),
-        ).not.toBeInTheDocument();
+        expect(screen.getByText('tenants.permissions.card.caseHandover.advisor.advice')).toBeVisible();
+        expect(screen.queryByRole('button', { name: /consentAdvisor/ })).toBeNull();
     });
 
     it('removes the former global enforce checkboxes', () => {
@@ -361,19 +352,19 @@ describe('CaseHandoverCard', () => {
 
         await user.click(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
         );
-        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.noneSuggested' }));
+        await user.click(screen.getByRole('button', { name: 'tenants.permissions.consent.value.NONE' }));
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'tenants.permissions.card.caseHandover.saveFailed.other',
         );
         expect(
             screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.policy.openMenu/,
+                name: /tenants.permissions.card.caseHandover.consentClient: tenants.permissions.consent.open/,
             }),
-        ).toHaveAccessibleName(/tenants.permissions.consent.noneSuggested/);
+        ).toHaveAccessibleName(/tenants.permissions.consent.value.NONE/);
     });
 
     it('steps Advice Needed duration by 15 minutes from the three-hour default without a maximum', async () => {
@@ -422,11 +413,6 @@ describe('CaseHandoverCard', () => {
             },
         ];
 
-        const advisorConsentButton = () =>
-            screen.getByRole('button', {
-                name: /tenants.permissions.card.caseHandover.consentAdvisor: /,
-            });
-
         beforeEach(() => {
             mocks.policies = neutralPolicies;
         });
@@ -449,24 +435,12 @@ describe('CaseHandoverCard', () => {
             const user = userEvent.setup();
             render(<CaseHandoverCard tenantId={7} />);
 
-            expect(advisorConsentButton().querySelector('[data-icon="switch-on"]')).not.toBeNull();
+            expect(screen.getByText('tenants.permissions.card.caseHandover.advisor.advice')).toBeVisible();
 
             await user.click(screen.getByRole('tab', { name: 'Unplanned absence' }));
-            expect(advisorConsentButton().querySelector('[data-icon="silent"]')).not.toBeNull();
+            expect(screen.getByText('tenants.permissions.card.caseHandover.advisor.absent')).toBeVisible();
             expect(screen.queryByRole('button', { name: 'm3NumberField.increase' })).not.toBeInTheDocument();
         });
-    });
-
-    it('still shows counsellor consent as given for the retired advice code', () => {
-        render(<CaseHandoverCard tenantId={7} />);
-
-        expect(
-            screen
-                .getByRole('button', {
-                    name: /tenants.permissions.card.caseHandover.consentAdvisor: /,
-                })
-                .querySelector('[data-icon="switch-on"]'),
-        ).not.toBeNull();
     });
 });
 

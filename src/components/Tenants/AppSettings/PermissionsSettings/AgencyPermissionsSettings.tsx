@@ -154,6 +154,11 @@ export const AgencyPermissionsSettings = ({
             <PermissionsSettingsView
                 tenantId={`agency-${agencyId}`}
                 caseHandoverTenantId={agencyData?.tenantId}
+                handover={
+                    traegerPolicies?.caseHandoverPolicies && String(traegerPolicies.tenantId) === traegerId
+                        ? { policies: traegerPolicies.caseHandoverPolicies }
+                        : undefined
+                }
                 caseHandoverTenantPending={isPending}
                 channelsSetOnTraeger
                 traegerChannelPolicies={traegerPolicies?.policies}

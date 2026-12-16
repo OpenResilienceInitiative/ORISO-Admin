@@ -107,6 +107,7 @@
 
 .languageChips {
     display: flex;
+    flex-wrap: wrap;
     padding: 4px 0 10px;
     gap: 8px;
     overflow-x: auto;
@@ -149,14 +150,40 @@
     overflow-wrap: anywhere;
 }
 
+.durationRow {
+    flex-wrap: wrap;
+
+    > :first-child {
+        flex: 1 1 15rem;
+    }
+}
+
 .durationField {
-    display: flex;
-    justify-content: center;
-    margin: calc(mui.$mui-unit * 2) 0 mui.$mui-unit;
+    width: min(100%, 18rem);
+    min-width: 0;
 
     > * {
-        width: min(100%, 420px);
+        width: 100%;
     }
+}
+
+.rule,
+.templateHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: mui.$mui-unit mui.$mui-unit * 2;
+}
+
+.rule {
+    margin-top: mui.$mui-unit * 0.5;
+}
+
+.advisorHint {
+    margin: mui.$mui-unit * 1.5 0;
+    color: var(--m3-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.35;
 }
 
 .notificationFieldLabel {
@@ -214,57 +241,6 @@
     letter-spacing: 0.4px;
     line-height: 1rem;
     text-align: left;
-}
-
-.footerActions {
-    display: flex;
-    min-height: 96px;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0 24px 0 8px;
-    border-top: 1px solid color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 14%, transparent);
-    margin: auto -16px 0;
-    gap: 8px;
-
-    /* Reaches the card's edge: the Box padding is 16px on a phone, 24px from 600px. */
-    @media only screen and (min-width: 600px) {
-        margin-right: -24px;
-        margin-left: -24px;
-    }
-}
-
-.footerTextButton {
-    display: inline-flex;
-    align-items: center;
-    padding: 10px 16px;
-    border: 0;
-    appearance: none;
-    background: none;
-    border-radius: 100px;
-    color: var(--m3-secondary, #4c555f);
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.875rem;
-    font-weight: 500;
-    gap: 8px;
-    letter-spacing: 0.1px;
-
-    &:disabled {
-        color: color-mix(in srgb, var(--admin-form-muted-text, #444748) 45%, transparent);
-        cursor: not-allowed;
-    }
-
-    svg {
-        width: 20px;
-        height: 20px;
-    }
-}
-
-/* Figma renders both footer actions in secondary (#4C555F); the primary action
-   is distinguished by its leading icon, not colour. */
-
-.footerTextButtonPrimary {
-    color: var(--m3-secondary, #4c555f);
 }
 
 // Save failure: shown above the controls so the unsaved edit below stays in view.

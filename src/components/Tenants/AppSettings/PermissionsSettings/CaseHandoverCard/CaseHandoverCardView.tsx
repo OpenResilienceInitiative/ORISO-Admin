@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Skeleton, Tooltip } from 'antd';
+import { Skeleton } from 'antd';
+import { clientPolicy, type Rule, type ChangeRule, type HandoverSettings } from './handoverPolicies';
 import { ReactComponent as CaseHandoverIcon } from '../../../../../resources/img/svg/permissions/case_handover.svg';
 import { Card } from '../../../../Card';
 import { M3DurationField } from '../../../../M3NumberField';
 import { CaseHandoverConsentPolicyControl } from '../../../../CaseHandoverConsentPolicyControl/CaseHandoverConsentPolicyControl';
-import { PermissionPolicyControl } from '../../../../PermissionPolicyControl/PermissionPolicyControl';
+import controlStyles from '../../../../PermissionPolicyControl/styles.module.scss';
+import { PolicyModeLock, PermissionPolicyControl } from '../../../../PermissionPolicyControl/PermissionPolicyControl';
 import type {
     CaseHandoverExplanationLevel,
     CaseHandoverReasonPolicy,
@@ -18,6 +20,7 @@ import {
     getNotificationTemplate,
     isAdviceRequestReason,
     isAdvisorConsentImplicit,
+    canonicalReasonCode,
     missingTemplateLanguages,
     NOTIFICATION_LANGUAGES,
     NotificationLanguage,
@@ -32,17 +35,10 @@ import { Notify } from '../../../../Notify';
 import { M3Button } from '../../../../M3Button';
 import { TranslateIcon } from '../../../../Journeys/TranslateIcon';
 
-/*
- * This card previews not-yet-available controls as disabled with a "coming soon"
- * tooltip. Native `disabled` elements are removed from the tab order and emit no
- * hover/focus events, so each is wrapped in a focusable span/div (tabIndex) so the
- * tooltip stays reachable by keyboard and pointer. jsx-a11y flags tabIndex on
- * these non-interactive wrappers, which is exactly the intended pattern here.
- */
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex */
-
 export type CaseHandoverCardViewProps = {
     policies: CaseHandoverReasonPolicy[];
+    rules?: HandoverSettings['policies'];
+    onChangeRule?: ChangeRule;
     isLoading: boolean;
     isSaving?: boolean;
     /** A reason-query failure never replaces independently loaded canonical master authority. */
@@ -53,6 +49,7 @@ export type CaseHandoverCardViewProps = {
     /** Why the last save failed; the unsaved edit stays visible meanwhile. */
     saveError?: string | null;
     onRetrySave?: () => void;
+    onDiscard?: () => void;
     /** No Träger in scope (platform-wide page): explain where the rules are set instead. */
     noTenant?: boolean;
     moduleEnabled: boolean;
@@ -80,15 +77,6 @@ export type CaseHandoverCardViewProps = {
     /** The reason whose templates are being translated right now. */
     translatingReason?: string | null;
 };
-
-const ConfigureIcon = () => (
-    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-        <path
-            d="m8.02 18-.36-2.66c-.24-.09-.5-.22-.77-.39-.28-.16-.52-.33-.73-.51l-2.49 1.04L1.5 11.9l2.13-1.62a3.7 3.7 0 0 1-.06-.62v-.63c0-.19.02-.4.06-.62L1.5 6.79l2.17-3.58 2.49 1.05c.21-.18.45-.35.72-.51.27-.17.53-.29.78-.38L8.02 1h4.05l.36 2.66c.24.09.5.22.77.38.27.16.51.33.72.51l2.49-1.05 2.17 3.58-2.13 1.62c.04.22.06.43.06.62v.63c0 .2-.02.4-.06.62l2.13 1.62-2.17 3.58-2.49-1.04c-.21.18-.45.35-.72.51-.27.17-.53.3-.77.39L12.07 18H8.02Zm2.03-5.25c.9 0 1.66-.31 2.3-.95.63-.63.95-1.4.95-2.3 0-.9-.32-1.66-.95-2.3a3.13 3.13 0 0 0-2.3-.95c-.9 0-1.67.32-2.3.95a3.13 3.13 0 0 0-.95 2.3c0 .9.32 1.67.95 2.3.63.64 1.4.95 2.3.95Z"
-            fill="currentColor"
-        />
-    </svg>
-);
 
 /** "Fill the missing languages with AI" under the template; says why when there is nothing to do. */
 const TemplateTranslateAction = ({
@@ -126,6 +114,8 @@ const TemplateTranslateAction = ({
 
 export const CaseHandoverCardView = ({
     policies,
+    rules,
+    onChangeRule,
     isLoading,
     isSaving = false,
     loadError = null,
@@ -133,6 +123,7 @@ export const CaseHandoverCardView = ({
     canEdit: canEditTenantPolicies,
     saveError = null,
     onRetrySave,
+    onDiscard,
     noTenant = false,
     moduleEnabled,
     onClientConsentPolicyChange,
@@ -152,6 +143,7 @@ export const CaseHandoverCardView = ({
     const { t, i18n } = useTranslation();
     const displayReasons = useMemo(() => buildDisplayReasons(policies), [policies]);
     const [activeReasonCode, setActiveReasonCode] = useState<string | null>(null);
+    const templateId = useId();
     const [activeLanguage, setActiveLanguage] = useState<NotificationLanguage>(() => {
         // i18n.language can be region-qualified (e.g. "en-US"); match on the base language.
         const baseLanguage = i18n.language?.toLowerCase().split('-')[0];
@@ -175,7 +167,6 @@ export const CaseHandoverCardView = ({
         return translated === key ? reason.policy?.label ?? reason.code : translated;
     };
 
-    const comingSoon = t('tenants.permissions.card.caseHandover.comingSoon');
     const masterSetOnTraeger = policyLevel === 'agency';
     const canEdit = canEditTenantPolicies && !masterSetOnTraeger;
     const canEditMaster = canEdit && Boolean(onFeaturePolicyChange);
@@ -193,6 +184,90 @@ export const CaseHandoverCardView = ({
             ? { value: moduleEnabled, mode: 'SUGGESTED' as const, inherited: true }
             : undefined);
 
+    const activeRule = activePolicy && rules?.reasons[activePolicy.code];
+    const consent = resolvedClientConsentPolicy(activePolicy);
+    const inheritedLock = (policy?: PolicyValue<unknown>) =>
+        policyLevel !== 'platform' && policy?.inherited && policy.mode === 'ENFORCED';
+    const blocked = (field: Rule) =>
+        !activePolicy ||
+        !canEdit ||
+        !moduleEnabled ||
+        isSaving ||
+        Boolean(saveError && onDiscard) ||
+        Boolean(inheritedLock(activeRule?.[field]));
+    const roleBlocked = Boolean(
+        activeRule?.approvalRoles.value.some((role) => role !== 'CLIENT') ||
+            (inheritedLock(activeRule?.approvalRoles) && activeRule?.approvalRoles.value.includes('CLIENT')),
+    );
+    const ruleControl = (field: Rule, label: string) => {
+        if (!activeRule || !activePolicy || policyLevel === 'agency') return null;
+        const policy = field === 'clientConsent' ? clientPolicy(activeRule) : activeRule[field];
+        if (!policy) return null;
+        const isLocal = policyLevel === 'tenant' && policy.inherited === false;
+        const adjustableOnly = field === 'clientConsent' && (consent.value === 'NONE' || consent.value === 'SILENT');
+        return (
+            <span className={styles.rule}>
+                {inheritedLock(policy) && (
+                    <span className={controlStyles.meta}>
+                        {t('tenants.permissions.card.caseHandover.platformLocked')}
+                    </span>
+                )}
+                {!inheritedLock(policy) && adjustableOnly && (
+                    <span className={controlStyles.meta}>
+                        {t('tenants.permissions.card.caseHandover.adjustableOnly')}
+                    </span>
+                )}
+                {!inheritedLock(policy) && !adjustableOnly && (
+                    <PolicyModeLock
+                        label={label}
+                        mode={policy.mode}
+                        pending={isSaving || Boolean(saveError)}
+                        canSetRule={Boolean(onChangeRule && canEdit && moduleEnabled)}
+                        onToggle={(mode) => onChangeRule?.(activePolicy.code, field, mode)}
+                    />
+                )}
+                {policyLevel === 'tenant' && policy.inherited && !inheritedLock(policy) && (
+                    <span className={controlStyles.meta}>{t('tenants.permissions.card.caseHandover.inherited')}</span>
+                )}
+                {isLocal && onChangeRule && (
+                    <button
+                        className={`${controlStyles.meta} ${controlStyles.modeButton}`}
+                        type="button"
+                        disabled={blocked(field)}
+                        aria-label={`${label}: ${t('tenants.permissions.card.caseHandover.reset')}`}
+                        onClick={() => onChangeRule(activePolicy.code, field, 'inherit')}
+                    >
+                        {t('tenants.permissions.card.caseHandover.reset')}
+                    </button>
+                )}
+            </span>
+        );
+    };
+    const absenceKey =
+        activeReason && canonicalReasonCode(activeReason.code) === 'ASSIGNMENT_ENDED' ? 'ended' : 'absent';
+    const advisorKey = activeReason && isAdvisorConsentImplicit(activeReason.code) ? 'advice' : absenceKey;
+    const templateControl = ruleControl(
+        'clientNotificationTemplates',
+        t('tenants.permissions.card.caseHandover.systemNotification'),
+    );
+    const silent = consent.value === 'SILENT';
+    const retry = onRetrySave && {
+        label: t('tenants.permissions.card.caseHandover.saveFailed.retry'),
+        onClick: onRetrySave,
+        disabled: isSaving,
+    };
+    const retryActions = retry ? ([retry] as const) : undefined;
+    const failureActions =
+        retry && onDiscard
+            ? ([
+                  retry,
+                  {
+                      label: t('tenants.permissions.card.caseHandover.saveFailed.discard'),
+                      onClick: onDiscard,
+                      disabled: isSaving,
+                  },
+              ] as const)
+            : retryActions;
     const body = (
         <>
             {!embedded && masterPolicy && (Boolean(canonicalMaster) || !isLoading || noTenant) && (
@@ -251,17 +326,7 @@ export const CaseHandoverCardView = ({
                             title={t('notify.title.permissions')}
                             testId="case-handover-save-error"
                             severity="error"
-                            actions={
-                                onRetrySave
-                                    ? [
-                                          {
-                                              label: t('tenants.permissions.card.caseHandover.saveFailed.retry'),
-                                              onClick: onRetrySave,
-                                              disabled: isSaving,
-                                          },
-                                      ]
-                                    : undefined
-                            }
+                            actions={failureActions}
                         >
                             {saveError}
                         </Notify>
@@ -296,11 +361,16 @@ export const CaseHandoverCardView = ({
                             <div className={cardStyles.toggleRow}>
                                 <CaseHandoverConsentPolicyControl
                                     label={t('tenants.permissions.card.caseHandover.consentClient')}
-                                    policy={resolvedClientConsentPolicy(activePolicy)}
+                                    policy={consent}
+                                    rule={ruleControl(
+                                        'clientConsent',
+                                        t('tenants.permissions.card.caseHandover.consentClient'),
+                                    )}
+                                    allowSilent={Boolean(activeRule && !roleBlocked)}
                                     level={policyLevel}
                                     open={currentOpenPolicyMenu === `clientConsent:${activeReason.code}`}
                                     pending={isSaving}
-                                    disabled={activeReason.isPlaceholder || !activePolicy || !canEdit || !moduleEnabled}
+                                    disabled={blocked('clientConsent')}
                                     onOpenChange={(open) =>
                                         setOpenPolicyMenu(open ? `clientConsent:${activeReason.code}` : null)
                                     }
@@ -314,11 +384,13 @@ export const CaseHandoverCardView = ({
                                     <CaseHandoverExplanationLevelControl
                                         label={t('tenants.permissions.card.caseHandover.explanation.label')}
                                         value={resolvedExplanationLevel(activePolicy)}
+                                        rule={ruleControl(
+                                            'explanationLevel',
+                                            t('tenants.permissions.card.caseHandover.explanation.label'),
+                                        )}
                                         open={currentOpenPolicyMenu === `explanation:${activeReason.code}`}
                                         pending={isSaving}
-                                        disabled={
-                                            activeReason.isPlaceholder || !activePolicy || !canEdit || !moduleEnabled
-                                        }
+                                        disabled={blocked('explanationLevel')}
                                         onOpenChange={(open) =>
                                             setOpenPolicyMenu(open ? `explanation:${activeReason.code}` : null)
                                         }
@@ -330,40 +402,41 @@ export const CaseHandoverCardView = ({
                                 </div>
                             )}
                             {isAdviceRequestReason(activeReason.code) && (
-                                <div className={styles.durationField}>
-                                    <M3DurationField
-                                        label={t('tenants.permissions.card.caseHandover.maxSessionDuration')}
-                                        value={activePolicy?.maxAccessDurationMinutes ?? 180}
-                                        readOnly={
-                                            !activePolicy ||
-                                            !canEdit ||
-                                            !moduleEnabled ||
-                                            activeReason.isPlaceholder ||
-                                            isSaving
-                                        }
-                                        onChange={(minutes) => {
-                                            if (activePolicy && minutes !== undefined) {
-                                                onMaxAccessDurationChange(activePolicy.code, minutes);
-                                            }
-                                        }}
-                                    />
+                                <div className={`${cardStyles.toggleRow} ${styles.durationRow}`}>
+                                    <div className={controlStyles.copy}>
+                                        <span className={controlStyles.label}>
+                                            {t('tenants.permissions.card.caseHandover.maxSessionDuration')}
+                                        </span>
+                                        <span className={controlStyles.supportingText}>
+                                            {t('tenants.permissions.card.caseHandover.durationHint')}
+                                        </span>
+                                        {ruleControl(
+                                            'maxAccessDurationMinutes',
+                                            t('tenants.permissions.card.caseHandover.maxSessionDuration'),
+                                        )}
+                                    </div>
+                                    <div className={styles.durationField}>
+                                        <M3DurationField
+                                            label={t('tenants.permissions.card.caseHandover.durationShort')}
+                                            value={activePolicy?.maxAccessDurationMinutes ?? 180}
+                                            readOnly={blocked('maxAccessDurationMinutes')}
+                                            onChange={(minutes) => {
+                                                if (
+                                                    activePolicy &&
+                                                    minutes !== undefined &&
+                                                    !blocked('maxAccessDurationMinutes')
+                                                )
+                                                    onMaxAccessDurationChange(activePolicy.code, minutes);
+                                            }}
+                                        />
+                                    </div>
                                 </div>
                             )}
-                            <div className={cardStyles.toggleRow}>
-                                <CaseHandoverConsentPolicyControl
-                                    label={t('tenants.permissions.card.caseHandover.consentAdvisor')}
-                                    policy={{
-                                        value: isAdvisorConsentImplicit(activeReason.code) ? 'OPT_IN' : 'NONE',
-                                        mode: 'ENFORCED',
-                                        inherited: true,
-                                    }}
-                                    level="tenant"
-                                    open={false}
-                                    disabled
-                                    onOpenChange={() => undefined}
-                                    onChange={() => undefined}
-                                />
-                            </div>
+                            {activePolicy && (
+                                <p className={styles.advisorHint}>
+                                    {t(`tenants.permissions.card.caseHandover.advisor.${advisorKey}`)}
+                                </p>
+                            )}
                             {activeReason.isPlaceholder && (
                                 <p className={styles.placeholderHint}>
                                     {t('tenants.permissions.card.caseHandover.placeholderHint')}
@@ -371,104 +444,141 @@ export const CaseHandoverCardView = ({
                             )}
                         </div>
                     )}
-
-                    <div
-                        className={styles.languageChips}
-                        role="tablist"
-                        aria-label={t('tenants.permissions.card.caseHandover.languagesAria')}
-                    >
-                        {NOTIFICATION_LANGUAGES.map((language) => {
-                            const isActive = language === activeLanguage;
-                            return (
-                                <button
-                                    key={language}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={isActive}
-                                    className={`${styles.languageChip} ${isActive ? styles.languageChipActive : ''}`}
-                                    onClick={() => setActiveLanguage(language)}
-                                >
-                                    {t(`language.${language}`)}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {activeReason &&
-                        (() => {
-                            const draftKey = `${activeReason.code}|${activeLanguage}`;
-                            const storedTemplate = getNotificationTemplate(activePolicy, activeLanguage);
-                            const value = templateDrafts[draftKey] ?? storedTemplate;
-                            const editable =
-                                canEdit &&
-                                moduleEnabled &&
-                                !activeReason.isPlaceholder &&
-                                Boolean(activePolicy) &&
-                                !isSaving;
-                            const commitDraft = () => {
-                                const draft = templateDrafts[draftKey];
-                                if (draft === undefined || draft.trim() === storedTemplate.trim()) {
-                                    return;
-                                }
-                                onNotificationTemplateChange(activeReason.code, activeLanguage, draft);
-                                setTemplateDrafts((drafts) => {
-                                    const next = { ...drafts };
-                                    delete next[draftKey];
-                                    return next;
-                                });
-                            };
-                            const fieldLabel = `${t('tenants.permissions.card.caseHandover.systemNotification')} (${t(
-                                `language.${activeLanguage}`,
-                            )})`;
-                            return (
-                                <div className={styles.notificationField}>
-                                    <span className={styles.notificationFieldLabel}>
+                    {silent ? (
+                        <p className={styles.advisorHint}>{t('tenants.permissions.card.caseHandover.silentHint')}</p>
+                    ) : (
+                        <>
+                            {templateControl && (
+                                <div className={styles.templateHeader}>
+                                    <span className={controlStyles.label}>
                                         {t('tenants.permissions.card.caseHandover.systemNotification')}
                                     </span>
-                                    <textarea
-                                        className={styles.notificationFieldInput}
-                                        value={value}
-                                        rows={3}
-                                        disabled={!editable}
-                                        aria-label={fieldLabel}
-                                        data-testid="case-handover-template-input"
-                                        onChange={(event) =>
-                                            setTemplateDrafts((drafts) => ({
-                                                ...drafts,
-                                                [draftKey]: event.target.value,
-                                            }))
-                                        }
-                                        onBlur={commitDraft}
-                                    />
-                                    {onTranslateTemplates && (
-                                        <TemplateTranslateAction
-                                            missing={missingTemplateLanguages(activePolicy).length}
-                                            hasSource={Boolean(getNotificationTemplate(activePolicy, 'de').trim())}
-                                            disabled={!editable}
-                                            translating={translatingReason === activeReason.code}
-                                            onTranslate={() => onTranslateTemplates(activeReason.code)}
-                                        />
-                                    )}
+                                    {templateControl}
                                 </div>
-                            );
-                        })()}
+                            )}
+                            <div
+                                className={styles.languageChips}
+                                role="tablist"
+                                aria-label={t('tenants.permissions.card.caseHandover.languagesAria')}
+                            >
+                                {NOTIFICATION_LANGUAGES.map((language) => {
+                                    const isActive = language === activeLanguage;
+                                    return (
+                                        <button
+                                            key={language}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={isActive}
+                                            id={`${templateId}-${language}`}
+                                            aria-controls={templateId}
+                                            tabIndex={isActive ? 0 : -1}
+                                            onKeyDown={(event) => {
+                                                const count = NOTIFICATION_LANGUAGES.length;
+                                                const index = NOTIFICATION_LANGUAGES.indexOf(language);
+                                                const target = (
+                                                    {
+                                                        Home: 0,
+                                                        End: count - 1,
+                                                        ArrowRight: (index + 1) % count,
+                                                        ArrowLeft: (index - 1 + count) % count,
+                                                    } as Record<string, number>
+                                                )[event.key];
+                                                if (target === undefined) return;
+                                                event.preventDefault();
+                                                const selected = NOTIFICATION_LANGUAGES[target];
+                                                setActiveLanguage(selected);
+                                                document.getElementById(`${templateId}-${selected}`)?.focus();
+                                            }}
+                                            className={`${styles.languageChip} ${
+                                                isActive ? styles.languageChipActive : ''
+                                            }`}
+                                            onClick={() => setActiveLanguage(language)}
+                                        >
+                                            {t(`language.${language}`)}
+                                        </button>
+                                    );
+                                })}
+                            </div>
 
-                    <p className={styles.templateHintBelow}>
-                        {t('tenants.permissions.card.caseHandover.templateHint', {
-                            newAdvisor: '{{newAdvisor}}',
-                        })}
-                    </p>
+                            {activeReason &&
+                                (() => {
+                                    const draftKey = `${activeReason.code}|${activeLanguage}`;
+                                    const storedTemplate = getNotificationTemplate(activePolicy, activeLanguage);
+                                    const value = templateDrafts[draftKey] ?? storedTemplate;
+                                    const editable = !blocked('clientNotificationTemplates');
+                                    const commitDraft = () => {
+                                        const draft = templateDrafts[draftKey];
+                                        if (
+                                            !editable ||
+                                            draft === undefined ||
+                                            draft.trim() === storedTemplate.trim()
+                                        ) {
+                                            return;
+                                        }
+                                        onNotificationTemplateChange(activeReason.code, activeLanguage, draft);
+                                        setTemplateDrafts((drafts) => {
+                                            const next = { ...drafts };
+                                            delete next[draftKey];
+                                            return next;
+                                        });
+                                    };
+                                    const fieldLabel = `${t(
+                                        'tenants.permissions.card.caseHandover.systemNotification',
+                                    )} (${t(`language.${activeLanguage}`)})`;
+                                    return (
+                                        <div
+                                            className={styles.notificationField}
+                                            id={templateId}
+                                            role="tabpanel"
+                                            aria-labelledby={`${templateId}-${activeLanguage}`}
+                                        >
+                                            <span className={styles.notificationFieldLabel}>
+                                                {templateControl
+                                                    ? t(`language.${activeLanguage}`)
+                                                    : t('tenants.permissions.card.caseHandover.systemNotification')}
+                                            </span>
+                                            <textarea
+                                                className={styles.notificationFieldInput}
+                                                value={value}
+                                                rows={3}
+                                                readOnly={!editable}
+                                                aria-label={fieldLabel}
+                                                data-testid="case-handover-template-input"
+                                                onChange={(event) =>
+                                                    setTemplateDrafts((drafts) => ({
+                                                        ...drafts,
+                                                        [draftKey]: event.target.value,
+                                                    }))
+                                                }
+                                                onBlur={commitDraft}
+                                            />
+                                            {onTranslateTemplates && (
+                                                <TemplateTranslateAction
+                                                    missing={missingTemplateLanguages(activePolicy).length}
+                                                    hasSource={Boolean(
+                                                        getNotificationTemplate(activePolicy, 'de').trim(),
+                                                    )}
+                                                    disabled={!editable}
+                                                    translating={translatingReason === activeReason.code}
+                                                    onTranslate={() => onTranslateTemplates(activeReason.code)}
+                                                />
+                                            )}
+                                        </div>
+                                    );
+                                })()}
 
-                    <div className={styles.footerActions}>
-                        <Tooltip title={comingSoon}>
-                            <span tabIndex={0}>
-                                <button type="button" className={styles.footerTextButton} disabled>
-                                    <ConfigureIcon />
-                                    {t('tenants.permissions.card.caseHandover.configure')}
-                                </button>
-                            </span>
-                        </Tooltip>
-                    </div>
+                            <p className={styles.templateHintBelow}>
+                                {t(
+                                    blocked('clientNotificationTemplates')
+                                        ? 'tenants.permissions.card.caseHandover.readHint'
+                                        : 'tenants.permissions.card.caseHandover.templateHint',
+                                    {
+                                        newAdvisor: '{{newAdvisor}}',
+                                    },
+                                )}
+                            </p>
+                        </>
+                    )}
                 </>
             )}
         </>

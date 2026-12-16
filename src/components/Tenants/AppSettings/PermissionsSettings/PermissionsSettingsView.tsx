@@ -1,5 +1,5 @@
 import { Form, Skeleton, type FormInstance } from 'antd';
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleTile } from '../../../CollapsibleTile';
 import { TileHelpButton } from '../../../TileHelp';
@@ -7,6 +7,7 @@ import { CardGrid } from '../../../CardGrid';
 import { CardEditable } from '../../../CardEditable';
 import { APP_ONLY_HINT_KEY, CHAT_TYPE_CARDS } from './chatTypeCards';
 import { AskerPermissionsCard } from './AskerPermissionsCard';
+import type { HandoverSettings } from './CaseHandoverCard/handoverPolicies';
 import { CaseHandoverCard } from './CaseHandoverCard';
 import { CaseSharingSection } from './CaseSharingSection';
 import { TileSections } from '../../../TileSections';
@@ -100,6 +101,7 @@ export type PermissionsSettingsViewProps = {
     tenantId: string;
     /** Träger whose case-handover rules the card shows; none on the platform-wide page. */
     caseHandoverTenantId?: number;
+    handover?: HandoverSettings;
     /** The Träger is still being resolved (centre page): the card waits instead of saying "none". */
     caseHandoverTenantPending?: boolean;
     /**
@@ -162,6 +164,7 @@ export type PermissionsSettingsViewProps = {
 export const PermissionsSettingsView = ({
     tenantId,
     caseHandoverTenantId,
+    handover,
     caseHandoverTenantPending = false,
     caseSharing,
     typeNames,
@@ -189,6 +192,7 @@ export const PermissionsSettingsView = ({
     callsPermission,
 }: PermissionsSettingsViewProps) => {
     const { t } = useTranslation();
+    const [handoverPending, setHandoverPending] = useState(false);
     const cardsToRender = excludeCardKeys?.length
         ? CHAT_TYPE_CARDS.filter((card) => !excludeCardKeys.includes(card.key))
         : CHAT_TYPE_CARDS;
@@ -658,12 +662,16 @@ export const PermissionsSettingsView = ({
                             {card.key === 'oneOnOne' && caseSharing && (
                                 <CaseSharingSection
                                     policy={caseSharing.policy}
+                                    pending={handoverPending}
                                     level={policyLevel}
                                     onChange={caseSharing.onChange}
                                     disabledReason={caseSharing.disabledReason}
                                     bothActive={caseSharing.bothActive}
                                     handoverSettings={
                                         <CaseHandoverCard
+                                            key={tenantId}
+                                            onPendingChange={setHandoverPending}
+                                            handover={handover}
                                             embedded
                                             tenantId={caseHandoverTenantId}
                                             tenantPending={caseHandoverTenantPending}
@@ -811,6 +819,8 @@ export const PermissionsSettingsView = ({
                         {!caseSharing && (
                             <CardGrid.Item span={showsHandoverRules || askerInMailTile ? 3 : 1}>
                                 <CaseHandoverCard
+                                    key={tenantId}
+                                    handover={handover}
                                     tenantId={caseHandoverTenantId}
                                     tenantPending={caseHandoverTenantPending}
                                     policyLevel={policyLevel}

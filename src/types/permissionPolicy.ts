@@ -7,7 +7,7 @@ export type PolicyValue<T> = {
 };
 
 /** How an advice seeker participates in a reason-specific Case Handover grant. */
-export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE';
+export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE' | 'SILENT';
 
 export type CaseHandoverConsentPolicy = PolicyValue<CaseHandoverConsentValue>;
 
@@ -18,6 +18,8 @@ export type CaseHandoverReasonPermissionPolicy = {
     labels: MultilingualTextPolicy;
     enabled: PolicyValue<boolean>;
     accessAllowed: PolicyValue<boolean>;
+    clientConsent?: CaseHandoverConsentPolicy;
+    explanationLevel?: PolicyValue<import('./caseHandoverReasonPolicy').CaseHandoverExplanationLevel>;
     clientConsentRequired: PolicyValue<boolean>;
     approvalRoles: PolicyValue<string[]>;
     clientNotificationTemplates: MultilingualTextPolicy;
@@ -59,6 +61,8 @@ export type CaseSharingPolicies = {
     mode?: PolicyValue<CaseSharingApiMode>;
 };
 
+export type CaseHandoverPolicies = { reasons: Record<string, CaseHandoverReasonPermissionPolicy> };
+
 export type TenantPermissionPolicies = {
     tenantId: number;
     policies: Record<string, PolicyValue<boolean>>;
@@ -66,7 +70,5 @@ export type TenantPermissionPolicies = {
     calendar?: CalendarPolicies;
     /** Absent from a TenantService before #374: the page then keeps the separate handover tile. */
     caseSharing?: CaseSharingPolicies;
-    caseHandoverPolicies?: {
-        reasons: Record<string, CaseHandoverReasonPermissionPolicy>;
-    };
+    caseHandoverPolicies?: CaseHandoverPolicies;
 };

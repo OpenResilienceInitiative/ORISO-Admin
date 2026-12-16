@@ -107,7 +107,7 @@ export const applyClientConsent = (
     clientConsentRequired: boolean,
 ) => policies.map((policy) => (policy.code === code ? { ...policy, clientConsentRequired } : policy));
 
-const CONSENT_VALUES: readonly CaseHandoverConsentValue[] = ['OPT_IN', 'OPT_OUT', 'NONE'];
+const CONSENT_VALUES: readonly CaseHandoverConsentValue[] = ['OPT_IN', 'OPT_OUT', 'NONE', 'SILENT'];
 
 const isConsentValue = (candidate: unknown): candidate is CaseHandoverConsentValue =>
     CONSENT_VALUES.includes(candidate as CaseHandoverConsentValue);
