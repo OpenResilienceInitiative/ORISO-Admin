@@ -61,8 +61,14 @@ describe('tenant data for statistics readers', () => {
         expect(result.current.data).toEqual(publicTenant);
     });
 
-    it('keeps platform admin details separate from the reader sharing tenant zero', async () => {
-        signedInAs(UserRole.TenantAdmin, UserRole.AgencyAdmin);
+    it.each([
+        { name: 'platform admin', roles: [UserRole.TenantAdmin, UserRole.AgencyAdmin] },
+        {
+            name: 'platform admin who also holds the reader role',
+            roles: [UserRole.TenantAdmin, UserRole.AgencyAdmin, UserRole.StatisticsReader],
+        },
+    ])('keeps private details for a $name separate from the pure reader sharing tenant zero', async ({ roles }) => {
+        signedInAs(...roles);
         const requests: string[] = [];
         vi.stubGlobal(
             'fetch',
