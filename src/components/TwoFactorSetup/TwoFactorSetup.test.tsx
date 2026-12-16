@@ -1,11 +1,14 @@
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TwoFactorSetup } from './TwoFactorSetup';
 import { TwoFactorType } from '../../enums/TwoFactorType';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { UserData } from '../../types/user';
+import { UserRole } from '../../enums/UserRole';
+import { setStoryAuth } from '../../utils/storybook/adminStoryDecorators';
+import { clearSessionTokens } from '../../api/auth/tokenSessionStore';
 
 const mocks = vi.hoisted(() => ({
     updateOrSetTwoFactorAuth: vi.fn(),
@@ -93,6 +96,29 @@ describe('TwoFactorSetup (profile context)', () => {
         await user.click(screen.getByRole('button', { name: 'twoFactorSetup.submit' }));
 
         expect(await screen.findByRole('alert')).toHaveTextContent('twoFactorSetup.otp.invalid');
+    });
+
+    afterEach(clearSessionTokens);
+
+    it('lets a statistics reader register an authenticator without offering email enrollment', async () => {
+        setStoryAuth([UserRole.StatisticsReader]);
+        const user = userEvent.setup({ delay: null });
+        render(<TwoFactorSetup context="profile" required />);
+
+        expect(screen.getByTestId('totp-secret')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('radio', { name: 'twoFactorAuth.activate.radio.label.email' }),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'twoFactorSetup.email.send' })).not.toBeInTheDocument();
+
+        await user.type(screen.getByLabelText('twoFactorSetup.otp.label'), '123456');
+        await user.click(screen.getByRole('button', { name: 'twoFactorSetup.submit' }));
+
+        expect(mocks.updateOrSetTwoFactorAuth).toHaveBeenCalledWith(
+            { twoFactorType: TwoFactorType.App, otp: '123456', secret: 'secret' },
+            expect.any(Object),
+        );
+        expect(mocks.setEmailForActivationCode).not.toHaveBeenCalled();
     });
 
     it('sends the email code to the account address and activates email with the entered code', async () => {
