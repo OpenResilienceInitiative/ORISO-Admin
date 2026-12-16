@@ -254,8 +254,12 @@ describe('CaseHandoverCard', () => {
             .mockReset()
             .mockResolvedValueOnce({ translations: { fr: { template: 'Texte sans durée {{newAdvisor}}' } } })
             .mockResolvedValue({ translations: { fr: { template: proposal } } });
-        render(<CaseHandoverCard policyLevel="platform" handover={{ policies, save }} />);
+        const { rerender } = render(<CaseHandoverCard policyLevel="platform" handover={{ policies, save }} />);
         await user.click(screen.getByRole('tab', { name: 'language.fr' }));
+        const editor = screen.getByTestId('case-handover-template-input');
+        await user.click(editor);
+        await user.keyboard('{End}!{Backspace}');
+        await user.tab();
         const requestSuggestion = () =>
             user.click(within(screen.getByTestId('case-handover-template-translate')).getByRole('button'));
         await requestSuggestion();
@@ -273,6 +277,11 @@ describe('CaseHandoverCard', () => {
             ...original,
             fr: proposal,
         });
+        rerender(<CaseHandoverCard policyLevel="platform" handover={{ policies: save.mock.calls[0][0], save }} />);
+        expect(editor).toHaveValue(proposal);
+        await user.click(editor);
+        await user.tab();
+        expect(save).toHaveBeenCalledOnce();
     });
 
     it('translates the German template into every empty language and keeps {{newAdvisor}} (Frank, 2026-11-24)', async () => {

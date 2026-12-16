@@ -299,6 +299,15 @@ export const CaseHandoverCardView = ({
         'clientNotificationTemplates',
         t('tenants.permissions.card.caseHandover.systemNotification'),
     );
+    const draftKey = `${activeReason?.code}|${activeLanguage}`;
+    const clearTemplateDraft = () => {
+        setTemplateDrafts((drafts) => {
+            if (!(draftKey in drafts)) return drafts;
+            const next = { ...drafts };
+            delete next[draftKey];
+            return next;
+        });
+    };
     const sourceTemplate = getNotificationTemplate(activePolicy, 'de').trim();
     const currentTemplate = getNotificationTemplate(activePolicy, activeLanguage);
     const previewLanguage = activeLanguage !== 'de' && currentTemplate.trim() ? activeLanguage : undefined;
@@ -573,33 +582,25 @@ export const CaseHandoverCardView = ({
                                         disabled={blocked('clientNotificationTemplates')}
                                         translating={translatingReason === activePolicy.code}
                                         onTranslate={() => onTranslateTemplates(activePolicy.code, previewLanguage)}
-                                        onAccept={(value) =>
-                                            onNotificationTemplateChange(activePolicy.code, activeLanguage, value)
-                                        }
+                                        onAccept={(value) => {
+                                            clearTemplateDraft();
+                                            onNotificationTemplateChange(activePolicy.code, activeLanguage, value);
+                                        }}
                                     />
                                 )}
                             </div>
                             {activeReason &&
                                 (() => {
-                                    const draftKey = `${activeReason.code}|${activeLanguage}`;
-                                    const storedTemplate = currentTemplate;
-                                    const value = templateDrafts[draftKey] ?? storedTemplate;
+                                    const value = templateDrafts[draftKey] ?? currentTemplate;
                                     const editable = !blocked('clientNotificationTemplates');
                                     const commitDraft = () => {
                                         const draft = templateDrafts[draftKey];
-                                        if (
-                                            !editable ||
-                                            draft === undefined ||
-                                            draft.trim() === storedTemplate.trim()
-                                        ) {
-                                            return;
+                                        if (draft === undefined) return;
+                                        if (draft.trim() !== currentTemplate.trim()) {
+                                            if (!editable) return;
+                                            onNotificationTemplateChange(activeReason.code, activeLanguage, draft);
                                         }
-                                        onNotificationTemplateChange(activeReason.code, activeLanguage, draft);
-                                        setTemplateDrafts((drafts) => {
-                                            const next = { ...drafts };
-                                            delete next[draftKey];
-                                            return next;
-                                        });
+                                        clearTemplateDraft();
                                     };
                                     const fieldLabel = `${t(
                                         'tenants.permissions.card.caseHandover.systemNotification',
