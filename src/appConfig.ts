@@ -176,6 +176,8 @@ const routePathNames = {
     topics: '/admin/topics',
     statistic: '/admin/statistic',
     addons: '/admin/addons',
+    /** Add-on apps with an entry of their own in the navigation (`admin.navigation`). */
+    addonApps: '/admin/addon-apps',
     statisticPreview: '/admin/statistic-preview',
     logs: '/admin/logs',
     caseHandoverLogs: '/admin/logs/case-handover',

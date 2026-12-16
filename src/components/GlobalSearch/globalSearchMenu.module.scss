@@ -23,8 +23,8 @@
         padding: 8px 12px;
         border-radius: 8px;
         color: var(--m3-secondary, #4c555f);
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
         transition: background-color 120ms ease;
 
         &:hover {
@@ -46,9 +46,9 @@
     :global(.ant-dropdown-menu .ant-dropdown-menu-item-group-title) {
         padding: 8px 12px 4px;
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 12px;
+        font-size: 0.75rem;
         letter-spacing: 0.4px;
-        line-height: 16px;
+        line-height: 1rem;
     }
 
     :global(.ant-dropdown-menu .ant-dropdown-menu-item-divider) {

@@ -900,6 +900,7 @@ export const LegalText = ({
                 readOnlyReason={templateReadOnlyReason}
                 adoptBlockedReason={adoptBlockedReason}
                 archives={canEditLegalText ? templateInbox.archives : undefined}
+                history={templateInbox.history}
                 onAdopt={onAdoptTemplate}
                 onDismiss={onDismissTemplate}
             >

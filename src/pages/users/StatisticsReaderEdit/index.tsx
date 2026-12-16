@@ -21,7 +21,7 @@ import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
 import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
-import { extractApiErrorMessage } from '../../../utils/extractApiErrorMessage';
+import { extractApiReasonMessage } from '../../../utils/extractApiErrorMessage';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 
 const listPath = routePathNames.statisticsReaders;
@@ -73,7 +73,7 @@ const StatisticsReaderEditor = () => {
             snackbar.success({ message: t(`statisticsReaders.message.${isEditing ? 'update' : 'add'}`) });
         },
         onError: async (error) => {
-            snackbar.error({ message: await extractApiErrorMessage(error) });
+            snackbar.error({ message: await extractApiReasonMessage(error) });
         },
     });
 

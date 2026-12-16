@@ -1,26 +1,43 @@
-.bar,
-.archiveList {
+.bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-}
-
-.bar {
     margin-bottom: 8px;
 }
 
-.archiveList {
-    justify-content: flex-start;
-    margin-bottom: 12px;
+/* One row per earlier text: date (selects it), then sender and state where known (#1024). */
+.readerList {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        min-width: 0;
+    }
+}
+
+.readerListMeta {
+    min-width: 0;
+    color: var(--m3-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
 }
 
 .archiveMeta {
     margin-bottom: 12px;
     color: var(--m3-on-surface-variant);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 /* #1724: same fieldset as the send dialog's audience choice. */
@@ -37,8 +54,8 @@
     margin-bottom: 4px;
     padding: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 1rem;
     letter-spacing: 0.5px;
 }

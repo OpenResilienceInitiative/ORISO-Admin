@@ -9,6 +9,7 @@ import { addonApiCall } from './addonApiCall';
 import {
     ADDON_CONTRACT,
     ADMIN_PAGE_SLOT,
+    type AdminSlot,
     type AddonApp,
     type AddonHostProps,
     type AddonNotice,
@@ -64,6 +65,7 @@ export const useAddonHostProps = (
     addon: AvailableAddon,
     app: AddonApp,
     tenant: AddonTenant,
+    slot: AdminSlot = ADMIN_PAGE_SLOT,
 ): Omit<AddonHostProps, 'domElement'> => {
     const { i18n } = useTranslation();
     const navigate = useNavigate();
@@ -76,7 +78,7 @@ export const useAddonHostProps = (
             contract: ADDON_CONTRACT,
             addon: { name: addon.name, version: addon.version },
             app: { id: app.id },
-            slot: ADMIN_PAGE_SLOT,
+            slot,
             user: readAddonUser(),
             tenant: { id: tenant.id, name: tenant.name },
             locale,
@@ -86,6 +88,6 @@ export const useAddonHostProps = (
             navigate: goTo,
             notify: (notice: AddonNotice) => showAddonNotice(notice),
         }),
-        [addon, app.id, tenant.id, tenant.name, locale, language, goTo],
+        [addon, app.id, slot, tenant.id, tenant.name, locale, language, goTo],
     );
 };

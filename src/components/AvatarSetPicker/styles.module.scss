@@ -20,16 +20,16 @@ $tile-size: 48px;
 .rowTitle {
     margin: 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .rowHint {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .preview {
@@ -44,10 +44,10 @@ $tile-size: 48px;
 .previewTitle {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.04em;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 /* Packs like AvatarPickerGrid: as many tiles per row as fit, left-aligned. */
@@ -67,7 +67,7 @@ $tile-size: 48px;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    font-size: 20px;
+    font-size: 1.25rem;
     font-weight: 600;
     line-height: 1;
 
@@ -97,6 +97,6 @@ $tile-size: 48px;
 .sampleName {
     margin: 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }

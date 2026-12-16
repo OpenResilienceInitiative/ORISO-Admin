@@ -200,6 +200,12 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/components/GlobalSettings/AccountInactivitySettingsCard/index.tsx',
     ),
     tile(
+        'global:session-policy',
+        'globalSettings.sessionPolicy.title',
+        ['settings:global-config'],
+        'src/components/GlobalSettings/SessionPolicySettingsCard/index.tsx',
+    ),
+    tile(
         'global:guest-accounts',
         'globalSettings.temporaryAccounts.title',
         ['settings:global-config'],
@@ -395,7 +401,6 @@ export const SEARCH_TILES: RegistryTile[] = [
                 'tenants.appSettings.smtp.systemEmailToggle.title',
                 'tenants.appSettings.smtp.platformMode',
                 'tenants.appSettings.smtp.ownMode',
-                'tenants.appSettings.smtp.emailThemeColor',
                 'tenants.appSettings.smtp.host',
                 'tenants.appSettings.smtp.port',
                 'tenants.appSettings.smtp.from',

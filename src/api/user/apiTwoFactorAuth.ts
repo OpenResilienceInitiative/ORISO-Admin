@@ -34,21 +34,35 @@ export const apiPatchTwoFactorAuthEncourage = async (isToEncourage: boolean): Pr
     });
 };
 
+/** The code travels in the body, so it never ends up in a URL or an access log (Admin#940). */
 export const apiPostTwoFactorAuthEmailWithCode = async (code: string): Promise<any> => {
-    const url = `${twoFactorAuthAppEmail}/validate/${code}`;
+    const url = `${twoFactorAuthAppEmail}/validate`;
 
     return fetchData({
         url,
         method: FETCH_METHODS.POST,
+        bodyData: JSON.stringify({ tan: code }),
         responseHandling: [FETCH_ERRORS.BAD_REQUEST],
     });
 };
 
-export const apiDeleteTwoFactorAuth = async (): Promise<any> => {
-    const url = twoFactorAuth;
+/** `removed`: the factor is gone. `code-sent`: e-mail factor, a code went out; repeat with it. */
+export type TwoFactorDeleteResult = 'removed' | 'code-sent';
 
-    return fetchData({
-        url,
+/**
+ * Removing the second factor needs the password and a code of the active factor (Admin#940).
+ * Rejects with `Error(BAD_REQUEST)` for a wrong password or code, and with the raw response
+ * for anything else, e.g. 429 when too many codes were tried.
+ */
+export const apiDeleteTwoFactorAuth = async (body: {
+    password: string;
+    otp: string;
+}): Promise<TwoFactorDeleteResult> => {
+    const response: unknown = await fetchData({
+        url: twoFactorAuth,
         method: FETCH_METHODS.DELETE,
+        bodyData: JSON.stringify(body),
+        responseHandling: [FETCH_ERRORS.BAD_REQUEST, FETCH_ERRORS.CATCH_ALL_SILENT],
     });
+    return response instanceof Response && response.status === 202 ? 'code-sent' : 'removed';
 };

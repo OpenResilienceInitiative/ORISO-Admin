@@ -9,6 +9,7 @@ import { AdminSidebar, type AdminSidebarNavItem } from './AdminSidebar';
 import { buildAdminNavItems } from './adminNavItems';
 import { canFor, hasRoleFor } from './adminNavFixtures';
 import { DARK_SCHEME_GLOBALS, textContrast } from '../../utils/storybook/darkSchemeStory';
+import { expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 // Pre-resolved nav items (the wrapper builds these from permissions; the sidebar just renders them).
 const settingsItem: AdminSidebarNavItem = {
@@ -93,8 +94,11 @@ const meta = {
     // sidebar is shown in one piece instead of overflowing a short Storybook canvas.
     // Sider must live inside an antd Layout; `protectedLayout` pulls in the app sidebar styles.
     decorators: [
-        (Story) => (
-            <div className="adminSidebarStoryFrame" style={{ display: 'flex', height: 760 }}>
+        (Story, { parameters }) => (
+            <div
+                className="adminSidebarStoryFrame"
+                style={{ display: 'flex', height: (parameters.frameHeight as number | undefined) ?? 760 }}
+            >
                 <style>{`.adminSidebarStoryFrame .ant-layout-sider{height:100%!important;min-height:0!important}`}</style>
                 <Layout className="protectedLayout" style={{ height: '100%', minHeight: 0 }}>
                     <Story />
@@ -271,5 +275,93 @@ export const DarkSchemeActiveItem: Story = {
         const label = active?.querySelector('span');
         await expect(label).toBeTruthy();
         await expect(textContrast(label as Element)).toBeGreaterThanOrEqual(4.5);
+    },
+};
+
+/** The Träger admin's rail as on Dev: eight entries, account and leave. */
+const traegerRailItems = buildAdminNavItems({
+    isSuperAdmin: false,
+    hasRole: hasRoleFor(UserRole.TenantAdmin, UserRole.UserAdmin),
+    can: canFor(
+        Resource.Tenant,
+        Resource.Agency,
+        Resource.LegalText,
+        Resource.Consultant,
+        Resource.AgencyAdminUser,
+        Resource.TenantAdminUser,
+        Resource.Statistic,
+    ),
+    labels: {
+        account: 'Mein Account',
+        addons: 'Add-ons',
+        agency: 'Beratungsstellen',
+        home: 'Home',
+        links: 'Einladen',
+        logs: 'Logs',
+        settings: 'Einstellungen',
+        statistics: 'Statistiken',
+        tenants: 'Träger',
+        users: 'Konten',
+    },
+    settingsPath: `${routePathNames.themeSettings}/general`,
+});
+
+const railText200Args = {
+    items: traegerRailItems,
+    account: { ...accountItem, label: 'Mein Account' },
+    logout: { label: 'Verlassen', onLogout: () => {} },
+    currentPath: routePathNames.home,
+};
+
+/** No entry is cut off at the window edge or covered, and no label is clipped mid-word. */
+const expectRailIntact = async (canvasElement: HTMLElement) => {
+    await expectRootTextAt200();
+    const rail = canvasElement.querySelector('.ant-layout-sider')!.getBoundingClientRect();
+    const lower = canvasElement.querySelector<HTMLElement>('ul.lowerSidebar')!;
+    const upper = canvasElement.querySelector<HTMLElement>('ul.upperSidebar')!;
+    // The account group is never squeezed: "Mein Account" and "Verlassen" are always whole.
+    await expect(lower.scrollHeight).toBeLessThanOrEqual(lower.clientHeight + 1);
+    const lowest = Math.max(
+        ...[...lower.querySelectorAll('a, button')].map((entry) => entry.getBoundingClientRect().bottom),
+    );
+    await expect(lowest).toBeLessThanOrEqual(rail.bottom + 1);
+    await expect(upper.getBoundingClientRect().bottom).toBeLessThanOrEqual(lower.getBoundingClientRect().top + 1);
+    const clippedLabels = [...canvasElement.querySelectorAll<HTMLElement>('.menuItem span')]
+        .filter((label) => label.scrollWidth > label.clientWidth + 1)
+        .map((label) => label.textContent);
+    await expect(clippedLabels).toEqual([]);
+    return { upper };
+};
+
+/**
+ * 200 % text on a 1440x900 desktop (ORISO-Admin#1742). The rail grows with the text, the icons give
+ * up the room, and all ten entries fit in one column: nothing scrolls, "Logs" and "Verlassen" stay
+ * in view.
+ */
+export const TextSize200Desktop: Story = {
+    args: railText200Args,
+    parameters: { frameHeight: 900 },
+    globals: { viewport: { value: 'desktop', isRotated: false }, textScale: '2' },
+    play: async ({ canvas, canvasElement }) => {
+        const { upper } = await expectRailIntact(canvasElement);
+        await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
+        await expect(canvas.getByRole('link', { name: 'Logs' })).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'Verlassen' })).toBeVisible();
+    },
+};
+
+/**
+ * 200 % text on a 1280x800 laptop, the smallest desktop QA measured: the Träger rail still fits
+ * without its own scroll area. Should a longer rail ever outgrow the window, only the upper list
+ * scrolls; "Mein Account" and "Verlassen" stay whole (checked in `expectRailIntact`).
+ */
+export const TextSize200Laptop: Story = {
+    args: railText200Args,
+    parameters: { frameHeight: 800 },
+    globals: { viewport: { value: 'laptop', isRotated: false }, textScale: '2' },
+    play: async ({ canvas, canvasElement }) => {
+        const { upper } = await expectRailIntact(canvasElement);
+        await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
+        await expect(canvas.getByRole('link', { name: 'Logs' })).toBeVisible();
     },
 };

@@ -37,6 +37,14 @@ const platformAdminHandlers = [
     http.get('*/service/tenantadmin/controls/account-inactivity', () =>
         HttpResponse.json({ askerMonths: 24, consultantMonths: 24, otherMonths: 24, revision: 0 }),
     ),
+    http.get('*/service/tenantadmin/controls/session-policy/history', () => HttpResponse.json([])),
+    http.get('*/service/tenantadmin/controls/session-policy', () =>
+        HttpResponse.json({
+            asker: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
+            consultant: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
+            revision: 0,
+        }),
+    ),
     http.get('*/service/tenantadmin/controls/chat-recovery', () =>
         HttpResponse.json({ asker: 'LOGIN_PASSWORD', consultant: 'RECOVERY_KEY', revision: 0 }),
     ),

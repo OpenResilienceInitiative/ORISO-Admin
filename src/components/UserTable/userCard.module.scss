@@ -4,7 +4,7 @@
     background: var(--admin-table-surface, var(--m3-surface-container-low, #f6f3f3));
     border-radius: 16px;
     color: var(--admin-table-text, var(--m3-on-surface-variant, #444748));
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
 }
 
 .summary {
@@ -30,7 +30,7 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--m3-on-surface, #1b1b1c);
-    font: 600 14px/20px var(--m3-body-font-family);
+    font: 600 0.875rem/1.25rem var(--m3-body-font-family);
     text-overflow: ellipsis;
     white-space: nowrap;
 }

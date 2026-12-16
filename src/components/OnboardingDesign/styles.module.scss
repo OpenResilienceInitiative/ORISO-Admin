@@ -35,34 +35,34 @@
 
 .title {
     margin: 0;
-    font-size: 28px;
+    font-size: 1.75rem;
     font-weight: 700;
-    line-height: 35px;
+    line-height: 2.1875rem;
 }
 
 .intro {
     max-width: 50ch;
     margin: 12px 0 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
 }
 
 .kicker {
     margin: 24px 0 4px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
     text-transform: uppercase;
 }
 
 .value {
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.5rem;
     overflow-wrap: anywhere;
 }
 
@@ -116,12 +116,12 @@
     border: 2px solid var(--m3-outline-variant, #c4c7c8);
     border-radius: 50%;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 600;
 
     /* digits are 14px; the check icon inherits 18px */
     &:not(:has(svg)) {
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 }
 
@@ -139,9 +139,9 @@
 
 .stopLabel {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
-    line-height: 18px;
+    line-height: 1.125rem;
 }
 
 .stopCurrent .stopLabel {
@@ -163,8 +163,8 @@
 .eta {
     margin: 20px 0 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 /* ── fields ─────────────────────────────────────────────────────── */
@@ -184,14 +184,14 @@
 
 .fieldInput {
     width: 100%;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     padding: 0 52px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 4px;
     background: var(--m3-surface, #fcf9f9);
     color: var(--m3-on-surface, #1b1b1c);
-    font: 400 16px Inter, system-ui, sans-serif;
+    font: 400 1rem Inter, system-ui, sans-serif;
 
     &::placeholder {
         color: var(--m3-on-surface-variant, #444748);
@@ -241,8 +241,8 @@
 .fieldError {
     margin: 4px 16px 0;
     color: var(--m3-error, #ba1a1a);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 /* ── rule chips ─────────────────────────────────────────────────── */
@@ -273,9 +273,9 @@
     border-radius: 999px;
     background: var(--m3-surface, #fcf9f9);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
     transition: background-color 240ms ease, color 240ms ease, border-color 240ms ease;
     white-space: nowrap;
 
@@ -344,14 +344,14 @@
 }
 
 .changePill {
-    height: 32px;
+    height: 2rem;
     padding: 0 16px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 999px;
     background: transparent;
     color: var(--m3-on-surface, #1b1b1c);
     cursor: pointer;
-    font: 600 14px Inter, system-ui, sans-serif;
+    font: 600 0.875rem Inter, system-ui, sans-serif;
 
     &:hover {
         background: color-mix(in srgb, var(--m3-on-surface, #1b1b1c) 8%, transparent);
@@ -381,21 +381,21 @@
     padding: 0 4px;
     background: var(--m3-surface-container-high, #eae7e8);
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .outlinedInput {
     width: 100%;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     padding: 0 16px;
     border: 1px solid var(--m3-outline, #747878);
     border-radius: 4px;
     background: var(--m3-surface, #fcf9f9);
     color: var(--m3-on-surface, #1b1b1c);
-    font: 400 16px Inter, system-ui, sans-serif;
+    font: 400 1rem Inter, system-ui, sans-serif;
 
     &:focus-visible {
         border-color: var(--oriso-primary-text, #a5000a);
@@ -420,7 +420,7 @@
     background: transparent;
     color: var(--m3-on-surface, #1b1b1c);
     cursor: pointer;
-    font: 600 14px/20px Inter, system-ui, sans-serif;
+    font: 600 0.875rem/1.25rem Inter, system-ui, sans-serif;
     text-align: left;
 }
 
@@ -437,8 +437,8 @@
     gap: 12px;
     margin: 0;
     padding: 0;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
     list-style: none;
 }
 
@@ -460,8 +460,8 @@
 .hint {
     margin: 0 0 8px 16px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .fieldFirst {

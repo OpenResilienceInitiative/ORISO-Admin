@@ -11,6 +11,7 @@ import {
     useUserTwoFactorSendEmailCode,
 } from '../../hooks/useUserTwoFactorAuth.hook';
 import { OnboardingTwoFactorSetup, TwoFactorSetupInlineError } from './OnboardingTwoFactorSetup';
+import { TwoFactorRemoveConfirm, TwoFactorRemoveError } from './TwoFactorRemoveConfirm';
 import { toBase32Secret } from '../../utils/totpSecret';
 
 const { Paragraph } = Typography;
@@ -35,6 +36,9 @@ export const ProfileTwoFactorSetup = ({ required = false }: ProfileTwoFactorSetu
     const [setupOpen, setSetupOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<TwoFactorSetupInlineError>(null);
+    const [removeOpen, setRemoveOpen] = useState(false);
+    const [codeSent, setCodeSent] = useState(false);
+    const [removeError, setRemoveError] = useState<TwoFactorRemoveError>(null);
 
     const twoFactorAuth = userData?.twoFactorAuth;
     const isEnabled = twoFactorAuth?.isEnabled === true;
@@ -54,6 +58,12 @@ export const ProfileTwoFactorSetup = ({ required = false }: ProfileTwoFactorSetu
         setError(null);
     }, []);
 
+    const closeRemove = useCallback(() => {
+        setRemoveOpen(false);
+        setCodeSent(false);
+        setRemoveError(null);
+    }, []);
+
     const handleSwitchChange = useCallback(() => {
         if (!twoFactorAuth) return;
         if (!isActive) {
@@ -61,9 +71,34 @@ export const ProfileTwoFactorSetup = ({ required = false }: ProfileTwoFactorSetu
             if (setupOpen) closeSetup();
             else setSetupOpen(true);
         } else if (!required) {
-            deleteTwoFactorAuth(null);
+            // Switching off asks for the password and a current code first (Admin#940).
+            if (removeOpen) closeRemove();
+            else setRemoveOpen(true);
         }
-    }, [closeSetup, deleteTwoFactorAuth, isActive, required, setupOpen, twoFactorAuth]);
+    }, [closeRemove, closeSetup, isActive, removeOpen, required, setupOpen, twoFactorAuth]);
+
+    const remove = useCallback(
+        (values: { password: string; otp: string }) => {
+            setBusy(true);
+            setRemoveError(null);
+            deleteTwoFactorAuth(values, {
+                onSuccess: (result) => {
+                    setBusy(false);
+                    if (result === 'code-sent') setCodeSent(true);
+                    else closeRemove();
+                },
+                onError: (failure) => {
+                    setBusy(false);
+                    if (failure instanceof Error && failure.message === FETCH_ERRORS.BAD_REQUEST) {
+                        setRemoveError('invalid');
+                    } else {
+                        setRemoveError(failure instanceof Response && failure.status === 429 ? 'locked' : 'service');
+                    }
+                },
+            });
+        },
+        [closeRemove, deleteTwoFactorAuth],
+    );
 
     const verify = useCallback(
         (twoFactorType: TwoFactorType) => (otp: string) => {
@@ -119,6 +154,16 @@ export const ProfileTwoFactorSetup = ({ required = false }: ProfileTwoFactorSetu
                     {t(`twoFactorAuth.switch.type.${twoFactorAuth.type}`)}{' '}
                     {twoFactorAuth.type === TwoFactorType.Email ? `(${userData?.email})` : ''}
                 </p>
+            )}
+            {isActive && removeOpen && !required && (
+                <TwoFactorRemoveConfirm
+                    type={twoFactorAuth?.type}
+                    busy={busy}
+                    codeSent={codeSent}
+                    error={removeError}
+                    onSubmit={remove}
+                    onCancel={closeRemove}
+                />
             )}
             {showSetup && (
                 <OnboardingTwoFactorSetup

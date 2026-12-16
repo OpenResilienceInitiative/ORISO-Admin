@@ -122,15 +122,15 @@ $reveal-duration: 300ms;
 
 .input {
     min-width: 0;
-    height: 56px;
+    height: 3.5rem;
     flex: 1 1 auto;
     padding: 0 4px;
     border: 0;
     background: transparent;
     color: var(--search-text);
     font: inherit;
-    font-size: 18px;
-    line-height: 24px;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
     outline: none;
 
     &::placeholder {
@@ -149,8 +149,8 @@ $reveal-duration: 300ms;
     border: 1px solid var(--search-line);
     border-radius: 6px;
     color: var(--search-muted);
-    font-size: 12px;
-    line-height: 20px;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
 }
 
 .progress {
@@ -194,10 +194,10 @@ $reveal-duration: 300ms;
 .chipLabel {
     flex: none;
     color: var(--search-muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .chipDivider {
@@ -209,7 +209,7 @@ $reveal-duration: 300ms;
 
 .chip {
     display: inline-flex;
-    height: 32px;
+    height: 2rem;
     flex: none;
     align-items: center;
     gap: 6px;
@@ -220,9 +220,9 @@ $reveal-duration: 300ms;
     color: var(--search-muted);
     cursor: pointer;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
     white-space: nowrap;
 
     &:hover {
@@ -247,7 +247,7 @@ $reveal-duration: 300ms;
 }
 
 .chipCount {
-    font-size: 12px;
+    font-size: 0.75rem;
     opacity: 0.8;
 }
 
@@ -264,10 +264,10 @@ $reveal-duration: 300ms;
     margin: 0;
     padding: 14px 24px 6px;
     color: var(--search-muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
     text-transform: none;
 }
 
@@ -322,8 +322,8 @@ $reveal-duration: 300ms;
 
 .title {
     overflow: hidden;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -348,8 +348,8 @@ $reveal-duration: 300ms;
 .secondary {
     overflow: hidden;
     color: var(--search-muted);
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -370,8 +370,8 @@ $reveal-duration: 300ms;
     border: 1px solid var(--search-line);
     border-radius: 8px;
     color: var(--search-muted);
-    font-size: 12px;
-    line-height: 20px;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
     white-space: nowrap;
 }
 
@@ -389,7 +389,7 @@ $reveal-duration: 300ms;
     color: var(--search-accent);
     cursor: pointer;
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     text-align: left;
     list-style: none;
@@ -420,10 +420,10 @@ $reveal-duration: 300ms;
     align-items: center;
     justify-content: space-between;
     color: var(--search-muted);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .textButton {
@@ -434,7 +434,7 @@ $reveal-duration: 300ms;
     color: var(--search-accent);
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: 0.8125rem;
 
     &:hover {
         background: var(--search-hover);
@@ -462,7 +462,7 @@ $reveal-duration: 300ms;
     padding: 0;
     overflow: hidden;
     color: inherit;
-    font-size: 16px;
+    font-size: 1rem;
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -480,8 +480,8 @@ $reveal-duration: 300ms;
     margin: 0;
     padding: 12px 24px 4px;
     color: var(--search-muted);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .notice {
@@ -489,8 +489,8 @@ $reveal-duration: 300ms;
     padding: 8px 24px;
     background: var(--search-hover);
     color: var(--search-text);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 .empty {
@@ -500,17 +500,17 @@ $reveal-duration: 300ms;
 
 .emptyTitle {
     margin: 0 0 4px;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .emptyText {
     margin: 0 auto 12px;
     max-width: 420px;
     color: var(--search-muted);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 // ── Footer ───────────────────────────────────────────────────────────────────
@@ -522,8 +522,8 @@ $reveal-duration: 300ms;
     padding: 10px 24px;
     border-top: 1px solid var(--search-line);
     color: var(--search-muted);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .key {

@@ -228,9 +228,9 @@ export const DpaFormSection = ({
                         sx={{
                             m: 0,
                             color: 'var(--m3-on-surface)',
-                            fontSize: 16,
+                            fontSize: '1rem',
                             fontWeight: 600,
-                            lineHeight: '24px',
+                            lineHeight: '1.5rem',
                         }}
                     >
                         {t('tenantOnboarding.dpa.accept')}

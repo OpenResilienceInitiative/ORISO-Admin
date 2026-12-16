@@ -164,9 +164,9 @@ describe('Same tiles as the platform page (ORISO-Admin#1577)', () => {
 
         const intro = await screen.findByTestId('permissions-intro');
         expect(within(intro).getByText(i18n.t('tenants.permissions.intro.lead'))).toBeVisible();
-        expect(within(intro).getByText(i18n.t('tenants.permissions.intro.hint'))).toBeVisible();
-        // Lead and hint, nothing else outside the list of conversation types.
-        expect(intro.querySelectorAll(':scope > p')).toHaveLength(2);
+        expect(within(intro).getByText(i18n.t('tenants.permissions.intro.legend.adjustable'))).toBeVisible();
+        // Only the lead is a paragraph: the conversation types and the lock legend are lists.
+        expect(intro.querySelectorAll(':scope > p')).toHaveLength(1);
     });
 });
 

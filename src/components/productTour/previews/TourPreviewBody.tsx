@@ -14,7 +14,12 @@ import { M3Button } from '../../M3Button';
 import { M3Checkbox } from '../../M3Checkbox';
 import { Pill } from '../../Pill';
 import type { TourPreviewId } from '../types';
+import { FeatureAccessPractice } from './FeatureAccessPractice';
+import { JourneyPractice } from './JourneyPractice';
 import { SAMPLE_CONSENT, SAMPLE_IMPRINT, SAMPLE_PRIVACY, type SampleLanguage } from './sampleLegalTexts';
+import { DpaSignaturePractice } from './DpaSignaturePractice';
+import { LegalTemplateComparisonPractice } from './LegalTemplateComparisonPractice';
+import { TenantAdminPractice } from './TenantAdminPractice';
 import styles from './tourPreview.module.scss';
 
 /**
@@ -369,12 +374,20 @@ const AccountDelete = () => {
 };
 
 /** The body of one tour example. Mock data only; nothing is saved or sent. */
-export const TourPreviewBody = ({ id }: { id: TourPreviewId }) => {
+export const TourPreviewBody = ({ id, onSkip }: { id: TourPreviewId; onSkip?: () => void }) => {
     switch (id) {
+        case 'tenant-admin-create-practice':
+            return <TenantAdminPractice mode="create" onSkip={onSkip} />;
+        case 'tenant-admin-invite-practice':
+            return <TenantAdminPractice mode="invite" onSkip={onSkip} />;
         case 'tenant-admin-invite-mail':
             return <InviteMail kind="tenant" />;
         case 'counsellor-invite-mail':
             return <InviteMail kind="counsellor" />;
+        case 'dpa-signature-practice':
+            return <DpaSignaturePractice />;
+        case 'legal-template-compare':
+            return <LegalTemplateComparisonPractice />;
         case 'legal-imprint-sample':
             return <LegalSample doc="imprint" />;
         case 'legal-privacy-sample':
@@ -387,6 +400,12 @@ export const TourPreviewBody = ({ id }: { id: TourPreviewId }) => {
             return <Ladder kind="legal" />;
         case 'feature-ladder':
             return <Ladder kind="feature" />;
+        case 'journey-practice':
+            return <JourneyPractice onSkip={onSkip} />;
+        case 'feature-access-mail-practice':
+            return <FeatureAccessPractice mode="mail" onSkip={onSkip} />;
+        case 'feature-access-live-chat-practice':
+            return <FeatureAccessPractice mode="live" onSkip={onSkip} />;
         case 'agency-go-live':
             return <AgencyGoLive />;
         case 'legal-send-audience':

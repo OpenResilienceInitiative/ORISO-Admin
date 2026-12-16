@@ -302,6 +302,7 @@ export const CardEditable = ({
                                 className={editNudgeClassName}
                                 showLabel={false}
                                 icon={editButton}
+                                labelKey={editLabelKey}
                                 onClick={startEditing}
                             />
                         ) : (

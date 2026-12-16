@@ -16,15 +16,15 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
 .help {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .help {
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .page {
@@ -50,17 +50,17 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
 
 .tileFieldLabel {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.5px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .tileFieldValue {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.5px;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .chip {
@@ -71,10 +71,10 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
     border: 1px solid var(--m3-outline-variant, #c4c7c7);
     border-radius: 8px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 500;
     gap: 4px;
-    line-height: 16px;
+    line-height: 1rem;
     white-space: nowrap;
 }
 
@@ -110,8 +110,8 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
 
     p {
         margin: 0;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 }
 
@@ -173,9 +173,9 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
     overflow: hidden;
     min-width: 0;
     flex: 1;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -236,15 +236,15 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
     }
 
     strong {
-        font-size: 14px;
+        font-size: 0.875rem;
         font-weight: 500;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 
     span {
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 12px;
-        line-height: 16px;
+        font-size: 0.75rem;
+        line-height: 1rem;
     }
 }
 
@@ -313,16 +313,16 @@ $hairline: 1px solid color-mix(in srgb, var(--m3-outline, #747878) 28%, transpar
 
 .topicName {
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .steps {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .platformDefault {

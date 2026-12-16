@@ -38,6 +38,7 @@ import { LegacyAppSettingsRedirect } from './pages/Tenants/Edit/LegacyAppSetting
 import {
     LazyAddonAdminPage,
     LazyAddonAuditLogsPage,
+    LazyAddonNavigationPage,
     LazyAddonsLayout,
     LazyAddonsOverview,
     LazyAgencyList,
@@ -226,7 +227,7 @@ export const App = () => {
     if (mustProveTwoFactor && (isUserDataError || !userData)) {
         return (
             <div role="alert" style={{ maxWidth: '480px', margin: '15vh auto 0', padding: '0 24px' }}>
-                <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>
+                <h1 style={{ fontSize: '1.375rem', marginBottom: '8px' }}>
                     {i18next.t('twoFactorAuth.required.title') as string}
                 </h1>
                 <p style={{ marginBottom: '24px' }}>{i18next.t('error.loading') as string}</p>
@@ -533,6 +534,12 @@ export const App = () => {
                                         <Route path="*" element={<Navigate to={routePathNames.addons} replace />} />
                                     )}
                                 </Route>
+                                {/* Add-on apps with a navigation entry of their own: the registry decides who sees
+                                    them (also SuperAdmin-only platform pages), so no route gate of its own. */}
+                                <Route
+                                    path={`${routePathNames.addonApps}/:addonName/:appId/*`}
+                                    element={<LazyAddonNavigationPage />}
+                                />
                                 {visibleLinksTabs.length > 0 && (
                                     <Route path="/admin/links" element={<LazyLinksPage />}>
                                         <Route index element={<LazyLinksIndexRedirect />} />

@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { readTileTarget, revealTile } from './tileTarget';
-import './tileHighlight.module.scss';
+import { prefersReducedMotion, readTileTarget, revealTile } from './tileTarget';
 
 /**
  * Mount once inside the router (the protected layout does): when the URL carries
@@ -19,9 +18,6 @@ export const useTileTarget = () => {
             return undefined;
         }
 
-        const reducedMotion =
-            typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        return revealTile(tileKey, { reducedMotion });
+        return revealTile(tileKey, { reducedMotion: prefersReducedMotion() });
     }, [hash, key, pathname]);
 };

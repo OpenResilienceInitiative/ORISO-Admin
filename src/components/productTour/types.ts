@@ -1,3 +1,5 @@
+import type { LinksTabKey } from '../../constants/linksAccess';
+
 /**
  * Shared ORISO product-tour domain contract.
  *
@@ -16,6 +18,8 @@ export interface TourStep {
     id: string;
     /** Route to navigate to before showing this step; relative app path. */
     route?: string;
+    /** Earlier navigation or menu-opening step to replay if a saved target is no longer present. */
+    resumeVia?: string;
     /**
      * Semantic target name resolved as `[data-tour-target="<name>"]`.
      * Empty string means a centered step without a page target. Names
@@ -44,18 +48,27 @@ export interface TourStep {
      * a legal text with a copy button, a version history. Mock data only.
      */
     preview?: TourPreviewId;
+    /** Keep the live page inert while a separate rehearsal dialog can receive focus. */
+    inertPage?: boolean;
 }
 
 /** The examples a tour step may open; see `previews/tourPreviews.tsx`. */
 export type TourPreviewId =
+    | 'tenant-admin-create-practice'
+    | 'tenant-admin-invite-practice'
     | 'tenant-admin-invite-mail'
     | 'counsellor-invite-mail'
+    | 'dpa-signature-practice'
+    | 'legal-template-compare'
     | 'legal-imprint-sample'
     | 'legal-privacy-sample'
     | 'legal-versions'
     | 'legal-translation'
     | 'legal-ladder'
     | 'feature-ladder'
+    | 'journey-practice'
+    | 'feature-access-mail-practice'
+    | 'feature-access-live-chat-practice'
     | 'agency-go-live'
     | 'legal-send-audience'
     | 'account-delete';
@@ -68,6 +81,8 @@ export interface TourDefinition {
     titleKey: string;
     summaryKey: string;
     steps: TourStep[];
+    /** A voluntary next tour offered on the final step when its page is available. */
+    followUp?: { tourId: string; labelKey: string; requiredLinksTab: LinksTabKey };
 }
 
 export interface TourProgress {

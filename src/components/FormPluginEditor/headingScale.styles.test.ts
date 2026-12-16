@@ -34,9 +34,10 @@ const declarations = (block: string, property: string): string[] =>
     [...block.matchAll(new RegExp(`(?:^|[;\\s])${property}\\s*:\\s*([^;]+);`, 'g'))].map(([, value]) => value.trim());
 
 const M3_HEADLINE = {
-    h1: { fontSize: '32px', lineHeight: '40px' },
-    h2: { fontSize: '28px', lineHeight: '36px' },
-    h3: { fontSize: '24px', lineHeight: '32px' },
+    // In rem, so the personal text size scales them (ORISO-Admin#1742): 32/40, 28/36, 24/32 px at 100 %.
+    h1: { fontSize: '2rem', lineHeight: '2.5rem' },
+    h2: { fontSize: '1.75rem', lineHeight: '2.25rem' },
+    h3: { fontSize: '1.5rem', lineHeight: '2rem' },
 } as const;
 
 describe('editor heading scale — M3 headline roles at every width (owner call 2026-08-19)', () => {
@@ -61,7 +62,7 @@ describe('editor heading scale — M3 headline roles at every width (owner call 
         (['h1', 'h2', 'h3'] as const).forEach((tag) => {
             const fontSizes = headingBlocks(tag).flatMap((block) => declarations(block, 'font-size'));
             fontSizes.forEach((value) => {
-                expect(['57px', '45px', '36px']).not.toContain(value);
+                expect(['57px', '45px', '36px', '3.5625rem', '2.8125rem', '2.25rem']).not.toContain(value);
             });
         });
     });
@@ -72,9 +73,9 @@ describe('editor heading scale — M3 headline roles at every width (owner call 
         });
     });
 
-    it('keeps the document body/heading relationship: h1 at 2x body-large (32/16), not 3.5x', () => {
+    it('keeps the document body/heading relationship: h1 at 2x body-large (2rem/1rem), not 3.5x', () => {
         const h1Sizes = headingBlocks('h1').flatMap((block) => declarations(block, 'font-size'));
         expect(h1Sizes.length).toBeGreaterThan(0);
-        h1Sizes.forEach((value) => expect(parseFloat(value)).toBeLessThanOrEqual(2 * 16));
+        h1Sizes.forEach((value) => expect(parseFloat(value)).toBeLessThanOrEqual(2));
     });
 });

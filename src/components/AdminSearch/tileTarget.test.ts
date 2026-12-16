@@ -106,6 +106,43 @@ describe('revealTile', () => {
         expect(click).not.toHaveBeenCalled();
     });
 
+    it('leaves the focus where it is unless asked to move it', () => {
+        document.body.innerHTML = '<button id="origin"></button><div data-search-tile="a.b"></div>';
+        (document.getElementById('origin') as HTMLElement).focus();
+
+        revealTile('a.b');
+
+        expect(document.activeElement?.id).toBe('origin');
+    });
+
+    it('moves the focus to the header toggle of the tile when asked', () => {
+        document.body.innerHTML = `
+            <button id="origin"></button>
+            <div data-search-tile="a.b">
+                <button id="edit-icon"></button>
+                <button id="toggle" aria-expanded="true" aria-controls="body"></button>
+                <div id="body"><button id="inside"></button></div>
+            </div>`;
+        (document.getElementById('origin') as HTMLElement).focus();
+
+        revealTile('a.b', { focus: true });
+
+        expect(document.activeElement?.id).toBe('toggle');
+        expect(findTile(document, 'a.b')?.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('focuses a tile without a header toggle itself', () => {
+        document.body.innerHTML = '<button id="origin"></button><section data-search-tile="a.b"></section>';
+        (document.getElementById('origin') as HTMLElement).focus();
+
+        revealTile('a.b', { focus: true });
+
+        const element = findTile(document, 'a.b') as HTMLElement;
+
+        expect(document.activeElement).toBe(element);
+        expect(element.getAttribute('tabindex')).toBe('-1');
+    });
+
     it('waits for a tile that renders later', async () => {
         revealTile('late.tile');
         document.body.innerHTML = '<div data-search-tile="late.tile"></div>';

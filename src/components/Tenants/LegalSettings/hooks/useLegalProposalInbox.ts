@@ -28,6 +28,8 @@ export interface LegalTemplateProposal {
     status: LegalProposalStatus;
     revision: string;
     createdAt: string;
+    /** When the recipient adopted or dismissed it; absent while it is still open. */
+    decidedAt?: string | null;
     content: Record<string, string>;
     consent?: Record<string, string>;
     departmentImpact?: LegalDepartmentImpact;
@@ -47,6 +49,11 @@ export interface LegalTemplateInbox<TDraft> {
     state: LegalInboxState;
     /** The newest template that can still be adopted (PENDING or DISMISSED). */
     current?: LegalTemplateProposal;
+    /**
+     * Every template received for this document, newest first, whatever its state (#1024). A newer
+     * template never replaces an adopted text; it sits beside it here until someone acts on it.
+     */
+    history: LegalTemplateProposal[];
     archives: LegalTemplateArchive[];
     dismiss: (proposal: LegalTemplateProposal) => Promise<void>;
     adopt: (
@@ -67,10 +74,11 @@ export const legalProposalsKey = (level: LegalInboxLevel, ownerId: number | stri
 const ADOPTABLE: LegalProposalStatus[] = ['PENDING', 'DISMISSED'];
 
 /** Lists are newest first; sort again anyway so a server that forgets does not hide a new offer. */
-const newestAdoptable = (proposals: LegalTemplateProposal[] | null | undefined) =>
-    [...(proposals ?? [])]
-        .filter((proposal) => ADOPTABLE.includes(proposal.status))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)[0];
+const newestFirst = (proposals: LegalTemplateProposal[] | null | undefined) =>
+    [...(proposals ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+
+const newestAdoptable = (history: LegalTemplateProposal[]) =>
+    history.find((proposal) => ADOPTABLE.includes(proposal.status));
 
 interface InboxSource<TDraft> {
     level: LegalInboxLevel;
@@ -117,10 +125,12 @@ const useInbox = <TDraft>(source: InboxSource<TDraft>, enabled: boolean): LegalT
     else if (proposals.isError) state = 'unavailable';
 
     const refresh = () => queryClient.invalidateQueries({ queryKey: baseKey });
+    const history = state === 'available' ? newestFirst(proposals.data) : [];
 
     return {
         state,
-        current: state === 'available' ? newestAdoptable(proposals.data) : undefined,
+        current: newestAdoptable(history),
+        history,
         archives: archives.data ?? [],
         dismiss: async (proposal) => {
             try {
@@ -158,6 +168,7 @@ export const useTenantLegalProposalInbox = (
                     status: proposal.status,
                     revision: proposal.revision,
                     createdAt: proposal.createdAt,
+                    decidedAt: proposal.decidedAt,
                     content: proposal.content ?? {},
                     consent: proposal.privacyConsent,
                 })) ?? null,
@@ -195,6 +206,7 @@ export const useAgencyLegalProposalInbox = (
                     status: proposal.status,
                     revision: proposal.revision,
                     createdAt: proposal.createdAt,
+                    decidedAt: proposal.decidedAt,
                     content: proposal.content ?? {},
                     consent: proposal.consentText,
                     departmentImpact: proposal.departmentImpact,

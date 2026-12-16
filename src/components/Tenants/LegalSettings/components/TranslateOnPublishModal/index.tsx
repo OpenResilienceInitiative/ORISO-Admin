@@ -16,6 +16,8 @@ interface TranslateOnPublishModalProps {
     translating?: boolean;
     /** i18n key of a human error message (already mapped from the backend code). */
     errorKey?: string | null;
+    /** Languages that were not translated (failed or empty); named next to the error (#1721). */
+    failedLanguages?: string[];
     /** Translate into the selected languages, then publish the complete map. */
     onConfirm: (selectedLanguages: string[]) => void;
     /** Publish without any translation. */
@@ -25,7 +27,7 @@ interface TranslateOnPublishModalProps {
 
 /**
  * Modal shown when publishing a legal card: pick the languages to machine-translate
- * the source text into (one call for all of them) — or publish without translation.
+ * the source text into (one request per language) — or publish without translation.
  */
 export const TranslateOnPublishModal = ({
     open,
@@ -33,6 +35,7 @@ export const TranslateOnPublishModal = ({
     targetLanguages,
     translating,
     errorKey,
+    failedLanguages = [],
     onConfirm,
     onSkip,
     onCancel,
@@ -86,7 +89,19 @@ export const TranslateOnPublishModal = ({
             </Typography.Text>
             {errorKey && (
                 <Notify title={t('notify.title.legal')} severity="error">
-                    {t(errorKey)}
+                    <span>{t(errorKey)}</span>
+                    {failedLanguages.length > 0 && (
+                        <>
+                            {' '}
+                            <span>
+                                {t('legal.translation.error.failedLanguages', {
+                                    languages: failedLanguages
+                                        .map((language) => t(`language.${language}`, language))
+                                        .join(', '),
+                                })}
+                            </span>
+                        </>
+                    )}
                 </Notify>
             )}
         </Modal>

@@ -1,0 +1,14 @@
+{
+    "tenants.permissions.intro.lead": "Hier legst du fest, welche Gesprächsarten angeboten werden und was in jeder möglich ist. Wähle eine Gesprächsart, um zu ihrer Kachel zu springen.",
+    "tenants.permissions.intro.purpose.oneOnOne": "Mit Konto: Anliegen vorab wie in einem Formular abfragen und filtern.",
+    "tenants.permissions.intro.purpose.liveChat": "Temporärer Chat ohne Konto: anonym, endet mit der Sitzung.",
+    "tenants.permissions.intro.purpose.group": "Chat zu einem Termin oder Event mit mehreren Ratsuchenden.",
+    "tenants.permissions.intro.purpose.groupInternal": "Austausch innerhalb der Organisation, ohne Ratsuchende.",
+    "tenants.permissions.intro.label": "Gesprächsarten im Überblick",
+    "tenants.permissions.intro.legend.adjustable": "die Ebene darunter darf ändern",
+    "tenants.permissions.intro.legend.enforced": "festgelegt von oben",
+    "tenants.permissions.card.oneOnOne.title": "Mail Beratung",
+    "tenants.permissions.card.liveChat.title": "Live Chat",
+    "tenants.permissions.card.group.title": "Gesprächskreis",
+    "tenants.permissions.card.groupInternal.title": "Interne Gruppenchats"
+}
