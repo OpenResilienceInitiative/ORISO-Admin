@@ -17,15 +17,8 @@ const controlInvocation = readControlInvocation();
 const reactJsxRuntime = fileURLToPath(new URL('./node_modules/react/jsx-runtime.js', import.meta.url));
 const reactJsxDevRuntime = fileURLToPath(new URL('./node_modules/react/jsx-dev-runtime.js', import.meta.url));
 
-// Two Vitest projects, run separately (see package.json scripts):
-//   `unit`      — jsdom, src/**/*.test.tsx. This is what `npm test` and CI run.
-//   `storybook` — every story executed in a real Chromium via Vitest browser
-//                 mode. Renders the story, runs its `play` function, and asserts
-//                 axe (WCAG 2.2 AA) via the `a11y.test: 'error'` parameter set in
-//                 .storybook/preview.tsx. Needs Playwright browsers installed
-//                 (`npx playwright install chromium`), so it stays out of the
-//                 default `npm test` and gets its own CI job.
-// https://vitest.dev/config/
+// npm test uses jsdom. Story interactions and axe checks run separately
+// in Chromium (npx playwright install chromium).
 export default defineConfig({
     define: {
         'import.meta.env.ORISO_VERIFICATION_PROFILE': JSON.stringify(verificationProfile),
