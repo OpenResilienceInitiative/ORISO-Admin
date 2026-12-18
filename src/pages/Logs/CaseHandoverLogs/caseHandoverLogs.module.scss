@@ -1,0 +1,59 @@
+.list {
+    width: 100%;
+    min-width: 0;
+}
+
+.table {
+    margin-bottom: 24px;
+
+    table {
+        table-layout: auto;
+    }
+
+    /* The header row sticks to the page scroll (docs/responsive-tables.md rule 4), right below the page's
+       own sticky tab bar. Both DataTable wrappers clip (overflow hidden / auto), which would make the
+       sticky cells stick inside a box that never scrolls, so they are opened up here, as on the invite
+       board. Doubled class beats the DataTable module's own rules. The table fits its container from the
+       measured band on (caseHandoverListBands.ts), so nothing needs the horizontal scroller. */
+    &#{&} {
+        overflow: visible;
+
+        > div:first-child {
+            overflow: visible;
+        }
+
+        thead th {
+            top: var(--case-handover-sticky-top, 0);
+        }
+
+        thead th:first-child {
+            border-start-start-radius: 16px;
+        }
+
+        thead th:last-child {
+            border-start-end-radius: 16px;
+        }
+    }
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+/* Names may be long and unbroken: they wrap instead of widening the table. */
+.wrap {
+    overflow-wrap: anywhere;
+}
+
+/* The shared ToneBadge is a one-line pill sized for one word ("Aktiv"). Handover states are phrases
+   ("Von der Kollegin oder dem Kollegen abgelehnt"); on one line they widen the table to about 1550px in
+   German. Here the pill wraps between words and grows in height instead, so the table keeps fitting from
+   the measured band on. */
+
+.table [data-tone] {
+    height: auto;
+    min-height: 1.75rem;
+    padding-block: 4px;
+    border-radius: 14px;
+    white-space: normal;
+}

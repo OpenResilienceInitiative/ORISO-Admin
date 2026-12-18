@@ -1,5 +1,5 @@
 import { useQuery, UseQueryOptions } from '@tanstack/react-query';
-import { fetchData, FETCH_METHODS } from '../api/fetchData';
+import { fetchData, FETCH_ERRORS, FETCH_METHODS } from '../api/fetchData';
 import { withUtcInstants } from '../utils/backendInstant';
 import { caseHandoverLogsEndpoint } from '../appConfig';
 import { CaseHandoverLogsResponse } from '../types/caseHandoverLogs';
@@ -17,7 +17,8 @@ export const useCaseHandoverLogsData = ({ page, perPage, ...options }: CaseHando
                 url: `${caseHandoverLogsEndpoint}?page=${page || 1}&perPage=${perPage}`,
                 method: FETCH_METHODS.GET,
                 skipAuth: false,
-                responseHandling: [],
+                // A 403 stays on the page: the log tab says "keine Berechtigung" itself, without retry.
+                responseHandling: [FETCH_ERRORS.FORBIDDEN],
             }).then(withUtcInstants),
         ...(options as object),
         retry: false,
