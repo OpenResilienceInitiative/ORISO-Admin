@@ -705,7 +705,6 @@
     "tenants.appSettings.otherFunctions.statistics.title": "Show statistics to counsellors",
     "tenants.appSettings.otherFunctions.title": "Other features",
     "tenants.appSettings.sessionData.label": "Session data",
-    "tenants.appSettings.smtp.emailThemeColor": "Email accent colour",
     "tenants.appSettings.smtp.from": "Sender email",
     "tenants.appSettings.smtp.host": "SMTP host",
     "tenants.appSettings.smtp.password": "SMTP password",

@@ -65,6 +65,8 @@ const AGENCIES = [
 ];
 
 const handlers = [
+    // The navigation asks for add-on apps with an entry of their own; none here.
+    http.get('*/service/addons/registry', () => HttpResponse.json({ contract: 'oriso-addon/v1', addons: [] })),
     http.get(`${tenantAdminEndpoint}/search`, ({ request }) =>
         list(matching(TENANTS, new URL(request.url).searchParams.get('query'))),
     ),
