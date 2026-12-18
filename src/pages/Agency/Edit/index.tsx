@@ -83,6 +83,8 @@ function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
 /** ORISO-Frontend#2926: the service's reason when an active centre would be left without a topic. */
 const AGENCY_CONTAINS_NO_TOPICS = 'AGENCY_CONTAINS_NO_TOPICS';
 const NO_TOPIC_KEY = 'entityStatus.activationNoTopic';
+/** No active topic exists, so none can be assigned here: only the platform admin manages the topic catalogue. */
+const NO_ACTIVE_TOPIC_KEY = 'entityStatus.activationNoActiveTopic';
 
 const DEFAULT_MIN_AGE = 18;
 const DEFAULT_MAX_AGE = 100;
@@ -474,7 +476,23 @@ const AgencyPageEditForm = ({
 
     // ORISO-Frontend#2926: without a saved topic the centre cannot be switched active; the status block
     // says so and keeps its save closed. The service refuses the same (AGENCY_CONTAINS_NO_TOPICS).
-    const activationBlockedReason = normalizeTopicIds(initialValues.topicIds).length === 0 ? NO_TOPIC_KEY : undefined;
+    // With no active topic on offer, none can be assigned here, so the message names who can fix it (topics are
+    // the platform admin's, userRolesToPermissions). Only for an admin of the centre's own Träger (the topic
+    // endpoint answers for the signed-in tenant), and only from a list that really loaded: the shared query
+    // turns a failing topic service into [].
+    const centreHasNoTopic = normalizeTopicIds(initialValues.topicIds).length === 0;
+    const signedInToCentreTraeger =
+        isTenantScopedAdmin && tenantId != null && agencyTenantId !== undefined && String(tenantId) === agencyTenantId;
+    const { data: verifiedTraegerTopics, isSuccess: traegerTopicsLoaded } = useTenantTopics(
+        true,
+        isEditing && centreHasNoTopic && signedInToCentreTraeger,
+        { failClosed: true },
+    );
+    const noActiveTopicOffered = traegerTopicsLoaded && verifiedTraegerTopics?.length === 0;
+    let activationBlockedReason: string | undefined;
+    if (centreHasNoTopic) {
+        activationBlockedReason = noActiveTopicOffered ? NO_ACTIVE_TOPIC_KEY : NO_TOPIC_KEY;
+    }
 
     const onCancel = useCallback(() => {
         if (isEditing) {

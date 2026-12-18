@@ -4571,6 +4571,7 @@
     "entityStatus.twoFactor.configured": "2FA configured",
     "entityStatus.twoFactor.active": "2FA active",
     "entityStatus.activationNoTopic": "Assign at least one topic first. Without a topic the counselling centre cannot be switched active.",
+    "entityStatus.activationNoActiveTopic": "There is no active topic yet. Ask your platform administration to create or activate a topic. Then assign it to the counselling centre and switch the centre active.",
     "entityStatus.scope.account": "Pausing blocks access for this account. Other restrictions can still block access.",
     "entityStatus.scope.tenant": "Changes this organisation’s status.",
     "entityStatus.scope.agency": "Changes this counselling centre’s status.",

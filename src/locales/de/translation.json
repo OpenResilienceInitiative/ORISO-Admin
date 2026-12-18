@@ -4571,6 +4571,7 @@
     "entityStatus.twoFactor.configured": "2FA eingerichtet",
     "entityStatus.twoFactor.active": "2FA aktiv",
     "entityStatus.activationNoTopic": "Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.",
+    "entityStatus.activationNoActiveTopic": "Es gibt noch kein aktives Thema. Bitten Sie Ihre Plattform-Administration, ein Thema anzulegen oder zu aktivieren. Danach ordnen Sie es der Beratungsstelle zu und schalten sie aktiv.",
     "entityStatus.scope.account": "Die Pause sperrt dieses Konto. Andere Einschränkungen können den Zugriff weiterhin blockieren.",
     "entityStatus.scope.tenant": "Ändert den Status dieses Trägers.",
     "entityStatus.scope.agency": "Ändert den Status dieser Beratungsstelle.",

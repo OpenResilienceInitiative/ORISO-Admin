@@ -111,6 +111,8 @@ const translations: Record<string, string> = {
         'Wählen Sie mindestens eine:n Berater:in aus, bevor Sie die Beratungsstelle in der Registrierung sichtbar machen.',
     'entityStatus.activationNoTopic':
         'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.',
+    'entityStatus.activationNoActiveTopic':
+        'Es gibt noch kein aktives Thema. Bitten Sie Ihre Plattform-Administration, ein Thema anzulegen oder zu aktivieren. Danach ordnen Sie es der Beratungsstelle zu und schalten sie aktiv.',
     'topics.title': 'Themen',
     'agency.edit.settings.departments': 'Themen',
     'agency.form.registrationSettings.postCodeTitle': 'Für welches Gebiet ist die Beratungsstelle sichtbar?',
@@ -338,11 +340,16 @@ vi.mock('../../../hooks/useAgencyHasConsultants', () => ({
 }));
 
 vi.mock('../../../hooks/useTenantTopics', () => ({
-    useTenantTopics: () => ({
-        data: mocks.tenantTopicsLoading ? undefined : mocks.tenantTopics,
-        isLoading: mocks.tenantTopicsLoading,
-        isError: mocks.tenantTopicsError,
-    }),
+    // Like react-query: a disabled query has no data and is not a success.
+    useTenantTopics: (_onlyActive?: boolean, enabled = true) =>
+        enabled
+            ? {
+                  data: mocks.tenantTopicsLoading ? undefined : mocks.tenantTopics,
+                  isLoading: mocks.tenantTopicsLoading,
+                  isError: mocks.tenantTopicsError,
+                  isSuccess: !mocks.tenantTopicsLoading && !mocks.tenantTopicsError,
+              }
+            : { data: undefined, isLoading: false, isError: false, isSuccess: false },
 }));
 
 vi.mock('../../../hooks/useConsultantsOrAdminsData', () => ({
@@ -1440,5 +1447,72 @@ describe('AgencyPageEdit live-chat further counselling', () => {
         await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
         // Not sent, so useAgencyUpdate keeps the stored value (see its test) instead of overwriting it.
         expect(savedSettings()?.[FIELD]).toBeUndefined();
+    });
+});
+
+describe('AgencyPageEdit activation without any active topic', { timeout: 60_000 }, () => {
+    const NO_ACTIVE_TOPIC =
+        'Es gibt noch kein aktives Thema. Bitten Sie Ihre Plattform-Administration, ein Thema anzulegen oder zu aktivieren. Danach ordnen Sie es der Beratungsstelle zu und schalten sie aktiv.';
+
+    beforeEach(() => {
+        mocks.mutate.mockReset();
+        mocks.routeId = '282';
+        mocks.hasConsultants = true;
+        mocks.userRoles = {
+            hasRole: () => true,
+            isSuperAdmin: false,
+            isTechnicalAccount: false,
+            isTenantScopedAdmin: true,
+            roles: [],
+            tenantId: 7,
+        };
+        mocks.agencyData = {
+            id: 282,
+            name: 'Bestehende Stelle',
+            postcode: '10115',
+            city: 'Berlin',
+            offline: true,
+            topics: [],
+            tenantId: 7,
+        };
+    });
+
+    const blockedActivationText = async () => {
+        const user = setupUser();
+        renderWithClient(<AgencyPageEdit />);
+        await waitFor(() =>
+            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
+        );
+        await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
+        await user.click(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' }));
+        expect(within(screen.getByTestId('entity-status-save')).getByRole('button')).toBeDisabled();
+        return screen.getByTestId('entity-status-activation-blocked').textContent;
+    };
+
+    it('says to ask the platform administration when no active topic exists', async () => {
+        mocks.tenantTopics = [];
+        expect(await blockedActivationText()).toBe(NO_ACTIVE_TOPIC);
+        expect(statusWrites()).toHaveLength(0);
+    });
+
+    it('keeps asking to assign a topic when the Träger offers one but the centre has none selected', async () => {
+        mocks.tenantTopics = [TOPIC];
+        expect(await blockedActivationText()).toBe(NO_TOPIC);
+    });
+
+    // Review (high): the shared topic query turns a failing topic service into [], which must not read as
+    // "this Träger has no topic".
+    it('keeps the general message when the topic service failed', async () => {
+        mocks.tenantTopics = [];
+        mocks.tenantTopicsError = true;
+        expect(await blockedActivationText()).toBe(NO_TOPIC);
+    });
+
+    // Review (high): the topic endpoint answers for the signed-in tenant, not for the centre's Träger.
+    it('keeps the general message for an admin signed in to another Träger', async () => {
+        mocks.tenantTopics = [];
+        mocks.userRoles = { ...mocks.userRoles, isSuperAdmin: true, isTenantScopedAdmin: false, tenantId: 0 };
+        mocks.searchTenantData.mockResolvedValue({ data: [{ id: 7, name: 'Caritas Augsburg' }] });
+        expect(await blockedActivationText()).toBe(NO_TOPIC);
     });
 });
