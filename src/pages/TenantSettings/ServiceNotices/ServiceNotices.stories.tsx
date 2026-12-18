@@ -131,6 +131,10 @@ export const PlatformRoute: Story = {
         msw: {
             handlers: [
                 http.get('*/service/tenant/public/*', () => HttpResponse.json({ id: 1, settings: {}, licensing: {} })),
+                // The navigation asks for add-on apps with an entry of their own; none here.
+                http.get('*/service/addons/registry', () =>
+                    HttpResponse.json({ contract: 'oriso-addon/v1', addons: [] }),
+                ),
             ],
         },
     },

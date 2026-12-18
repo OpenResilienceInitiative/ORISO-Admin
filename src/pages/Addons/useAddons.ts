@@ -1,4 +1,13 @@
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useContext } from 'react';
+import {
+    keepPreviousData,
+    QueryClient,
+    QueryClientContext,
+    useMutation,
+    useQueries,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import {
     clearAddonAgencyOverride,
     getAddonReadme,
@@ -90,6 +99,28 @@ export const useAddonRegistry = (enabled = true) =>
         retry: false,
         staleTime: 60_000,
     });
+
+/** Stands in when there is no QueryClientProvider; it never fetches. */
+const NO_CLIENT = new QueryClient();
+
+/**
+ * The registry for the navigation, which renders everywhere, also in isolated tests and stories
+ * without a QueryClientProvider: there it lists no add-on entries instead of failing. Shares the
+ * cache entry of {@link useAddonRegistry}.
+ */
+export const useAddonNavigationRegistry = (enabled = true) => {
+    const client = useContext(QueryClientContext);
+    return useQuery(
+        {
+            queryKey: [ADDON_REGISTRY_KEY],
+            queryFn: getAddonRegistry,
+            enabled: enabled && client != null,
+            retry: false,
+            staleTime: 60_000,
+        },
+        client ?? NO_CLIENT,
+    );
+};
 
 export const useAddonSettings = (name: string, tenantId: number, agencyId: number | null, enabled = true) =>
     useQuery({

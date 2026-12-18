@@ -9,7 +9,13 @@ import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { useTenantData } from '../../hooks/useTenantData.hook';
 import routePathNames from '../../appConfig';
 import decodeHTML from '../../utils/decodeHTML';
-import { ADMIN_PAGE_SLOT, localizedText, type AddonApp, type AvailableAddon } from '../../addons/addonTypes';
+import {
+    ADMIN_NAVIGATION_SLOT,
+    ADMIN_PAGE_SLOT,
+    localizedText,
+    type AddonApp,
+    type AvailableAddon,
+} from '../../addons/addonTypes';
 import type { AddonTenant } from '../../addons/useAddonHostProps';
 import { useAddonRegistry } from './useAddons';
 
@@ -36,10 +42,14 @@ export interface AdminPageEntry {
 export const adminPagePath = (addonName: string, appId: string) =>
     `${routePathNames.addons}/apps/${encodeURIComponent(addonName)}/${encodeURIComponent(appId)}`;
 
+/**
+ * The `admin.page` apps, shown as tabs. An app that also has a navigation entry of its own
+ * (`admin.navigation`) is shown there only; it lists `admin.page` for hosts without that slot.
+ */
 export const adminPageEntries = (addons: AvailableAddon[]): AdminPageEntry[] =>
     addons.flatMap((addon) =>
         (addon.apps ?? [])
-            .filter((app) => app.slots?.includes(ADMIN_PAGE_SLOT))
+            .filter((app) => app.slots?.includes(ADMIN_PAGE_SLOT) && !app.slots.includes(ADMIN_NAVIGATION_SLOT))
             .map((app) => ({ addon, app, to: adminPagePath(addon.name, app.id) })),
     );
 
