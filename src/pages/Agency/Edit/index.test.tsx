@@ -8,6 +8,7 @@ import { snackbar as notification } from '../../../components/Snackbar';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
 import { UserRole } from '../../../enums/UserRole';
+import { normalizeTopicIds } from '../../../api/agency/normalizeTopicIds';
 import { AgencyPageEdit } from './index';
 
 // Render AgencyPageEdit inside a QueryClientProvider so child components that use
@@ -907,8 +908,9 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
         expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: true });
     });
 
-    it('puts the refusal on the topic field when the last topic of an active centre is cleared', async () => {
-        const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
+    it('offers no clear button on the topic, so a save cannot delete the department and its legal texts', async () => {
+        // ORISO-Admin#1769: a cleared topic was sent as topicIds=[]. AgencyService then deleted the
+        // agency_topic row, and with it the department's Impressum and Datenschutzerklärung.
         const user = setupUser();
         mocks.routeId = '282';
         mocks.tenantTopics = [TOPIC];
@@ -918,38 +920,26 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
             name: 'Bestehende Stelle',
             postcode: '10115',
             city: 'Berlin',
-            offline: false,
+            offline: true,
             topics: [TOPIC],
             tenantId: 7,
         };
-        const sentTopics: unknown[] = [];
-        mocks.mutate.mockImplementation((data, options) => {
-            sentTopics.push(data.topicIds);
-            options?.onError?.(
-                new Response(JSON.stringify({ field: 'offline', reason: 'AGENCY_CONTAINS_NO_TOPICS' }), {
-                    status: 400,
-                    headers: { 'Content-Type': 'application/json', 'X-Reason': 'AGENCY_CONTAINS_NO_TOPICS' },
-                }),
-            );
+        const sentBodies: Record<string, unknown>[] = [];
+        mocks.mutate.mockImplementation((data) => {
+            sentBodies.push(data);
         });
         renderWithClient(<AgencyPageEdit />);
 
         const topicField = await screen.findByRole('combobox', { name: /^Themen$/ });
         const topicSelect = topicField.closest('.MuiAutocomplete-root') as HTMLElement;
         await waitFor(() => expect(within(topicSelect).getByText('Debt counselling')).toBeInTheDocument());
-        // MUI's clear button of the topic select removes the last topic.
-        await user.click(within(topicSelect).getByTitle('Clear'));
-        expect(within(topicSelect).queryByText('Debt counselling')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Allgemeine Informationen save' }));
+        expect(within(topicSelect).queryByTitle('Clear')).not.toBeInTheDocument();
 
-        await waitFor(() => expect(sentTopics).toHaveLength(1));
-        expect(sentTopics[0] ?? []).toEqual([]);
-        // The topic field sits on this card: the message lands on it, not in a generic error.
-        await waitFor(() => expect(topicField).toHaveAccessibleDescription(NO_TOPIC));
-        expect(topicField).toHaveAttribute('aria-invalid', 'true');
-        expect(notificationSpy).not.toHaveBeenCalled();
-        expect(mocks.cardSaveOnError).toHaveBeenCalledTimes(1);
-        notificationSpy.mockRestore();
+        // Emptying the text box does not remove the stored topic either.
+        await user.clear(topicField);
+        fireEvent.click(screen.getByRole('button', { name: 'Allgemeine Informationen save' }));
+        await waitFor(() => expect(sentBodies).toHaveLength(1));
+        expect(normalizeTopicIds(sentBodies[0].topicIds)).not.toEqual([]);
     });
 });
 

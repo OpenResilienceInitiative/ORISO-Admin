@@ -49,19 +49,16 @@ export const updateAgencyData = async (
     // the agency_topic rows and, with them, each department's published Impressum and
     // Datenschutzerklärung. Omitting the key makes AgencyTopicMergeService keep the existing links.
     //
-    // A present `topicIds` key is the user's choice, even when the cleared single-select left it
-    // undefined: that clears the topic ([]). Only without the key do the stored `topics` stand in,
-    // or a cleared select would resend the old topic (ORISO-Frontend#2926).
-    const hasTopicIdsKey = formInput != null && 'topicIds' in formInput;
-    const hasTopicField = hasTopicIdsKey || formInput?.topics !== undefined;
-    const topicIds = hasTopicField
-        ? normalizeTopicIds(hasTopicIdsKey ? formInput.topicIds : formInput.topics)
-        : undefined;
+    // The same holds for an empty list: the topic picker offers no clear button, and an emptied select
+    // or a legacy multi-select with every chip removed must not wipe the departments either
+    // (ORISO-Admin#1769). So [] is never sent; removing a department is not a side effect of a save.
+    const requestedTopicIds = normalizeTopicIds(formInput?.topicIds ?? formInput?.topics);
+    const sendTopicIds = requestedTopicIds.length > 0;
 
     const agencyDataRequestBody = {
         name: formInput.name,
         description: formInput.description,
-        ...(hasTopicField ? { topicIds } : {}),
+        ...(sendTopicIds ? { topicIds: requestedTopicIds } : {}),
         postcode: formInput.postcode,
         city: formInput.city,
         street: formInput.street,

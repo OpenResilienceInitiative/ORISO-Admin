@@ -76,10 +76,11 @@ describe('updateAgencyData — ADR-014 multi-topic departments', () => {
         expect(sentBody().topicIds).toEqual(['7']);
     });
 
-    it('sends an empty topicIds array when the picker was explicitly cleared', async () => {
-        // Explicit clearing must stay possible and distinguishable from "field absent" below.
+    it('never sends an empty topicIds array, because [] deletes the departments with their legal texts', async () => {
+        // AgencyService reads [] as "remove every department". The Impressum and the Datenschutzerklärung
+        // of a department live on its agency_topic row, so [] would delete them unseen (ORISO-Admin#1769).
         await updateAgencyData(agencyModel, { ...agencyModel, topicIds: [] } as any);
-        expect(sentBody().topicIds).toEqual([]);
+        expect(sentBody()).not.toHaveProperty('topicIds');
     });
 
     it('omits topicIds entirely when the form carries no topic field', async () => {
@@ -92,15 +93,15 @@ describe('updateAgencyData — ADR-014 multi-topic departments', () => {
         expect(sentBody()).not.toHaveProperty('topicIds');
     });
 
-    it('clears the topic when the single-select was cleared, instead of resending the stored one', async () => {
-        // The cleared select leaves `topicIds: undefined` in the merged snapshot, next to the stored
-        // `topics`. The key being there is the user's choice: an empty topic, not "keep the old one".
+    it('keeps the stored topic when the single-select was emptied', async () => {
+        // An emptied select leaves `topicIds: undefined` next to the stored `topics`. Resending the stored topic
+        // keeps the department and its Impressum and Datenschutzerklärung.
         await updateAgencyData(agencyModel, {
             ...agencyModel,
             topics: [{ id: 7, name: 'Debt counselling' }],
             topicIds: undefined,
         } as any);
-        expect(sentBody().topicIds).toEqual([]);
+        expect(sentBody().topicIds).toEqual(['7']);
     });
 
     it('falls back to the stored topics only when the patch has no topicIds key', async () => {
