@@ -59,12 +59,18 @@ export const NoStoredColour: Story = {
         const body = within(canvasElement.ownerDocument.body);
         await userEvent.click(await within(canvasElement).findByRole('button', { name: /^(Bearbeiten|Edit)$/ }));
         const dialog = await body.findByTestId('theme-editor-dialog');
-        await waitFor(() => expect(within(dialog).getAllByTestId('theme-preview-mock')).toHaveLength(1));
-        await expect(
-            within(dialog).getAllByText(
-                /^(Wählen Sie eine Hauptfarbe, um die Vorschau zu sehen\.|Pick a main colour to see the preview\.)$/,
-            ),
-        ).toHaveLength(1);
+        const phones = within(dialog);
+        const emptyText =
+            /^(Wählen Sie eine Hauptfarbe, um die Vorschau zu sehen\.|Pick a main colour to see the preview\.)$/;
+        // Scoped to each phone, so swapped previews fail (review on #1764): nothing stored yet …
+        const current = await phones.findByRole('figure', { name: /^(Aktuelle Farbgebung|Current colors)$/ });
+        // The modal zooms in: wait until the phones are drawn before checking visibility.
+        await waitFor(() => expect(within(current).getByText(emptyText)).toBeVisible());
+        await expect(within(current).queryByTestId('theme-preview-mock')).toBeNull();
+        // … while the draft starts from the default accent and is drawn.
+        const draft = phones.getByRole('figure', { name: /^(Veränderte Farbansicht|Changed color view)$/ });
+        await waitFor(() => expect(within(draft).getByTestId('theme-preview-mock')).toBeVisible());
+        await expect(within(draft).queryByText(emptyText)).toBeNull();
     },
 };
 

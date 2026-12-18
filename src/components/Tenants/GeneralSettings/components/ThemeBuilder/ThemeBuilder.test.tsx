@@ -9,6 +9,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { Modal } from '../../../../Modal';
+import { computeOrisoPalette } from '../../../../../utils/theme/orisoScheme';
 import { ThemeBuilder, ThemeEditorModal } from './index';
 
 const mutateSpy = vi.fn();
@@ -390,11 +391,16 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
         );
 
         expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
-        await waitFor(() =>
-            expect(screen.getAllByTestId('theme-preview-mock')[1].style.getPropertyValue('--m3-primary')).toBe(
-                '#00639b',
-            ),
+        // The colour field still holds the draft …
+        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        expect(screen.getByRole('textbox', { name: 'colorSelector.hexInput' })).toHaveValue('#00639b');
+        const [currentMock, draftMock] = screen.getAllByTestId('theme-preview-mock');
+        // … the draft phone stays blue, and the current phone shows the refetched green.
+        await waitFor(() => expect(draftMock.style.getPropertyValue('--m3-primary')).toBe('#00639b'));
+        expect(currentMock.style.getPropertyValue('--m3-primary')).toBe(
+            computeOrisoPalette({ accentDark: '#2e7d32' }).tokens['--m3-primary'],
         );
+        expect(currentMock.style.getPropertyValue('--m3-primary')).not.toBe('#00639b');
     });
 
     it('still closes with Escape', () => {
