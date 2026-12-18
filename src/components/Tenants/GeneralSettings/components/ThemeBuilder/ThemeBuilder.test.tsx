@@ -130,6 +130,33 @@ describe('ThemeBuilder', () => {
             .forEach((mock) => expect(mock.style.getPropertyValue('--m3-primary')).not.toBe('#00639b'));
     });
 
+    // Review on Admin#1764: an editor opened for tenant 1 must not survive a route change to tenant 2,
+    // or its draft would be saved to tenant 2.
+    it('closes the editor when the tenant changes while it is open', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(<ThemeBuilder tenantId="1" />);
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await screen.findByTestId('theme-editor-dialog');
+
+        rerender(<ThemeBuilder tenantId="2" />);
+
+        await waitFor(() => expect(screen.queryByTestId('theme-editor-dialog')).not.toBeInTheDocument());
+    });
+
+    // Review on Admin#1764: coming back to tenant 1 (browser back) must not reopen the editor by itself.
+    it('stays closed when the route comes back to the first tenant', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(<ThemeBuilder tenantId="1" />);
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await screen.findByTestId('theme-editor-dialog');
+
+        rerender(<ThemeBuilder tenantId="2" />);
+        await waitFor(() => expect(screen.queryByTestId('theme-editor-dialog')).not.toBeInTheDocument());
+        rerender(<ThemeBuilder tenantId="1" />);
+
+        expect(screen.queryByTestId('theme-editor-dialog')).not.toBeInTheDocument();
+    });
+
     it('saves seeds including signal', async () => {
         mutateSpy.mockClear();
         render(<ThemeBuilder tenantId="1" />);
@@ -334,6 +361,40 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
         rerender(<ThemeEditorModal {...props} initialValues={{ theming: { primaryColor: '#A5000A' } }} />);
 
         expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
+    });
+
+    // Review on Admin#1764: a background refetch that changes the stored colour keeps the admin's draft.
+    it('keeps the draft when a refetch changes the stored colours', async () => {
+        const props = {
+            open: true,
+            locks: { accentDark: false, accentLight: false, signal: false },
+            onCancel: vi.fn(),
+            onSubmit: vi.fn(),
+        };
+        const { rerender } = render(
+            <ThemeEditorModal
+                {...props}
+                storedSeeds={{ accentDark: '#A5000A' }}
+                initialValues={{ theming: { primaryColor: '#A5000A' } }}
+            />,
+        );
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('radio', { name: 'theme.builder.presets.blue' }));
+
+        rerender(
+            <ThemeEditorModal
+                {...props}
+                storedSeeds={{ accentDark: '#2e7d32' }}
+                initialValues={{ theming: { primaryColor: '#2e7d32' } }}
+            />,
+        );
+
+        expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
+        await waitFor(() =>
+            expect(screen.getAllByTestId('theme-preview-mock')[1].style.getPropertyValue('--m3-primary')).toBe(
+                '#00639b',
+            ),
+        );
     });
 
     it('still closes with Escape', () => {

@@ -1,9 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ThemeBuilder } from './index';
 import { walkThroughTileHelp } from '../../../../TileHelp/tileHelpStory.matrix';
-import { appearanceHandlers, inTheRaster, withAppearanceData } from '../appearanceStoryHarness.matrix';
+import {
+    appearanceHandlers,
+    appearanceHandlersFor,
+    brandedTenant,
+    inTheRaster,
+    withAppearanceData,
+    withAppearanceTenant,
+} from '../appearanceStoryHarness.matrix';
 import { DARK_SCHEME_GLOBALS, textContrast } from '../../../../../utils/storybook/darkSchemeStory';
 
 const meta = {
@@ -36,6 +43,30 @@ export const InTheRaster: Story = {
 };
 
 export const ReadOnly: Story = { args: { readOnly: true } };
+
+/** A Träger without a stored colour (review on Admin#1764). */
+const { primaryColor: _storedColour, ...themingWithoutColour } = brandedTenant.theming;
+const noColourTenant = { ...brandedTenant, theming: themingWithoutColour };
+
+/**
+ * A Träger without a stored colour opens the editor with an empty "current" phone and a drawn draft
+ * phone: the draft starts from the default accent, so the admin sees what saving would give.
+ */
+export const NoStoredColour: Story = {
+    parameters: { msw: { handlers: appearanceHandlersFor(noColourTenant) } },
+    decorators: [withAppearanceTenant(noColourTenant)],
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await within(canvasElement).findByRole('button', { name: /^(Bearbeiten|Edit)$/ }));
+        const dialog = await body.findByTestId('theme-editor-dialog');
+        await waitFor(() => expect(within(dialog).getAllByTestId('theme-preview-mock')).toHaveLength(1));
+        await expect(
+            within(dialog).getAllByText(
+                /^(Wählen Sie eine Hauptfarbe, um die Vorschau zu sehen\.|Pick a main colour to see the preview\.)$/,
+            ),
+        ).toHaveLength(1);
+    },
+};
 
 export const HelpSlideshow: Story = {
     play: async ({ canvasElement }) => walkThroughTileHelp(canvasElement, 3),

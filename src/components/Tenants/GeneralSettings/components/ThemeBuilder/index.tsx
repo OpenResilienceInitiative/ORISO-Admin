@@ -502,7 +502,18 @@ export const ThemeEditorModal = ({
 
 export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) => {
     const { t } = useTranslation();
-    const [editorOpen, setEditorOpen] = useState(false);
+    // The editor belongs to the tenant it was opened for. If the route moves to another tenant while it is
+    // open (browser back), it counts as closed, so a draft can never be saved to the wrong tenant (review on
+    // Admin#1764). The modal is mounted only while open, so reopening starts from the new tenant's colours.
+    const [editorTenantId, setEditorTenantId] = useState<string | null>(null);
+    // A tenant change also forgets the open editor, so coming back (browser back) does not reopen it by itself.
+    const [renderedTenantId, setRenderedTenantId] = useState(tenantId);
+    if (renderedTenantId !== tenantId) {
+        setRenderedTenantId(tenantId);
+        setEditorTenantId(null);
+    }
+    const editorOpen = editorTenantId === tenantId;
+    const setEditorOpen = (open: boolean) => setEditorTenantId(open ? tenantId : null);
     const { settings } = useAppConfigContext();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
