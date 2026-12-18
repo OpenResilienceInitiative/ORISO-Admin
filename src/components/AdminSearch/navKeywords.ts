@@ -240,11 +240,9 @@ export const NAV_KEYWORDS: Record<string, string[]> = {
     'settings:app-settings': [
         'funktionalitäten',
         'weitere funktionen',
-        'themen',
         'statistik',
         'functionalities',
         'more functions',
-        'topics',
         'statistics',
     ],
 

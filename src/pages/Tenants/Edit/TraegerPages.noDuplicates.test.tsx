@@ -82,17 +82,13 @@ describe('Träger tabs Funktionszugriff and Weitere (ORISO-Admin#1577)', () => {
 
         const functionalities = renderAt('/admin/tenants/7/functionalities', <OtherFunctionsSettings tenantId="7" />);
         await waitFor(() => expect(functionalities.container.querySelector('[role="switch"]')).not.toBeNull());
-        // antd labels a field after its path: settings_featureTopicsEnabled, settings_extendedSettings_…
+        // antd labels a field after its path: settings_featureStatisticsEnabled, settings_extendedSettings_…
         const functionalitySettings = [...functionalities.container.querySelectorAll<HTMLLabelElement>('label[for]')]
             .map((label) => label.htmlFor.split('_').at(-1) as string)
             .filter(Boolean);
 
         expect(accessSettings.size).toBeGreaterThan(20);
-        expect(functionalitySettings.sort()).toEqual([
-            'featureAgencyLinkLabelEnabled',
-            'featureStatisticsEnabled',
-            'featureTopicsEnabled',
-        ]);
+        expect(functionalitySettings.sort()).toEqual(['featureAgencyLinkLabelEnabled', 'featureStatisticsEnabled']);
         ['featureSupervisionEnabled', 'featureTeamDiscussionEnabled', 'featureSupervisionOneOnOneChatsEnabled'].forEach(
             (setting) => expect(accessSettings).toContain(setting),
         );

@@ -6,7 +6,6 @@ import { snackbar } from '../../../components/Snackbar';
 import { TopicCatalogue, type CatalogueLanguage } from '../../../components/TopicCatalogue';
 import { TopicCatalogueEditor } from '../../../components/TopicCatalogueDialog';
 import { adminTranslator } from '../../../components/Journeys/journeyTranslation';
-import { TopicRegistrationSwitch } from '../../Topics/List/TopicRegistrationSwitch';
 import { TOPIC_CATALOGUE_KEY, useSaveTopicCatalogue, useTopicCatalogue } from '../../../hooks/useTopicCatalogue';
 import { useTopicActiveMutation } from '../../../hooks/useTopicActiveMutation';
 import { useTenantData } from '../../../hooks/useTenantData.hook';
@@ -74,8 +73,6 @@ export const TopicSettingsPage = () => {
 
     return (
         <CardGrid raster>
-            {/* /admin/topics sends the platform admin here, so the registration switch must live here too. */}
-            <TopicRegistrationSwitch />
             <CardGrid.Item span={3}>
                 {catalogue ? (
                     // One view: "Bearbeiten" turns on the editing affordances in place, no second layer.

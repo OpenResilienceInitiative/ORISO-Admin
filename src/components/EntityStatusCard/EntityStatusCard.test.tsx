@@ -55,6 +55,17 @@ describe('activation refusal in the actual status card', () => {
         ['en', 'AGENCY_CONTAINS_NO_CONSULTANTS', 'Assign at least one counsellor to this counselling centre first.'],
         ['de', 'INVALID_OFFLINE_STATUS', 'Hinterlegen Sie zuerst den Einzugsbereich der Beratungsstelle.'],
         ['en', 'INVALID_OFFLINE_STATUS', 'Set the counselling centre’s postcode coverage first.'],
+        // ORISO-Frontend#2926: a Beratungsstelle cannot be active without a topic.
+        [
+            'de',
+            'AGENCY_CONTAINS_NO_TOPICS',
+            'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.',
+        ],
+        [
+            'en',
+            'AGENCY_CONTAINS_NO_TOPICS',
+            'Assign at least one topic first. Without a topic the counselling centre cannot be switched active.',
+        ],
     ])('gives a safe actionable %s cause for %s', async (language, reason, instruction) => {
         state.language = language;
         expect(await attempt(reason)).toHaveTextContent(instruction);

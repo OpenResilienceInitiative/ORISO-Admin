@@ -14,7 +14,6 @@ import { useTopicActiveMutation } from '../../../hooks/useTopicActiveMutation';
 import { useTopicList } from '../../../hooks/useTopicList';
 import { useUserPermissions } from '../../../hooks/useUserPermission';
 import type { TopicData } from '../../../types/topic';
-import { TopicRegistrationSwitch } from './TopicRegistrationSwitch';
 
 /** Large enough for the whole catalogue: the service answers with the full list anyway. */
 const CATALOGUE_PAGE_SIZE = 500;
@@ -88,7 +87,6 @@ export const TopicList = () => {
         <Page>
             <Page.Title titleKey="topics.title" subTitleKey="topics.title.text" />
             <CardGrid raster>
-                <TopicRegistrationSwitch />
                 <CardGrid.Item span={3}>
                     <TopicCatalogue
                         topics={topics}

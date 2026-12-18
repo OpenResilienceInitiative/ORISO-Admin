@@ -20,7 +20,7 @@ const STORED = {
     contactEmail: 'kontakt@example.org',
     contactPhone: '0761 1',
     licensing: { allowedNumberOfUsers: 40 },
-    settings: { featureTopicsEnabled: true },
+    settings: { featureStatisticsEnabled: true },
 };
 vi.mock('../../../../hooks/useSingleTenantData', () => ({
     useSingleTenantData: () => ({ data: STORED, isLoading: false }),
