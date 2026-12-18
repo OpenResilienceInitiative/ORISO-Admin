@@ -70,11 +70,13 @@ export const ThreePickers: Story = {
         await expect(body.getByRole('figure', { name: PHONE_NEW, description: MOCK_NEW })).toBeVisible();
         const mocks = body.getAllByTestId('theme-preview-mock');
         await expect(mocks).toHaveLength(2);
-        for (const mock of mocks) {
-            await expect(mock).toHaveAttribute('aria-hidden', 'true');
-            await expect(mock.style.getPropertyValue('--m3-primary')).toBe('#a5000a');
-            await expect(mock.style.getPropertyValue('--m3-error')).toBe('#b1005e');
-        }
+        await Promise.all(
+            mocks.map(async (mock) => {
+                await expect(mock).toHaveAttribute('aria-hidden', 'true');
+                await expect(mock.style.getPropertyValue('--m3-primary')).toBe('#a5000a');
+                await expect(mock.style.getPropertyValue('--m3-error')).toBe('#b1005e');
+            }),
+        );
         await expect(doc.querySelector('iframe')).toBeNull();
     },
 };

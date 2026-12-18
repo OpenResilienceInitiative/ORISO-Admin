@@ -45,8 +45,8 @@ export const InTheRaster: Story = {
 export const ReadOnly: Story = { args: { readOnly: true } };
 
 /** A Träger without a stored colour (review on Admin#1764). */
-const { primaryColor: _storedColour, ...themingWithoutColour } = brandedTenant.theming;
-const noColourTenant = { ...brandedTenant, theming: themingWithoutColour };
+const { logo, favicon, associationLogo } = brandedTenant.theming;
+const noColourTenant = { ...brandedTenant, theming: { logo, favicon, associationLogo } };
 
 /**
  * A Träger without a stored colour opens the editor with an empty "current" phone and a drawn draft
