@@ -33,6 +33,16 @@
     }
 }
 
+/* The setting select of the Konfiguration tab: its labels are long, so it takes two shares. */
+.setting {
+    min-width: 0;
+    flex: 2 1 0;
+
+    > div {
+        width: 100%;
+    }
+}
+
 /* The dates take a smaller share than the pickers; they only hold a day. */
 .date {
     min-width: 0;

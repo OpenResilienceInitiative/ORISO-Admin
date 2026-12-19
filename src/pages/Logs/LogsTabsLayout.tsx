@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 // The bundled person_search_filled.svg is a 5%-opacity illustration, not a tab glyph.
 import PersonSearchIcon from '@mui/icons-material/PersonSearchOutlined';
 import HistoryIcon from '@mui/icons-material/HistoryOutlined';
+import SettingsIcon from '@mui/icons-material/SettingsOutlined';
 import { Page } from '../../components/Page';
 import { AdminSegmentedTabs, AdminSegmentedTabItem } from '../../components/AdminSegmentedTabs/AdminSegmentedTabs';
 import { useRegisterMobileNav } from '../../components/AdminMobileNav/MobileNavContext';
@@ -28,6 +29,8 @@ interface LogsTabsLayoutProps {
     showDeletion: boolean;
     /** Add-on audit entries follow the Add-ons section's visibility. */
     showAddons?: boolean;
+    /** Changes of the global settings: every admin role (ADR-049 D4, ORISO-Admin#1368). */
+    showConfiguration?: boolean;
     /** Whose entries the admin reads; the tab pages show it in the filter bar (ORISO-Admin#1368). */
     scope?: LogScope;
 }
@@ -47,6 +50,7 @@ export const LogsTabsLayout = ({
     showInactive,
     showDeletion,
     showAddons = false,
+    showConfiguration = false,
     scope = PLATFORM_SCOPE,
 }: LogsTabsLayoutProps) => {
     const { t } = useTranslation();
@@ -106,6 +110,15 @@ export const LogsTabsLayout = ({
             label: t('sidebar.addonAudit', String(t('addonAudit.title'))),
             icon: <AddonsIcon />,
             to: routePathNames.addonAuditLogs,
+        });
+    }
+
+    if (showConfiguration) {
+        tabs.push({
+            id: 'configuration',
+            label: t('sidebar.configurationLogs', String(t('logs.configuration.title'))),
+            icon: <SettingsIcon />,
+            to: routePathNames.configurationLogs,
         });
     }
 

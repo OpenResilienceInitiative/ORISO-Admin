@@ -16,6 +16,10 @@ export interface UseLogFiltersOptions {
     types: readonly string[];
     /** False for a log without Beratungsstelle (the inactivity log). */
     agencyFilter?: boolean;
+    /** False for a log of global settings (the Konfiguration tab): a Träger from a link is ignored. */
+    tenantFilter?: boolean;
+    /** True for the Konfiguration tab: it filters by one setting (`settingKey`). */
+    settingFilter?: boolean;
 }
 
 /**
@@ -25,14 +29,22 @@ export interface UseLogFiltersOptions {
  *
  * `useListQuery` only carries the list name search (`q`), so the log state has its own reader and writer.
  */
-export const useLogFilters = ({ types, agencyFilter = true }: UseLogFiltersOptions) => {
+export const useLogFilters = ({
+    types,
+    agencyFilter = true,
+    tenantFilter = true,
+    settingFilter = false,
+}: UseLogFiltersOptions) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const scope = useLogScope();
-    const tenant = scope.kind === 'platform';
+    const tenant = tenantFilter && scope.kind === 'platform';
     const state = useMemo(() => {
         const read = readLogListState(searchParams);
-        return { ...read, filters: scopeLogFilters(read.filters, { tenant, agency: agencyFilter, types }) };
-    }, [searchParams, tenant, agencyFilter, types]);
+        return {
+            ...read,
+            filters: scopeLogFilters(read.filters, { tenant, agency: agencyFilter, types, setting: settingFilter }),
+        };
+    }, [searchParams, tenant, agencyFilter, types, settingFilter]);
 
     const write = useCallback(
         (next: LogListState, replace = false) => setSearchParams(writeLogListState(next), { replace }),

@@ -1,6 +1,7 @@
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import classNames from 'classnames';
 import { useRef, type CSSProperties } from 'react';
@@ -74,9 +75,17 @@ export interface LogTableProps {
     perPage: number;
     onPageChange: (page: number) => void;
     onPageSizeChange: (perPage: number) => void;
+    /**
+     * Other names for single columns, already translated. The Konfiguration tab names the place columns after
+     * what a global setting is: Bereich, Einstellung, Gilt für.
+     */
+    columnLabels?: Partial<Record<LogColumnKey, string>>;
+    /** Another text for the empty state, already translated; the "Filter zurücksetzen" action stays. */
+    emptyMessage?: { title: string; hint: string };
 }
 
 const COLUMN_KEYS = ['time', 'traeger', 'agency', 'actor', 'subject', 'change'] as const;
+export type LogColumnKey = (typeof COLUMN_KEYS)[number];
 
 /**
  * The one table of every log tab (ORISO-Admin#1368, decision 4A): Zeit · Träger · Beratungsstelle · Wer ·
@@ -98,6 +107,8 @@ export const LogTable = ({
     perPage,
     onPageChange,
     onPageSizeChange,
+    columnLabels,
+    emptyMessage,
 }: LogTableProps) => {
     const { t, i18n } = useTranslation();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +116,10 @@ export const LogTable = ({
     const stacked = layout === 'phone';
     const stickyTop = useStickyPageHeaderOffset(containerRef);
 
-    const columns: DataTableColumn[] = COLUMN_KEYS.map((key) => ({ key, label: t(`logs.columns.${key}`) }));
+    const columns: DataTableColumn[] = COLUMN_KEYS.map((key) => ({
+        key,
+        label: columnLabels?.[key] ?? t(`logs.columns.${key}`),
+    }));
     const formatTime = (iso: string | null) =>
         iso
             ? new Date(iso).toLocaleString(toIntlLocale(i18n.language), { dateStyle: 'medium', timeStyle: 'short' })
@@ -185,9 +199,9 @@ export const LogTable = ({
                 isEmpty={!loading && rows.length === 0}
                 empty={
                     <DashboardEmptyState
-                        icon={<InboxOutlinedIcon />}
-                        title={t(hasPeriod ? 'logs.empty.title' : 'logs.empty.titleAny')}
-                        description={t('logs.empty.hint')}
+                        icon={emptyMessage ? <InfoOutlinedIcon /> : <InboxOutlinedIcon />}
+                        title={emptyMessage?.title ?? t(hasPeriod ? 'logs.empty.title' : 'logs.empty.titleAny')}
+                        description={emptyMessage?.hint ?? t('logs.empty.hint')}
                         action={hasFilters ? { label: t('logs.empty.reset'), onClick: onResetFilters } : undefined}
                     />
                 }
