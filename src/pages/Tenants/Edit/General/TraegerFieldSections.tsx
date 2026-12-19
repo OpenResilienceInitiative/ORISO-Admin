@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getDomain } from '../../../../utils/getDomain';
 import { TileSections } from '../../../../components/TileSections';
 import { MuiFormField, MuiMultilineFormField, MuiNumberFormField } from '../../../../components/mui/MuiFormField';
+import { TraegerAddressField } from '../../../../components/Tenants/TraegerAddressField';
 import { TraegerSenderFields } from '../../../../components/Tenants/TraegerSenderFields';
 import { TraegerDpoFields } from '../../../../components/Tenants/TraegerDpoFields';
 import styles from './styles.module.scss';
@@ -87,11 +88,7 @@ export const TraegerFieldSections = ({
                         </div>
                     )}
                     <div className={styles.fieldGroup}>
-                        <MuiFormField
-                            name="address"
-                            label={t('tenants.add.form.address.label')}
-                            placeholder={t('tenants.add.form.address.placeholder')}
-                        />
+                        <TraegerAddressField />
                     </div>
                 </div>
             </TileSections.Section>

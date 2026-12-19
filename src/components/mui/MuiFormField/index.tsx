@@ -409,9 +409,23 @@ export const MuiMultilineFormField = ({ minRows = 3, ...props }: Omit<MuiFormFie
  */
 export const useMuiFormDisabled = (): boolean => Boolean(ConfigProvider.useConfig().componentDisabled);
 
-/** The live value of another field of the surrounding form (re-renders when it changes). */
-export const useMuiFieldValue = <T = unknown,>(name: FieldName): T | undefined =>
-    Form.useWatch(name as any, { preserve: true }) as T | undefined;
+/**
+ * The live value of another field of the surrounding form (re-renders when it changes). `useWatch`
+ * is still `undefined` on the first render, so the form store stands in until it reports; otherwise
+ * anything derived from the value (a hint, a hidden section) flashes its empty state once.
+ */
+export const useMuiFieldValue = <T = unknown,>(name: FieldName): T | undefined => {
+    const form = Form.useFormInstance();
+    // SAFETY: the form store is untyped; T is the caller's statement of the field's type, and both reads
+    // below return the same stored value for `name`.
+    const watched = Form.useWatch(name as any, { form, preserve: true }) as T | undefined;
+    // Outside a Form there is no store: degrade to `undefined` (as useWatch does), never throw.
+    if (watched !== undefined || !form) {
+        return watched;
+    }
+    // SAFETY: same stored value as `watched`, read synchronously before useWatch reports it.
+    return form.getFieldValue(name as any) as T | undefined;
+};
 
 export interface MuiFormListRow {
     /** Stable React key of the row. */

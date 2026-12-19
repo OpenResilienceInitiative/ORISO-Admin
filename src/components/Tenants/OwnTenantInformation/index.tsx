@@ -6,6 +6,7 @@ import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import { CardEditable } from '../../CardEditable';
 import { MuiFormField, MuiMultilineFormField } from '../../mui/MuiFormField';
 import { TraegerSenderFields } from '../TraegerSenderFields';
+import { TraegerAddressField } from '../TraegerAddressField';
 import { TraegerDpoFields } from '../TraegerDpoFields';
 import { useTenantData } from '../../../hooks/useTenantData.hook';
 import { useTenantAdminDataMutation } from '../../../hooks/useTenantAdminDataMutation.hook';
@@ -109,11 +110,7 @@ export const OwnTenantInformation = () => {
                             <MuiFormField name="name" label={t('tenants.add.form.name.placeholder')} disabled />
                         </div>
                         <div className={styles.fieldGroup}>
-                            <MuiFormField
-                                name="address"
-                                label={t('tenants.add.form.address.label')}
-                                placeholder={t('tenants.add.form.address.placeholder')}
-                            />
+                            <TraegerAddressField />
                         </div>
                         <TraegerSenderFields wrapField={wrapInFieldGroup} />
                         <div className={styles.fieldGroup}>
