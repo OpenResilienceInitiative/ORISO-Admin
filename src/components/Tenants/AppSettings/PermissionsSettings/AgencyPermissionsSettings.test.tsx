@@ -46,6 +46,20 @@ describe('AgencyPermissionsSettings per-feature policies', () => {
         }));
     });
 
+    it('lets the centre opt in even if the provider requires multiple supervisors', async () => {
+        const field = 'featureMultipleSupervisorsEnabled';
+        mocks.useAgencyData.mockReturnValue(
+            agency({
+                permissionPolicies: { [field]: { mode: 'ENFORCED', value: true, inherited: true } },
+            }),
+        );
+        render(<AgencyPermissionsSettings agencyId="55" />);
+        const round = within(policy(field)).getByRole('button', { name: SWITCH_ON });
+        expect(round).toBeEnabled();
+        await userEvent.setup().click(round);
+        await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith({ settings: { [field]: true } }));
+    });
+
     it('derives an independent off state from the stored agency value', () => {
         mocks.useAgencyData.mockReturnValue(agency({ featureAnonymousChatEnabled: false }));
         render(<AgencyPermissionsSettings agencyId="55" />);
