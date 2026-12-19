@@ -24,6 +24,8 @@ export interface LegalDraft {
     consent?: Record<string, string>;
     /** ISO timestamp of the save, shown to the admin. */
     savedAt: string;
+    /** Identifies an individual save, even when two tabs save in the same millisecond. */
+    revision?: string;
     /**
      * The published version the draft was written against (the DPA's activation date).
      * When a newer version has been published since, the UI warns instead of letting a
@@ -42,6 +44,9 @@ export const legalDraftKey = (document: LegalDraftDocument, scope: string | unde
 
 const isContentMap = (value: unknown): value is Record<string, unknown> =>
     !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** A stored optional marker counts only when it is text; anything else reads as absent. */
+const isText = (value: unknown): value is string => typeof value === 'string';
 
 /** Reads the stored draft; anything unreadable or malformed is treated as "no draft". */
 export const readLegalDraft = (key: string | undefined): LegalDraft | undefined => {
@@ -73,7 +78,8 @@ export const readLegalDraft = (key: string | undefined): LegalDraft | undefined 
             content: onlyStrings(parsed.content),
             consent: isContentMap(parsed.consent) ? onlyStrings(parsed.consent) : undefined,
             savedAt: parsed.savedAt,
-            baseVersionId: typeof parsed.baseVersionId === 'string' ? parsed.baseVersionId : undefined,
+            revision: isText(parsed.revision) ? parsed.revision : undefined,
+            baseVersionId: isText(parsed.baseVersionId) ? parsed.baseVersionId : undefined,
         };
     } catch {
         return undefined;
@@ -82,26 +88,31 @@ export const readLegalDraft = (key: string | undefined): LegalDraft | undefined 
 
 /**
  * Stores the draft. A missing key (unknown user) writes nothing rather than a shared
- * draft. Returns whether the draft actually reached storage — the caller must not
- * confirm a save that quota or a disabled storage silently swallowed.
+ * draft. Returns the record written by this save, or undefined if storage refused it.
  */
 export const writeLegalDraft = (
     key: string | undefined,
     content: Record<string, string>,
     baseVersionId?: string,
     consent?: Record<string, string>,
-): boolean => {
+): LegalDraft | undefined => {
     if (!key) {
-        return false;
+        return undefined;
     }
-    const draft: LegalDraft = { content, consent, savedAt: new Date().toISOString(), baseVersionId };
     try {
+        const draft: LegalDraft = {
+            content,
+            consent,
+            savedAt: new Date().toISOString(),
+            revision: crypto.getRandomValues(new Uint32Array(4)).join('-'),
+            baseVersionId,
+        };
         window.localStorage.setItem(key, JSON.stringify(draft));
-        return true;
+        return draft;
     } catch {
         // Quota exceeded / storage disabled: the draft is NOT kept, and the caller
         // has to say so rather than showing a success message.
-        return false;
+        return undefined;
     }
 };
 
@@ -120,4 +131,28 @@ export const clearLegalDraft = (key: string | undefined): boolean => {
     } catch {
         return false;
     }
+};
+
+/** Storage key and record a publish hands to its mutation so the cleanup survives unmounting. */
+export interface PublishedDraftClaim {
+    key: string;
+    draft: LegalDraft;
+}
+
+/** What a publish observed when it tried to remove the draft it published. */
+export type PublishedDraftRemoval = 'cleared' | 'absent' | 'changed' | 'failed';
+
+/**
+ * Removes the stored draft only if it is still the record that was published.
+ * Another tab may have saved a newer draft meanwhile; that one must survive.
+ * Drafts written before revision ids existed compare by their whole record.
+ */
+export const clearLegalDraftIfUnchanged = (key: string | undefined, published: LegalDraft): PublishedDraftRemoval => {
+    const stored = readLegalDraft(key);
+    if (!stored) return 'absent';
+    const unchanged = published.revision
+        ? stored.revision === published.revision
+        : JSON.stringify(stored) === JSON.stringify(published);
+    if (!unchanged) return 'changed';
+    return clearLegalDraft(key) ? 'cleared' : 'failed';
 };

@@ -1,9 +1,11 @@
 import type { StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves for TypeScript and Vite
-import { expect, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
+import { http, HttpResponse } from 'msw';
 import launcherMeta from './TourLauncher.stories';
 import { illegibleInk, inkHex, parseColour } from '../../utils/storybook/legibleText';
 import { contrastRatio } from '../../utils/contrastRatio';
+import { lightnessOf } from '../../utils/theme/neutralTone';
 
 /**
  * ORISO-Admin#1685 round 3 (Frank): the round "?" help FAB bottom right is an active control. In dark it
@@ -48,3 +50,59 @@ export const DefaultLight = seeded(undefined, 'light');
 export const YellowDark = seeded('#f9a825', 'dark');
 export const YellowLight = seeded('#f9a825', 'light');
 export const BlueDark = seeded('#1565c0', 'dark');
+
+/**
+ * Open board in dark: the open tour card was a light card on the dark workspace in earlier drafts. It is a
+ * dark M3 surface with a light, readable title, and nothing in the dialog is illegible.
+ */
+const openCard = async ({ canvas, userEvent }: Parameters<NonNullable<Story['play']>>[0]) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /Rundgänge öffnen|Open tours/ }));
+    const title = await screen.findByRole('heading', { name: 'Sich zurechtfinden' });
+    const card = title.closest('article') as HTMLElement;
+    await waitFor(() => expect(within(card).getByText('In Bearbeitung')).toBeVisible());
+    return { title, card };
+};
+
+const pillsAreDark: Story['play'] = async (context) => {
+    const { title, card } = await openCard(context);
+    const fill = hex(getComputedStyle(card).backgroundColor);
+    await waitFor(() => {
+        expect(lightnessOf(fill)).toBeLessThan(40);
+        expect(contrastRatio(inkHex(title), fill)).toBeGreaterThanOrEqual(4.5);
+    });
+    await waitFor(() => expect(illegibleInk(screen.getByRole('dialog'))).toEqual([]), { timeout: 3000 });
+};
+
+const openDark = (seed: string | undefined): Story => ({
+    ...seeded(seed, 'dark'),
+    parameters: {
+        ...seeded(seed, 'dark').parameters,
+        msw: {
+            handlers: [
+                http.get('*/service/users/tutorials/progress', () =>
+                    HttpResponse.json([
+                        { surface: 'admin', tourId: 'admin-introduction', tourVersion: 1, status: 'in_progress' },
+                    ]),
+                ),
+            ],
+        },
+    },
+    play: pillsAreDark,
+});
+
+export const OpenDefaultDark = openDark(undefined);
+export const OpenYellowDark = openDark('#f9a825');
+
+/**
+ * Open board in light: the open tour card keeps text legible on a calm surface.
+ */
+export const OpenDefaultLight: Story = {
+    ...OpenDefaultDark,
+    globals: { scheme: 'light' },
+    play: async (context) => {
+        const { title, card } = await openCard(context);
+        const fill = hex(getComputedStyle(card).backgroundColor);
+        await waitFor(() => expect(contrastRatio(inkHex(title), fill)).toBeGreaterThanOrEqual(4.5));
+        await waitFor(() => expect(illegibleInk(screen.getByRole('dialog'))).toEqual([]), { timeout: 3000 });
+    },
+};

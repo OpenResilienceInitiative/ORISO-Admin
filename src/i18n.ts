@@ -16,6 +16,22 @@ import directInviteFr from './locales/fr/directInvite.json';
 import directInviteRu from './locales/ru/directInvite.json';
 import directInviteTr from './locales/tr/directInvite.json';
 import directInviteTi from './locales/ti/directInvite.json';
+import permissionsIntroInformal from './locales/de@informal/permissionsIntro.json';
+import permissionsIntroFr from './locales/fr/permissionsIntro.json';
+import permissionsIntroRu from './locales/ru/permissionsIntro.json';
+import permissionsIntroTr from './locales/tr/permissionsIntro.json';
+import permissionsIntroTi from './locales/ti/permissionsIntro.json';
+import productTourInformal from './locales/de@informal/productTour.json';
+import productTourFr from './locales/fr/productTour.json';
+import productTourRu from './locales/ru/productTour.json';
+import productTourTr from './locales/tr/productTour.json';
+import productTourTi from './locales/ti/productTour.json';
+import { registrationJourneyTranslations } from './locales/registrationJourneyTranslations';
+import { sessionPolicyLocaleKeys } from './locales/sessionPolicyKeys';
+import sessionPolicyFr from './locales/fr/sessionPolicy.json';
+import sessionPolicyRu from './locales/ru/sessionPolicy.json';
+import sessionPolicyTr from './locales/tr/sessionPolicy.json';
+import sessionPolicyTi from './locales/ti/sessionPolicy.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -42,20 +58,66 @@ i18n.use(initReactI18next).init({
         'de@informal': {
             translations: {
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
+                // The sign-out card addresses nobody, so the formal German texts serve both forms.
+                ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
+                // Received legal templates (#1024): the Admin legal texts exist only in formal German.
+                // Formal German beats the English fallback for an informal-German Träger admin.
+                ...Object.fromEntries(
+                    Object.entries(translationDe).filter(([key]) => key.startsWith('legal.proposal.')),
+                ),
                 ...assistant2,
                 ...directInviteInformal,
+                ...permissionsIntroInformal,
+                ...productTourInformal,
+                ...registrationJourneyTranslations('de@informal'),
             },
         },
-        fr: { translations: { ...assistant3, ...directInviteFr } },
-        ru: { translations: { ...assistant4, ...directInviteRu } },
-        tr: { translations: { ...assistant5, ...directInviteTr } },
-        ti: { translations: { ...assistant6, ...directInviteTi } },
+        fr: {
+            translations: {
+                ...assistant3,
+                ...directInviteFr,
+                ...sessionPolicyFr,
+                ...permissionsIntroFr,
+                ...productTourFr,
+                ...registrationJourneyTranslations('fr'),
+            },
+        },
+        ru: {
+            translations: {
+                ...assistant4,
+                ...directInviteRu,
+                ...sessionPolicyRu,
+                ...permissionsIntroRu,
+                ...productTourRu,
+                ...registrationJourneyTranslations('ru'),
+            },
+        },
+        tr: {
+            translations: {
+                ...assistant5,
+                ...directInviteTr,
+                ...sessionPolicyTr,
+                ...permissionsIntroTr,
+                ...productTourTr,
+                ...registrationJourneyTranslations('tr'),
+            },
+        },
+        ti: {
+            translations: {
+                ...assistant6,
+                ...directInviteTi,
+                ...sessionPolicyTi,
+                ...permissionsIntroTi,
+                ...productTourTi,
+                ...registrationJourneyTranslations('ti'),
+            },
+        },
 
         en: {
-            translations: { ...translationEn, ...assistant0 },
+            translations: { ...translationEn, ...assistant0, ...registrationJourneyTranslations('en') },
         },
         de: {
-            translations: { ...translationDe, ...assistant1 },
+            translations: { ...translationDe, ...assistant1, ...registrationJourneyTranslations('de') },
         },
     },
     // have a common namespace used around the full app

@@ -1,6 +1,6 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import IconButton from '@mui/material/IconButton';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useState } from 'react';
@@ -61,7 +61,7 @@ const TileHelpDialog = ({ topic: firstTopic, tileIcon, onClose }: TileHelpDialog
             title={
                 <span className={styles.heading}>
                     <span className={styles.headingIcon} aria-hidden data-tile-help-icon>
-                        {tileIcon ?? <InfoOutlinedIcon />}
+                        {tileIcon ?? <HelpOutlineIcon />}
                     </span>
                     <span>{t(topic.titleKey)}</span>
                 </span>
@@ -112,7 +112,7 @@ const TileHelpDialog = ({ topic: firstTopic, tileIcon, onClose }: TileHelpDialog
                 >
                     {slide?.visual ?? (
                         <span className={styles.placeholderIcon} data-tile-help-placeholder>
-                            {tileIcon ?? <InfoOutlinedIcon />}
+                            {tileIcon ?? <HelpOutlineIcon />}
                         </span>
                     )}
                     {/* The red band: grows once, pulls back a little and settles whenever a step
@@ -192,7 +192,9 @@ export const TileHelpButton = ({
                 aria-haspopup="dialog"
                 onClick={() => setIsOpen(true)}
             >
-                <InfoOutlinedIcon />
+                {/* A question mark, not a second info icon: the (i) next to a help text is the hint, this
+                    opens the explanation (#1724). */}
+                <HelpOutlineIcon />
             </IconButton>
             {isOpen && <TileHelpDialog topic={topic} tileIcon={tileIcon} onClose={() => setIsOpen(false)} />}
         </>

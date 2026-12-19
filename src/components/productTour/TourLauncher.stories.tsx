@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves for TypeScript and Vite
-import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { http, HttpResponse } from 'msw';
+import { expect, fireEvent, screen, waitFor, within } from 'storybook/test';
+import { delay, http, HttpResponse } from 'msw';
 import { setSessionTokens } from '../../api/auth/tokenSessionStore';
+import i18n from '../../i18n';
 import { TourLauncher } from './TourLauncher';
 import { tourLaunchStore } from './tourLaunchStore';
 import { resetTourLauncherPreference } from './tourLauncherPreference';
@@ -10,8 +11,20 @@ import { resetTourLauncherPreference } from './tourLauncherPreference';
 const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 
 const progressHandler = http.get('*/service/users/tutorials/progress', () =>
-    HttpResponse.json([{ surface: 'admin', tourId: 'admin-introduction', tourVersion: 1, status: 'in_progress' }]),
+    HttpResponse.json([
+        {
+            surface: 'admin',
+            tourId: 'admin-introduction',
+            tourVersion: 1,
+            status: 'in_progress',
+            currentStepId: 'navigation',
+        },
+        { surface: 'admin', tourId: 'tenant-admins-add', tourVersion: 1, status: 'completed' },
+        { surface: 'admin', tourId: 'accounts-edit-delete', tourVersion: 1, status: 'skipped' },
+        { surface: 'admin', tourId: 'tenant-legal-texts', tourVersion: 1, status: 'completed' },
+    ]),
 );
+const fullCatalogue = { tourRole: 'tenant-admin' };
 
 const meta = {
     title: 'Molecules/ProductTour/TourLauncher',
@@ -22,16 +35,23 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'The "?" tour launcher: the Admin M3FabMenu (action variant) pinned bottom-right. Lists the tours of the admin audience with their status and links to the profile tour card. Hidden while a tour runs and when the per-user switch is off.',
+                    'The corner question mark opens the tour board: one column per theme, one open card per column with purpose, length, step progress and the next step, the other tours as short rows. A wide board scrolls sideways with previous and next buttons. Close sits in the dialog header.',
             },
         },
     },
+    async beforeEach() {
+        const previous = i18n.language;
+        await i18n.changeLanguage('de');
+        return async () => {
+            await i18n.changeLanguage(previous);
+        };
+    },
     decorators: [
-        (Story) => {
+        (Story, { parameters }) => {
             setSessionTokens(
                 `${encode({ alg: 'none' })}.${encode({
                     sub: 'story-admin',
-                    realm_access: { roles: ['agency-admin'] },
+                    realm_access: { roles: [parameters.tourRole ?? 'agency-admin'] },
                 })}.x`,
                 'refresh',
             );
@@ -43,9 +63,25 @@ const meta = {
             }
             resetTourLauncherPreference();
             return (
-                <div style={{ minHeight: 560 }}>
+                <main style={{ minHeight: 560, padding: '56px clamp(20px, 8vw, 112px)' }}>
+                    <div aria-hidden="true" style={{ maxWidth: 850, display: 'grid', gap: 18 }}>
+                        <div style={{ color: 'var(--m3-on-surface)', fontSize: '1.8rem' }}>Verwaltung</div>
+                        {['Konten', 'Beratungsstellen', 'Rechtliche Texte'].map((section) => (
+                            <div
+                                key={section}
+                                style={{
+                                    padding: 22,
+                                    borderRadius: 16,
+                                    background: 'var(--m3-surface-container-high)',
+                                    color: 'var(--m3-on-surface)',
+                                }}
+                            >
+                                {section}
+                            </div>
+                        ))}
+                    </div>
                     <Story />
-                </div>
+                </main>
             );
         },
     ],
@@ -63,18 +99,77 @@ export const Closed: Story = {
 };
 
 export const Open: Story = {
-    play: async ({ canvas }) => {
+    play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
-        const menu = within(canvas.getByRole('list'));
-        const intro = await menu.findByRole('button', { name: 'Einführung in die Verwaltung' });
-        await waitFor(() => expect(intro).toHaveAccessibleDescription('In Bearbeitung'));
-        await expect(menu.getByRole('link', { name: 'Rundgänge verwalten' })).toHaveAttribute('href', '/admin/profil/');
-        await expect(canvas.getByRole('button', { name: 'Rundgänge schließen' })).toBeVisible();
+        const dialog = await screen.findByRole('dialog', { name: /^Rundgänge/ });
+        await waitFor(() => expect(dialog).toBeVisible());
+        const orientation = await screen.findByRole('region', { name: 'Orientierung' });
+        await expect(screen.queryByRole('region', { name: 'Konten' })).not.toBeInTheDocument();
+        // A Stellen-Admin gets the introduction and the cascade, the interrupted one open.
+        await expect(await within(orientation).findByRole('heading', { name: 'Sich zurechtfinden' })).toBeVisible();
+        await expect(within(orientation).getByText('Hier weitermachen')).toBeVisible();
+        await expect(within(orientation).getByRole('button', { name: /^Wer legt was fest\?/ })).toBeVisible();
+        await expect(screen.getByRole('link', { name: 'Rundgänge verwalten' })).toHaveAttribute(
+            'href',
+            '/admin/profil/',
+        );
     },
 };
 
-/** Phone 390 with the floating bottom bar stand-in: the launcher sits above it, never on it. */
+export const Board: Story = {
+    parameters: fullCatalogue,
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
+        const total = await screen.findByText('1 von 9 Rundgängen abgeschlossen');
+        await waitFor(() => expect(total).toBeVisible());
+        const columns = ['Orientierung', 'Konten', 'Rechtliche Texte', 'Design und Zugriff', 'Beratungsstellen'];
+        await Promise.all(columns.map((name) => expect(screen.getByRole('region', { name })).toBeInTheDocument()));
+        const accounts = within(screen.getByRole('region', { name: 'Konten' }));
+        await expect(accounts.getByText('1 von 3 abgeschlossen')).toBeVisible();
+        const intro = within(screen.getByRole('region', { name: 'Orientierung' }));
+        await expect(intro.getByText(/^Weiter mit:/)).toBeVisible();
+        await expect(intro.getByRole('button', { name: 'Fortsetzen' })).toHaveAccessibleDescription(
+            'Sich zurechtfinden',
+        );
+    },
+};
+
+export const SwitchCard: Story = {
+    parameters: fullCatalogue,
+    play: async (context) => {
+        await Board.play?.(context);
+        const accounts = within(screen.getByRole('region', { name: 'Konten' }));
+        await context.userEvent.click(accounts.getByRole('button', { name: /^Konten ändern oder löschen/ }));
+        await expect(accounts.getByRole('heading', { name: 'Konten ändern oder löschen' })).toHaveFocus();
+        await expect(accounts.getByRole('button', { name: /^Weitere Admins ins Team holen/ })).toBeVisible();
+    },
+};
+
+export const Keyboard: Story = {
+    parameters: fullCatalogue,
+    play: async ({ canvas, userEvent }) => {
+        const launcher = await canvas.findByRole('button', { name: 'Rundgänge öffnen' });
+        launcher.focus();
+        await userEvent.keyboard('{Enter}');
+        const dialog = await screen.findByRole('dialog', { name: /^Rundgänge/ });
+        await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+        await screen.findByText(/Rundgängen abgeschlossen/);
+        const row = screen.getByRole('button', { name: /^Wer legt was fest\?/ });
+        row.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(screen.getByRole('heading', { name: 'Wer legt was fest?' })).toHaveFocus();
+        // rc-dialog handles Escape using the legacy native keyCode.
+        fireEvent.keyDown(screen.getByRole('heading', { name: 'Wer legt was fest?' }), { key: 'Escape', keyCode: 27 });
+        await waitFor(async () => {
+            await expect(launcher).toHaveFocus();
+            await expect(screen.queryByRole('dialog', { name: /^Rundgänge/ })).not.toBeInTheDocument();
+        });
+    },
+};
+
+/** The launcher stays above the phone nav; the board scrolls sideways with the arrow buttons. */
 export const Phone390: Story = {
+    parameters: fullCatalogue,
     globals: { viewport: { value: 'phone', isRotated: false } },
     decorators: [
         (Story) => (
@@ -96,14 +191,58 @@ export const Phone390: Story = {
             </>
         ),
     ],
-    play: async ({ canvas, canvasElement }) => {
+    play: async (context) => {
+        const { canvas, canvasElement, userEvent } = context;
         const fab = await canvas.findByRole('button', { name: 'Rundgänge öffnen' });
         const nav = canvasElement.ownerDocument.querySelector('[data-admin-mobile-nav] > div') as HTMLElement;
         await waitFor(() =>
             expect(fab.getBoundingClientRect().bottom).toBeLessThanOrEqual(nav.getBoundingClientRect().top),
         );
         await userEvent.click(fab);
-        const stack = canvasElement.ownerDocument.querySelector('[data-admin-fab-menu-stack]') as HTMLElement;
-        await waitFor(() => expect(stack.getBoundingClientRect().left).toBeGreaterThanOrEqual(0));
+        await screen.findByText(/Rundgängen abgeschlossen/);
+        const next = await screen.findByRole('button', { name: 'Weitere Themen' });
+        await expect(screen.getByRole('button', { name: 'Vorherige Themen' })).toBeDisabled();
+        await userEvent.click(next);
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Vorherige Themen' })).toBeEnabled());
+        const bounds = screen.getByRole('dialog', { name: /^Rundgänge/ }).getBoundingClientRect();
+        await expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
+    },
+};
+
+export const ProgressLoading: Story = {
+    parameters: {
+        msw: {
+            handlers: [
+                http.get('*/service/users/tutorials/progress', async () => {
+                    await delay('infinite');
+                    return HttpResponse.json([]);
+                }),
+            ],
+        },
+    },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
+        const dialog = within(await screen.findByRole('dialog', { name: /^Rundgänge/ }));
+        await expect(await dialog.findByRole('status')).toHaveTextContent('Fortschritt wird geladen');
+        await expect(screen.queryByRole('heading', { name: 'Sich zurechtfinden' })).toBeNull();
+    },
+};
+
+export const ProgressUnavailable: Story = {
+    parameters: {
+        msw: {
+            handlers: [http.get('*/service/users/tutorials/progress', () => new HttpResponse(null, { status: 503 }))],
+        },
+    },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));
+        await waitFor(() =>
+            expect(screen.getByText('Der gespeicherte Fortschritt konnte nicht geladen werden.')).toBeVisible(),
+        );
+        await expect(screen.getByRole('button', { name: 'Fortschritt erneut laden' })).toBeVisible();
+        await expect(screen.getByRole('button', { name: 'Vom Anfang starten' })).toHaveAccessibleDescription(
+            'Sich zurechtfinden',
+        );
+        await expect(tourLaunchStore.getSnapshot().request).toBeNull();
     },
 };

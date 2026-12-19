@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
     tenant: vi.fn(),
     saveAgencyDraft: vi.fn(),
     discardAgencyDraft: vi.fn(),
+    publishAgencyDraft: vi.fn(),
 }));
 
 vi.mock('../../hooks/useAgencyLegalDraft', () => ({
@@ -19,6 +20,7 @@ vi.mock('../../hooks/useAgencyLegalDraft', () => ({
         retry: vi.fn(),
         save: h.saveAgencyDraft,
         discard: h.discardAgencyDraft,
+        publish: h.publishAgencyDraft,
         hasConflict: false,
         conflict: undefined,
         conflictRefreshFailed: false,
@@ -78,14 +80,7 @@ const agencyData: any = {
 };
 
 const renderContainer = (props: Record<string, unknown> = {}) =>
-    render(
-        <AgencyLegalTextContainer
-            agencyData={agencyData}
-            field="privacy"
-            onSaveAgencyWide={vi.fn()}
-            {...(props as any)}
-        />,
-    );
+    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" {...(props as any)} />);
 
 const selectDepartment = async (name: string) => {
     await userEvent.click(screen.getByRole('button', { name: /agency.legal.department.choose/i }));
@@ -211,9 +206,9 @@ describe('AgencyLegalTextContainer — consent sentence', () => {
             revision: '41:0',
             savedAt: '2026-09-17T12:00:00Z',
         });
-        const onSaveAgencyWide = vi.fn().mockResolvedValue(undefined);
+        h.publishAgencyDraft.mockResolvedValue({ releasedTopicIds: [] });
 
-        renderContainer({ onSaveAgencyWide });
+        renderContainer();
         await act(async () => {
             await cardProps().onSave({ de: '<p>neu</p>' }, true, { de: 'Nicht editierbar {{legal_links}}' });
         });
@@ -222,7 +217,9 @@ describe('AgencyLegalTextContainer — consent sentence', () => {
             content: { de: '<p>neu</p>' },
             consentText: { de: 'Träger-Satz' },
         });
-        expect(onSaveAgencyWide).toHaveBeenCalledWith({ content: { privacy: { de: '<p>normalisiert</p>' } } });
+        // The draft carries the inherited sentence only as the editor's copy: it is not from a
+        // template, so the server keeps the stored sentence (#862, #1724).
+        expect(h.publishAgencyDraft).toHaveBeenCalledWith('41:0');
     });
 
     it('publishes a Fachbereich sentence as consentText', async () => {

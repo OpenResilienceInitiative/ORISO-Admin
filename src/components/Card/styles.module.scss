@@ -109,9 +109,9 @@
         margin-bottom: 0;
         color: var(--m3-on-surface);
         font-family: var(--m3-body-font-family);
-        font-size: calc(1.5rem * var(--admin-personal-text-scale, 1));
+        font-size: 1.5rem;
         font-weight: 400;
-        line-height: calc(2rem * var(--admin-personal-text-scale, 1));
+        line-height: 2rem;
         text-align: center;
 
         /* Long German compounds break at a syllable instead of mid-word on a phone-width card. */
@@ -130,9 +130,9 @@
     .title {
         color: var(--m3-on-surface);
         font-family: var(--m3-body-font-family);
-        font-size: calc(1.5rem * var(--admin-personal-text-scale, 1));
+        font-size: 1.5rem;
         font-weight: 400;
-        line-height: calc(2rem * var(--admin-personal-text-scale, 1));
+        line-height: 2rem;
         text-align: center;
 
         /* Long German compounds break at a syllable instead of mid-word on a phone-width card. */
@@ -180,9 +180,9 @@
     margin-top: 5px;
     margin-bottom: 20px;
     color: var(--label-color);
-    font-size: calc(0.875rem * var(--admin-personal-text-scale, 1));
+    font-size: 0.875rem;
     font-weight: 400;
-    line-height: calc(1rem * var(--admin-personal-text-scale, 1));
+    line-height: 1rem;
     white-space: pre-line;
 }
 
@@ -191,9 +191,9 @@
     margin: 16px 0 0;
     color: var(--m3-on-surface-variant);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.25px;
-    line-height: 20px;
+    line-height: 1.25rem;
     white-space: pre-line;
 }
 

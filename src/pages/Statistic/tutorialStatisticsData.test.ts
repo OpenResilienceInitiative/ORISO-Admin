@@ -14,6 +14,23 @@ describe('buildTutorialStatisticRows', () => {
         expect(buildTutorialStatisticRows(undefined)).toEqual([]);
     });
 
+    it.each(['contract-signature', 'agency-legal-texts'])(
+        'still names the audience of the retired admin tour %s in older rows',
+        (tourId) => {
+            const rows = buildTutorialStatisticRows(
+                response({
+                    tenants: [
+                        {
+                            tenantId: 2,
+                            counts: [{ surface: 'admin', tourId, tourVersion: 1, status: 'completed', total: 4 }],
+                        },
+                    ],
+                }),
+            );
+            expect(rows[0]?.audiences).toEqual(['tenant_admin', 'platform_admin']);
+        },
+    );
+
     it('tolerates a malformed response without a tenants array', () => {
         expect(buildTutorialStatisticRows({} as TutorialStatisticsResponse)).toEqual([]);
     });

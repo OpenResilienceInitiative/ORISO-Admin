@@ -112,14 +112,7 @@ const agencyData: any = {
 };
 
 const renderContainer = (props: Record<string, unknown> = {}) =>
-    render(
-        <AgencyLegalTextContainer
-            agencyData={agencyData}
-            field="privacy"
-            onSaveAgencyWide={vi.fn()}
-            {...(props as any)}
-        />,
-    );
+    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" {...(props as any)} />);
 
 const selectDepartment = async (name: string) => {
     await userEvent.click(screen.getByRole('button', { name: /Fachbereich wählen/ }));

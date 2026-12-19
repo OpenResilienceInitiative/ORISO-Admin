@@ -1,0 +1,113 @@
+@use '../../styles/muiSpacing' as mui;
+
+// Grey shapes in the places of the loaded tiles (same grids and card surfaces as the dashboard), pulsing
+// gently instead of a spinner. The tone is the one the DataTable skeleton uses.
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: calc(mui.$mui-unit * 3);
+}
+
+.visuallyHidden {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    margin: -1px;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.bar {
+    display: block;
+    animation: statistic-skeleton-pulse 1.4s ease-in-out infinite;
+    background: color-mix(in srgb, var(--m3-outline, #747878) 18%, transparent);
+    border-radius: 6px;
+}
+
+.metric {
+    justify-content: space-between;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.icon {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 50%;
+}
+
+.title {
+    width: 55%;
+    height: 14px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: mui.$mui-unit;
+}
+
+.value {
+    width: 40%;
+    height: 32px;
+    border-radius: 8px;
+}
+
+.caption {
+    width: 65%;
+    height: 12px;
+}
+
+.chart {
+    display: flex;
+    flex-direction: column;
+    gap: calc(mui.$mui-unit * 3);
+}
+
+.bars {
+    display: flex;
+    height: 200px;
+    align-items: flex-end;
+    gap: calc(mui.$mui-unit * 2);
+}
+
+.column {
+    flex: 1 1 0;
+    border-radius: 8px 8px 4px 4px;
+}
+
+.ring {
+    width: 160px;
+    height: 160px;
+    box-sizing: border-box;
+    align-self: center;
+    border: 22px solid color-mix(in srgb, var(--m3-outline, #747878) 18%, transparent);
+    animation: statistic-skeleton-pulse 1.4s ease-in-out infinite;
+    border-radius: 50%;
+}
+
+@keyframes statistic-skeleton-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar,
+    .ring {
+        animation: none;
+    }
+}

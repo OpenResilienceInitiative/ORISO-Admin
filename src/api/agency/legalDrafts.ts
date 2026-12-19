@@ -9,6 +9,15 @@ export interface AgencyLegalDraft {
     consentText: Record<string, string>;
     revision: string;
     savedAt: string;
+    /** The Träger template this draft was adopted from; its consent sentence is published with it. */
+    originProposalId?: number | null;
+    /** Fachbereiche (topic ids) whose own text publishing this draft replaces (#1724). */
+    replaceTopicIds?: number[];
+}
+
+export interface AgencyLegalDraftPublication {
+    /** Fachbereiche (topic ids) that left their own text and inherit the agency text again. */
+    releasedTopicIds: number[];
 }
 
 export interface SaveAgencyLegalDraft {
@@ -69,3 +78,25 @@ export const deleteAgencyLegalDraft = async (
         responseHandling: [FETCH_ERRORS.CONFLICT, FETCH_ERRORS.NO_MATCH, FETCH_ERRORS.CATCH_ALL_SILENT],
     });
 };
+
+/**
+ * Publishes one exact saved draft revision in one server transaction (#1724): the agency text,
+ * the template's consent sentence where the draft came from one, the replacement of the
+ * Fachbereich texts chosen at adoption, the version record and the draft's deletion.
+ * `CONFLICT` = the revision is stale or the draft is gone.
+ */
+export const publishAgencyLegalDraft = (agencyId: number, kind: AgencyLegalDraftKind, revision: string) =>
+    // SAFETY: with FETCH_SUCCESS.CONTENT fetchData resolves to the parsed body, which the publish
+    // endpoint defines as AgencyLegalDraftPublication (api/agencyadminservice.yaml); errors reject.
+    fetchData({
+        url: `${legalDraftUrl(agencyId, kind)}/publish`,
+        method: FETCH_METHODS.POST,
+        skipAuth: false,
+        bodyData: JSON.stringify({ revision }),
+        responseHandling: [
+            FETCH_ERRORS.CONFLICT,
+            FETCH_ERRORS.NO_MATCH,
+            FETCH_ERRORS.CATCH_ALL_SILENT,
+            FETCH_SUCCESS.CONTENT,
+        ],
+    }) as Promise<AgencyLegalDraftPublication>;

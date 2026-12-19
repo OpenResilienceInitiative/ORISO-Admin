@@ -14,17 +14,25 @@ export type EditorHelpTextProps = {
     onDismissHint?: () => void;
     /** Label of the hide link. Default: "Nicht mehr anzeigen". */
     dismissHintLabel?: string;
+    /** Leading icon component. Default: the info icon; a deadline or another fact may bring its own. */
+    icon?: React.ElementType<{ className?: string }>;
 };
 
 /**
  * "Editor Help Texts" block (Figma Admin.ORISO 1227-17235): info icon + role/state
  * dependent description directly under the card header, with the CTA tip in bold.
  */
-export const EditorHelpText = ({ text, hint, onDismissHint, dismissHintLabel }: EditorHelpTextProps) => {
+export const EditorHelpText = ({
+    text,
+    hint,
+    onDismissHint,
+    dismissHintLabel,
+    icon: Icon = InfoIcon,
+}: EditorHelpTextProps) => {
     const { t } = useTranslation();
     return (
         <div className={styles.helpRow}>
-            <InfoIcon className={styles.helpIcon} />
+            <Icon className={styles.helpIcon} />
             <div className={styles.helpTexts}>
                 <p className={styles.helpText}>{text}</p>
                 {hint && (

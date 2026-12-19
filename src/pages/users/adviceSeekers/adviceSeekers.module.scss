@@ -9,7 +9,7 @@
 .hint {
     margin: 0;
     color: var(--admin-form-muted-text);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .nameList {
@@ -33,7 +33,7 @@
     code {
         display: block;
         max-width: 320px;
-        font-size: 12px;
+        font-size: 0.75rem;
         overflow-wrap: anywhere;
         white-space: normal;
     }
@@ -41,5 +41,5 @@
 
 .failureMeta {
     color: var(--admin-form-muted-text);
-    font-size: 12px;
+    font-size: 0.75rem;
 }

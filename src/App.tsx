@@ -8,6 +8,7 @@ import { AdminNotFound } from './pages/ErrorPages/AdminNotFound';
 import ProtectedPageLayoutWrapper from './components/Layout/ProtectedPageLayoutWrapper';
 import { PageLoader } from './components/Layout/PageLoader';
 import routePathNames from './appConfig';
+import { runtimeConfig } from './config/runtimeConfig';
 import { canOpenTenantLegalSettings } from './constants/agencyAdminLanding';
 import { Initialization } from './components/Layout/Initialization';
 import { useTenantData } from './hooks/useTenantData.hook';
@@ -37,6 +38,7 @@ import { LegacyAppSettingsRedirect } from './pages/Tenants/Edit/LegacyAppSetting
 import {
     LazyAddonAdminPage,
     LazyAddonAuditLogsPage,
+    LazyAddonNavigationPage,
     LazyAddonsLayout,
     LazyAddonsOverview,
     LazyAgencyList,
@@ -170,12 +172,20 @@ export const App = () => {
         {
             path: `${routePathNames.themeSettings}/greeting`,
             allowed: isSuperAdmin && can(PermissionAction.Update, Resource.Tenant),
-            page: <LazyGreetingSettingsPage />,
+            page: runtimeConfig.journeysEnabled ? (
+                <Navigate to={routePathNames.permissionsSettings} replace />
+            ) : (
+                <LazyGreetingSettingsPage />
+            ),
         },
         {
             path: `${routePathNames.themeSettings}/erstantwort`,
             allowed: !isSuperAdmin && canReadTenant,
-            page: <LazyErstantwortSettingsPage />,
+            page: runtimeConfig.journeysEnabled ? (
+                <Navigate to={routePathNames.permissionsSettings} replace />
+            ) : (
+                <LazyErstantwortSettingsPage />
+            ),
         },
         {
             path: `${routePathNames.themeSettings}/topics`,
@@ -217,7 +227,7 @@ export const App = () => {
     if (mustProveTwoFactor && (isUserDataError || !userData)) {
         return (
             <div role="alert" style={{ maxWidth: '480px', margin: '15vh auto 0', padding: '0 24px' }}>
-                <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>
+                <h1 style={{ fontSize: '1.375rem', marginBottom: '8px' }}>
                     {i18next.t('twoFactorAuth.required.title') as string}
                 </h1>
                 <p style={{ marginBottom: '24px' }}>{i18next.t('error.loading') as string}</p>
@@ -472,7 +482,21 @@ export const App = () => {
                                     />
                                     <Route
                                         path={`${routePathNames.tenants}/:id/erstantwort`}
-                                        element={<LazyTenantErstantwortSettings />}
+                                        element={
+                                            runtimeConfig.journeysEnabled ? (
+                                                <Navigate
+                                                    to={
+                                                        isSuperAdmin
+                                                            ? '../global-settings'
+                                                            : routePathNames.permissionsSettings
+                                                    }
+                                                    relative="path"
+                                                    replace
+                                                />
+                                            ) : (
+                                                <LazyTenantErstantwortSettings />
+                                            )
+                                        }
                                     />
                                     <Route
                                         path={`${routePathNames.tenants}/:id/smtp`}
@@ -510,6 +534,12 @@ export const App = () => {
                                         <Route path="*" element={<Navigate to={routePathNames.addons} replace />} />
                                     )}
                                 </Route>
+                                {/* Add-on apps with a navigation entry of their own: the registry decides who sees
+                                    them (also SuperAdmin-only platform pages), so no route gate of its own. */}
+                                <Route
+                                    path={`${routePathNames.addonApps}/:addonName/:appId/*`}
+                                    element={<LazyAddonNavigationPage />}
+                                />
                                 {visibleLinksTabs.length > 0 && (
                                     <Route path="/admin/links" element={<LazyLinksPage />}>
                                         <Route index element={<LazyLinksIndexRedirect />} />

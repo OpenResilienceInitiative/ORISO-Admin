@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+    TwoFactorDeleteResult,
     apiDeleteTwoFactorAuth,
     apiPostTwoFactorAuthEmailWithCode,
     apiPutTwoFactorAuthApp,
@@ -47,9 +48,11 @@ export const useUserTwoFactorAuth = () => {
 export const useUserTwoFactorDelete = () => {
     const queryClient = useQueryClient();
 
-    return useMutation({
-        mutationFn: () => apiDeleteTwoFactorAuth(),
-        onSuccess: () => {
+    return useMutation<TwoFactorDeleteResult, unknown, { password: string; otp: string }>({
+        mutationFn: (body) => apiDeleteTwoFactorAuth(body),
+        onSuccess: (result) => {
+            // A sent code removes nothing yet.
+            if (result !== 'removed') return;
             queryClient.setQueryData(['user-data'], (cache: any) =>
                 cache
                     ? {

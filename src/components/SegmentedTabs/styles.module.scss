@@ -27,10 +27,10 @@
     color: var(--m3-on-surface-variant, #444748);
     cursor: pointer;
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.1px;
-    line-height: 20px;
+    line-height: 1.25rem;
     white-space: nowrap;
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }

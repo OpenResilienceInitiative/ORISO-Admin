@@ -1,31 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { TutorialProgressItem } from '../../api/tutorial/getTutorialProgress';
 import { versionedTourProgressRepository } from './versionedTourProgressRepository';
 
-/**
- * The signed-in admin's versioned tour progress; reloads whenever `revision`
- * changes (a tour just finished). Without data every tour reads as not started.
- */
-export const useAdminTourProgress = (revision: number, enabled = true): TutorialProgressItem[] => {
-    const [progress, setProgress] = useState<TutorialProgressItem[]>([]);
+const emptyProgress: TutorialProgressItem[] = [];
+
+type ProgressRequest = { opening: number; revision: number; retryCount: number };
+type ProgressResult =
+    | { request: ProgressRequest; status: 'loaded'; items: TutorialProgressItem[] }
+    | { request: ProgressRequest; status: 'failed' };
+
+/** Keeps the result of the current menu opening, progress revision and retry together. */
+export const useAdminTourProgress = (revision: number, opening: number | null) => {
+    const [retryCount, setRetryCount] = useState(0);
+    const [result, setResult] = useState<ProgressResult>();
+    const request = useMemo(
+        () => (opening === null ? null : { opening, revision, retryCount }),
+        [opening, revision, retryCount],
+    );
 
     useEffect(() => {
-        if (!enabled) {
-            return undefined;
-        }
+        if (!request) return undefined;
         let cancelled = false;
-        versionedTourProgressRepository
-            .getProgress()
-            .then((items) => {
-                if (!cancelled) {
-                    setProgress(items);
-                }
-            })
-            .catch(() => undefined);
+        versionedTourProgressRepository.getProgress().then(
+            (items) => {
+                if (!cancelled) setResult({ request, status: 'loaded', items });
+            },
+            () => {
+                if (!cancelled) setResult({ request, status: 'failed' });
+            },
+        );
         return () => {
             cancelled = true;
         };
-    }, [enabled, revision]);
+    }, [request]);
 
-    return progress;
+    const latest = result?.request === request ? result : undefined;
+    return {
+        status: latest?.status ?? 'loading',
+        progress: latest?.status === 'loaded' ? latest.items : emptyProgress,
+        retry: () => setRetryCount((count) => count + 1),
+    };
 };

@@ -4,6 +4,12 @@ export const ADDON_CONTRACT = 'oriso-addon/v1';
 
 export const ADMIN_PAGE_SLOT = 'admin.page';
 
+/** An app with an entry of its own in the main navigation, rather than a tab below "Add-ons". */
+export const ADMIN_NAVIGATION_SLOT = 'admin.navigation';
+
+/** The slots ORISO-Admin mounts add-on apps in. */
+export type AdminSlot = typeof ADMIN_PAGE_SLOT | typeof ADMIN_NAVIGATION_SLOT;
+
 export type LocalizedText = Record<string, string>;
 
 /** An image of an app in one of its slots, on a host the AddonService allows. */
@@ -18,6 +24,8 @@ export interface AddonApp {
     title?: LocalizedText;
     slots: string[];
     screenshots?: AddonScreenshot[];
+    /** Monochrome SVG, as a path relative to the API origin (registry) or below the add-on's `/ui/` (manifest). */
+    icon?: string;
 }
 
 export interface AddonStatDefinition {
@@ -187,7 +195,7 @@ export interface AddonHostProps {
     domElement: HTMLElement;
     addon: { name: string; version: string };
     app: { id: string };
-    slot: typeof ADMIN_PAGE_SLOT;
+    slot: AdminSlot;
     user: { id: string; username: string; roles: string[] };
     tenant: { id?: number; name?: string };
     locale: string;

@@ -20,6 +20,8 @@ export interface M3ButtonProps {
     className?: string;
     /** For toggle-style buttons (e.g. a mode switch) — exposes pressed/unpressed state. */
     'aria-pressed'?: boolean;
+    /** Id of an element that describes the button further (e.g. the state beside a list entry). */
+    'aria-describedby'?: string;
 }
 
 /**
@@ -39,12 +41,14 @@ export const M3Button = ({
     block = false,
     className,
     'aria-pressed': ariaPressed,
+    'aria-describedby': ariaDescribedBy,
 }: M3ButtonProps) => (
     <button
         type={type === 'submit' ? 'submit' : 'button'}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
         aria-pressed={ariaPressed}
+        aria-describedby={ariaDescribedBy}
         onClick={onClick}
         className={classNames(styles.button, styles[variant], { [styles.block]: block }, className)}
     >

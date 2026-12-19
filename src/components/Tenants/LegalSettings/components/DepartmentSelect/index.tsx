@@ -25,6 +25,13 @@ interface DepartmentSelectProps {
     onChange: (value: number | typeof ALL_DEPARTMENTS) => void;
     /** Blocks switching while a save or publish of the current text is in flight. */
     disabled?: boolean;
+    /**
+     * Offer "Alle Fachbereiche" even for a single Fachbereich — when it is the current view or
+     * holds an agency-wide draft that would otherwise be unreachable (#1724).
+     */
+    offerAll?: boolean;
+    /** Topic ids whose own text the pending agency-wide draft replaces when published (#1724). */
+    replacedOnPublish?: number[];
 }
 
 /**
@@ -47,7 +54,14 @@ interface DepartmentSelectProps {
  * the admin never opened. Where the backend does not report it, entries carry no marker rather
  * than a wrong one.
  */
-export const DepartmentSelect = ({ departments, value, onChange, disabled = false }: DepartmentSelectProps) => {
+export const DepartmentSelect = ({
+    departments,
+    value,
+    onChange,
+    disabled = false,
+    offerAll = false,
+    replacedOnPublish = [],
+}: DepartmentSelectProps) => {
     const { t } = useTranslation();
 
     // With no departments there is only the agency-wide text — a one-entry switcher is noise.
@@ -57,14 +71,16 @@ export const DepartmentSelect = ({ departments, value, onChange, disabled = fals
 
     const allLabel = t('agency.legal.department.all', 'Alle Fachbereiche');
     const ownTextLabel = t('agency.legal.department.ownText', 'eigener Text');
+    const replacedLabel = t('agency.legal.department.replacedOnPublish', 'eigener Text – wird ersetzt');
     const selected = value === ALL_DEPARTMENTS ? undefined : departments.find(({ id }) => id === value);
     // How many will NOT receive a change to the agency-wide text. Shown on the
     // "Alle Fachbereiche" entry, where that number is the actual decision input.
     const withOwnText = departments.filter(({ hasOwnText }) => hasOwnText).length;
     // One Fachbereich: the agency-wide text and that Fachbereich are the same choice (#1066, H4),
-    // so the container preselects it and the menu does not offer the redundant entry.
+    // so the container preselects it and the menu does not offer the redundant entry — unless the
+    // agency-wide text is shown or has a pending draft (#1724).
     const allEntries =
-        departments.length > 1
+        departments.length > 1 || offerAll
             ? [
                   {
                       key: ALL_DEPARTMENTS,
@@ -113,7 +129,15 @@ export const DepartmentSelect = ({ departments, value, onChange, disabled = fals
                                 label: (
                                     <span className={styles.entry}>
                                         <span>{name}</span>
-                                        {hasOwnText && (
+                                        {hasOwnText && replacedOnPublish.includes(id) && (
+                                            <span
+                                                className={styles.ownTextTag}
+                                                data-testid={`replaced-on-publish-${id}`}
+                                            >
+                                                {replacedLabel}
+                                            </span>
+                                        )}
+                                        {hasOwnText && !replacedOnPublish.includes(id) && (
                                             <span className={styles.ownTextTag} data-testid={`own-text-${id}`}>
                                                 {ownTextLabel}
                                             </span>

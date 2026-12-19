@@ -6,6 +6,10 @@ import { DPA_VERSIONS_KEY } from './useDpaVersions.hook';
 import { DPA_GATE_KEY } from './useDpaGate.hook';
 import { DPA_STATUS_KEY } from './useDpaStatus.hook';
 import { useDpaOperationScope } from './useDpaOperationScope.hook';
+import {
+    clearLegalDraftIfUnchanged,
+    type PublishedDraftClaim,
+} from '../components/Tenants/LegalSettings/utils/legalDraftStorage';
 
 /** Publish a dated version; the card owns errors so failed drafts remain editable. */
 export const usePublishDpa = (tenantId: number) => {
@@ -22,8 +26,12 @@ export const usePublishDpa = (tenantId: number) => {
         }: {
             contentByLanguage: Record<string, string>;
             signingDeadlineAt: string;
+            /** The local draft this publish makes live; removed here so leaving the page cannot keep it (#1724). */
+            publishedDraft?: PublishedDraftClaim;
         }) => publishDpa(tenantId, contentByLanguage, signingDeadlineAt),
-        onSuccess: () => {
+        onSuccess: (_result, { publishedDraft }) => {
+            // Hook-level callbacks run even when the view that started the publish has unmounted.
+            if (publishedDraft) clearLegalDraftIfUnchanged(publishedDraft.key, publishedDraft.draft);
             queryClient.invalidateQueries({ queryKey: [DPA_VERSIONS_KEY, tenantId] });
             queryClient.invalidateQueries({ queryKey: [DPA_GATE_KEY, tenantId] });
             queryClient.invalidateQueries({ queryKey: [DPA_STATUS_KEY, tenantId] });

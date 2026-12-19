@@ -15,8 +15,8 @@ import { fakeSuggester, fakeTranslator } from './journeyFakes';
  *
  * „Begrüßung der Beratungsstelle" opens with the greeting editor of the level being edited — on
  * the platform the editor of the page „Begrüßung", for a Träger or a Beratungsstelle their
- * „Einführung Ratsuchende". It is the same editor on the same store, so nothing moves and the old
- * pages stay. Publishing there is live at once and does not wait for the journey's „Speichern".
+ * „Einführung Ratsuchende". The editor uses the existing store for that level. Publishing takes
+ * effect immediately and the journey can be saved separately.
  */
 const platformTexts = {
     texts: {

@@ -1,4 +1,5 @@
 import routePathNames from '../appConfig';
+import { runtimeConfig } from '../config/runtimeConfig';
 import { PermissionAction } from '../enums/PermissionAction';
 import { Resource } from '../enums/Resource';
 
@@ -52,11 +53,12 @@ export const getSettingsTabs = ({
                 iconName: 'topics',
             },
             // Platform level of the Erstantwort chain: overrides the built-in Caritas texts.
-            can(PermissionAction.Update, Resource.Tenant) && {
-                to: `${base}/greeting`,
-                titleKey: 'settings.subhead.greeting',
-                iconName: 'erstantwort',
-            },
+            !runtimeConfig.journeysEnabled &&
+                can(PermissionAction.Update, Resource.Tenant) && {
+                    to: `${base}/greeting`,
+                    titleKey: 'settings.subhead.greeting',
+                    iconName: 'erstantwort',
+                },
             (can(PermissionAction.Read, Resource.LegalText) || can(PermissionAction.Update, Resource.LegalText)) && {
                 to: `${base}/legal`,
                 titleKey: 'settings.subhead.legal',
@@ -102,11 +104,12 @@ export const getSettingsTabs = ({
             titleKey: 'settings.subhead.legal',
             iconName: 'legal',
         },
-        can(PermissionAction.Update, Resource.Tenant) && {
-            to: `${base}/erstantwort`,
-            titleKey: 'settings.subhead.erstantwort',
-            iconName: 'erstantwort',
-        },
+        !runtimeConfig.journeysEnabled &&
+            can(PermissionAction.Update, Resource.Tenant) && {
+                to: `${base}/erstantwort`,
+                titleKey: 'settings.subhead.erstantwort',
+                iconName: 'erstantwort',
+            },
         can(PermissionAction.Update, Resource.Tenant) && {
             to: `${base}/smtp`,
             titleKey: 'settings.subhead.smtp',

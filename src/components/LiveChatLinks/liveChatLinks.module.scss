@@ -24,8 +24,8 @@
 .note {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
 }
 
 .list {
@@ -56,15 +56,15 @@
 
 .topic {
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 }
 
 .date {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .actions {

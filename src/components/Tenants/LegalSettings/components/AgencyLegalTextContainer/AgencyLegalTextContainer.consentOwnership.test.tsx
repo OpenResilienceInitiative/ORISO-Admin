@@ -87,14 +87,7 @@ const agencyData: any = {
 };
 
 const renderContainer = (props: Record<string, unknown> = {}) =>
-    render(
-        <AgencyLegalTextContainer
-            agencyData={agencyData}
-            field="privacy"
-            onSaveAgencyWide={vi.fn()}
-            {...(props as any)}
-        />,
-    );
+    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" {...(props as any)} />);
 
 const selectDepartment = async (name: string) => {
     await userEvent.click(screen.getByRole('button', { name: /agency.legal.department.choose/i }));
@@ -185,7 +178,7 @@ describe('AgencyLegalTextContainer — a sentence of its own, with no body of it
         const mountsBefore = h.cardMounts.mock.calls.length;
 
         h.tenant.mockReturnValue({ data: { content: { privacyConsent: { de: 'Neuer Träger-Satz' } } } });
-        view.rerender(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" onSaveAgencyWide={vi.fn()} />);
+        view.rerender(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" />);
 
         expect(cardProps().consentByLanguage).toEqual({ de: 'Neuer Träger-Satz' });
         expect(h.cardMounts.mock.calls.length).toBe(mountsBefore + 1);

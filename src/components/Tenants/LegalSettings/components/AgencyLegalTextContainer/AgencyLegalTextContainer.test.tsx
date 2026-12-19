@@ -79,8 +79,7 @@ const agencyData: any = {
     content: { privacy: { de: '<p>agency wide</p>' } },
 };
 
-const renderContainer = () =>
-    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" onSaveAgencyWide={vi.fn()} />);
+const renderContainer = () => render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" />);
 
 /** Drives the real DepartmentSelect, so the test exercises the switcher the admin actually uses. */
 const selectDepartment = async (name: string) => {
@@ -241,7 +240,6 @@ describe('AgencyLegalTextContainer', () => {
                         ],
                     }}
                     field={field}
-                    onSaveAgencyWide={vi.fn()}
                 />,
             );
         };
@@ -271,13 +269,7 @@ describe('AgencyLegalTextContainer', () => {
             h.useDepartmentDpp.mockReturnValue({ data: undefined, isLoading: false, isError: false, isSuccess: true });
             h.tenantData.mockReturnValue(traeger);
 
-            render(
-                <AgencyLegalTextContainer
-                    agencyData={{ ...agencyData, content: undefined }}
-                    field="privacy"
-                    onSaveAgencyWide={vi.fn()}
-                />,
-            );
+            render(<AgencyLegalTextContainer agencyData={{ ...agencyData, content: undefined }} field="privacy" />);
 
             expect(mountedSeed().initialContentByLanguage).toEqual({ de: '<p>Träger text</p>' });
             expect(mountedSeed().publicationStatus).toBe('INHERITED_FROM_TRAEGER');
@@ -291,18 +283,16 @@ describe('AgencyLegalTextContainer', () => {
             h.tenantData.mockReturnValue(traeger);
 
             render(
-                <AgencyLegalTextContainer
-                    agencyData={{ ...agencyData, content: { privacy: own } }}
-                    field="privacy"
-                    onSaveAgencyWide={vi.fn()}
-                />,
+                <AgencyLegalTextContainer agencyData={{ ...agencyData, content: { privacy: own } }} field="privacy" />,
             );
 
             expect(mountedSeed().initialContentByLanguage).toEqual({ de: '<p>Träger text</p>' });
             expect(mountedSeed().publicationStatus).toBe('INHERITED_FROM_TRAEGER');
         });
 
-        it('keeps the own wording of a Beratungsstelle that customised one language', () => {
+        // #1724: the server serves an agency text of its own whole, without Träger languages, so
+        // the editor shows exactly that instead of filling the gap with a Träger language.
+        it('shows only the own wording of a Beratungsstelle that customised one language', () => {
             h.useDepartmentDpp.mockReturnValue({ data: undefined, isLoading: false, isError: false, isSuccess: true });
             h.tenantData.mockReturnValue({
                 content: { privacy: { de: '<p>Träger text</p>', en: '<p>Träger EN</p>' } },
@@ -312,14 +302,10 @@ describe('AgencyLegalTextContainer', () => {
                 <AgencyLegalTextContainer
                     agencyData={{ ...agencyData, content: { privacy: { de: '<p>agency wide</p>', en: '' } } }}
                     field="privacy"
-                    onSaveAgencyWide={vi.fn()}
                 />,
             );
 
-            expect(mountedSeed().initialContentByLanguage).toEqual({
-                de: '<p>agency wide</p>',
-                en: '<p>Träger EN</p>',
-            });
+            expect(mountedSeed().initialContentByLanguage).toEqual({ de: '<p>agency wide</p>' });
             expect(mountedSeed().publicationStatus).toBe('PUBLISHED');
         });
     });

@@ -1,0 +1,14 @@
+{
+    "tenants.permissions.intro.lead": "Burada hangi görüşme türlerinin sunulacağını ve her birinde nelerin mümkün olduğunu belirlersiniz. Kutucuğuna gitmek için bir görüşme türü seçin.",
+    "tenants.permissions.intro.purpose.oneOnOne": "Hesapla: talepleri önceden bir form gibi sorgulayın ve filtreleyin.",
+    "tenants.permissions.intro.purpose.liveChat": "Hesapsız geçici sohbet: anonim, oturumla birlikte sona erer.",
+    "tenants.permissions.intro.purpose.group": "Birden fazla danışan ile bir randevu veya etkinlik için sohbet.",
+    "tenants.permissions.intro.purpose.groupInternal": "Kuruluş içinde, danışanlar olmadan fikir alışverişi.",
+    "tenants.permissions.intro.label": "Görüşme türlerine genel bakış",
+    "tenants.permissions.intro.legend.adjustable": "alt seviye değiştirebilir",
+    "tenants.permissions.intro.legend.enforced": "üst seviye tarafından belirlenir",
+    "tenants.permissions.card.oneOnOne.title": "E-posta danışmanlığı",
+    "tenants.permissions.card.liveChat.title": "Live Chat",
+    "tenants.permissions.card.group.title": "Sohbet çemberi",
+    "tenants.permissions.card.groupInternal.title": "Dahili grup sohbetleri"
+}

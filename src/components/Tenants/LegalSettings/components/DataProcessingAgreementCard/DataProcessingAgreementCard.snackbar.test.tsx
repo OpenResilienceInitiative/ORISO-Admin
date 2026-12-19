@@ -8,7 +8,7 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-// Platform admin: the CTA tip lives in the dismissible snackbar for any DPA state.
+// Platform admin guidance depends on whether a DPA has been published.
 vi.mock('../../../../../hooks/useUserRoles.hook', () => ({
     useUserRoles: () => ({
         roles: [],
@@ -45,7 +45,11 @@ describe('DataProcessingAgreementCard tip (platform admin)', () => {
         expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument();
     });
 
-    it('shows the published-state CTA as plain tile text for platform admins', () => {
+    it('shows the published-state guidance inline, without a lone icon, and hides the tip for this visit', async () => {
+        const user = userEvent.setup();
+        const dismissalKey = 'oriso-admin.legal.dpa.blocker.dismissed.tenant:user';
+        // Earlier dismissals only apply to the old inline hint.
+        window.localStorage.setItem(dismissalKey, 'true');
         render(
             <DataProcessingAgreementCard
                 versions={[{ id: '2026-07-13', label: '13. Jul 2026 – 10:22', content: '<p>AVV</p>' }]}
@@ -54,8 +58,16 @@ describe('DataProcessingAgreementCard tip (platform admin)', () => {
             />,
         );
 
-        expect(screen.getByText('legal.help.dpa.platform.published.text')).toBeInTheDocument();
-        expect(screen.getAllByText(/legal\.help\.dpa\.platform\.published\.hint/)).toHaveLength(1);
+        const guidance = /legal\.help\.dpa\.platform\.published\.hint/;
+        expect(screen.getByText('legal.help.dpa.platform.published.text')).toBeVisible();
+        expect(screen.getByText(guidance)).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'legal.draft.notice.show' })).not.toBeInTheDocument();
+
+        window.localStorage.removeItem(dismissalKey);
+        await user.click(screen.getByRole('button', { name: 'legal.dpa.hideHint' }));
+        expect(screen.queryByText(guidance)).not.toBeInTheDocument();
+        expect(screen.getByText('legal.help.dpa.platform.published.text')).toBeVisible();
+        expect(window.localStorage.getItem(dismissalKey)).toBeNull();
         expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument();
     });
 

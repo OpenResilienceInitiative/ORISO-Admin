@@ -20,17 +20,17 @@
     dt {
         color: var(--m3-on-surface-variant, #444748);
         font-family: var(--m3-body-font-family);
-        font-size: 12px;
+        font-size: 0.75rem;
         letter-spacing: 0.4px;
-        line-height: 16px;
+        line-height: 1rem;
     }
 
     dd {
         margin: 0;
         color: var(--m3-on-surface, #1b1b1c);
         font-family: var(--m3-body-font-family);
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 }
 
@@ -67,7 +67,7 @@
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
     font-family: var(--m3-body-font-family);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }

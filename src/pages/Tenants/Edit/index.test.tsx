@@ -1,6 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { runtimeConfig } from '../../../config/runtimeConfig';
 import { TenantEditOrAdd } from './index';
 
 const mocks = vi.hoisted(() => ({
@@ -32,12 +33,18 @@ vi.mock('../../../hooks/useReleasesToggle.hook', () => ({ useReleasesToggle: () 
 vi.mock('../../../hooks/useUserRoles.hook', () => ({ useUserRoles: () => ({ isSuperAdmin: mocks.isSuperAdmin }) }));
 vi.mock('../../../context/useAppConfig', () => ({ useAppConfigContext: () => ({ settings: mocks.settings }) }));
 
+vi.mock('../../../config/runtimeConfig', async (importOriginal) => {
+    const config = await importOriginal<typeof import('../../../config/runtimeConfig')>();
+    return { ...config, runtimeConfig: { ...config.runtimeConfig, journeysEnabled: false } };
+});
+
 const tabTargets = () => (mocks.tabs || []).filter(Boolean).map((tab) => tab.to);
 
 describe('Träger edit page tabs (#134)', () => {
     beforeEach(() => {
         mocks.tabs = undefined;
         mocks.isSuperAdmin = true;
+        runtimeConfig.journeysEnabled = false;
     });
 
     it.each([false, true])(
@@ -69,6 +76,15 @@ describe('Träger edit page tabs (#134)', () => {
             '/admin/tenants/7/erstantwort',
             '/admin/tenants/7/smtp',
         ]);
+    });
+
+    it('uses the Funktionszugriff tab for greeting once journeys are enabled', () => {
+        runtimeConfig.journeysEnabled = true;
+        mocks.settings = { multitenancyWithSingleDomainEnabled: false };
+        render(<TenantEditOrAdd />);
+
+        expect(tabTargets()).toContain('/admin/tenants/7/global-settings');
+        expect(tabTargets()).not.toContain('/admin/tenants/7/erstantwort');
     });
 
     // Same tab structure as the Träger admin's own settings (settingsTabs.ts): Stammdaten,

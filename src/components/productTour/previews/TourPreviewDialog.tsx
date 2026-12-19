@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Modal } from '../../Modal';
 import type { TourPreviewId } from '../types';
 import { TourPreviewBody } from './TourPreviewBody';
@@ -9,6 +10,20 @@ export interface TourPreviewDialogProps {
     onClose: () => void;
 }
 
+const foregroundModal = () => {
+    let foreground: HTMLElement | undefined;
+    let highestLayer = -Infinity;
+    document.querySelectorAll<HTMLElement>('.ant-modal-wrap').forEach((wrapper) => {
+        const { display, zIndex } = window.getComputedStyle(wrapper);
+        const layer = Number(zIndex) || 0;
+        if (display !== 'none' && layer >= highestLayer && wrapper.querySelector('[aria-modal="true"]')) {
+            highestLayer = layer;
+            foreground = wrapper;
+        }
+    });
+    return foreground;
+};
+
 /**
  * The example a tour step offers ("Beispiel ansehen"). Above the tour overlay
  * (antd modal layer), mock data only, one close action; the tour waits behind
@@ -16,6 +31,29 @@ export interface TourPreviewDialogProps {
  */
 export const TourPreviewDialog = ({ id, open, onClose }: TourPreviewDialogProps) => {
     const { titleKey, descriptionKey } = tourPreviewKeys(id);
+
+    useEffect(() => {
+        if (!open) return undefined;
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            const foreground = foregroundModal();
+            if (foreground?.dataset.testid !== 'tour-preview-dialog') {
+                // Let a nested modal handle its own Escape. During its focus
+                // transition, keep a key aimed at the background from Joyride.
+                if (foreground && event.target instanceof Node && !foreground.contains(event.target)) {
+                    event.stopPropagation();
+                }
+                return;
+            }
+            // Joyride listens on body. The preview owns Escape while it is on top.
+            event.preventDefault();
+            event.stopPropagation();
+            onClose();
+        };
+        document.addEventListener('keydown', closeOnEscape, true);
+        return () => document.removeEventListener('keydown', closeOnEscape, true);
+    }, [onClose, open]);
+
     return (
         <Modal
             open={open}
@@ -24,11 +62,12 @@ export const TourPreviewDialog = ({ id, open, onClose }: TourPreviewDialogProps)
             okLabelKey="productTour.preview.close"
             onConfirm={onClose}
             onClose={onClose}
-            width={640}
+            width={id === 'legal-template-compare' ? 900 : 640}
             scrollableBody
+            keyboard={false}
             wrapperTestId="tour-preview-dialog"
         >
-            <TourPreviewBody id={id} />
+            {open && <TourPreviewBody key={id} id={id} onSkip={onClose} />}
         </Modal>
     );
 };

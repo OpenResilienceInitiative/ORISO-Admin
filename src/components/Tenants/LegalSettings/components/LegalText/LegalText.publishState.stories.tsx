@@ -6,6 +6,7 @@ import { legalTextHelp, privacyHelp } from './help';
 import { walkThroughTileHelp } from '../../../../TileHelp/tileHelpStory.matrix';
 import { UserRole } from '../../../../../enums/UserRole';
 import { setStoryAuth, withAdminProviders } from '../../../../../utils/storybook/adminStoryDecorators';
+import { expectLegalEditorContrast, LEGAL_CONTRAST_GLOBALS } from '../../../../../utils/storybook/legalReaderContrast';
 import { LegalText } from './index';
 
 /**
@@ -112,6 +113,28 @@ export const Published: Story = {
         );
     },
 };
+
+const fullscreenContrast = (globals: Story['globals']): Story => ({
+    ...Published,
+    globals,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const fullscreen = await canvas.findByRole('button', { name: /Vollbild|full.?screen/i });
+        await userEvent.click(fullscreen);
+        const page = within(canvasElement.ownerDocument.body);
+        const dialog = await page.findByRole('dialog');
+        const reader = within(dialog);
+        await waitFor(() =>
+            expect(reader.getByText('Träger Nordlicht e.V., Musterstraße 1, 12345 Musterstadt.')).toBeVisible(),
+        );
+        await expectLegalEditorContrast(reader.getByTestId('m3-editor'));
+    },
+});
+
+export const FullscreenLightHighContrast = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.lightHigh);
+export const FullscreenDarkHighContrast = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.darkHigh);
+export const FullscreenBlueDark = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.blueDark);
+export const FullscreenYellowDark = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.yellowDark);
 
 /** Right after publishing: "Veröffentlicht am <Datum, Uhrzeit>" on the card. */
 export const PublishedJustNow: Story = {

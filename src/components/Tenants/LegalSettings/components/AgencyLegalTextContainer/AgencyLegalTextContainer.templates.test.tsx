@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -7,10 +7,10 @@ const h = vi.hoisted(() => ({
     card: vi.fn(),
     notice: vi.fn(),
     canEdit: vi.fn(() => true),
-    onSaveAgencyWide: vi.fn(),
     localDiscard: vi.fn(() => true),
     serverSave: vi.fn(),
     serverDiscard: vi.fn(),
+    serverPublish: vi.fn(),
     clearConflict: vi.fn(),
     retry: vi.fn(),
     retryConflict: vi.fn(),
@@ -180,6 +180,7 @@ const defaultServer = () => ({
     retry: h.retry,
     save: h.serverSave,
     discard: h.serverDiscard,
+    publish: h.serverPublish,
     hasConflict: false,
     conflict: undefined,
     conflictRefreshFailed: false,
@@ -188,15 +189,23 @@ const defaultServer = () => ({
     clearConflict: h.clearConflict,
 });
 
-const renderContainer = (templateInbox: AgencyTemplateInbox) =>
-    render(
-        <AgencyLegalTextContainer
-            agencyData={agencyData}
-            field="privacy"
-            onSaveAgencyWide={h.onSaveAgencyWide}
-            templateInbox={templateInbox}
-        />,
-    );
+const renderContainer = (templateInbox: AgencyTemplateInbox, data: any = agencyData) =>
+    render(<AgencyLegalTextContainer agencyData={data} field="privacy" templateInbox={templateInbox} />);
+
+/** Three Fachbereiche, two of them with a published privacy policy of their own. */
+const threeTopics: any = {
+    ...agencyData,
+    topics: [
+        { id: 3, name: 'Schuldnerberatung' },
+        { id: 4, name: 'Schwangerschaft' },
+        { id: 5, name: 'Sucht' },
+    ],
+    departments: [
+        { topicId: 3, hasPublishedDpp: true },
+        { topicId: 4, hasPublishedDpp: true },
+        { topicId: 5, hasPublishedDpp: false },
+    ],
+};
 
 const cardProps = () => h.card.mock.calls.at(-1)?.[0];
 
@@ -205,10 +214,10 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
         h.card.mockReset();
         h.notice.mockReset();
         h.canEdit.mockReset().mockReturnValue(true);
-        h.onSaveAgencyWide.mockReset().mockResolvedValue(undefined);
         h.localDiscard.mockReset().mockReturnValue(true);
         h.serverSave.mockReset();
         h.serverDiscard.mockReset().mockResolvedValue(undefined);
+        h.serverPublish.mockReset().mockResolvedValue({ releasedTopicIds: [] });
         h.retry.mockReset();
         h.localDraft = undefined;
         h.localSavedAt = undefined;
@@ -237,10 +246,12 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
         renderContainer(templateInbox);
         await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.preview' }));
         await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
-        await waitFor(() => expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'CREATE_IF_EMPTY', undefined));
+        await waitFor(() =>
+            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'CREATE_IF_EMPTY', undefined, []),
+        );
         await waitFor(() => expect(cardProps().documentScope).toBe('agency'));
         expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>Träger-Fassung</p>' });
-        expect(h.onSaveAgencyWide).not.toHaveBeenCalled();
+        expect(h.serverPublish).not.toHaveBeenCalled();
     });
 
     it('over an existing draft it confirms, then archives and replaces with that revision', async () => {
@@ -255,7 +266,7 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
         const dialog = await screen.findByRole('dialog');
         await userEvent.click(within(dialog).getByRole('button', { name: 'legal.proposal.replace.confirm' }));
         await waitFor(() =>
-            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'ARCHIVE_AND_REPLACE', '8c65:3'),
+            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'ARCHIVE_AND_REPLACE', '8c65:3', []),
         );
     });
 
@@ -271,7 +282,7 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
             within(await screen.findByRole('dialog')).getByRole('button', { name: 'legal.proposal.replace.confirm' }),
         );
         await waitFor(() =>
-            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'ARCHIVE_AND_REPLACE', 'local-saved:1'),
+            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'ARCHIVE_AND_REPLACE', 'local-saved:1', []),
         );
         expect(h.serverSave).toHaveBeenCalledWith({
             content: { de: '<p>nur im Browser</p>' },
@@ -298,5 +309,74 @@ describe('AgencyLegalTextContainer — templates forwarded by the Träger (#1070
         expect(screen.getByText('tenants.legal.readOnly.lockedPlatformWide', { selector: 'p' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'legal.proposal.adopt' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'legal.proposal.dismiss' })).toBeDisabled();
+    });
+
+    it('one Fachbereich with its own text: the adopted template is marked to replace it (#1724)', async () => {
+        const templateInbox = inbox();
+        renderContainer(templateInbox, { ...agencyData, departments: [{ topicId: 3, hasPublishedDpp: true }] });
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.preview' }));
+        expect(screen.getByText('legal.proposal.scope.single')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        await waitFor(() =>
+            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'CREATE_IF_EMPTY', undefined, [3]),
+        );
+    });
+
+    it('several Fachbereiche: "all" lets the template replace every own text (#1724)', async () => {
+        const templateInbox = inbox();
+        renderContainer(templateInbox, threeTopics);
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.preview' }));
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        const dialog = await screen.findByRole('dialog');
+        await userEvent.click(within(dialog).getByLabelText(/legal.proposal.scope.all/));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'legal.proposal.scope.confirm' }));
+        await waitFor(() =>
+            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'CREATE_IF_EMPTY', undefined, [3, 4]),
+        );
+    });
+
+    it('several Fachbereiche: "only without own text" keeps their own texts (#1724)', async () => {
+        const templateInbox = inbox();
+        renderContainer(templateInbox, threeTopics);
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.preview' }));
+        await userEvent.click(screen.getByRole('button', { name: 'legal.proposal.adopt' }));
+        const dialog = await screen.findByRole('dialog');
+        await userEvent.click(within(dialog).getByLabelText('legal.proposal.scope.withoutOwnText'));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'legal.proposal.scope.confirm' }));
+        await waitFor(() =>
+            expect(templateInbox.adopt).toHaveBeenCalledWith(proposal, 'CREATE_IF_EMPTY', undefined, []),
+        );
+    });
+
+    it('an adopted, unpublished draft is what a reload opens, even with one Fachbereich (#1724)', async () => {
+        h.server = { ...defaultServer(), draft: { ...adoptedDraft, originProposalId: 5001, replaceTopicIds: [3] } };
+        renderContainer(inbox({ current: undefined }), {
+            ...agencyData,
+            departments: [{ topicId: 3, hasPublishedDpp: true }],
+        });
+        expect(cardProps().documentScope).toBe('agency');
+        expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>Träger-Fassung</p>' });
+        // The switcher names what publishing will do to the Fachbereich's own text.
+        await userEvent.click(screen.getByRole('button', { name: /agency.legal.department.choose/i }));
+        expect(await screen.findByTestId('replaced-on-publish-3')).toBeInTheDocument();
+    });
+
+    it('publishing the adopted draft goes through the one server transaction (#1724)', async () => {
+        const templateConsent = { de: 'Ich habe die {{legal_links}} der Vorlage gelesen.' };
+        h.server = {
+            ...defaultServer(),
+            draft: { ...adoptedDraft, consentText: templateConsent, originProposalId: 5001, replaceTopicIds: [3] },
+        };
+        h.serverSave.mockResolvedValue({ ...adoptedDraft, consentText: templateConsent, revision: '8c65:5' });
+        h.serverPublish.mockResolvedValue({ releasedTopicIds: [3] });
+        renderContainer(inbox({ current: undefined }), {
+            ...agencyData,
+            departments: [{ topicId: 3, hasPublishedDpp: true }],
+        });
+        await act(async () => cardProps().onSave({ de: '<p>Träger-Fassung</p>' }, true));
+        expect(h.serverPublish).toHaveBeenCalledWith('8c65:5');
+        expect(h.serverDiscard).not.toHaveBeenCalled();
+        // The template's consent sentence stays with the draft that is published.
+        expect(h.serverSave).toHaveBeenCalledWith(expect.objectContaining({ consentText: templateConsent }));
     });
 });

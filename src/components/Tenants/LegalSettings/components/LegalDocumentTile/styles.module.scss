@@ -11,13 +11,27 @@
     }
 }
 
-/* The explanation button is positioned against this row, so the help text never runs under it. */
+/* Help text left, explanation button right, both on the first line: the button used to float at a fixed
+   offset, so it sat beside nothing in particular (#1724). */
+
 .intro {
-    position: relative;
-    min-height: 60px;
-    padding-right: 64px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* Doubled class: it must beat the tile help button's own absolute placement whatever the style order. */
+.intro.intro :global(.MuiIconButton-root) {
+    position: static;
+    flex: none;
+    width: 40px;
+    height: 40px;
+
+    /* Centre the 24px glyph on the first 16px text line. */
+    margin-top: -8px;
 }
 
 .introText {
     min-width: 0;
+    flex: 1 1 auto;
 }

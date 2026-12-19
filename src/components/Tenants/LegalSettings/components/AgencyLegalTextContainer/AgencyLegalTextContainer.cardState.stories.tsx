@@ -107,7 +107,6 @@ const meta = {
     args: {
         agencyData: agencyWithoutOwnText,
         field: 'privacy',
-        onSaveAgencyWide: async () => undefined,
     },
 } satisfies Meta<typeof AgencyLegalTextContainer>;
 

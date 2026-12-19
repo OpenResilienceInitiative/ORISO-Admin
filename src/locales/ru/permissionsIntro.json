@@ -1,0 +1,14 @@
+{
+    "tenants.permissions.intro.lead": "Здесь вы определяете, какие виды бесед предлагаются и что возможно в каждом из них. Выберите вид беседы, чтобы перейти к его плитке.",
+    "tenants.permissions.intro.purpose.oneOnOne": "С учётной записью: заранее уточнять и фильтровать запросы, как в анкете.",
+    "tenants.permissions.intro.purpose.liveChat": "Временный чат без учётной записи: анонимно, заканчивается вместе с сеансом.",
+    "tenants.permissions.intro.purpose.group": "Чат к встрече или мероприятию с несколькими обратившимися за помощью.",
+    "tenants.permissions.intro.purpose.groupInternal": "Обмен внутри организации, без обратившихся за помощью.",
+    "tenants.permissions.intro.label": "Виды бесед — обзор",
+    "tenants.permissions.intro.legend.adjustable": "уровень ниже может изменить",
+    "tenants.permissions.intro.legend.enforced": "задано уровнем выше",
+    "tenants.permissions.card.oneOnOne.title": "Консультация по почте",
+    "tenants.permissions.card.liveChat.title": "Live Chat",
+    "tenants.permissions.card.group.title": "Круг общения",
+    "tenants.permissions.card.groupInternal.title": "Внутренние групповые чаты"
+}

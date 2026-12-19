@@ -28,6 +28,8 @@ export interface LegalTemplateProposal {
     status: LegalProposalStatus;
     revision: string;
     createdAt: string;
+    /** When the recipient adopted or dismissed it; absent while it is still open. */
+    decidedAt?: string | null;
     content: Record<string, string>;
     consent?: Record<string, string>;
     departmentImpact?: LegalDepartmentImpact;
@@ -47,12 +49,19 @@ export interface LegalTemplateInbox<TDraft> {
     state: LegalInboxState;
     /** The newest template that can still be adopted (PENDING or DISMISSED). */
     current?: LegalTemplateProposal;
+    /**
+     * Every template received for this document, newest first, whatever its state (#1024). A newer
+     * template never replaces an adopted text; it sits beside it here until someone acts on it.
+     */
+    history: LegalTemplateProposal[];
     archives: LegalTemplateArchive[];
     dismiss: (proposal: LegalTemplateProposal) => Promise<void>;
     adopt: (
         proposal: LegalTemplateProposal,
         mode: LegalProposalAdoptionMode,
         expectedDraftRevision?: string,
+        /** Agency level only (#1724): Fachbereiche whose own text the template replaces on publish. */
+        replaceTopicIds?: number[],
     ) => Promise<TDraft>;
 }
 
@@ -65,10 +74,11 @@ export const legalProposalsKey = (level: LegalInboxLevel, ownerId: number | stri
 const ADOPTABLE: LegalProposalStatus[] = ['PENDING', 'DISMISSED'];
 
 /** Lists are newest first; sort again anyway so a server that forgets does not hide a new offer. */
-const newestAdoptable = (proposals: LegalTemplateProposal[] | null | undefined) =>
-    [...(proposals ?? [])]
-        .filter((proposal) => ADOPTABLE.includes(proposal.status))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)[0];
+const newestFirst = (proposals: LegalTemplateProposal[] | null | undefined) =>
+    [...(proposals ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+
+const newestAdoptable = (history: LegalTemplateProposal[]) =>
+    history.find((proposal) => ADOPTABLE.includes(proposal.status));
 
 interface InboxSource<TDraft> {
     level: LegalInboxLevel;
@@ -81,6 +91,7 @@ interface InboxSource<TDraft> {
         proposal: LegalTemplateProposal,
         mode: LegalProposalAdoptionMode,
         expectedDraftRevision?: string,
+        replaceTopicIds?: number[],
     ) => Promise<TDraft>;
     /** Puts the adopted draft into the draft query, so the editor and the cache agree. */
     draftKey: readonly unknown[];
@@ -114,10 +125,12 @@ const useInbox = <TDraft>(source: InboxSource<TDraft>, enabled: boolean): LegalT
     else if (proposals.isError) state = 'unavailable';
 
     const refresh = () => queryClient.invalidateQueries({ queryKey: baseKey });
+    const history = state === 'available' ? newestFirst(proposals.data) : [];
 
     return {
         state,
-        current: state === 'available' ? newestAdoptable(proposals.data) : undefined,
+        current: newestAdoptable(history),
+        history,
         archives: archives.data ?? [],
         dismiss: async (proposal) => {
             try {
@@ -126,9 +139,9 @@ const useInbox = <TDraft>(source: InboxSource<TDraft>, enabled: boolean): LegalT
                 await refresh();
             }
         },
-        adopt: async (proposal, mode, expectedDraftRevision) => {
+        adopt: async (proposal, mode, expectedDraftRevision, replaceTopicIds) => {
             try {
-                const draft = await source.adopt(proposal, mode, expectedDraftRevision);
+                const draft = await source.adopt(proposal, mode, expectedDraftRevision, replaceTopicIds);
                 queryClient.setQueryData(source.draftKey, draft);
                 return draft;
             } finally {
@@ -155,6 +168,7 @@ export const useTenantLegalProposalInbox = (
                     status: proposal.status,
                     revision: proposal.revision,
                     createdAt: proposal.createdAt,
+                    decidedAt: proposal.decidedAt,
                     content: proposal.content ?? {},
                     consent: proposal.privacyConsent,
                 })) ?? null,
@@ -192,6 +206,7 @@ export const useAgencyLegalProposalInbox = (
                     status: proposal.status,
                     revision: proposal.revision,
                     createdAt: proposal.createdAt,
+                    decidedAt: proposal.decidedAt,
                     content: proposal.content ?? {},
                     consent: proposal.consentText,
                     departmentImpact: proposal.departmentImpact,
@@ -204,9 +219,15 @@ export const useAgencyLegalProposalInbox = (
                     archivedAt: archive.archivedAt,
                 })),
             dismiss: (proposal) => dismissAgencyLegalProposal(agencyId, proposal.id, proposal.revision),
-            adopt: async (proposal, mode, draftRevision) =>
-                (await adoptAgencyLegalProposal(agencyId, proposal.id, adoptRequest(proposal, mode, draftRevision)))
-                    .draft,
+            adopt: async (proposal, mode, draftRevision, replaceTopicIds) => {
+                const request: Parameters<typeof adoptAgencyLegalProposal>[2] = adoptRequest(
+                    proposal,
+                    mode,
+                    draftRevision,
+                );
+                if (replaceTopicIds?.length) request.replaceTopicIds = replaceTopicIds;
+                return (await adoptAgencyLegalProposal(agencyId, proposal.id, request)).draft;
+            },
             draftKey: agencyLegalDraftKey(agencyId, kind),
         }),
         [agencyId, kind],

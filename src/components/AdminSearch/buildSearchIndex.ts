@@ -196,6 +196,11 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
         });
     });
 
+    const permissions = parents.get('settings:permissions');
+    if (!context.isSuperAdmin && permissions) {
+        parents.set('settings:tenant-permissions', permissions);
+    }
+
     if (context.navTo.account) {
         parents.set('page:account', {
             to: context.navTo.account,
@@ -296,7 +301,7 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
                 to: parent.to,
                 tileKey: tile.titleKey,
                 level: tile.level ?? parent.level,
-                readOnly: parent.readOnly || undefined,
+                readOnly: tile.readOnly || parent.readOnly || undefined,
                 terms: {
                     title: allLanguages(translate, tile.titleKey),
                     fields: fieldTerms,

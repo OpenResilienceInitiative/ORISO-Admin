@@ -65,6 +65,18 @@ describe('TranslateOnPublishModal', () => {
         expect(screen.getByText('legal.translation.error.keyInvalid')).toBeInTheDocument();
     });
 
+    it('names the languages that were not translated next to the error (#1721)', () => {
+        render(
+            <TranslateOnPublishModal
+                {...baseProps}
+                errorKey="legal.translation.error.incomplete"
+                failedLanguages={['en', 'fr']}
+            />,
+        );
+        expect(screen.getByText('legal.translation.error.incomplete')).toBeInTheDocument();
+        expect(screen.getByText('legal.translation.error.failedLanguages:en, fr')).toBeInTheDocument();
+    });
+
     it('locks the actions while translating (cancel is the top-right close icon)', () => {
         render(<TranslateOnPublishModal {...baseProps} translating />);
         expect(screen.getByRole('button', { name: 'legal.translation.modal.skip' })).toBeDisabled();

@@ -532,9 +532,8 @@ it.each(['cancel', 'failure'])('retains generated translations in the editor aft
     if (outcome === 'cancel') {
         await user.click(within(deadline).getByRole('button', { name: 'Abbrechen' }));
     } else {
-        fireEvent.change(within(deadline).getByLabelText('Unterschriftsfrist (Europe/Berlin)'), {
-            target: { value: '2099-11-01T12:00' },
-        });
+        await user.type(within(deadline).getByLabelText('Unterschriftsfrist (Europe/Berlin)'), '01.11.2099');
+        await user.type(within(deadline).getByRole('textbox', { name: 'Uhrzeit' }), '12:00');
         await user.click(within(deadline).getByRole('button', { name: 'Veröffentlichen' }));
         expect(await findNotice(i18n.t('tenants.legal.version.publishError'))).toBeVisible();
     }

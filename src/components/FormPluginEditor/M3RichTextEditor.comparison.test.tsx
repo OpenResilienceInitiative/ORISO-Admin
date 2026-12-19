@@ -19,6 +19,37 @@ beforeAll(() => {
 });
 
 describe('M3RichTextEditor shared comparison', () => {
+    it('shows the reference in the language being edited and names a fallback (#1724)', () => {
+        const editor = (language: string) => (
+            <M3RichTextEditor
+                title="Impressum"
+                value="<p>Eigener Entwurf</p>"
+                enableAnchors={false}
+                languages={[
+                    { value: 'de', label: 'Deutsch' },
+                    { value: 'en', label: 'English' },
+                    { value: 'fr', label: 'Français' },
+                ]}
+                language={language}
+                comparison={{
+                    title: 'Erhaltene Vorlage',
+                    html: '<p>Muster DE</p>',
+                    language: 'de',
+                    htmlByLanguage: { de: '<p>Muster DE</p>', en: '<p>Template EN</p>' },
+                    fallbackNote: (shown) => `fallback:${shown}`,
+                    open: true,
+                }}
+            />
+        );
+        const view = render(editor('en'));
+        const reference = () => screen.getByRole('complementary', { name: 'Erhaltene Vorlage' });
+        expect(reference()).toHaveTextContent('Template EN');
+        expect(within(reference()).queryByText(/fallback:/)).toBeNull();
+        view.rerender(editor('fr'));
+        expect(reference()).toHaveTextContent('Muster DE');
+        expect(within(reference()).getByText('fallback:de')).toBeInTheDocument();
+    });
+
     it('reopens a host-controlled comparison without reopening its previous fullscreen popup', async () => {
         const editor = (open: boolean) => (
             <M3RichTextEditor

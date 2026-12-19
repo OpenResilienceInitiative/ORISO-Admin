@@ -12,6 +12,7 @@ export type SplitDropdownProps = {
     /** Visible native tooltip, independent of the control's accessible name. */
     tooltip?: string;
     className?: string;
+    overlayClassName?: string;
     /**
      * Read-only surfaces keep the control visible but inert (admin design rule:
      * disable, never hide — a picker that vanishes hides what the level offers).
@@ -33,6 +34,7 @@ export const SplitDropdown = ({
     title,
     tooltip,
     className,
+    overlayClassName,
     disabled = false,
 }: SplitDropdownProps) => {
     const labelId = useId();
@@ -58,7 +60,7 @@ export const SplitDropdown = ({
             trigger={['click']}
             placement={placement}
             autoAdjustOverflow
-            overlayClassName={styles.splitDropdownOverlay}
+            overlayClassName={`${styles.splitDropdownOverlay} ${overlayClassName ?? ''}`}
             menu={menu}
             onOpenChange={handleOpenChange}
             disabled={disabled}

@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({
     card: vi.fn(),
     notice: vi.fn(),
     canEdit: vi.fn(() => true),
-    onSaveAgencyWide: vi.fn(),
+    serverPublish: vi.fn(),
     localDiscard: vi.fn(() => true),
     serverSave: vi.fn(),
     serverDiscard: vi.fn(),
@@ -133,6 +133,7 @@ const defaultServer = () => ({
     retry: h.retry,
     save: h.serverSave,
     discard: h.serverDiscard,
+    publish: h.serverPublish,
     hasConflict: false,
     conflict: undefined,
     conflictRefreshFailed: false,
@@ -142,14 +143,7 @@ const defaultServer = () => ({
 });
 
 const renderContainer = (props: Record<string, unknown> = {}) =>
-    render(
-        <AgencyLegalTextContainer
-            agencyData={agencyData}
-            field="privacy"
-            onSaveAgencyWide={h.onSaveAgencyWide}
-            {...(props as any)}
-        />,
-    );
+    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" {...(props as any)} />);
 
 const cardProps = () => h.card.mock.calls.at(-1)?.[0];
 const noticeProps = () => h.notice.mock.calls.at(-1)?.[0];
@@ -159,7 +153,7 @@ describe('AgencyLegalTextContainer server drafts', () => {
         h.card.mockReset();
         h.notice.mockReset();
         h.canEdit.mockReset().mockReturnValue(true);
-        h.onSaveAgencyWide.mockReset().mockResolvedValue(undefined);
+        h.serverPublish.mockReset().mockResolvedValue({ releasedTopicIds: [] });
         h.localDiscard.mockReset().mockReturnValue(true);
         h.serverSave.mockReset();
         h.serverDiscard.mockReset().mockResolvedValue(undefined);
@@ -176,10 +170,46 @@ describe('AgencyLegalTextContainer server drafts', () => {
         renderContainer();
 
         expect(h.server.hookArgs).toEqual({ agencyId: 0, kind: 'DPP', enabled: true });
-        expect(cardProps().initialContentByLanguage).toEqual({
-            de: '<p>agency de</p>',
-            en: '<p>tenant en</p>',
+        // #1724: an agency text of its own is served whole (all-or-nothing), so the editor shows
+        // exactly that and no Träger language the public would not get from this level.
+        expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>agency de</p>' });
+    });
+
+    it('without an own text it starts from the Träger text and keeps every language when saving (#1724)', async () => {
+        h.serverSave.mockResolvedValue({
+            kind: 'DPP',
+            content: { de: '<p>edited</p>' },
+            consentText: {},
+            revision: 'draft-id:0',
+            savedAt: '2026-09-17T14:00:00',
         });
+        renderContainer({ agencyData: { ...agencyData, content: {} } });
+        expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>tenant de</p>', en: '<p>tenant en</p>' });
+
+        await act(async () => cardProps().onSave({ de: '<p>edited</p>', en: '<p>tenant en</p>' }, false));
+
+        // The agency text is served whole, so dropping the untouched English would hide it from visitors.
+        expect(h.serverSave).toHaveBeenCalledWith(
+            expect.objectContaining({ content: { de: '<p>edited</p>', en: '<p>tenant en</p>' } }),
+        );
+    });
+
+    it('publishing the untouched Träger text adopts it whole rather than storing nothing (#1724)', async () => {
+        renderContainer({ agencyData: { ...agencyData, content: {} } });
+        h.serverSave.mockResolvedValue({
+            kind: 'DPP',
+            content: { de: '<p>tenant de</p>', en: '<p>tenant en</p>' },
+            consentText: {},
+            revision: 'draft-id:0',
+            savedAt: '2026-09-17T14:00:00',
+        });
+
+        await act(async () => cardProps().onSave({ de: '<p>tenant de</p>', en: '<p>tenant en</p>' }, true));
+
+        expect(h.serverSave).toHaveBeenCalledWith(
+            expect.objectContaining({ content: { de: '<p>tenant de</p>', en: '<p>tenant en</p>' } }),
+        );
+        expect(h.serverPublish).toHaveBeenCalledWith('draft-id:0');
     });
 
     it('creates a complete effective DPP snapshot without inventing a revision', async () => {
@@ -198,7 +228,7 @@ describe('AgencyLegalTextContainer server drafts', () => {
             content: { de: '<p>edited</p>', en: '<p>edited en</p>' },
             consentText: { de: 'agency consent', en: 'tenant consent en' },
         });
-        expect(h.onSaveAgencyWide).not.toHaveBeenCalled();
+        expect(h.serverPublish).not.toHaveBeenCalled();
     });
 
     it('saves and publishes IMPRINT without a consent field', async () => {
@@ -219,10 +249,9 @@ describe('AgencyLegalTextContainer server drafts', () => {
         await act(async () => cardProps().onSave({ de: '<p>edited imprint</p>' }, true));
 
         expect(h.serverSave).toHaveBeenCalledWith({ content: { de: '<p>edited imprint</p>' } });
-        expect(h.onSaveAgencyWide).toHaveBeenCalledWith({
-            content: { impressum: saved.content },
-        });
-        expect(h.serverDiscard).toHaveBeenCalledWith(saved.revision);
+        // #1724: one server transaction publishes and removes the draft.
+        expect(h.serverPublish).toHaveBeenCalledWith(saved.revision);
+        expect(h.serverDiscard).not.toHaveBeenCalled();
     });
 
     it('treats a selected server snapshot as authoritative, including removed languages and empty consent', async () => {
@@ -263,7 +292,7 @@ describe('AgencyLegalTextContainer server drafts', () => {
         renderContainer();
 
         expect(noticeProps().collision).toBe(true);
-        expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>agency de</p>', en: '<p>tenant en</p>' });
+        expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>agency de</p>' });
         expect(cardProps().readOnly).toBe(true);
         expect(h.localDiscard).not.toHaveBeenCalled();
 
@@ -281,7 +310,7 @@ describe('AgencyLegalTextContainer server drafts', () => {
         expect(h.localDiscard).not.toHaveBeenCalled();
     });
 
-    it('publishes the normalized saved snapshot, then deletes its exact revision', async () => {
+    it('publishes the normalized saved snapshot in one server transaction (#1724)', async () => {
         const saved = {
             kind: 'DPP' as const,
             content: { de: '<p>normalized</p>' },
@@ -294,23 +323,21 @@ describe('AgencyLegalTextContainer server drafts', () => {
             order.push('save');
             return saved;
         });
-        h.onSaveAgencyWide.mockImplementation(async () => {
+        h.serverPublish.mockImplementation(async () => {
             order.push('publish');
-        });
-        h.serverDiscard.mockImplementation(async () => {
-            order.push('delete');
+            return { releasedTopicIds: [] };
         });
         renderContainer();
 
         await act(async () => cardProps().onSave({ de: '<script>x</script><p>raw</p>' }, true));
 
-        expect(order).toEqual(['save', 'publish', 'delete']);
-        // #862: the agency-wide publish carries the body only; consent keeps inheriting.
-        expect(h.onSaveAgencyWide).toHaveBeenCalledWith({ content: { privacy: saved.content } });
-        expect(h.serverDiscard).toHaveBeenCalledWith('draft-id:4');
+        expect(order).toEqual(['save', 'publish']);
+        expect(h.serverPublish).toHaveBeenCalledWith('draft-id:4');
+        // The server deletes the draft in the same transaction; no separate cleanup request.
+        expect(h.serverDiscard).not.toHaveBeenCalled();
     });
 
-    it('retains the saved draft when publication fails and does not delete it', async () => {
+    it('retains the saved draft and says so when publication fails', async () => {
         const saved = {
             kind: 'DPP' as const,
             content: { de: '<p>normalized</p>' },
@@ -319,32 +346,14 @@ describe('AgencyLegalTextContainer server drafts', () => {
             savedAt: '2026-09-17T14:30:00',
         };
         h.serverSave.mockResolvedValue(saved);
-        h.onSaveAgencyWide.mockRejectedValue(new Error('publication failed'));
+        h.serverPublish.mockRejectedValue(new Error('publication failed'));
         renderContainer();
 
         await act(async () => cardProps().onSave({ de: '<p>raw</p>' }, true));
 
         expect(h.serverDiscard).not.toHaveBeenCalled();
         expect(noticeProps().savedAt).toBe(saved.savedAt);
-    });
-
-    it('retains the saved draft when post-publication DELETE returns 404', async () => {
-        const saved = {
-            kind: 'DPP' as const,
-            content: { de: '<p>normalized</p>' },
-            consentText: {},
-            revision: 'draft-id:6',
-            savedAt: '2026-09-17T14:40:00',
-        };
-        h.serverSave.mockResolvedValue(saved);
-        h.serverDiscard.mockRejectedValue(new Error('NO_MATCH'));
-        renderContainer();
-
-        await act(async () => cardProps().onSave({ de: '<p>raw</p>' }, true));
-
-        expect(h.onSaveAgencyWide).toHaveBeenCalledTimes(1);
-        expect(h.serverDiscard).toHaveBeenCalledWith(saved.revision);
-        expect(noticeProps().savedAt).toBe(saved.savedAt);
+        expect(cardProps().errorMessage).toBe('legal.serverDraft.publishError');
     });
 
     it('keeps unpublished local work until a server save succeeds', async () => {
@@ -387,10 +396,8 @@ describe('AgencyLegalTextContainer server drafts', () => {
         await userEvent.click(await screen.findByText('Debt advice'));
 
         await waitFor(() => expect(cardProps().departmentName).toBe('Debt advice'));
-        expect(cardProps().initialContentByLanguage).toEqual({
-            de: '<p>agency de</p>',
-            en: '<p>tenant en</p>',
-        });
+        // What the Fachbereich inherits is the agency text as served: all-or-nothing (#1724).
+        expect(cardProps().initialContentByLanguage).toEqual({ de: '<p>agency de</p>' });
     });
 
     it('locks the Fachbereich switcher while an agency save or publish is in flight', async () => {
@@ -433,12 +440,8 @@ describe('AgencyLegalTextContainer server drafts', () => {
         const oldSave = cardProps().onSave({ de: '<p>old A</p>' }, false);
 
         const otherAgency = { ...agencyData, id: agencyData.id + 1 };
-        view.rerender(
-            <AgencyLegalTextContainer agencyData={otherAgency} field="privacy" onSaveAgencyWide={h.onSaveAgencyWide} />,
-        );
-        view.rerender(
-            <AgencyLegalTextContainer agencyData={agencyData} field="privacy" onSaveAgencyWide={h.onSaveAgencyWide} />,
-        );
+        view.rerender(<AgencyLegalTextContainer agencyData={otherAgency} field="privacy" />);
+        view.rerender(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" />);
         const baseOfNewVisit = cardProps().initialContentByLanguage;
 
         finishOldSave({
@@ -453,7 +456,7 @@ describe('AgencyLegalTextContainer server drafts', () => {
         expect(cardProps().initialContentByLanguage).toEqual(baseOfNewVisit);
     });
 
-    it.each(['publish', 'cleanup'])('does not show a late %s error in another agency editor', async (phase) => {
+    it('does not show a late publish error in another agency editor', async () => {
         let rejectOldOperation: (error: Error) => void = () => undefined;
         const oldOperation = new Promise<void>((_, reject) => {
             rejectOldOperation = reject;
@@ -465,15 +468,13 @@ describe('AgencyLegalTextContainer server drafts', () => {
             revision: 'draft-id:20',
             savedAt: '2026-09-30T10:00:00',
         });
-        const boundary = phase === 'publish' ? h.onSaveAgencyWide : h.serverDiscard;
+        const boundary = h.serverPublish;
         boundary.mockReturnValue(oldOperation);
         const view = renderContainer();
         const oldSave = cardProps().onSave({ de: '<p>old A</p>' }, true);
         await waitFor(() => expect(boundary).toHaveBeenCalled());
         const otherAgency = { ...agencyData, id: agencyData.id + 1 };
-        view.rerender(
-            <AgencyLegalTextContainer agencyData={otherAgency} field="privacy" onSaveAgencyWide={h.onSaveAgencyWide} />,
-        );
+        view.rerender(<AgencyLegalTextContainer agencyData={otherAgency} field="privacy" />);
         await act(async () => {
             rejectOldOperation(new Error('late failure from agency A'));
             await oldSave;

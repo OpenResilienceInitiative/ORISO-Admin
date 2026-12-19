@@ -27,6 +27,10 @@ export const usePublishDepartmentDpp = (agencyId: number, topicId: number) => {
                 queryClient.invalidateQueries({
                     queryKey: legalTextVersionsKey({ level: 'department', agencyId, topicId, kind: 'DPP' }),
                 });
+                // The agency read says which Fachbereiche have an own text (#583). A template
+                // adopted right after this publish has to see this one too, or it would not be
+                // replaced (#1724).
+                queryClient.invalidateQueries({ queryKey: ['AGENCY', String(agencyId)] });
             }
         },
     });

@@ -137,7 +137,6 @@ const meta = {
     args: {
         agencyData,
         field: 'privacy',
-        onSaveAgencyWide: async () => undefined,
     },
 } satisfies Meta<typeof AgencyLegalTextContainer>;
 
@@ -273,17 +272,16 @@ const publishedWide: unknown[] = [];
  * in a message that stays until closed. The agency-wide text carries no "Entwurf" tag.
  */
 export const PublishWithoutDraftStoreExplains: Story = {
-    args: {
-        onSaveAgencyWide: async () => {
-            publishedWide.push('published');
-        },
-    },
     parameters: {
         msw: {
             handlers: [
                 ...commonHandlers,
                 http.get(DRAFT_ENDPOINT, () => new HttpResponse(null, { status: 404 })),
                 http.put(DRAFT_ENDPOINT, () => new HttpResponse(null, { status: 404 })),
+                http.post(`${DRAFT_ENDPOINT}/publish`, () => {
+                    publishedWide.push('published');
+                    return HttpResponse.json({ releasedTopicIds: [] });
+                }),
             ],
         },
     },

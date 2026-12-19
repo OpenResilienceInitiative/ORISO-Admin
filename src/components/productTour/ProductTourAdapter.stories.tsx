@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { ProductTourAdapter } from './ProductTourAdapter';
 import { ProductTourTooltip } from './ProductTourTooltip';
 import { adminDemoTour } from './tourDefinitions';
@@ -134,6 +136,82 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const actionChoiceTour = demoTour([
+    {
+        id: 'open-action',
+        target: 'storybook-open-action',
+        advanceOn: { type: 'click' },
+        titleKey: 'Formular öffnen',
+        contentKey: 'Öffnen Sie das Formular mit der hervorgehobenen Schaltfläche.',
+    },
+    {
+        id: 'send-action',
+        target: 'storybook-send-action',
+        advanceOn: { type: 'click' },
+        titleKey: 'Einladung senden',
+        contentKey: 'Hier würden Sie die Einladung absenden.',
+    },
+    {
+        id: 'confirmation',
+        target: 'storybook-send-confirmation',
+        titleKey: 'Einladung gesendet',
+        contentKey: 'Diese Bestätigung erscheint nur nach dem Absenden.',
+    },
+    {
+        id: 'overview',
+        route: '/admin/storybook-tour-overview',
+        target: '',
+        titleKey: 'Zur Übersicht',
+        contentKey: 'Der Rundgang geht hier weiter.',
+    },
+]);
+
+const ActionChoiceFixture = () => {
+    const [opened, setOpened] = useState(false);
+    const [sent, setSent] = useState(false);
+    const { pathname } = useLocation();
+
+    return (
+        <TourPlayground tour={actionChoiceTour} targetTimeoutMs={250}>
+            <div style={{ display: 'grid', gap: 12, justifyItems: 'start', padding: 48 }}>
+                <button type="button" data-tour-target="storybook-open-action" onClick={() => setOpened(true)}>
+                    Einladungsformular öffnen
+                </button>
+                {opened && (
+                    <button type="button" data-tour-target="storybook-send-action" onClick={() => setSent(true)}>
+                        Einladung absenden
+                    </button>
+                )}
+                {sent && <p data-tour-target="storybook-send-confirmation">Testeinladung gesendet</p>}
+                {pathname === '/admin/storybook-tour-overview' && <p>Übersichtsseite erreicht</p>}
+            </div>
+        </TourPlayground>
+    );
+};
+
+export const SkipActionStep: Story = {
+    name: 'Aktionsschritt überspringen',
+    render: () => <ActionChoiceFixture />,
+    play: async ({ canvas, userEvent }) => {
+        await screen.findByRole('alertdialog', { name: 'Formular öffnen' });
+        await userEvent.click(canvas.getByRole('button', { name: 'Einladungsformular öffnen' }));
+        const actionStep = await screen.findByRole('alertdialog', { name: 'Einladung senden' });
+        await expect(canvas.getByRole('button', { name: 'Einladung absenden' })).toBeVisible();
+        const skipStep = within(actionStep).getByRole('button', { name: 'Schritt überspringen' });
+        skipStep.focus();
+        await expect(skipStep).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(screen.getByRole('alertdialog', { name: 'Zur Übersicht' })).toBeVisible());
+        await expect(canvas.getByText('Übersichtsseite erreicht')).toBeVisible();
+        await expect(canvas.queryByText('Testeinladung gesendet')).toBeNull();
+    },
+};
+
+export const ActionStepPrompt: Story = {
+    name: 'Aktionsschritt mit Überspringen',
+    render: () => <ActionChoiceFixture />,
+};
 
 export const CenteredIntroduction: Story = {
     render: () => (

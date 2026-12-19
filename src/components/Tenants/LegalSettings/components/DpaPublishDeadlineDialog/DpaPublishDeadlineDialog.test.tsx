@@ -22,6 +22,7 @@ describe('AVV publication deadline dialog', () => {
         render(<DpaPublishDeadlineDialog onConfirm={onConfirm} onCancel={vi.fn()} />);
         const dialog = screen.getByRole('dialog', { name: /AVV veröffentlichen/ });
         const input = within(dialog).getByLabelText('Unterschriftsfrist (Europe/Berlin)');
+        const time = within(dialog).getByRole('textbox', { name: 'Uhrzeit' });
         expect(input).toHaveValue('');
         await user.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
         await waitFor(() =>
@@ -30,12 +31,14 @@ describe('AVV publication deadline dialog', () => {
             ).toBeVisible(),
         );
         expect(onConfirm).not.toHaveBeenCalled();
-        fireEvent.change(input, { target: { value: '2026-09-30T12:00' } });
+        fireEvent.change(input, { target: { value: '30.09.2026' } });
+        fireEvent.change(time, { target: { value: '12:00' } });
         await user.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
         expect(onConfirm).not.toHaveBeenCalled();
-        fireEvent.change(input, { target: { value: '2026-10-01T15:30' } });
+        fireEvent.change(input, { target: { value: '25.10.2026' } });
+        fireEvent.change(time, { target: { value: '02:30' } });
         await user.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
-        await waitFor(() => expect(onConfirm).toHaveBeenCalledWith('2026-10-01T15:30:00+02:00'));
+        await waitFor(() => expect(onConfirm).toHaveBeenCalledWith('2026-10-25T02:30:00+02:00'));
     });
     it.each(['cancel', 'escape', 'close'])('does not publish when dismissed through %s', async (gesture) => {
         const onConfirm = vi.fn();

@@ -55,6 +55,8 @@ export const PasswordChange = () => {
             saveKey="profile.passwordChange.save"
             onSave={(data, opts) => updateData(data as any, opts)}
             editButton={<span className={styles.editButton}>{t('profile.passwordChange.editButton')}</span>}
+            // The visible word is the button's name too, so a screen reader and a voice user say the same.
+            editLabelKey="profile.passwordChange.editButton"
         >
             {({ editing }) =>
                 editing && (

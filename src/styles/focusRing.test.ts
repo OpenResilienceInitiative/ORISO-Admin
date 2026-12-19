@@ -51,9 +51,9 @@ describe('shared focus ring', () => {
         expect(read('../components/Card/styles.module.scss')).toMatch(
             /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-surface,\s*var\(--oriso-primary-text/,
         );
-        // The editor's text surface is white in every scheme: its ring is the brand's dark tone for light surfaces.
+        // The legal editor uses the focus ring for the active document surface.
         expect(read('../components/FormPluginEditor/M3RichTextEditor.module.scss')).toMatch(
-            /--admin-focus-ring-color:\s*var\(--admin-focus-ring-on-light,\s*#a5000a\)/,
+            /\.editor\s*\{[^}]*--admin-focus-ring-color:\s*#\{\$focus-ring\};/,
         );
         // On the brand fill (sidebar, sign-in stage) the ring is the stage's own ink.
         expect(read('./components/protectedLayout.less')).toMatch(

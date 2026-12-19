@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DataProcessingAgreementContainer } from './index';
 import { UserRole } from '../../../../../enums/UserRole';
+import { legalDraftKey, readLegalDraft } from '../../utils/legalDraftStorage';
 
 const {
     useDpaVersions,
@@ -519,6 +520,114 @@ describe('DataProcessingAgreementContainer — local draft', () => {
         expect(JSON.parse(screen.getByTestId('card').getAttribute('data-content') ?? '{}')).toEqual({
             de: '<p>DE</p>',
         });
+    });
+
+    it('clears the published draft when the new version arrives before the publish callback (#1724)', async () => {
+        const user = userEvent.setup();
+        withOneVersion();
+        let succeed: (() => void) | undefined;
+        publishMutate.mockImplementation((_content: unknown, options?: { onSuccess?: () => void }) => {
+            succeed = options?.onSuccess;
+        });
+        const view = render(<DataProcessingAgreementContainer tenantId={1} />);
+        await user.click(screen.getByRole('button', { name: 'save draft' }));
+        await user.click(screen.getByRole('button', { name: 'publish' }));
+        await user.click(screen.getByRole('button', { name: 'confirm deadline' }));
+
+        // The versions refresh lands first: the new version has a future signing deadline.
+        useDpaVersions.mockReturnValue({
+            data: [
+                {
+                    activationDate: '2026-12-04T01:00:00',
+                    signingDeadlineAt: '2099-10-30T15:00:00+01:00',
+                    content: '{"de":"<p>DE</p>","en":"<p>edited</p>"}',
+                },
+                { activationDate: '2026-07-01T10:00:00', content: '{"de":"<p>DE</p>"}' },
+            ],
+        });
+        view.rerender(<DataProcessingAgreementContainer tenantId={1} />);
+        expect(screen.getByTestId('card').getAttribute('data-draft-saved-at')).not.toBe('');
+        act(() => succeed?.());
+
+        const card = screen.getByTestId('card');
+        expect(card).toHaveAttribute('data-draft-saved-at', '');
+        expect(card).toHaveAttribute('data-draft-stale', 'false');
+        expect(JSON.parse(card.getAttribute('data-content') ?? '{}')).toEqual({
+            de: '<p>DE</p>',
+            en: '<p>edited</p>',
+        });
+        expect((card.getAttribute('data-labels') ?? '').split('|')[0]).toContain('tenants.legal.version.current');
+        expect(window.localStorage.length).toBe(0);
+
+        view.unmount();
+        render(<DataProcessingAgreementContainer tenantId={1} />);
+        expect(screen.getByTestId('card')).toHaveAttribute('data-draft-saved-at', '');
+        expect(screen.getByTestId('card')).toHaveAttribute(
+            'data-content',
+            JSON.stringify({ de: '<p>DE</p>', en: '<p>edited</p>' }),
+        );
+    });
+
+    it('keeps a draft saved again after the publish was confirmed', async () => {
+        const user = userEvent.setup();
+        withOneVersion();
+        let succeed: (() => void) | undefined;
+        publishMutate.mockImplementation((_content: unknown, options?: { onSuccess?: () => void }) => {
+            succeed = options?.onSuccess;
+        });
+        render(<DataProcessingAgreementContainer tenantId={1} />);
+        await user.click(screen.getByRole('button', { name: 'publish' }));
+        await user.click(screen.getByRole('button', { name: 'confirm deadline' }));
+        await user.click(screen.getByRole('button', { name: 'save draft' }));
+        act(() => succeed?.());
+
+        expect(screen.getByTestId('card').getAttribute('data-draft-saved-at')).not.toBe('');
+    });
+
+    it('does not discard a draft saved in another tab while the publish is pending', async () => {
+        const user = userEvent.setup();
+        withOneVersion();
+        let succeed: (() => void) | undefined;
+        publishMutate.mockImplementation((_content: unknown, options?: { onSuccess?: () => void }) => {
+            succeed = options?.onSuccess;
+        });
+        const view = render(<DataProcessingAgreementContainer tenantId={1} />);
+        await user.click(screen.getByRole('button', { name: 'save draft' }));
+        await user.click(screen.getByRole('button', { name: 'publish' }));
+        await user.click(screen.getByRole('button', { name: 'confirm deadline' }));
+        const draftKey = legalDraftKey('dpa', '1:admin-1')!;
+        const nextContent = { de: '<p>Entwurf aus dem anderen Tab</p>' };
+        // The publishing tab has not rendered again. Timestamp resolution also
+        // cannot distinguish these two stored records.
+        window.localStorage.setItem(
+            draftKey,
+            JSON.stringify({ ...readLegalDraft(draftKey), revision: 'other-tab', content: nextContent }),
+        );
+        act(() => succeed?.());
+
+        expect(screen.getByTestId('card')).toHaveAttribute('data-content', JSON.stringify(nextContent));
+        view.unmount();
+        render(<DataProcessingAgreementContainer tenantId={1} />);
+        expect(screen.getByTestId('card')).toHaveAttribute('data-content', JSON.stringify(nextContent));
+    });
+
+    it('hides the draft reminder in the publish dialog and restores it if publication fails', async () => {
+        const user = userEvent.setup();
+        withOneVersion();
+        let fail: (() => void) | undefined;
+        publishMutate.mockImplementation((_content: unknown, options?: { onError?: () => void }) => {
+            fail = options?.onError;
+        });
+        render(<DataProcessingAgreementContainer tenantId={1} />);
+        await user.click(screen.getByRole('button', { name: 'save draft' }));
+        expect(screen.getByRole('button', { name: 'discard draft' })).toBeVisible();
+        await user.click(screen.getByRole('button', { name: 'publish' }));
+        expect(screen.queryByRole('button', { name: 'discard draft' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'confirm deadline' }));
+        act(() => fail?.());
+
+        expect(screen.getByRole('button', { name: 'discard draft' })).toBeVisible();
+        expect(screen.getByTestId('card')).toHaveAttribute('data-publish-error', 'tenants.legal.version.publishError');
     });
 
     it('gives a read-only viewer no draft action at all', () => {

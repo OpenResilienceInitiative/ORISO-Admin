@@ -25,7 +25,7 @@
 
 .segment {
     display: inline-flex;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     flex: 0 0 auto;
     align-items: center;
@@ -38,11 +38,11 @@
     color: var(--m3-on-secondary-container, #e7effc);
     cursor: pointer;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
     gap: 8px;
     letter-spacing: 0.15px;
-    line-height: 24px;
+    line-height: 1.5rem;
     min-width: 48px;
     text-decoration: none;
     // The shape morph is the selection affordance, so it must be visible.

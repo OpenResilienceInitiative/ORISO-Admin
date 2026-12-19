@@ -113,7 +113,8 @@ export const useAddOrUpdateStatisticsReader = ({ id, ...options }: AddOrUpdateSt
                     FETCH_SUCCESS.CONTENT,
                     FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
                     FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
-                    FETCH_ERRORS.CATCH_ALL,
+                    // The form shows the one error toast with extractApiReasonMessage (known reason or generic).
+                    FETCH_ERRORS.CATCH_ALL_SILENT,
                 ],
                 bodyData: JSON.stringify(body),
             });

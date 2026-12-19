@@ -91,21 +91,23 @@ export const ChatMessageSettingsCard = ({
             <section className={styles.section}>
                 <h4 className={styles.sectionTitle}>{t('globalSettings.chatMessages.formats.title')}</h4>
                 <p className={styles.sectionHelp}>{t('globalSettings.chatMessages.formats.help')}</p>
-                {CHAT_COMPOSER_FORMAT_GROUPS.map(({ group, formats }) => (
-                    <div key={group}>
-                        <h5 className={styles.groupTitle}>{t(`globalSettings.chatMessages.group.${group}`)}</h5>
-                        <div className={styles.formats}>
-                            {formats.map((format) => (
-                                <MuiSwitchField
-                                    key={format}
-                                    name={['formats', format]}
-                                    label={t(`globalSettings.chatMessages.format.${format}`)}
-                                    disabled={disabled}
-                                />
-                            ))}
+                <div className={styles.formatGroups}>
+                    {CHAT_COMPOSER_FORMAT_GROUPS.map(({ group, formats }) => (
+                        <div key={group}>
+                            <h5 className={styles.groupTitle}>{t(`globalSettings.chatMessages.group.${group}`)}</h5>
+                            <div className={styles.formats}>
+                                {formats.map((format) => (
+                                    <MuiSwitchField
+                                        key={format}
+                                        name={['formats', format]}
+                                        label={t(`globalSettings.chatMessages.format.${format}`)}
+                                        disabled={disabled}
+                                    />
+                                ))}
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    ))}
+                </div>
             </section>
             <section className={styles.section}>
                 <h4 className={styles.sectionTitle}>{t('globalSettings.chatMessages.maxWidth.title')}</h4>

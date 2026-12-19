@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+// eslint-disable-next-line import/no-unresolved -- exports-map subpath resolves in Storybook/Vite
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DepartmentDataProtectionCard } from './index';
 
 const meta = {
@@ -47,6 +49,36 @@ export const Draft: Story = {
             de: '<p>Entwurf der Datenschutzerklärung – noch nicht veröffentlicht …</p>',
         },
         languages: ['de'],
+    },
+};
+
+/** #1724: the published text stays live while the editor holds a draft saved beside it. */
+export const PublishedWithPendingDraft: Story = {
+    args: {
+        departmentName: 'Schwangerschaftsberatung',
+        publicationStatus: 'PUBLISHED',
+        draftSavedAt: '2026-12-04T10:15:30',
+        onDiscardDraft: () => undefined,
+        initialContentByLanguage: {
+            de: '<h1>Datenschutzerklärung</h1><p>Überarbeitete Fassung – noch nicht veröffentlicht.</p>',
+        },
+        languages: ['de'],
+    },
+};
+
+/**
+ * Discarding the pending draft asks first and names the document (#1724): the snackbar channel is
+ * shared by all legal tiles, so a bare "Verwerfen" could delete another document's draft.
+ */
+export const DiscardDraftAsksFirst: Story = {
+    args: PublishedWithPendingDraft.args,
+    play: async ({ canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await page.findByRole('button', { name: 'Verwerfen' }));
+        const dialog = await page.findByRole('dialog');
+        // The dialog zooms in; wait until it has opened.
+        await waitFor(() => expect(dialog).toBeVisible());
+        await expect(within(dialog).getByRole('button', { name: 'Entwurf verwerfen' })).toBeVisible();
     },
 };
 

@@ -71,8 +71,7 @@ const agencyData: any = {
     content: { privacy: { de: '<p>published</p>' } },
 };
 const localKey = 'oriso-admin.legal.draft.privacy.1:user-7:agency:55';
-const renderContainer = () =>
-    render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" onSaveAgencyWide={h.saveAgencyWide} />);
+const renderContainer = () => render(<AgencyLegalTextContainer agencyData={agencyData} field="privacy" />);
 const cardProps = () => h.card.mock.calls.at(-1)?.[0];
 const storeLocalDraft = () =>
     window.localStorage.setItem(

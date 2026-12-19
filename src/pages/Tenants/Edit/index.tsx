@@ -2,6 +2,7 @@ import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Page } from '../../../components/Page';
 import routePathNames from '../../../appConfig';
+import { runtimeConfig } from '../../../config/runtimeConfig';
 import { useSingleTenantData } from '../../../hooks/useSingleTenantData';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
@@ -69,7 +70,7 @@ export const TenantEditOrAdd = () => {
                             titleKey: 'tenants.edit.tabs.legal',
                             iconName: 'legal',
                         },
-                        {
+                        !runtimeConfig.journeysEnabled && {
                             to: `/admin/tenants/${id}/erstantwort`,
                             titleKey: 'settings.subhead.erstantwort',
                             iconName: 'erstantwort',
