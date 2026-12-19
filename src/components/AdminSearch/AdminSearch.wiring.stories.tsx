@@ -192,7 +192,8 @@ const Shell = () => {
                         aria-label={COPY[i18n.language?.startsWith('de') ? 'de' : 'en'].region}
                         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                         tabIndex={0}
-                        style={{ height: 'calc(760px - 56px)', overflow: 'auto' }}
+                        className={layoutStyles.content}
+                        style={{ height: 'calc(760px - 56px)' }}
                     >
                         <CurrentPage />
                     </div>

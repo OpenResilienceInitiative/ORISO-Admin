@@ -109,17 +109,19 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                 ))}
 
                 {activityLogs && activityLogs.items.length > 0 && (
-                    <li className="menuSection" role="group" aria-label={activityLogs.label}>
-                        <span className="menuSectionLabel" lang={lang}>
-                            {activityLogs.label}
-                        </span>
-                        <ul className="menuSectionItems">
-                            {activityLogs.items.map((item) => (
-                                <li key={item.key} className="menuItem">
-                                    <NavItemLink item={item} lang={lang} currentPath={currentPath} />
-                                </li>
-                            ))}
-                        </ul>
+                    <li className="menuSection">
+                        <div role="group" aria-label={activityLogs.label}>
+                            <span className="menuSectionLabel" lang={lang}>
+                                {activityLogs.label}
+                            </span>
+                            <ul className="menuSectionItems">
+                                {activityLogs.items.map((item) => (
+                                    <li key={item.key} className="menuItem">
+                                        <NavItemLink item={item} lang={lang} currentPath={currentPath} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </li>
                 )}
             </ul>
