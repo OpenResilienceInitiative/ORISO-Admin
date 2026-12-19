@@ -1,24 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { caseSharingChangesEndpoint } from '../appConfig';
-import { caseSharingLogsUrl, toCaseSharingChanges } from './useCaseSharingLogsData';
+import { toCaseSharingChanges } from './useCaseSharingLogsData';
 
-describe('caseSharingLogsUrl', () => {
+describe('caseSharingChangesEndpoint', () => {
     it('targets the AgencyService agencyadmin endpoint', () => {
         expect(caseSharingChangesEndpoint).toMatch(/\/service\/agencyadmin\/agencies\/case-sharing-changes$/);
-    });
-
-    it('turns the 1-based table page into the 0-based backend page', () => {
-        expect(caseSharingLogsUrl({ page: 1, perPage: 20 })).toBe(`${caseSharingChangesEndpoint}?page=0&perPage=20`);
-        expect(caseSharingLogsUrl({ page: 3, perPage: 30 })).toBe(`${caseSharingChangesEndpoint}?page=2&perPage=30`);
-    });
-
-    it('adds the optional agency and keeps perPage within 1..100', () => {
-        expect(caseSharingLogsUrl({ page: 1, perPage: 500, agencyId: ' 5 ' })).toBe(
-            `${caseSharingChangesEndpoint}?agencyId=5&page=0&perPage=100`,
-        );
-        expect(caseSharingLogsUrl({ page: 0, perPage: 0, agencyId: '' })).toBe(
-            `${caseSharingChangesEndpoint}?page=0&perPage=1`,
-        );
     });
 });
 
