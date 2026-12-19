@@ -2,6 +2,7 @@ import type { AgencySettings } from '../../../../types/agency';
 import type { PolicyValue } from '../../../../types/permissionPolicy';
 import { stripAgencyAdminControls } from '../../../../api/agency/stripAgencyAdminControls';
 import {
+    type EffectivePolicy,
     applyPermissionConstraintsToSettings,
     getRestrictedFields,
     platformPresetValues,
@@ -28,21 +29,22 @@ export const agencyPermissionPolicies = (settings: AgencySettings = {}): Record<
     const denied = rule
         ? rule.mode === 'ENFORCED' && !rule.value
         : controls?.allowedPermissionToggles?.multipleSupervisors === false;
-    const centreChoice: PolicyValue<boolean> =
-        rule?.inherited === false
-            ? rule
-            : {
-                  value: own[multiple] === true,
-                  mode: 'SUGGESTED',
-                  inherited: typeof own[multiple] !== 'boolean',
-                  ...(rule && rule.value !== own[multiple] ? { suggestedValue: rule.value } : {}),
-              };
+    const ownMultiple = own[multiple];
+    const suggestion: EffectivePolicy = {
+        value: ownMultiple === true,
+        mode: 'SUGGESTED',
+        inherited: ownMultiple !== true && ownMultiple !== false,
+    };
+    if (rule && rule.value !== own[multiple]) {
+        suggestion.suggestedValue = rule.value;
+    }
+    const centreChoice: PolicyValue<boolean> = rule?.inherited === false ? rule : suggestion;
     const multiplePolicy: PolicyValue<boolean> = denied
         ? { value: false, mode: 'ENFORCED', inherited: true }
         : centreChoice;
     const fields = new Set([
         multiple,
-        ...Object.keys(values ?? {}).filter((field) => typeof values[field] === 'boolean'),
+        ...Object.keys(values ?? {}).filter((field) => values[field] === true || values[field] === false),
         ...Object.keys(backend ?? {}),
     ]);
     return Object.fromEntries(
