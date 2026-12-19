@@ -1578,6 +1578,7 @@
     "tenants.add.form.subdomain.invalid": "Die Subdomain darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten und muss mit einem Buchstaben oder einer Zahl beginnen und enden.",
     "tenants.add.form.address.label": "Adresse",
     "tenants.add.form.address.placeholder": "Straße, PLZ und Ort",
+    "tenants.form.address.missing": "Adresse fehlt. Bis sie eingetragen ist, zeigen E-Mails die Adresse des Plattformbetreibers.",
     "tenants.add.form.description.label": "Beschreibung",
     "tenants.add.form.description.placeholder": "Kurze Beschreibung des Trägers",
     "tenants.form.section.general": "Allgemein",

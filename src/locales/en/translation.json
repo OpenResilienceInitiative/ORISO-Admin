@@ -1746,6 +1746,7 @@
     "tenants.add.form.subdomain.invalid": "The subdomain may only contain lowercase letters, numbers and hyphens, and must start and end with a letter or number.",
     "tenants.add.form.address.label": "Address",
     "tenants.add.form.address.placeholder": "Street, postcode and city",
+    "tenants.form.address.missing": "Address missing. Until it is entered, e-mails show the platform operator's address.",
     "tenants.add.form.description.label": "Description",
     "tenants.add.form.description.placeholder": "Short description of the tenant",
     "tenants.form.section.general": "General",
