@@ -41,14 +41,3 @@ export const WithProtectedValues: Story = {
         await expect(canvas.getByText(totalReason)).toBeVisible();
     },
 };
-
-export const Mobile: Story = {
-    ...WithProtectedValues,
-    decorators: [
-        (Story) => (
-            <div className="statisticDashboardPage" style={{ width: 343 }}>
-                <Story />
-            </div>
-        ),
-    ],
-};

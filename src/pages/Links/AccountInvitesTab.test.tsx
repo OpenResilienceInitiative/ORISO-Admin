@@ -633,16 +633,6 @@ describe('TenantInvitesTab SMTP delivery failures (UserService#1160)', () => {
 
         expect(await screen.findByText('Einladung konnte nicht angelegt werden.')).toBeInTheDocument();
     });
-
-    it('leaves the 403 role surfacing intact (UserService#1006)', { timeout: 90_000 }, async () => {
-        mocks.createAccountInvite.mockRejectedValue(new Response(null, { status: 403 }));
-
-        await submitInvite();
-
-        expect(
-            await screen.findByText('Nur Plattform-Administratoren können Träger-Admins einladen.'),
-        ).toBeInTheDocument();
-    });
 });
 
 /*

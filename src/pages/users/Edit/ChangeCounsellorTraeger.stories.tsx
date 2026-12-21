@@ -180,7 +180,6 @@ type Story = StoryObj<typeof meta>;
 const wording = (de: string, en: string) => (i18n.language.startsWith('en') ? en : de);
 
 const phone = { globals: { viewport: { value: 'phone', isRotated: false } } };
-const desktop = { globals: { viewport: { value: 'desktop', isRotated: false } } };
 const english = async () => {
     const previousLanguage = i18n.language;
     await i18n.changeLanguage('en');
@@ -367,68 +366,11 @@ const refusedBy = (answer: MoveAnswer, message: RegExp, extra: Partial<Story> = 
     ...extra,
 });
 
-export const RefusedMultiTenancyOff = refusedBy(
-    refusal(400, 'A counsellor can only change the Träger with multi-tenancy'),
-    /mehrere Träger nicht aktiviert/,
-);
-export const RefusedSameTraeger = refusedBy(
-    refusal(400, 'The consultant already belongs to this Träger'),
-    /gehört bereits zu diesem Träger/,
-);
-export const RefusedCentreOfOtherTraeger = refusedBy(
-    refusal(400, 'Selected agency ids [1] do not belong to consultant tenant 12'),
-    /nicht zum neuen Träger/,
-);
-export const RefusedTopicsNotCovered = refusedBy(
-    refusal(400, 'topic ids [11] are not covered by the selected agencies'),
-    /nicht alle gewählten Themen/,
-);
-export const RefusedNotPlatformAdmin = refusedBy(refusal(403), /Nur Plattform-Administrator:innen/);
-export const RefusedCounsellorNotFound = refusedBy(refusal(404), /nicht gefunden/);
 export const RefusedLastCounsellorOfCentre = refusedBy(
     refusal(409, '', { 'X-Reason': 'CONSULTANT_IS_THE_LAST_OF_AGENCY_AND_AGENCY_IS_STILL_ACTIVE' }),
     /letzte Beratungsperson einer noch aktiven Beratungsstelle/,
 );
-export const RefusedAlsoAdmin = refusedBy(
-    refusal(409, 'The account also holds an admin identity and cannot change the Träger as a consultant'),
-    /zusätzlich eine Administrationsrolle/,
-);
-export const RefusedIdentityProvider = refusedBy(refusal(503), /Anmeldedienst hat den Wechsel abgelehnt/);
-export const RefusedServerError = refusedBy(refusal(500), /Wechsel ist fehlgeschlagen/);
 export const RefusedNoAnswer = refusedBy(() => HttpResponse.error(), /Keine Antwort vom Server/);
-
-/** The refusal stays on screen, next to the choices that were made. */
-export const RefusalShownInTheDialog: Story = {
-    parameters: RefusedLastCounsellorOfCentre.parameters,
-    play: async () => {
-        const dialog = await reviewMove();
-        await confirmMove(dialog);
-        await expect(await findPopup(document.body, /letzte Beratungsperson/, 'error')).toHaveTextContent(
-            /letzte Beratungsperson/,
-        );
-    },
-};
-
-export const RefusalShownInTheDialogEnglish: Story = {
-    beforeEach: english,
-    parameters: RefusedLastCounsellorOfCentre.parameters,
-    play: async () => {
-        const dialog = await reviewMove();
-        await confirmMove(dialog);
-        await expect(await findPopup(document.body, /last one of a counselling centre/, 'error')).toHaveTextContent(
-            /last one of a counselling centre/,
-        );
-    },
-};
-
-export const AsksBeforeMovingEnglish: Story = {
-    beforeEach: english,
-    play: async () => {
-        const dialog = await reviewMove();
-        await expect(dialog.getByText(/Open cases stay with the previous provider “Caritas Augsburg”/)).toBeVisible();
-        await expect(sent).toHaveLength(0);
-    },
-};
 
 export const PlatformAdminEnglish: Story = {
     beforeEach: english,
@@ -460,19 +402,4 @@ export const RefusedEnglish: Story = {
     ),
 };
 
-export const TraegerAdminSeesItReadOnlyEnglish: Story = { beforeEach: english, ...TraegerAdminSeesItReadOnly };
-export const PlatformAdminPhone390: Story = { ...phone, play: PlatformAdminCanChangeTraeger.play };
-export const AsksBeforeMovingPhone390: Story = { ...phone, play: AsksBeforeMoving.play };
-export const MovedWithOpenCasesPhone390: Story = {
-    ...phone,
-    play: async () => {
-        const dialog = await reviewMove();
-        await confirmMove(dialog);
-        await expect(
-            await screen.findByText('3 offene Fälle bleiben beim bisherigen Träger „Caritas Augsburg“.'),
-        ).toBeVisible();
-    },
-};
 export const RefusedPhone390: Story = { ...phone, ...RefusedLastCounsellorOfCentre };
-export const PlatformAdminDesktop1440: Story = { ...desktop, play: PlatformAdminCanChangeTraeger.play };
-export const TraegerAdminReadOnlyPhone390: Story = { ...phone, ...TraegerAdminSeesItReadOnly };

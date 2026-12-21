@@ -341,11 +341,6 @@ export const TranslatedWithAi: Story = {
     },
 };
 
-/** Departure with a question step: the long debt flow. */
-export const DepartureWithQuestions: Story = {
-    args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure' }) },
-};
-
 /** The question step of the debt flow, opened. */
 export const EditingQuestions: Story = {
     args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure', stepId: 'debt-situation' }) },
