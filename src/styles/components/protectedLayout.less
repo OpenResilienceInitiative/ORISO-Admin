@@ -196,14 +196,14 @@
             }
 
             // Build label under "Verlassen" (ORISO-Admin#1778): small, muted, never a target.
-            // It grows with the text size up to 12px and stays on one line, so at 200 % text
-            // the rail still fits a 1280x800 laptop without the upper list scrolling
-            // (ORISO-Admin#1742). It is a build stamp for screenshots, not reading content.
+            // It grows with the text size like all text (ORISO-Admin#1742) but starts small and
+            // tight, so at 200 % text it stays on one line and the rail still fits a 1280x800
+            // laptop without the upper list scrolling. It is a build stamp, not reading content.
             .sidebarBuildIdentity {
                 width: 100%;
                 color: var(--admin-stage-on-surface-muted, #edccce);
-                font-size: min(0.5625rem, 12px);
-                line-height: 1.1;
+                font-size: 0.5rem;
+                line-height: 1.25;
                 overflow-wrap: break-word;
                 text-align: center;
                 white-space: normal;
