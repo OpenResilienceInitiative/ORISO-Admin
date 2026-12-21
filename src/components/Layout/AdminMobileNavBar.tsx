@@ -7,6 +7,7 @@ import { useMobileNav } from '../AdminMobileNav/MobileNavContext';
 import { useAdminSearch } from '../AdminSearch';
 import { NavGlyph, type NavGlyphName } from '../NavGlyph';
 import type { AdminSidebarNavItem } from './AdminSidebar';
+import { BuildIdentityLabel } from './BuildIdentityLabel';
 import { UrlNavIcon } from './NavIcon';
 import type { AdminNavSubsection } from './adminNavTree';
 import { resolveActiveNavKey } from './resolveActiveNavKey';
@@ -137,6 +138,7 @@ export const AdminMobileNavBar = ({ account, currentPath, items, logout, tree = 
             onOpenGlobalSearch={adminSearch.available ? (trigger) => adminSearch.open(trigger) : undefined}
             searchOpen={adminSearch.isOpen}
             tabKeys={TAB_KEYS}
+            menuFooter={<BuildIdentityLabel />}
             onSectionSelect={(key) => {
                 if (key === LOGOUT_KEY) {
                     logout.onLogout();
