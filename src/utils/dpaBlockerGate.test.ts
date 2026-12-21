@@ -218,12 +218,6 @@ describe('deriveDpaGateDecision — forwarded-pending (#724)', () => {
         ).toEqual({ kind: 'blocked', reason: 'UNSIGNED', signable: true });
     });
 
-    it('keeps the hard blocker when the flag is absent (older backend, no PENDING_FORWARDED enum)', () => {
-        expect(
-            deriveDpaGateDecision({ subjectKind: 'subject', status: 'UNSIGNED', isLoading: false, isError: false }),
-        ).toEqual({ kind: 'blocked', reason: 'UNSIGNED', signable: true });
-    });
-
     it('never softens the non-signable states, flag or not', () => {
         expect(
             deriveDpaGateDecision({

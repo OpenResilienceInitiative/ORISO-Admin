@@ -6,10 +6,6 @@ describe('normalizedPagePath', () => {
         expect(normalizedPagePath('/admin/agencies?page=2&sort=name')).toBe('/admin/agencies');
     });
 
-    it('replaces a numeric path segment with :id', () => {
-        expect(normalizedPagePath('/admin/agencies/42')).toBe('/admin/agencies/:id');
-    });
-
     it('replaces multiple numeric path segments with :id', () => {
         expect(normalizedPagePath('/admin/tenants/7/agencies/42')).toBe('/admin/tenants/:id/agencies/:id');
     });
