@@ -365,6 +365,13 @@ export const TextSize200Laptop: Story = {
         const { upper } = await expectRailIntact(canvasElement);
         await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
         await expect(canvas.getByRole('link', { name: 'Logs' })).toBeVisible();
+        // The build label (ORISO-Admin#1778) stays on one line inside the rail.
+        const label = canvasElement.querySelector<HTMLElement>('.sidebarBuildIdentity')!;
+        const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+        await expect(label.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight + 1);
+        await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            canvasElement.querySelector('.ant-layout-sider')!.getBoundingClientRect().bottom + 1,
+        );
     },
 };
 
