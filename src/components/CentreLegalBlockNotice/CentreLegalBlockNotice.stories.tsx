@@ -20,7 +20,7 @@ export const Blocked: Story = {
         onOpenLegalTexts: fn(),
     },
     play: async ({ args, canvas, userEvent }) => {
-        await expect(canvas.getByRole('status')).toHaveTextContent(
+        await expect(canvas.getByTestId('centre-legal-block-notice')).toHaveTextContent(
             'Datenschutzerklärung, Impressum, Einwilligungstext',
         );
         await userEvent.click(canvas.getByRole('button', { name: 'Rechtstexte öffnen' }));
@@ -42,13 +42,15 @@ export const SomeTopicsBlocked: Story = {
         onOpenLegalTexts: fn(),
     },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole('status')).toHaveTextContent('Einzelne Themen sind gesperrt');
+        await expect(canvas.getByTestId('centre-legal-block-notice')).toHaveTextContent(
+            'Einzelne Themen sind gesperrt',
+        );
     },
 };
 
 export const Released: Story = {
     args: { centre: { restrictions: [], missingLegalTexts: [], legallyBlockedTopicIds: [] } },
     play: async ({ canvas }) => {
-        await expect(canvas.queryByRole('status')).toBeNull();
+        await expect(canvas.queryByTestId('centre-legal-block-notice')).toBeNull();
     },
 };

@@ -25,7 +25,6 @@ export const CentreLegalBlockNotice = ({ centre, onOpenLegalTexts }: CentreLegal
 
     return (
         <HintText
-            role="status"
             tone="error"
             data-testid="centre-legal-block-notice"
             title={t(blocked ? 'agency.legalBlock.title' : 'agency.legalBlock.partlyTitle')}
