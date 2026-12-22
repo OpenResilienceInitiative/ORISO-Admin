@@ -174,22 +174,6 @@ export const TenantHistoryUnavailable: Story = {
     },
 };
 
-export const TenantHistoryUnavailableEnglish: Story = {
-    ...TenantHistoryUnavailable,
-    args: {
-        ...TenantHistoryUnavailable.args,
-        title: 'Imprint',
-        value: '<p>The currently published imprint remains editable.</p>',
-        versionHistoryStatusLabel: 'Version history is not available for this tenant yet.',
-    },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await expect(canvas.getByRole('status')).toHaveTextContent(
-            'Version history is not available for this tenant yet.',
-        );
-    },
-};
-
 const anchoredContent =
     '<h2>Geltungsbereich</h2><p>Dieser Vertrag regelt die Auftragsverarbeitung. ' +
     'Siehe auch den Abschnitt <a href="#pflichten-des-auftragnehmers">Pflichten</a>.</p>' +

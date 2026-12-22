@@ -169,31 +169,6 @@ export const AllVariants: Story = {
     },
 };
 
-const variantStory = (id: string): Story => {
-    const variant = FIGMA_VARIANTS.find((candidate) => candidate.id === id) as Variant;
-    return {
-        name: variant.label,
-        args: variant.props,
-        parameters: { design: { type: 'figma', url: FIGMA.replace('53977-33575', variant.figma.replace(':', '-')) } },
-        render: (args) => (
-            <FigmaWidth>
-                <Snackbar {...args} onClose={noop} />
-            </FigmaWidth>
-        ),
-    };
-};
-
-export const SingleLine = variantStory('single');
-export const SingleLineWithClose = variantStory('single-close');
-export const SingleLineWithAction = variantStory('single-action');
-export const SingleLineWithActionAndClose = variantStory('single-action-close');
-export const TwoLine = variantStory('two');
-export const TwoLineWithClose = variantStory('two-close');
-export const TwoLineWithAction = variantStory('two-action');
-export const TwoLineWithActionAndClose = variantStory('two-action-close');
-export const TwoLineWithLongerAction = variantStory('two-longer-action');
-export const TwoLineWithLongerActionAndClose = variantStory('two-longer-action-close');
-
 /** Figma "Building blocks": the text action and the close affordance in all four interaction states. */
 export const BuildingBlocks: Story = {
     render: () => {
