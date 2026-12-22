@@ -1917,6 +1917,7 @@
     "tenants.appSettings.otherFunctions.title": "Weitere Funktionen",
     "tileHelp.otherFunctions.essence": "Funktionen des Trägers, die zu keiner Gesprächsart gehören.",
     "home.settings.description.app-settings": "Themen und Statistik für Beratende",
+    "home.settings.description.deletion": "Wann ORISO etwas löscht (nur lesen)",
     "tenants.appSettings.otherFunctions.topicsStatistics.note": "Gelten für den ganzen Träger und alle seine Beratungsstellen.",
     "tenants.appSettings.otherFunctions.statistics.description": "Beratende sehen ihre eigenen Zahlen auf ihrer Startseite und in ihrem Profil.",
     "tenants.appSettings.otherFunctions.agencyLinkLabel.title": "Hinweis „über Beratungsstellen-Link“",

@@ -1,5 +1,8 @@
 import routePathNames from '../appConfig';
 import { runtimeConfig } from '../config/runtimeConfig';
+import { canOpenTenantLegalSettings } from './agencyAdminLanding';
+import type { HasRoleFn } from './caseHandoverAccess';
+import { canReadDeletionRules } from './deletionRulesAccess';
 import { PermissionAction } from '../enums/PermissionAction';
 import { Resource } from '../enums/Resource';
 
@@ -15,6 +18,8 @@ type SettingsTabsContext = {
     shouldShowThemeSettings: boolean;
     can: (action: PermissionAction | PermissionAction[], resource: Resource) => boolean;
     isTenantSettingsEditEnabled: boolean;
+    /** Needed for the role-bound tabs: the deletion rules, and no Träger legal tab for agency admins. */
+    hasRole?: HasRoleFn;
 };
 
 const compactTabs = (tabs: Array<SettingsTab | false | null | undefined>): SettingsTab[] =>
@@ -26,6 +31,7 @@ export const getSettingsTabs = ({
     shouldShowThemeSettings,
     can,
     isTenantSettingsEditEnabled,
+    hasRole = () => false,
 }: SettingsTabsContext): SettingsTab[] => {
     const base = routePathNames.themeSettings;
 
@@ -100,7 +106,10 @@ export const getSettingsTabs = ({
                 titleKey: 'settings.subhead.view',
                 iconName: 'appearance',
             },
-        (can(PermissionAction.Read, Resource.LegalText) || can(PermissionAction.Update, Resource.LegalText)) && {
+        canOpenTenantLegalSettings(
+            can(PermissionAction.Read, Resource.LegalText) || can(PermissionAction.Update, Resource.LegalText),
+            hasRole,
+        ) && {
             to: `${base}/legal`,
             titleKey: 'settings.subhead.legal',
             iconName: 'legal',
@@ -127,6 +136,11 @@ export const getSettingsTabs = ({
                 titleKey: 'tenants.edit.tabs.appSettings',
                 iconName: 'functionalities',
             },
+        canReadDeletionRules(isSuperAdmin, hasRole) && {
+            to: `${base}/deletion`,
+            titleKey: 'globalSettings.deletion.title',
+            iconName: 'deletion',
+        },
     ]);
 };
 

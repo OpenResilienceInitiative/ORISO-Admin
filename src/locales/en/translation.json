@@ -1771,6 +1771,7 @@
     "tenants.appSettings.otherFunctions.title": "More functions",
     "tileHelp.otherFunctions.essence": "Functions of the provider that belong to no conversation type.",
     "home.settings.description.app-settings": "Topics and counsellor statistics",
+    "home.settings.description.deletion": "When ORISO deletes something (read only)",
     "tenants.appSettings.otherFunctions.topicsStatistics.note": "Apply to the whole provider and all its counselling centres.",
     "tenants.appSettings.sessionData.label": "Session data",
     "tenants.appSettings.smtp.from": "Sender email",

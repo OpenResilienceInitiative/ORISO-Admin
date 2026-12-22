@@ -1,4 +1,5 @@
 import routePathNames from '../../appConfig';
+import { canReadDeletionRules } from '../../constants/deletionRulesAccess';
 import { canOpenTenantLegalSettings } from '../../constants/agencyAdminLanding';
 import {
     canReadCaseHandoverAdmin,
@@ -129,6 +130,7 @@ export const buildAdminNavItems = ({
     ];
 
     const canSeeSettingsMenu =
+        canReadDeletionRules(isSuperAdmin, hasRole) ||
         can(PermissionAction.Read, Resource.Tenant) ||
         canOpenTenantLegalSettings(can(PermissionAction.Read, Resource.LegalText), hasRole);
     const canSeeCounsellorLogs = canSeeSupervisorLogs(isSuperAdmin, can);

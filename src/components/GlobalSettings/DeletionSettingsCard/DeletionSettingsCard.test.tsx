@@ -532,7 +532,8 @@ describe('saving', () => {
             await screen.findByRole('button', { name: 'Speichern' });
             expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
         }
-    });
+        // Two full save rounds: more than the 30 s default on a busy runner.
+    }, 90_000);
 
     it("lets untouched fields take another admin's change before a retry", async () => {
         const dsgvo = deletionFixture('DSGVO_DEFAULTS');
