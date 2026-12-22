@@ -27,6 +27,8 @@ interface Props {
     /** Stored notes; undefined while loading or when they could not be read. */
     value?: PlatformLegalNote;
     isLoading?: boolean;
+    /** A save is running. The form stays mounted, so a failed save keeps the draft. */
+    isSaving?: boolean;
     /** The stored notes could not be read, so saving would overwrite them blindly. */
     loadFailed?: boolean;
     onSave: (note: PlatformLegalNote, options?: { onError?: () => void }) => void;
@@ -39,7 +41,7 @@ interface Props {
  * login screen before a Beratungsstelle is chosen. Not the legal documents Träger adopt: those are
  * maintained in the legal editors. An empty language shows the text shipped with the app.
  */
-export const PlatformLegalNoteCard = ({ value, isLoading, loadFailed, onSave, disabled }: Props) => {
+export const PlatformLegalNoteCard = ({ value, isLoading, isSaving, loadFailed, onSave, disabled }: Props) => {
     const { t } = useTranslation();
     const [language, setLanguage] = useState<string>(MODULE_LANGUAGES[0]);
 
@@ -53,7 +55,7 @@ export const PlatformLegalNoteCard = ({ value, isLoading, loadFailed, onSave, di
             subTitleKey="globalSettings.platformLegalNote.description"
             initialValues={{ imprint: value?.imprint ?? {}, dataProtection: value?.dataProtection ?? {} }}
             isLoading={isLoading}
-            allowEdit={!disabled && !isLoading && !loadFailed}
+            allowEdit={!disabled && !isLoading && !isSaving && !loadFailed}
             editButtonPlacement="footer"
             note={{
                 icon: <PublicOutlinedIcon />,
@@ -63,7 +65,7 @@ export const PlatformLegalNoteCard = ({ value, isLoading, loadFailed, onSave, di
             }}
             onSave={(values: PlatformLegalNote, options) => onSave(values, options)}
         >
-            {({ form }) => (
+            {() => (
                 <div className={styles.content}>
                     <LanguageRadioGroup
                         label={t('globalSettings.platformLegalNote.language')}
@@ -72,7 +74,7 @@ export const PlatformLegalNoteCard = ({ value, isLoading, loadFailed, onSave, di
                         options={MODULE_LANGUAGES.map((code) => ({
                             language: code,
                             state: t(
-                                KINDS.some((kind) => form.getFieldValue([kind, code])?.trim())
+                                KINDS.some((kind) => value?.[kind]?.[code]?.trim())
                                     ? 'globalSettings.platformLegalNote.maintained'
                                     : 'globalSettings.platformLegalNote.default',
                             ),
@@ -107,7 +109,12 @@ export const PlatformLegalNoteCardContainer = () => {
         queryKey: [PLATFORM_LEGAL_NOTE_KEY],
         queryFn: getPlatformLegalNote,
         enabled: isSuperAdmin,
-        staleTime: 60_000,
+        // A new answer rebuilds the form: never fetch underneath an open draft, and
+        // start every visit from a fresh read.
+        staleTime: Infinity,
+        gcTime: 0,
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
     });
     const mutation = useMutation({
         mutationFn: updatePlatformLegalNote,
@@ -120,7 +127,8 @@ export const PlatformLegalNoteCardContainer = () => {
     return (
         <PlatformLegalNoteCard
             value={query.data}
-            isLoading={isSuperAdmin && (query.isLoading || mutation.isPending)}
+            isLoading={isSuperAdmin && query.isLoading}
+            isSaving={mutation.isPending}
             loadFailed={query.isError}
             disabled={!isSuperAdmin}
             onSave={(note, options) =>
