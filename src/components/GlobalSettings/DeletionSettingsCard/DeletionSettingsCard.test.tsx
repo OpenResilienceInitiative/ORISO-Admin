@@ -526,12 +526,14 @@ describe('saving', () => {
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
-        for (const attempt of [1, 2]) {
+        const failAndCheckDraft = async (attempt: number) => {
             await userEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
             await waitFor(() => expect(failures).toBe(attempt));
             await screen.findByRole('button', { name: 'Speichern' });
             expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
-        }
+        };
+        await failAndCheckDraft(1);
+        await failAndCheckDraft(2);
         // Two full save rounds: more than the 30 s default on a busy runner.
     }, 90_000);
 
