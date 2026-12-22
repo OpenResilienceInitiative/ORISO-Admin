@@ -66,7 +66,9 @@ it('keeps the draft when newer notes arrive while editing, and shows them after 
     vi.mocked(getPlatformLegalNote).mockResolvedValue({ imprint: { de: 'Fremd.' }, dataProtection: {} });
     await act(async () => {
         await client.invalidateQueries();
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
     });
 
     expect(imprint()).toHaveValue('Neu.');
@@ -82,8 +84,42 @@ it('shows newer notes while nobody is editing', async () => {
     vi.mocked(getPlatformLegalNote).mockResolvedValue({ imprint: { de: 'Fremd.' }, dataProtection: {} });
     await act(async () => {
         await client.invalidateQueries();
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
     });
 
     await waitFor(() => expect(imprint()).toHaveValue('Fremd.'));
+});
+
+it('keeps the draft when newer notes arrived while editing and saving then fails', async () => {
+    let fail: (error: Error) => void = () => {};
+    vi.mocked(updatePlatformLegalNote).mockReturnValue(
+        new Promise((_resolve, reject) => {
+            fail = reject;
+        }),
+    );
+    const client = new QueryClient();
+    renderContainer(client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+    await userEvent.clear(imprint());
+    await userEvent.type(imprint(), 'Neu.');
+    vi.mocked(getPlatformLegalNote).mockResolvedValue({ imprint: { de: 'Fremd.' }, dataProtection: {} });
+    await act(async () => {
+        await client.invalidateQueries();
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await act(async () => {
+        fail(new Error('offline'));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+    });
+
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeInTheDocument();
+    expect(imprint()).toHaveValue('Neu.');
 });

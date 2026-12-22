@@ -31,23 +31,24 @@ interface Props {
     isSaving?: boolean;
     /** The stored notes could not be read, so saving would overwrite them blindly. */
     loadFailed?: boolean;
-    onSave: (note: PlatformLegalNote, options?: { onError?: () => void }) => void;
+    onSave: (note: PlatformLegalNote, options?: { onError?: () => void; onSuccess?: () => void }) => void;
     /** ORISO rule: superadmin-only settings are never hidden, only disabled. */
     disabled?: boolean;
 }
 
 /**
  * The form reads its initial values once. Newer stored notes are taken over only while nobody is
- * editing, so a background refetch never replaces an open draft; cancelling shows them.
+ * editing or saving, so neither a background refetch nor a failed save loses the draft;
+ * cancelling shows them.
  */
-const StoredNotes = ({ value, editing, reset }: { value?: PlatformLegalNote; editing: boolean; reset: () => void }) => {
+const StoredNotes = ({ value, hold, reset }: { value?: PlatformLegalNote; hold: boolean; reset: () => void }) => {
     const shown = useRef(JSON.stringify(value));
     useEffect(() => {
         const stored = JSON.stringify(value);
-        if (editing || stored === shown.current) return;
+        if (hold || stored === shown.current) return;
         shown.current = stored;
         reset();
-    }, [editing, reset, value]);
+    }, [hold, reset, value]);
     return null;
 };
 
@@ -59,6 +60,8 @@ const StoredNotes = ({ value, editing, reset }: { value?: PlatformLegalNote; edi
 export const PlatformLegalNoteCard = ({ value, isLoading, isSaving, loadFailed, onSave, disabled }: Props) => {
     const { t } = useTranslation();
     const [language, setLanguage] = useState<string>(MODULE_LANGUAGES[0]);
+    // Set in the same update that closes the card on save; `isSaving` arrives a tick later.
+    const [submitting, setSubmitting] = useState(false);
 
     return (
         <CardEditable
@@ -76,11 +79,20 @@ export const PlatformLegalNoteCard = ({ value, isLoading, isSaving, loadFailed, 
                     loadFailed ? 'globalSettings.platformLegalNote.loadError' : 'globalSettings.platformLegalNote.help',
                 ),
             }}
-            onSave={(values: PlatformLegalNote, options) => onSave(values, options)}
+            onSave={(values: PlatformLegalNote, options) => {
+                setSubmitting(true);
+                onSave(values, {
+                    onSuccess: () => setSubmitting(false),
+                    onError: () => {
+                        options?.onError?.();
+                        setSubmitting(false);
+                    },
+                });
+            }}
         >
             {({ form, editing }) => (
                 <div className={styles.content}>
-                    <StoredNotes value={value} editing={editing} reset={() => form.resetFields()} />
+                    <StoredNotes value={value} hold={editing || submitting} reset={() => form.resetFields()} />
                     <LanguageRadioGroup
                         label={t('globalSettings.platformLegalNote.language')}
                         value={language}
@@ -147,6 +159,7 @@ export const PlatformLegalNoteCardContainer = () => {
             disabled={!isSuperAdmin}
             onSave={(note, options) =>
                 mutation.mutate(note, {
+                    onSuccess: () => options?.onSuccess?.(),
                     onError: () => {
                         notification.error({ message: t('globalSettings.platformLegalNote.saveError') });
                         options?.onError?.();
