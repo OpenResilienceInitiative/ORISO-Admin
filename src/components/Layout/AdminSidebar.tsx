@@ -1,5 +1,6 @@
 import { Layout } from 'antd';
 import { NavLink } from 'react-router-dom';
+import { BuildIdentityLabel } from './BuildIdentityLabel';
 import { NavIcon } from './NavIcon';
 
 const { Sider } = Layout;
@@ -140,6 +141,11 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                             {logout.label}
                         </span>
                     </button>
+                </li>
+
+                {/* Always on screen after login, so every screenshot names the build (ORISO-Admin#1778). */}
+                <li className="sidebarBuildIdentity">
+                    <BuildIdentityLabel />
                 </li>
             </ul>
         </nav>

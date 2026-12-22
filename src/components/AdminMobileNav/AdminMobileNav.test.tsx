@@ -255,3 +255,27 @@ describe('AdminMobileNav', () => {
         expect(screen.queryByRole('button', { name: 'Überall suchen' })).not.toBeInTheDocument();
     });
 });
+
+describe('AdminMobileNav menu footer', () => {
+    it('shows the footer at the end of the open menu card only', async () => {
+        render(
+            <MemoryRouter>
+                <AdminMobileNav
+                    sections={sections}
+                    accountItems={[{ key: 'logout', label: 'Verlassen' }]}
+                    activeSectionKey="settings"
+                    labels={labels}
+                    menuFooter={<span data-testid="menu-footer">v2.0.21 - abc1234</span>}
+                />
+            </MemoryRouter>,
+        );
+
+        expect(screen.queryByTestId('menu-footer')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Mehr' }));
+
+        const menu = screen.getByRole('dialog', { name: 'Mehr' });
+        const footer = within(menu).getByTestId('menu-footer');
+        expect(footer).toHaveTextContent('v2.0.21 - abc1234');
+        expect(menu.lastElementChild).toContainElement(footer);
+    });
+});
