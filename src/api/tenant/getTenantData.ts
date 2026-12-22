@@ -5,7 +5,7 @@ import { getAccessTokenForRequests } from '../auth/auth';
 import parseJwt from '../../utils/parseJWT';
 import { decodeTenantBrandingAssets } from '../../utils/decodeTenantAsset';
 
-const getTenantData = (tenantData: TenantData, useMultiTenancyWithSingleDomain: boolean) => {
+const getTenantData = (tenantData: TenantData, useMultiTenancyWithSingleDomain: boolean, signal?: AbortSignal) => {
     const accessToken = getAccessTokenForRequests();
 
     let tenantId = tenantData.id;
@@ -32,6 +32,7 @@ const getTenantData = (tenantData: TenantData, useMultiTenancyWithSingleDomain: 
         method: FETCH_METHODS.GET,
         skipAuth: false,
         responseHandling: [],
+        signal,
     }).then((response: any) => {
         const checkNull = (value: string | null) => (!value ? '' : value);
         const result = {

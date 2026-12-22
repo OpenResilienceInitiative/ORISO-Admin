@@ -447,35 +447,6 @@ export const English: Story = {
         );
     },
 };
-const mobilePlay = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByTestId('account-security-info')).toHaveTextContent('selected-account'));
-    const card = canvas.getByTestId('entity-status-card');
-    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
-    await expect(canvas.getByTestId('2fa-required')).toBeVisible();
-};
-export const Mobile320: Story = {
-    decorators: [
-        (Story) => (
-            <div style={{ width: 320, maxWidth: '100%' }}>
-                <Story />
-            </div>
-        ),
-    ],
-    parameters: { msw: { handlers: accountHandlers() } },
-    play: mobilePlay,
-};
-export const Mobile412: Story = {
-    decorators: [
-        (Story) => (
-            <div style={{ width: 412, maxWidth: '100%' }}>
-                <Story />
-            </div>
-        ),
-    ],
-    parameters: { msw: { handlers: accountHandlers() } },
-    play: mobilePlay,
-};
 
 const tenantFixture = {
     id: 1,

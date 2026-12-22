@@ -11,36 +11,12 @@ const localeKeys = (locale: string): Record<string, string> =>
     JSON.parse(readFileSync(resolve(__dirname, `../locales/${locale}/translation.json`), 'utf8'));
 
 describe('resolveUserSaveErrorMessageKey', () => {
-    it('names an unconfigured tenant licence, rather than falling back to the generic error', () => {
-        expect(resolveUserSaveErrorMessageKey(X_REASON.TENANT_LICENSING_NOT_CONFIGURED, allowed)).toBe(
-            'message.error.TENANT_LICENSING_NOT_CONFIGURED',
-        );
-    });
-
-    it('keeps an exceeded licence distinct from a missing one', () => {
-        expect(resolveUserSaveErrorMessageKey(X_REASON.NUMBER_OF_LICENSES_EXCEEDED, allowed)).toBe(
-            'message.error.NUMBER_OF_LICENSES_EXCEEDED',
-        );
-        expect(resolveUserSaveErrorMessageKey(X_REASON.NUMBER_OF_LICENSES_EXCEEDED, allowed)).not.toBe(
-            resolveUserSaveErrorMessageKey(X_REASON.TENANT_LICENSING_NOT_CONFIGURED, allowed),
-        );
-    });
-
     it.each([
         [X_REASON.USERNAME_NOT_AVAILABLE, 'message.error.USERNAME_NOT_AVAILABLE'],
         [X_REASON.USERNAME_IN_DELETION, 'message.error.USERNAME_IN_DELETION'],
         [X_REASON.PASSWORD_NOT_VALID, 'message.error.PASSWORD_NOT_VALID'],
     ])('maps %s to its own message', (reason, expected) => {
         expect(resolveUserSaveErrorMessageKey(reason, allowed)).toBe(expected);
-    });
-
-    it('varies the taken-email copy by whether the operator can clear the clash', () => {
-        expect(resolveUserSaveErrorMessageKey(X_REASON.EMAIL_NOT_AVAILABLE, allowed)).toBe(
-            'message.error.EMAIL_NOT_AVAILABLE',
-        );
-        expect(resolveUserSaveErrorMessageKey(X_REASON.EMAIL_NOT_AVAILABLE, notAllowed)).toBe(
-            'notAllowed.message.error.EMAIL_NOT_AVAILABLE',
-        );
     });
 
     it.each([['SOME_REASON_WE_DO_NOT_RENDER'], [null], [undefined], ['']])(

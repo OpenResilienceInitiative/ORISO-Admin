@@ -1,8 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse, delay } from 'msw';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import type { SupervisorLogEntry } from '../../../types/supervisorLogs';
+import {
+    AGENCY_SCOPE,
+    PLATFORM_SCOPE,
+    TRAEGER,
+    desktop,
+    expectTableLayout,
+    inContainer,
+    ownAgencyPickerHandlers,
+    OWN_AGENCY_ID,
+    phone,
+    pickerHandlers,
+    withScope,
+} from '../../../utils/storybook/logStoryFixtures';
 import { SupervisorLogsPage } from './index';
 
 // GET .../service/users/supervisors/logs — `*` matches any configured origin.
@@ -12,93 +24,156 @@ const ENTRIES: SupervisorLogEntry[] = [
     {
         relationId: 31,
         sessionId: 261,
+        tenantId: 3,
+        tenantName: TRAEGER,
+        agencyId: 12,
+        agencyName: 'Suchtberatung Springfield',
         action: 'REPLACED',
-        eventDate: '2026-11-24T10:02:00.000Z',
+        eventDate: '2026-12-10T13:00:00Z',
         supervisorConsultantId: 'c-blinky',
+        supervisorUsername: 'blinky_at_oriso.org',
         supervisorName: 'Blinky Fish',
         previousSupervisorConsultantId: 'c-mona',
         previousSupervisorName: 'Mona Simpson',
         actorConsultantId: 'c-bart',
         actorName: 'Bart Simpson',
         notes: 'Mona Simpson ist ab Dezember in Elternzeit.',
-        reasonCode: 'PEER_SUPPORT',
     },
     {
         relationId: 30,
         sessionId: 261,
+        tenantId: 3,
+        tenantName: TRAEGER,
+        agencyId: 12,
+        agencyName: 'Suchtberatung Springfield',
         action: 'ADDED',
-        eventDate: '2026-11-17T08:40:00.000Z',
+        eventDate: '2026-12-09T08:40:00Z',
         supervisorConsultantId: 'c-mona',
         supervisorName: 'Mona Simpson',
         actorConsultantId: 'c-bart',
         actorName: 'Bart Simpson',
         notes: 'Fallbesprechung zur Gesprächsführung',
-        reasonCode: 'PEER_SUPPORT',
     },
     {
         relationId: 12,
         sessionId: 198,
+        tenantId: 3,
+        tenantName: TRAEGER,
+        agencyId: 14,
+        agencyName: 'Schwangerschaftsberatung Springfield',
         action: 'REMOVED',
-        eventDate: '2026-11-10T15:20:00.000Z',
-        supervisorConsultantId: 'c-selma',
-        supervisorUsername: 'selma.b',
-        actorConsultantId: 'c-herb',
-        actorName: 'Herb Powell',
-        notes: 'Einarbeitung abgeschlossen',
+        eventDate: '2026-12-01T15:30:00Z',
+        supervisorConsultantId: 'c-edna',
+        supervisorName: 'Edna Krabappel',
+        // Removals recorded before #2494 have no actor: "Unbekannt", never a login.
+        actorConsultantId: null,
+        actorUsername: null,
+        actorName: null,
     },
 ];
 
-const logsResponse = (entries: SupervisorLogEntry[]) =>
-    HttpResponse.json({ data: entries, total: entries.length, page: 1, perPage: 20 });
+const LONG: SupervisorLogEntry[] = Array.from({ length: 20 }, (_, index) => ({
+    ...ENTRIES[index % ENTRIES.length],
+    relationId: 100 + index,
+    tenantName: 'Caritas-Verband für die Erzdiözese Springfield-Shelbyville e. V.',
+    agencyName: 'Psychologische Beratungsstelle für Ehe-, Familien- und Lebensfragen Springfield-Nord',
+    supervisorName: 'Maria-Theresia von Hohenzollern-Sigmaringen',
+    previousSupervisorName: 'Hans-Joachim Oberhauser-Lindenberg',
+}));
 
+const json = (entries: SupervisorLogEntry[]) => () => HttpResponse.json({ data: entries, total: entries.length });
+
+/**
+ * Supervision in the common log pattern (ORISO-Admin#1368): its own tab, same rights as Fallübergaben,
+ * platform admin included (decision 3A). A swap is one entry, old → new.
+ */
 const meta = {
     title: 'Organisms/Pages/Logs/SupervisorLogs',
     component: SupervisorLogsPage,
-    parameters: { layout: 'fullscreen' },
-    // Fresh React Query cache per story so the loading story is not served a sibling's cached data.
-    decorators: [
-        (Story) => (
-            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-                <Story />
-            </QueryClientProvider>
-        ),
-    ],
+    parameters: { layout: 'padded', route: '/admin/logs' },
+    globals: desktop,
+    decorators: [withScope(PLATFORM_SCOPE)],
+    beforeEach({ msw }) {
+        msw.use(...pickerHandlers, http.get(ENDPOINT, json(ENTRIES)));
+    },
 } satisfies Meta<typeof SupervisorLogsPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * #2494 *6: a swap is one row — "Mona Simpson → Blinky Fish", who did it and why — not a
- * removal plus an addition. Additions and removals show who made them too.
- */
+/** Platform admin (new with #1368): a swap reads old → new; additions and removals name the supervisor. */
 export const Filled: Story = {
-    parameters: { msw: { handlers: [http.get(ENDPOINT, () => logsResponse(ENTRIES))] } },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await expect(await canvas.findByText('Mona Simpson → Blinky Fish')).toBeInTheDocument();
-        await expect(canvas.getByText('Gewechselt')).toBeInTheDocument();
-        await expect(canvas.getByText('Mona Simpson ist ab Dezember in Elternzeit.')).toBeInTheDocument();
-        await expect(canvas.getByText('Herb Powell')).toBeInTheDocument();
-        await expect(canvas.queryByText('REPLACED')).toBeNull();
+    play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Mona Simpson → Blinky Fish')).toBeVisible());
+        await waitFor(() => expect(canvas.getByText('Supervision durch Edna Krabappel beendet')).toBeVisible());
+        await expect(canvas.getAllByText('Unbekannt').length).toBeGreaterThan(0);
+        await expect(canvas.queryByText(/_at_oriso/)).toBeNull();
     },
 };
 
-/** Nothing recorded yet — the table shows its empty state. */
-export const Empty: Story = {
-    parameters: { msw: { handlers: [http.get(ENDPOINT, () => logsResponse([]))] } },
+/** Beratungsstellen-Admin: their own Beratungsstellen, Träger locked. */
+export const StellenAdmin: Story = {
+    decorators: [withScope(AGENCY_SCOPE)],
+    // A Beratungsstellen-Admin gets the rows of their own Beratungsstellen only.
+    beforeEach({ msw }) {
+        msw.use(
+            ...ownAgencyPickerHandlers,
+            http.get(ENDPOINT, json(ENTRIES.filter((entry) => entry.agencyId === OWN_AGENCY_ID))),
+        );
+    },
+    play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Mona Simpson → Blinky Fish')).toBeVisible());
+        await expect(canvas.queryByText('Schwangerschaftsberatung Springfield')).toBeNull();
+        await expect(canvas.getByTestId('log-scope-hint')).toHaveTextContent(
+            'Sie sehen Einträge Ihrer Beratungsstellen.',
+        );
+        await waitFor(() => expect(canvas.getByTestId('log-filter-tenant-locked')).toBeVisible());
+    },
 };
 
-/** Request in flight — the table renders its loading spinner. */
+/** Nothing recorded yet. */
+export const Empty: Story = {
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, json([])));
+    },
+    play: async ({ canvas }) => {
+        await waitFor(async () => expect(await canvas.findByText('Keine Einträge')).toBeVisible());
+    },
+};
+
+/** Request in flight. */
 export const Loading: Story = {
-    parameters: {
-        msw: {
-            handlers: [
-                http.get(ENDPOINT, async () => {
-                    await delay('infinite');
-                    return logsResponse([]);
-                }),
-            ],
-        },
+    beforeEach({ msw }) {
+        msw.use(
+            http.get(ENDPOINT, async () => {
+                await delay('infinite');
+                return HttpResponse.json({ data: [], total: 0 });
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await waitFor(() => expect(canvas.getByText('Protokoll wird geladen …')).toBeVisible());
+    },
+};
+
+/** 403 stays on the page: "Keine Berechtigung", no retry (before #1368 it left for the access-denied page). */
+export const Forbidden: Story = {
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, () => new HttpResponse(null, { status: 403 })));
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('alert')).toHaveTextContent('Keine Berechtigung');
+    },
+};
+
+/** Phone 390: cards. */
+export const PhoneCards: Story = {
+    globals: phone,
+    decorators: [inContainer(390)],
+    beforeEach({ msw }) {
+        msw.use(http.get(ENDPOINT, json(LONG)));
+    },
+    play: async ({ canvasElement }) => {
+        await expectTableLayout(canvasElement, 'phone');
     },
 };

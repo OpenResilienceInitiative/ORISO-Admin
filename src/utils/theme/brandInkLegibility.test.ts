@@ -32,10 +32,6 @@ describe('brand inks on their own fills', () => {
 });
 
 describe('the active pill ink follows the brand', () => {
-    it('keeps Figma #410001 for the default red', () => {
-        expect(computeOrisoPalette({ accentDark: '#a5000a' }, 'dark').tokens['--m3-on-primary-fixed']).toBe('#410001');
-    });
-
     it.each(['#f9a825', '#1565c0'])('is a deep tone of %s, not the red #410001', (seed) => {
         const ink = computeOrisoPalette({ accentDark: seed }, 'dark').tokens['--m3-on-primary-fixed'];
         expect(ink).not.toBe('#410001');

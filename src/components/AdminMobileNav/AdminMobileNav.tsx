@@ -75,6 +75,12 @@ export interface AdminMobileNavProps {
     /** Filter controls of the current page, between page search and add. */
     filters?: ReactNode;
     labels: AdminMobileNavLabels;
+    /**
+     * Shown at the foot of the menu card, below the account entries. The app puts
+     * the build label here, so a phone screenshot of the menu names the build
+     * (ORISO-Admin#1778); the bar itself has no room for it.
+     */
+    menuFooter?: ReactNode;
     /** How many sections get their own tab before "More" (Slack shows three). */
     tabCount?: number;
     /**
@@ -108,6 +114,7 @@ export const AdminMobileNav = ({
     className,
     filters,
     labels,
+    menuFooter,
     onAdd,
     onBack,
     onSearch,
@@ -332,6 +339,7 @@ export const AdminMobileNav = ({
                             </ul>
                         </>
                     )}
+                    {menuFooter && <div className={styles.menuFooter}>{menuFooter}</div>}
                 </div>
             )}
 

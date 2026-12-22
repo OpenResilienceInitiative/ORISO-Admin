@@ -15,18 +15,8 @@ $active-control: var(--admin-control-active, var(--m3-primary, #a5000a));
 $on-active-control: var(--admin-on-control-active, var(--m3-on-primary, #ffffff));
 $hover: color-mix(in srgb, $ink 8%, transparent);
 
-/* The reading viewport of the legal reader — the box in the owner's JOB10
-   screenshot with a permanent grey scroll track down its right edge. It turns
-   into a scroller in three places (the 800x740 deck card at >=600px, the
-   fullscreen dialog, and the bounded fluid READ card), so the treatment is
-   declared once here for all of them; on the non-scrolling variants these two
-   declarations are inert.
-
-   Trackless-thin rather than hidden: a DPA runs to several screens and the
-   thumb is the only thing telling the reader that the contract continues
-   below the fold. The chapter bar underneath navigates BETWEEN chapters, it
-   does not signal WITHIN one. See src/styles/_scrollbars.scss. */
-
+// The deck card, fullscreen dialog and bounded reader share this viewport.
+// Keep a draggable thumb during scrolling without a permanent track.
 .editorContentScroll {
     @include scrollbars.quiet;
 }

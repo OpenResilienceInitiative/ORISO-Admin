@@ -89,7 +89,6 @@ const editorContrast = (globals: Story['globals']): Story => ({
 
 export const EditorLightHighContrast = editorContrast(LEGAL_CONTRAST_GLOBALS.lightHigh);
 export const EditorDarkHighContrast = editorContrast(LEGAL_CONTRAST_GLOBALS.darkHigh);
-export const EditorBlueDark = editorContrast(LEGAL_CONTRAST_GLOBALS.blueDark);
 export const EditorYellowDark = editorContrast(LEGAL_CONTRAST_GLOBALS.yellowDark);
 
 export const FirstPublish: Story = {

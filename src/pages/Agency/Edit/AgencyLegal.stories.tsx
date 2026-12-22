@@ -48,9 +48,3 @@ export const VariantAWideTiles: Story = {
     args: { legalLayout: 'raster' },
     beforeEach: () => installAgencyStoryAuth('platformAdmin'),
 };
-
-/** Variant B: every tile folds up to its header (icon, title, state); the first one is open. */
-export const VariantBCollapsibleTiles: Story = {
-    args: { legalLayout: 'collapsible' },
-    beforeEach: () => installAgencyStoryAuth('platformAdmin'),
-};

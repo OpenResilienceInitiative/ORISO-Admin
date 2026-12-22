@@ -81,3 +81,14 @@ export const NothingToChoose: Story = {
         await expect(within(canvasElement).getByRole('combobox', { name: 'Beratungsstelle' })).toBeDisabled();
     },
 };
+
+/** A centre admin's own centres (the log filter bar, ORISO-Admin#1368): the placeholder says so. */
+export const OwnCentresPlaceholder: Story = {
+    args: { multiple: false, placeholder: 'Meine Beratungsstellen' },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('combobox', { name: 'Beratungsstelle' })).toHaveAttribute(
+            'placeholder',
+            'Meine Beratungsstellen',
+        );
+    },
+};
