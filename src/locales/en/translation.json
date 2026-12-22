@@ -5705,7 +5705,7 @@
     "globalSettings.deletion.notice.title": "Notice \"Deleted advice seeker\"",
     "globalSettings.deletion.notice.description": "After the read window, counsellors see only this notice instead of the chat, without content. This is how long it stays visible.",
     "globalSettings.deletion.caseHandover.title": "Case handovers",
-    "globalSettings.deletion.caseHandover.description": "Finished requests and handovers of cases, with their reasons. The period counts from the day they were created. Anything still open or that can be taken back stays. According to the DSFA, six months is the binding minimum (KDG-DVO).",
+    "globalSettings.deletion.caseHandover.description": "Finished requests and handovers of cases, with their reasons. The period counts from the day they were created. Anything still open or that can be taken back stays. According to the DSFA, six months is the binding minimum (KDG-DVO). This card also allows shorter periods.",
     "globalSettings.deletion.signIn.asker.title": "Advice seekers",
     "globalSettings.deletion.signIn.asker.description": "Sign out after a break without input. The person chooses \"Stay signed in\" themselves when signing in.",
     "globalSettings.deletion.signIn.consultant.title": "Counsellors",
