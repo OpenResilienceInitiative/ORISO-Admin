@@ -25,8 +25,7 @@ const EXPLANATIONS: Record<HeldState, [key: string, fallback: string]> = {
     ],
 };
 
-const failureText = (error: unknown): [key: string, fallback: string] => {
-    const status = error instanceof Response ? error.status : undefined;
+const failureText = (status?: number): [key: string, fallback: string] => {
     if (status === 400) {
         return ['links.dpaConfirmation.error.address', 'Diese E-Mail-Adresse ist ungültig.'];
     }
@@ -79,7 +78,7 @@ export const DpaConfirmationDialog = ({
         try {
             onSent(await send(confirmation.id, readdressed ? address : undefined));
         } catch (failure) {
-            setError(t(...failureText(failure)));
+            setError(t(...failureText(failure instanceof Response ? failure.status : undefined)));
             setSending(false);
             onFailed?.();
         }

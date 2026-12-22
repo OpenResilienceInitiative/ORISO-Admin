@@ -10,10 +10,7 @@ const MAX_TENANTS = 100;
  * One row per Träger carries its confirmation: the admin who forwarded the contract documents, else
  * the row with the recorded address, else the first live one.
  */
-export const confirmationsByInvite = (
-    invites: AccountInviteDTO[],
-    confirmations: DpaConfirmation[],
-): Record<number, DpaConfirmation> => {
+export const confirmationsByInvite = (invites: AccountInviteDTO[], confirmations: DpaConfirmation[]) => {
     const byInvite: Record<number, DpaConfirmation> = {};
     confirmations.forEach((confirmation) => {
         const rows = invites.filter((invite) => invite.tenantId === confirmation.tenantId && !isDeadInvite(invite));
