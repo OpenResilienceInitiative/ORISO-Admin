@@ -13,7 +13,10 @@ const call = () => mocks.fetchData.mock.calls[0][0];
 
 // Contract: ORISO-UserService api/useradmin-dpa-confirmations.yaml.
 describe('contract confirmation API', () => {
-    beforeEach(() => mocks.fetchData.mockReset());
+    // Braces: a returned mock would run as the test's teardown.
+    beforeEach(() => {
+        mocks.fetchData.mockReset();
+    });
 
     it('asks for several Träger at once and reads the send time as UTC', async () => {
         mocks.fetchData.mockResolvedValueOnce([

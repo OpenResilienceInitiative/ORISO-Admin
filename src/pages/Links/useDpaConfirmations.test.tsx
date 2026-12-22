@@ -23,7 +23,10 @@ const confirmation = (tenantId: number, recipientEmail = 'x@example.org'): DpaCo
 });
 
 describe('contract confirmations of the listed Träger', () => {
-    beforeEach(() => mocks.list.mockReset());
+    // Braces: a returned mock would run as the test's teardown.
+    beforeEach(() => {
+        mocks.list.mockReset();
+    });
 
     it('marks one row per Träger: the admin who forwarded', () => {
         const rows = [invite(1, 7), invite(2, 7, { dpaForwardedAt: '2026-01-01T00:00:00Z' }), invite(3, 8)];
