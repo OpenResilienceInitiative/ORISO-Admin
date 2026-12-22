@@ -558,6 +558,68 @@ const applyPersonalContrast = (
     };
 };
 
+/**
+ * "Grautonwärme" (ORISO-Frontend#2981 `greyWarmthPalettes`, constants in its `orisoTuning`): an integer
+ * w in −12 … +12 (rounded, clamped). The surface greys (NEUTRAL) take HCT hue 50 for w >= 0 and 250.5
+ * for w < 0 at chroma |w|; lines and text (NEUTRAL_VARIANT) take the opposite hue at chroma 0 for w = 0,
+ * else 4 + (|w| − 1) · 4 / 11. Unset (null, undefined, NaN) leaves today's greys untouched.
+ *
+ * The Admin has no HCT engine and takes no new dependency for it, so the light tones the app uses
+ * (LIGHT_NEUTRAL_TONES: surface 98, container low 96, container 94, high 92, highest 90, on-surface 10;
+ * variant 30, 50, 80) are the Frontend engine's own values, generated once per w with
+ * material-color-utilities 0.4.0 `TonalPalette.fromHueAndChroma(hue, chroma).tone(t)`.
+ */
+const GREY_WARMTH_LIMIT = 12;
+const GREY_WARMTH_ROLES = [
+    '--m3-surface',
+    '--m3-surface-container-low',
+    '--m3-surface-container',
+    '--m3-surface-container-high',
+    '--m3-surface-container-highest',
+    '--m3-on-surface',
+    '--m3-on-surface-variant',
+    '--m3-outline',
+    '--m3-outline-variant',
+] as const;
+/** Row w + 12, columns in GREY_WARMTH_ROLES order. */
+const GREY_WARMTH_TONES: readonly (readonly string[])[] = [
+    ['#f7f9ff', '#eef4ff', '#e6effc', '#e0e9f7', '#dae3f1', '#131c26', '#52443c', '#85746b', '#d7c2b8'], // -12
+    ['#f7f9ff', '#eef4ff', '#e7eefb', '#e1e9f5', '#dbe3ef', '#141c25', '#52443d', '#84746b', '#d6c3b9'], // -11
+    ['#f7f9ff', '#eef4ff', '#e8eef9', '#e2e9f4', '#dce3ee', '#151c24', '#51443d', '#83746c', '#d6c3b9'], // -10
+    ['#f7f9ff', '#eff4fe', '#e9eef8', '#e3e8f2', '#dde3ec', '#161c23', '#51443e', '#83746c', '#d5c3ba'], // -9
+    ['#f7f9ff', '#f0f4fc', '#eaeef6', '#e4e8f1', '#dee3eb', '#171c22', '#50443e', '#82746d', '#d4c3bb'], // -8
+    ['#f7f9ff', '#f1f4fb', '#ebeef5', '#e5e8ef', '#dfe2ea', '#181c21', '#50443f', '#82746e', '#d4c3bb'], // -7
+    ['#f7f9ff', '#f2f3f9', '#eceef4', '#e6e8ee', '#e0e2e8', '#191c20', '#4f453f', '#81756e', '#d3c3bc'], // -6
+    ['#f8f9fe', '#f3f3f8', '#edeef2', '#e7e8ed', '#e1e2e7', '#191c1f', '#4f453f', '#81756f', '#d2c4bd'], // -5
+    ['#f9f9fc', '#f4f3f7', '#eeedf1', '#e8e8eb', '#e2e2e5', '#1a1c1e', '#4e4540', '#80756f', '#d2c4bd'], // -4
+    ['#faf9fb', '#f4f3f5', '#efedf0', '#e9e8ea', '#e3e2e4', '#1a1c1d', '#4e4540', '#807570', '#d1c4be'], // -3
+    ['#fbf9fa', '#f5f3f4', '#efedee', '#eae7e9', '#e4e2e3', '#1b1b1d', '#4d4541', '#7f7570', '#d0c4be'], // -2
+    ['#fcf8f9', '#f6f3f3', '#f0eded', '#ebe7e7', '#e5e2e2', '#1c1b1c', '#4d4541', '#7e7571', '#d0c4bf'], // -1
+    ['#f9f9f9', '#f3f3f3', '#eeeeee', '#e8e8e8', '#e2e2e2', '#1b1b1b', '#474747', '#777777', '#c6c6c6'], // 0
+    ['#fef8f6', '#f8f2f0', '#f3edeb', '#ede7e5', '#e7e1df', '#1d1b1a', '#45474a', '#76777a', '#c6c6ca'], // 1
+    ['#fff8f5', '#faf2ef', '#f4ece9', '#eee6e4', '#e9e1de', '#1e1b19', '#45474a', '#76777a', '#c6c6ca'], // 2
+    ['#fff8f5', '#fcf1ed', '#f6ece8', '#f0e6e2', '#eae0dc', '#1f1b18', '#45474a', '#75777b', '#c5c6ca'], // 3
+    ['#fff8f5', '#fef1eb', '#f8ebe6', '#f2e6e0', '#ece0db', '#201a17', '#44474b', '#75777b', '#c5c6cb'], // 4
+    ['#fff8f5', '#fff1ea', '#faebe4', '#f4e5de', '#eee0d9', '#211a16', '#44474b', '#75777c', '#c5c6cb'], // 5
+    ['#fff8f5', '#fff1ea', '#fceae2', '#f6e5dd', '#f0dfd7', '#221a15', '#44474c', '#74777c', '#c4c6cc'], // 6
+    ['#fff8f5', '#fff1ea', '#feeae0', '#f8e4db', '#f2dfd5', '#231914', '#44474c', '#74777d', '#c4c6cc'], // 7
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#fae4d9', '#f4ded3', '#241913', '#43474c', '#74777d', '#c4c6cd'], // 8
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#fce3d7', '#f6ded2', '#251912', '#43474d', '#73777d', '#c3c7cd'], // 9
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#fee3d5', '#f8ddd0', '#261910', '#43474d', '#73777e', '#c3c7ce'], // 10
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#ffe3d4', '#faddce', '#27180f', '#42474d', '#73777e', '#c3c7ce'], // 11
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#ffe3d4', '#fbdccc', '#28180e', '#42474e', '#73777f', '#c2c7cf'], // 12
+];
+
+/** The light grey roles for a grey warmth, or nothing at all when it is unset. */
+const greyWarmthTokens = (greyWarmth: number | null | undefined): Record<string, string> => {
+    if (greyWarmth == null || !Number.isFinite(greyWarmth)) {
+        return {};
+    }
+    const w = Math.max(-GREY_WARMTH_LIMIT, Math.min(GREY_WARMTH_LIMIT, Math.round(greyWarmth)));
+    const tones = GREY_WARMTH_TONES[w + GREY_WARMTH_LIMIT];
+    return Object.fromEntries(GREY_WARMTH_ROLES.map((name, index) => [name, tones[index]]));
+};
+
 const computeBasePalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName,
@@ -631,6 +693,8 @@ const computeBasePalette = (
             '--m3-on-surface-variant': '#444748',
             '--m3-outline': '#747878',
             '--m3-outline-variant': '#c4c7c8',
+            // The Träger's grey warmth for the app preview; the Admin's own chrome never sets one.
+            ...greyWarmthTokens(seeds.greyWarmth),
             ...adminStageTokens(accentDark, 'light', 4.5, accentLight),
             ...primaryTextTokens(accentDark, LIGHT_TEXT_SURFACES),
             '--oriso-app-accent': accentDark,

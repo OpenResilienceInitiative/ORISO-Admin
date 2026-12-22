@@ -43,4 +43,29 @@ describe('theme seed helpers', () => {
         expect(buildSeedUpdate({ accentDark: '#111111', accentLight: '#eeeeee' })).not.toHaveProperty('secondaryColor');
         expect(buildSeedUpdate({ accentDark: '#111111', accentLight: '#eeeeee' })).not.toHaveProperty('signal');
     });
+
+    describe('greyWarmth (Grautonwärme)', () => {
+        it('reads an own value, a deliberate 0 included, and null as not set', () => {
+            expect(readSeeds({ primaryColor: '#123456', greyWarmth: -4 }).greyWarmth).toBe(-4);
+            expect(readSeeds({ primaryColor: '#123456', greyWarmth: 0 }).greyWarmth).toBe(0);
+            expect(readSeeds({ primaryColor: '#123456', greyWarmth: null }).greyWarmth).toBeUndefined();
+            expect(readSeeds({ primaryColor: '#123456' }).greyWarmth).toBeUndefined();
+        });
+
+        it('writes an integer in range, 0 and negatives included', () => {
+            expect(buildSeedUpdate({ accentDark: '#111111', greyWarmth: 7 })).toEqual({
+                primaryColor: '#111111',
+                greyWarmth: 7,
+            });
+            expect(buildSeedUpdate({ greyWarmth: 0 })).toEqual({ greyWarmth: 0 });
+            expect(buildSeedUpdate({ greyWarmth: -12 })).toEqual({ greyWarmth: -12 });
+        });
+
+        // null means "keep" on the server: it is never sent, and nothing invalid is either.
+        it.each([undefined, null, 13, -13, 1.5, Number.NaN])('never writes %s', (value) => {
+            expect(buildSeedUpdate({ accentDark: '#111111', greyWarmth: value as number })).toEqual({
+                primaryColor: '#111111',
+            });
+        });
+    });
 });
