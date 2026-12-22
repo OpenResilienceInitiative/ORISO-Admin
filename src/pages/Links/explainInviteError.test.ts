@@ -144,4 +144,16 @@ describe('explainInviteError', () => {
             expect((await explainInviteError(new Error('boom'), { ...roleChange, action })).message).toBe(message);
         });
     });
+
+    it.each([
+        [400, /E-Mail-Adresse ist ungültig/],
+        [403, /keinen Zugriff/],
+        [404, /bleibt zurückgehalten/],
+        [409, /inzwischen erledigt/],
+        [502, /bleibt zurückgehalten/],
+    ])('explains a %i of a contract confirmation without calling it an invite', async (status, message) => {
+        const explained = await explainInviteError(response(status), { t, action: 'dpaConfirmation' });
+        expect(explained.message).toMatch(message);
+        expect(explained.status).toBe(status);
+    });
 });

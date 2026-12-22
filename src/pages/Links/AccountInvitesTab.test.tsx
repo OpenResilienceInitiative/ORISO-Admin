@@ -3,7 +3,7 @@ import React from 'react';
 // antd's static message API is a silent no-op under React 19 without this patch
 // (the app imports it in src/index.tsx; tests asserting on message text need it too).
 import '@ant-design/v5-patch-for-react-19';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SnackbarHost, snackbar } from '../../components/Snackbar';
@@ -102,6 +102,8 @@ const mocks = vi.hoisted(() => ({
         plainText: 'preview',
     }),
     listAccountInvites: vi.fn(),
+    listDpaConfirmations: vi.fn().mockResolvedValue([]),
+    sendDpaConfirmation: vi.fn(),
     createAccountInvite: vi.fn(),
     resendAccountInvite: vi.fn(),
     deleteAccountInvite: vi.fn(),
@@ -122,6 +124,10 @@ const mocks = vi.hoisted(() => ({
     nextFreeAgencyId: vi.fn(),
 }));
 
+vi.mock('../../api/accountInvites/dpaConfirmations', () => ({
+    listDpaConfirmations: mocks.listDpaConfirmations,
+    sendDpaConfirmation: mocks.sendDpaConfirmation,
+}));
 vi.mock('../../api/accountInvites/accountInvites', () => ({
     accountInviteAcceptBaseUrl: 'https://admin.example/account-invite',
     acceptBaseUrlForRole: mocks.acceptBaseUrlForRole,
@@ -489,6 +495,171 @@ describe('TenantInvitesTab single delete (ORISO-Admin#1522)', () => {
         await user.click(await screen.findByRole('button', { name: 'links.accountInvites.deleteConfirmOk' }));
 
         expect(await screen.findByText('Einladung konnte nicht gelöscht werden')).toBeInTheDocument();
+    });
+});
+
+describe('TenantInvitesTab contract confirmations (ORISO-Admin#1624)', () => {
+    const held = {
+        id: 5,
+        tenantId: 3,
+        state: 'HELD_DELIVERY_UNCLEAR',
+        recipientEmail: 'recorded@example.org',
+        sentAt: null,
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.localStorage.clear();
+        mocks.parseUserAuthInfo.mockReturnValue({});
+        mocks.listInviteEmailTemplates.mockResolvedValue([TEMPLATE]);
+        mocks.searchTenantData.mockResolvedValue({ data: [], total: 0 });
+        mocks.listAccountInvites.mockResolvedValue(invitesPage([invite(31, 3, 'ACCEPTED')]));
+    });
+    afterEach(() => {
+        mocks.listDpaConfirmations.mockResolvedValue([]);
+    });
+
+    it('releases a held confirmation and shows its new state', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        mocks.sendDpaConfirmation.mockImplementation(async () => {
+            const sent = { ...held, state: 'SENT', sentAt: '2026-12-22T10:00:00Z' };
+            mocks.listDpaConfirmations.mockResolvedValue([sent]);
+            return sent;
+        });
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+
+        await waitFor(() => expect(mocks.sendDpaConfirmation).toHaveBeenCalledWith(5, undefined));
+        await waitFor(() =>
+            expect(screen.queryByRole('button', { name: /^Bestätigung: Versand unklar/ })).not.toBeInTheDocument(),
+        );
+        // The success message has the same words, so look at the row itself.
+        const row = within(screen.getByText('taken31@example.org').closest('tr') as HTMLElement);
+        expect(await row.findByText('Bestätigung gesendet')).toBeInTheDocument();
+        expect(mocks.listDpaConfirmations).toHaveBeenLastCalledWith([3]);
+        expect(mocks.listDpaConfirmations.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    it('closes the dialog when someone else has sent it meanwhile', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        mocks.sendDpaConfirmation.mockImplementation(async () => {
+            mocks.listDpaConfirmations.mockResolvedValue([{ ...held, state: 'SENT', sentAt: '2026-12-22T10:00:00Z' }]);
+            return Promise.reject(new Response(null, { status: 409 }));
+        });
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }),
+            ).not.toBeInTheDocument(),
+        );
+        expect(await screen.findByText(/inzwischen erledigt/)).toBeInTheDocument();
+    });
+
+    it('shows the refreshed address when the confirmation is still held', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        mocks.sendDpaConfirmation.mockImplementation(async () => {
+            mocks.listDpaConfirmations.mockResolvedValue([{ ...held, recipientEmail: 'moved@example.org' }]);
+            return Promise.reject(new Response(null, { status: 409 }));
+        });
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+
+        expect(await screen.findByDisplayValue('moved@example.org')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' })).toBeEnabled();
+    });
+
+    it('keeps a newer dialog open when an older send finishes', { timeout: 90_000 }, async () => {
+        const other = { ...held, id: 6, tenantId: 4, recipientEmail: 'other@example.org' };
+        mocks.listAccountInvites.mockResolvedValue(invitesPage([invite(31, 3, 'ACCEPTED'), invite(41, 4, 'ACCEPTED')]));
+        mocks.listDpaConfirmations.mockResolvedValue([held, other]);
+        let finish: (value: unknown) => void = () => {};
+        mocks.sendDpaConfirmation.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        renderTenantTab();
+        const user = userEvent.setup();
+        const openRow = async (email: string) => {
+            const row = within((await screen.findByText(email)).closest('tr') as HTMLElement);
+            await user.click(await row.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        };
+
+        await openRow('taken31@example.org');
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+        await user.click(screen.getByRole('button', { name: 'links.dpaConfirmation.dialog.cancel' }));
+        await openRow('taken41@example.org');
+        await act(async () => finish({ ...held, state: 'SENT' }));
+
+        expect(await screen.findByDisplayValue('other@example.org')).toBeInTheDocument();
+    });
+
+    it('closes a reopened dialog of the same confirmation once it is sent', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        let finish: (value: unknown) => void = () => {};
+        mocks.sendDpaConfirmation.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        renderTenantTab();
+        const user = userEvent.setup();
+        const chip = () => screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ });
+
+        await user.click(await chip());
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+        await user.click(screen.getByRole('button', { name: 'links.dpaConfirmation.dialog.cancel' }));
+        await user.click(await chip());
+        expect(await screen.findByDisplayValue('recorded@example.org')).toBeInTheDocument();
+        await act(async () => finish({ ...held, state: 'SENT' }));
+
+        // It is sent now: another send could only be refused with 409.
+        await waitFor(() => expect(screen.queryByDisplayValue('recorded@example.org')).not.toBeInTheDocument());
+        expect(mocks.sendDpaConfirmation).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when the access is denied, without a retry', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockRejectedValue(new Response(null, { status: 403 }));
+        renderTenantTab();
+
+        expect(await screen.findByText(/keinen Zugriff auf die Bestätigungen/)).toBeInTheDocument();
+        expect(screen.getByText('taken31@example.org')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'notify.retry' })).not.toBeInTheDocument();
+    });
+
+    it('says when the states could not be loaded and tries again', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockRejectedValue(new Response(null, { status: 500 }));
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        expect(await screen.findByText(/Bestätigungen der Vertragsunterlagen konnten nicht/)).toBeInTheDocument();
+        expect(screen.getByText('taken31@example.org')).toBeInTheDocument();
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        await user.click(screen.getByRole('button', { name: 'notify.retry' }));
+
+        expect(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ })).toBeInTheDocument();
+        await waitFor(() =>
+            expect(screen.queryByText(/Bestätigungen der Vertragsunterlagen konnten nicht/)).not.toBeInTheDocument(),
+        );
+    });
+
+    it('does not ask for confirmations as a Träger admin', { timeout: 90_000 }, async () => {
+        render(<TenantInvitesTab />);
+        await screen.findByText('taken31@example.org');
+        expect(mocks.listDpaConfirmations).not.toHaveBeenCalled();
     });
 });
 

@@ -1114,3 +1114,59 @@ describe('InviteProgressBoard — card toolbar, empty states and reflow', () => 
         });
     });
 });
+
+describe('InviteProgressBoard — confirmation of the contract documents (ORISO-Admin#1624)', () => {
+    const confirmation = (state: 'SENT' | 'PENDING' | 'HELD_ADDRESS_CHANGED' | 'HELD_DELIVERY_UNCLEAR') => ({
+        id: 5,
+        tenantId: 3,
+        state,
+        recipientEmail: 'person3@example.org',
+        sentAt: null,
+    });
+
+    it.each([
+        ['SENT', 'Bestätigung gesendet'],
+        ['PENDING', 'Bestätigung unterwegs'],
+    ] as const)('shows %s as a plain state', (state, label) => {
+        render(<InviteProgressBoard {...baseProps()} dpaConfirmations={{ 3: confirmation(state) }} />);
+        expect(screen.getAllByText(label)).toHaveLength(1);
+        expect(screen.queryByRole('button', { name: /^Bestätigung/ })).toBeNull();
+    });
+
+    it.each([
+        ['HELD_ADDRESS_CHANGED', 'Bestätigung: Adresse geändert'],
+        ['HELD_DELIVERY_UNCLEAR', 'Bestätigung: Versand unklar'],
+    ] as const)('opens the actions of %s', async (state, label) => {
+        const onOpen = vi.fn();
+        render(
+            <InviteProgressBoard
+                {...baseProps()}
+                dpaConfirmations={{ 3: confirmation(state) }}
+                onDpaConfirmationOpen={onOpen}
+            />,
+        );
+        await userEvent.click(screen.getByRole('button', { name: `${label} – person3@example.org` }));
+        expect(onOpen).toHaveBeenCalledWith(confirmation(state));
+    });
+
+    it.each([null, 'not a date'])('names the send date only when there is a valid one (%s)', async (sentAt) => {
+        const sent = { ...confirmation('SENT'), sentAt };
+        const props = baseProps();
+        const { rerender } = render(<InviteProgressBoard {...props} dpaConfirmations={{ 3: sent }} />);
+        await userEvent.hover(screen.getByText('Bestätigung gesendet'));
+        expect(screen.getByRole('tooltip')).toHaveTextContent(
+            'Die Bestätigung der Vertragsunterlagen ging an person3@example.org.',
+        );
+
+        rerender(
+            <InviteProgressBoard {...props} dpaConfirmations={{ 3: { ...sent, sentAt: '2026-12-22T10:00:00Z' } }} />,
+        );
+        expect(screen.getByRole('tooltip')).toHaveTextContent('ging am 22.12.2026 an person3@example.org.');
+    });
+
+    it('shows neither a forwarding step nor a confirmation for a Träger admin who signed directly', () => {
+        render(<InviteProgressBoard {...baseProps()} invites={[INVITES[2]]} dpaConfirmations={{}} />);
+        expect(screen.queryByText(/weitergeleitet|Weiterleitung/)).toBeNull();
+        expect(screen.queryByText(/^Bestätigung/)).toBeNull();
+    });
+});

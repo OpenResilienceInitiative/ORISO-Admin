@@ -12,7 +12,15 @@ type Key = [key: string, fallback: string];
 
 export interface InviteErrorContext {
     t: TFunction | ((key: string, fallback?: string, options?: Record<string, unknown>) => string);
-    action: 'create' | 'send' | 'resend' | 'selfAssign' | 'topicPermission' | 'roleChange' | 'roleAdd';
+    action:
+        | 'create'
+        | 'send'
+        | 'resend'
+        | 'selfAssign'
+        | 'topicPermission'
+        | 'roleChange'
+        | 'roleAdd'
+        | 'dpaConfirmation';
     /** Role of the invite, for the 403 fallback. */
     role?: AccountInviteTargetRole;
     /** Which id space a plain 409 on create collided in. */
@@ -81,6 +89,28 @@ const ACTION_FALLBACKS: Record<InviteErrorContext['action'], Key> = {
     ],
     roleChange: ['links.accountInvites.roleChangeFailed', 'Die Rolle konnte nicht geändert werden.'],
     roleAdd: ['links.accountInvites.roleAddFailed', 'Die Rolle konnte nicht hinzugefügt werden.'],
+    dpaConfirmation: [
+        'links.dpaConfirmation.error.send',
+        'Der Versand wurde nicht bestätigt. Die Bestätigung bleibt zurückgehalten. Bitte später erneut versuchen.',
+    ],
+};
+
+// Not an invite, so the general 400, 403 and 404 texts would mislead.
+const dpaConfirmationMessage = (status?: number): Key => {
+    if (status === 400) return ['links.dpaConfirmation.error.address', 'Diese E-Mail-Adresse ist ungültig.'];
+    if (status === 403) {
+        return [
+            'links.dpaConfirmation.error.noAccess',
+            'Sie haben keinen Zugriff auf die Bestätigungen der Vertragsunterlagen.',
+        ];
+    }
+    if (status === 409) {
+        return [
+            'links.dpaConfirmation.error.conflict',
+            'Die Bestätigung kann gerade nicht gesendet werden: Sie ist inzwischen erledigt oder konnte nicht geprüft werden. Der Stand wurde neu geladen.',
+        ];
+    }
+    return ACTION_FALLBACKS.dpaConfirmation;
 };
 
 const forbiddenFallback = ({ action, role }: InviteErrorContext): Key => {
@@ -111,7 +141,7 @@ const statusOf = (error: unknown): number | undefined => {
     return undefined;
 };
 
-/** One German explanation for every invite, send and self-assignment failure. */
+/** One German explanation for every invite, send, self-assignment and contract confirmation failure. */
 export const explainInviteError = async (
     error: unknown,
     context: InviteErrorContext,
@@ -163,6 +193,13 @@ export const explainInviteError = async (
                 message: say((failure.detail && SMTP_MESSAGES[failure.detail]) || SMTP_FALLBACK),
             };
         }
+    }
+    if (context.action === 'dpaConfirmation') {
+        return {
+            ...base,
+            label: say(['links.csvImport.status.failed', 'Fehlgeschlagen']),
+            message: say(dpaConfirmationMessage(status)),
+        };
     }
     // A 403 can be one row's foreign unit, so it fails only that row.
     if (status === 403) {
