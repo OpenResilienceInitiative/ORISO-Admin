@@ -64,7 +64,8 @@ export const SendFailed: Story = {
     play: async ({ args, userEvent }) => {
         await emailField();
         await userEvent.click(screen.getByRole('button', { name: /Erneut senden|Send again/ }));
-        await expect(await screen.findByRole('alert')).toHaveTextContent(/nicht bestätigt|not confirmed/);
+        // By text: the app's empty toast region is an alert too.
+        await expect(await screen.findByText(/nicht bestätigt|not confirmed/)).toHaveAttribute('role', 'alert');
         await expect(args.onSent).not.toHaveBeenCalled();
     },
 };
