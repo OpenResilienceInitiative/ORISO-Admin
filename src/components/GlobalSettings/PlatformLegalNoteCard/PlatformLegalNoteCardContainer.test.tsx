@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vite-plus/test';
 import i18n from '../../../i18n';
@@ -19,9 +19,9 @@ vi.mock('../../../hooks/useAdminFeedback', () => ({
 const asSuperAdmin = (isSuperAdmin: boolean) =>
     vi.mocked(useUserRoles).mockReturnValue({ isSuperAdmin } as ReturnType<typeof useUserRoles>);
 
-const renderContainer = () =>
+const renderContainer = (client = new QueryClient()) =>
     render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={client}>
             <PlatformLegalNoteCardContainer />
         </QueryClientProvider>,
     );
@@ -53,4 +53,37 @@ it('keeps the draft when saving fails', async () => {
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Speichern' })).toBeInTheDocument());
     expect(imprint()).toHaveValue('Neu.');
+});
+
+it('keeps the draft when newer notes arrive while editing, and shows them after cancelling', async () => {
+    const client = new QueryClient();
+    renderContainer(client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+    await userEvent.clear(imprint());
+    await userEvent.type(imprint(), 'Neu.');
+
+    vi.mocked(getPlatformLegalNote).mockResolvedValue({ imprint: { de: 'Fremd.' }, dataProtection: {} });
+    await act(async () => {
+        await client.invalidateQueries();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(imprint()).toHaveValue('Neu.');
+    await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    await waitFor(() => expect(imprint()).toHaveValue('Fremd.'));
+});
+
+it('shows newer notes while nobody is editing', async () => {
+    const client = new QueryClient();
+    renderContainer(client);
+    await waitFor(() => expect(imprint()).toHaveValue('Alt.'));
+
+    vi.mocked(getPlatformLegalNote).mockResolvedValue({ imprint: { de: 'Fremd.' }, dataProtection: {} });
+    await act(async () => {
+        await client.invalidateQueries();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    await waitFor(() => expect(imprint()).toHaveValue('Fremd.'));
 });

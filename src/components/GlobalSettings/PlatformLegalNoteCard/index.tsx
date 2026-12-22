@@ -1,6 +1,6 @@
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -37,6 +37,21 @@ interface Props {
 }
 
 /**
+ * The form reads its initial values once. Newer stored notes are taken over only while nobody is
+ * editing, so a background refetch never replaces an open draft; cancelling shows them.
+ */
+const StoredNotes = ({ value, editing, reset }: { value?: PlatformLegalNote; editing: boolean; reset: () => void }) => {
+    const shown = useRef(JSON.stringify(value));
+    useEffect(() => {
+        const stored = JSON.stringify(value);
+        if (editing || stored === shown.current) return;
+        shown.current = stored;
+        reset();
+    }, [editing, reset, value]);
+    return null;
+};
+
+/**
  * ORISO-Admin#698: the platform operator's own short imprint and data protection note, shown on the
  * login screen before a Beratungsstelle is chosen. Not the legal documents Träger adopt: those are
  * maintained in the legal editors. An empty language shows the text shipped with the app.
@@ -47,8 +62,6 @@ export const PlatformLegalNoteCard = ({ value, isLoading, isSaving, loadFailed, 
 
     return (
         <CardEditable
-            // The form reads its initial values once: rebuild it when the stored notes change.
-            key={JSON.stringify(value) ?? 'empty'}
             variant="dialog"
             headerIcon={<GavelOutlinedIcon />}
             titleKey="globalSettings.platformLegalNote.title"
@@ -65,8 +78,9 @@ export const PlatformLegalNoteCard = ({ value, isLoading, isSaving, loadFailed, 
             }}
             onSave={(values: PlatformLegalNote, options) => onSave(values, options)}
         >
-            {() => (
+            {({ form, editing }) => (
                 <div className={styles.content}>
+                    <StoredNotes value={value} editing={editing} reset={() => form.resetFields()} />
                     <LanguageRadioGroup
                         label={t('globalSettings.platformLegalNote.language')}
                         value={language}
