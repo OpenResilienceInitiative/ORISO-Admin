@@ -102,6 +102,8 @@ const mocks = vi.hoisted(() => ({
         plainText: 'preview',
     }),
     listAccountInvites: vi.fn(),
+    listDpaConfirmations: vi.fn().mockResolvedValue([]),
+    sendDpaConfirmation: vi.fn(),
     createAccountInvite: vi.fn(),
     resendAccountInvite: vi.fn(),
     deleteAccountInvite: vi.fn(),
@@ -122,6 +124,10 @@ const mocks = vi.hoisted(() => ({
     nextFreeAgencyId: vi.fn(),
 }));
 
+vi.mock('../../api/accountInvites/dpaConfirmations', () => ({
+    listDpaConfirmations: mocks.listDpaConfirmations,
+    sendDpaConfirmation: mocks.sendDpaConfirmation,
+}));
 vi.mock('../../api/accountInvites/accountInvites', () => ({
     accountInviteAcceptBaseUrl: 'https://admin.example/account-invite',
     acceptBaseUrlForRole: mocks.acceptBaseUrlForRole,
@@ -489,6 +495,52 @@ describe('TenantInvitesTab single delete (ORISO-Admin#1522)', () => {
         await user.click(await screen.findByRole('button', { name: 'links.accountInvites.deleteConfirmOk' }));
 
         expect(await screen.findByText('Einladung konnte nicht gelöscht werden')).toBeInTheDocument();
+    });
+});
+
+describe('TenantInvitesTab contract confirmations (ORISO-Admin#1624)', () => {
+    const held = {
+        id: 5,
+        tenantId: 3,
+        state: 'HELD_DELIVERY_UNCLEAR',
+        recipientEmail: 'recorded@example.org',
+        sentAt: null,
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.localStorage.clear();
+        mocks.parseUserAuthInfo.mockReturnValue({});
+        mocks.listInviteEmailTemplates.mockResolvedValue([TEMPLATE]);
+        mocks.searchTenantData.mockResolvedValue({ data: [], total: 0 });
+        mocks.listAccountInvites.mockResolvedValue(invitesPage([invite(31, 3, 'ACCEPTED')]));
+    });
+
+    it('releases a held confirmation and shows its new state', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        mocks.sendDpaConfirmation.mockImplementation(async () => {
+            const sent = { ...held, state: 'SENT', sentAt: '2026-12-22T10:00:00Z' };
+            mocks.listDpaConfirmations.mockResolvedValue([sent]);
+            return sent;
+        });
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+
+        await waitFor(() => expect(mocks.sendDpaConfirmation).toHaveBeenCalledWith(5, undefined));
+        await waitFor(() =>
+            expect(screen.queryByRole('button', { name: /^Bestätigung: Versand unklar/ })).not.toBeInTheDocument(),
+        );
+        expect(mocks.listDpaConfirmations).toHaveBeenCalledWith([3]);
+        mocks.listDpaConfirmations.mockResolvedValue([]);
+    });
+
+    it('does not ask for confirmations as a Träger admin', { timeout: 90_000 }, async () => {
+        render(<TenantInvitesTab />);
+        await screen.findByText('taken31@example.org');
+        expect(mocks.listDpaConfirmations).not.toHaveBeenCalled();
     });
 });
 

@@ -41,6 +41,8 @@ import { InviteCsvImportModal, type InviteCsvCreateOutcome, type InviteCsvCreate
 import { InviteProgressBoard } from './inviteProgress/InviteProgressBoard';
 import { useInvitePanelCollapsed } from './InvitePanel';
 import { useInviteMoreMenu, type InviteBulkProps, type InviteCsvProps } from './inviteToolbarParts';
+import { DpaConfirmationDialog, type HeldDpaConfirmation } from './DpaConfirmationDialog';
+import { useDpaConfirmations } from './useDpaConfirmations';
 import { SelfAssignDialog, type SelfAssignTopic } from './SelfAssignDialog';
 import type { InviteRole, InviteViewerScope, TopicPermission } from './inviteModel';
 import { explainInviteError, type InviteErrorContext } from './explainInviteError';
@@ -148,6 +150,12 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
         reload: loadInvites,
     } = useInviteList(tab, viewerScope, listRequest);
     const loading = listLoading || listRequest !== listQuery;
+    // ORISO-Admin#1624: only the platform admin sees and releases held contract confirmations.
+    const { byInvite: dpaConfirmations, reload: reloadDpaConfirmations } = useDpaConfirmations(
+        invites,
+        isTenantInvite && viewerScope === 'platform',
+    );
+    const [heldConfirmation, setHeldConfirmation] = useState<HeldDpaConfirmation>();
 
     // The backend scopes the agency search per role, so an empty query returns
     // exactly the agency admin's own agencies.
@@ -704,6 +712,8 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
                         onRoleChange={isTenantInvite ? undefined : onRoleChange}
                         onRoleAdd={isTenantInvite ? undefined : onRoleAdd}
                         roleSavingIds={roleSavingIds}
+                        dpaConfirmations={dpaConfirmations}
+                        onDpaConfirmationOpen={setHeldConfirmation}
                         tileCounts={tileCounts}
                     />
                 </div>
@@ -715,6 +725,18 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
                     loadAgencyTopics={loadAgencyTopics}
                     onClose={() => setSelfAssign(undefined)}
                     onAssigned={() => loadInvites()}
+                />
+            )}
+            {heldConfirmation && (
+                <DpaConfirmationDialog
+                    confirmation={heldConfirmation}
+                    onSent={() => {
+                        setHeldConfirmation(undefined);
+                        message.success(t('links.dpaConfirmation.sent', 'Bestätigung gesendet'));
+                        reloadDpaConfirmations();
+                    }}
+                    onFailed={reloadDpaConfirmations}
+                    onClose={() => setHeldConfirmation(undefined)}
                 />
             )}
             {deleteTarget && (
