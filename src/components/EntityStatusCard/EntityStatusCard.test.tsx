@@ -66,6 +66,12 @@ describe('activation refusal in the actual status card', () => {
             'AGENCY_CONTAINS_NO_TOPICS',
             'Assign at least one topic first. Without a topic the counselling centre cannot be switched active.',
         ],
+        ['de', 'AGENCY_LEGAL_TEXTS_MISSING', de['entityStatus.error.legalTexts']],
+        [
+            'en',
+            'AGENCY_LEGAL_TEXTS_MISSING',
+            'Publish the counselling centre’s privacy policy, imprint and consent text first.',
+        ],
     ])('gives a safe actionable %s cause for %s', async (language, reason, instruction) => {
         state.language = language;
         expect(await attempt(reason)).toHaveTextContent(instruction);

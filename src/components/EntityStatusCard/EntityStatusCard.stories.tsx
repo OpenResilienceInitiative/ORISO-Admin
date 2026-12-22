@@ -796,6 +796,11 @@ export const ActivationNeedsTopic: Story = prerequisiteRefusal(
     'AGENCY_CONTAINS_NO_TOPICS',
     'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.',
 );
+/** ORISO-Frontend#3068: the service refuses a centre without its own published legal texts. */
+export const ActivationNeedsLegalTexts: Story = prerequisiteRefusal(
+    'AGENCY_LEGAL_TEXTS_MISSING',
+    'Veröffentlichen Sie zuerst Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle.',
+);
 export const ActivationNeedsPostcodeCoverageEnglish: Story = {
     ...prerequisiteRefusal('INVALID_OFFLINE_STATUS', 'Set the counselling centre’s postcode coverage first.'),
     beforeEach: async () => {
