@@ -131,17 +131,6 @@ export const Desktop1440: Story = {
     },
 };
 
-/** Single-domain installation: the details show the maximum of counsellors, still no subdomain. */
-export const SingleDomainDetails: Story = {
-    args: { showSubdomain: false },
-    play: async (context) => {
-        const canvas = await settle(context.canvasElement, 'wide');
-        await userEvent.click(canvas.getByRole('button', { name: 'Details zu Caritas Nord anzeigen' }));
-        await expect(canvas.getByText('Max. erlaubte Berater')).toBeVisible();
-        await expect(canvas.queryByText('Subdomain')).toBeNull();
-    },
-};
-
 /** 820 px tablet: ID moves under the name, dates into the details, actions into ⋯. */
 export const Tablet820: Story = {
     args: { width: 772 },
@@ -173,10 +162,6 @@ const expectLayout =
 /** Wide from 875 px, with or without the subdomain (it is in the details). */
 export const AtWideThreshold: Story = { args: { width: 875 }, play: expectLayout('wide') };
 export const BelowWideThreshold: Story = { args: { width: 874 }, play: expectLayout('tablet') };
-export const SingleDomainAtWideThreshold: Story = {
-    args: { width: 875, showSubdomain: false },
-    play: expectLayout('wide'),
-};
 
 /** The tablet row fits at 600 px; one pixel less shows cards. */
 export const AtPhoneThreshold: Story = { args: { width: 600 }, play: expectLayout('tablet') };

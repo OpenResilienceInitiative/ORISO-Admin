@@ -61,6 +61,22 @@ export const TraegerAdmin: Story = {
     },
 };
 
+export const StatisticsReader: Story = {
+    decorators: [withRoles(['statistics-reader'])],
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByTestId('profile-roles-card')).toBeInTheDocument();
+        await expect(canvas.getByText(/^(Statistik-Leser·in|Statistics reader)$/)).toBeVisible();
+        await expect(
+            canvas.getByText(
+                /Diese Rolle vergibt die Plattform-Administration|Platform administrators assign this role/,
+            ),
+        ).toBeVisible();
+        await expect(canvas.queryByTestId('profile-absence-card')).toBeNull();
+        await expect(canvas.queryByText(/^(Private Daten|Personal data)$/)).toBeNull();
+        await expect(canvas.getByText(/^(Passwort|Password)$/)).toBeInTheDocument();
+    },
+};
+
 const ProfileDisplayExperiment = () => (
     <LanguageAwareConfigProvider>
         <AdminDisplayBoundary theming={{ primaryColor: '#b4ddee', accent: '#f2d16b' }}>

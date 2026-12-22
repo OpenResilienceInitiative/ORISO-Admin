@@ -249,8 +249,6 @@
     "src/pages/Login/Stage.tsx",
     "src/pages/Logs/AddonAuditLogs/index.tsx",
     "src/pages/Logs/DeletionAuditLogs/index.tsx",
-    "src/pages/Logs/InactiveAccountAuditLogs/index.tsx",
-    "src/pages/Logs/SupervisorLogs/index.tsx",
     "src/pages/PasswordReset/PasswordResetConfirm.tsx",
     "src/pages/PasswordReset/PasswordResetPageLayout.tsx",
     "src/pages/PasswordReset/PasswordResetRequest.tsx",

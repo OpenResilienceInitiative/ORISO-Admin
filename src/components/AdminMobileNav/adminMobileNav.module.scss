@@ -181,6 +181,15 @@
     overscroll-behavior: contain;
 }
 
+.menuFooter {
+    padding: 8px 16px 2px;
+    color: var(--nav-muted);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 .menuList {
     display: flex;
     flex-direction: column;

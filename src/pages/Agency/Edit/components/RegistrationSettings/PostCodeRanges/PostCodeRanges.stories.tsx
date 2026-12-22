@@ -227,9 +227,3 @@ export const Phone: Story = {
     ...Filled,
     globals: { viewport: { value: 'phone', isRotated: false } },
 };
-
-export const PhoneDark: Story = {
-    ...Filled,
-    name: 'Phone · Dark',
-    globals: { viewport: { value: 'phone', isRotated: false }, scheme: 'dark' },
-};
