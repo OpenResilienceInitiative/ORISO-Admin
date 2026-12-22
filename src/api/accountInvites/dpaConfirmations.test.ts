@@ -1,8 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { FETCH_ERRORS, FETCH_METHODS } from '../fetchData';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { FETCH_METHODS } from '../fetchData';
 import { dpaConfirmationsEndpoint, listDpaConfirmations, sendDpaConfirmation } from './dpaConfirmations';
 
-const mocks = vi.hoisted(() => ({ fetchData: vi.fn() }));
+const mocks = vi.hoisted(() => ({ fetchData: vi.fn(), refresh: vi.fn(), logout: vi.fn() }));
+
+vi.mock('../auth/auth', () => ({
+    getAccessTokenForRequests: () => 'token',
+    tryRefreshAccessToken: mocks.refresh,
+}));
+vi.mock('../auth/logout', () => ({ default: mocks.logout }));
 
 vi.mock('../fetchData', async () => {
     const actual = await vi.importActual<typeof import('../fetchData')>('../fetchData');
@@ -42,12 +48,45 @@ describe('contract confirmation API', () => {
         expect(JSON.parse(readdress.bodyData)).toEqual({ recipientEmail: 'new@example.org' });
     });
 
-    it('keeps every failure local, so a 403 never leaves the page', async () => {
-        mocks.fetchData.mockResolvedValue([]);
-        await listDpaConfirmations([7]);
-        await sendDpaConfirmation(3);
-        mocks.fetchData.mock.calls.forEach(([request]) =>
-            expect(request.responseHandling).toContain(FETCH_ERRORS.LOCAL_FAILURE_WITH_RESPONSE),
-        );
+    describe('through the real transport', () => {
+        const respond = vi.fn();
+
+        beforeEach(async () => {
+            const actual = await vi.importActual<typeof import('../fetchData')>('../fetchData');
+            mocks.fetchData.mockImplementation(actual.fetchData);
+            mocks.refresh.mockReset().mockResolvedValue(true);
+            mocks.logout.mockReset();
+            respond.mockReset();
+            vi.stubGlobal('fetch', respond);
+        });
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it.each([
+            ['reading', () => listDpaConfirmations([7])],
+            ['sending', () => sendDpaConfirmation(3)],
+        ])('refreshes an expired token and repeats the request when %s', async (_action, request) => {
+            respond
+                .mockResolvedValueOnce(new Response(null, { status: 401 }))
+                .mockResolvedValueOnce(Response.json({ id: 3, state: 'SENT' }));
+
+            await expect(request()).resolves.toMatchObject({ state: 'SENT' });
+
+            expect(mocks.refresh).toHaveBeenCalledTimes(1);
+            expect(respond).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([400, 403, 404, 409, 502])('hands a %i to the caller without leaving the page', async (status) => {
+            const page = window.location.href;
+            respond.mockImplementation(async () => new Response(null, { status }));
+
+            await expect(listDpaConfirmations([7])).rejects.toMatchObject({ status });
+            await expect(sendDpaConfirmation(3)).rejects.toMatchObject({ status });
+
+            expect(window.location.href).toBe(page);
+            expect(mocks.refresh).not.toHaveBeenCalled();
+            expect(mocks.logout).not.toHaveBeenCalled();
+        });
     });
 });

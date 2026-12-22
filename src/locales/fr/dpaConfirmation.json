@@ -12,7 +12,7 @@
     "links.dpaConfirmation.dialog.addressChanged": "L’adresse de l’admin de l’organisme a changé avant l’envoi. Rien n’a donc été envoyé. Veuillez vérifier l’adresse.",
     "links.dpaConfirmation.dialog.deliveryUnclear": "Le serveur de messagerie n’a pas clairement confirmé l’envoi. L’e-mail est peut-être déjà arrivé. Si vous l’envoyez à nouveau, il peut arriver deux fois.",
     "links.dpaConfirmation.dialog.email": "Adresse e-mail",
-    "links.dpaConfirmation.dialog.emailInvalid": "Veuillez saisir une adresse e-mail valide.",
+    "tenantOnboarding.validation.email": "Veuillez saisir une adresse e-mail valide.",
     "links.dpaConfirmation.dialog.informHint": "Vous n’êtes pas obligé d’envoyer quoi que ce soit : vous pouvez aussi simplement informer l’organisme.",
     "links.dpaConfirmation.dialog.inform": "Informer l’organisme par e-mail",
     "links.dpaConfirmation.dialog.sendAgain": "Envoyer à nouveau",

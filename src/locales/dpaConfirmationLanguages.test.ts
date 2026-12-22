@@ -23,10 +23,9 @@ describe('contract confirmation in the supported Admin languages', () => {
 
     it('carries no key outside the list in the per-language files', () => {
         (['de@informal', 'fr', 'ru', 'tr', 'ti'] as const).forEach((language) => {
-            const own = Object.keys(i18n.getResourceBundle(language, 'translations')).filter((key) =>
-                key.startsWith('links.dpaConfirmation.'),
-            );
-            expect(own.sort()).toEqual([...dpaConfirmationLocaleKeys].sort());
+            const ours = (key: string) => key.startsWith('links.dpaConfirmation.');
+            const own = Object.keys(i18n.getResourceBundle(language, 'translations')).filter(ours);
+            expect(own.sort()).toEqual(dpaConfirmationLocaleKeys.filter(ours).sort());
         });
     });
 });

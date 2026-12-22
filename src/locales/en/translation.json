@@ -5678,7 +5678,6 @@
     "links.dpaConfirmation.dialog.addressChanged": "The address of the organisation admin changed before sending, so nothing was sent. Please check the address.",
     "links.dpaConfirmation.dialog.deliveryUnclear": "The mail server did not clearly confirm the delivery. The e-mail may have arrived already. If you send it again, it may arrive twice.",
     "links.dpaConfirmation.dialog.email": "E-mail address",
-    "links.dpaConfirmation.dialog.emailInvalid": "Please enter a valid e-mail address.",
     "links.dpaConfirmation.dialog.informHint": "You do not have to send anything: you can also just inform the organisation.",
     "links.dpaConfirmation.dialog.inform": "Inform the organisation by e-mail",
     "links.dpaConfirmation.dialog.sendAgain": "Send again",

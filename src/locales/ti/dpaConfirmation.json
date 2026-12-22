@@ -12,7 +12,7 @@
     "links.dpaConfirmation.dialog.addressChanged": "ኣድራሻ ኣመሓዳሪ ትካል ቅድሚ ምልኣኹ ተቐይሩ። ስለዚ ዝተላእከ የለን። በጃኹም ነቲ ኣድራሻ ኣረጋግጹ።",
     "links.dpaConfirmation.dialog.deliveryUnclear": "ሰርቨር ኢመይል ነቲ ምልኣኽ ብንጹር ኣየረጋገጾን። እቲ ኢመይል ድሮ በጺሑ ይኸውን። ደጊምኩም እንተልኢኹምዎ ክልተ ግዜ ክበጽሕ ይኽእል።",
     "links.dpaConfirmation.dialog.email": "ኣድራሻ ኢመይል",
-    "links.dpaConfirmation.dialog.emailInvalid": "በጃኹም ቅኑዕ ኣድራሻ ኢመይል ኣእትዉ።",
+    "tenantOnboarding.validation.email": "በጃኹም ቅኑዕ ኣድራሻ ኢመይል ኣእትዉ።",
     "links.dpaConfirmation.dialog.informHint": "ክትልእኹ ግድን ኣይኮነን፦ ነቲ ትካል ጥራይ ክትሕብሩ እውን ትኽእሉ ኢኹም።",
     "links.dpaConfirmation.dialog.inform": "ንትካል ብኢመይል ሓብሩ",
     "links.dpaConfirmation.dialog.sendAgain": "ደጊምኩም ልኣኹ",

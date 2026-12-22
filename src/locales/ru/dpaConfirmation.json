@@ -12,7 +12,7 @@
     "links.dpaConfirmation.dialog.addressChanged": "Адрес администратора организации изменился до отправки, поэтому ничего не было отправлено. Проверьте адрес.",
     "links.dpaConfirmation.dialog.deliveryUnclear": "Почтовый сервер не дал чёткого подтверждения отправки. Возможно, письмо уже дошло. Если отправить его ещё раз, оно может прийти дважды.",
     "links.dpaConfirmation.dialog.email": "Адрес эл. почты",
-    "links.dpaConfirmation.dialog.emailInvalid": "Введите действительный адрес эл. почты.",
+    "tenantOnboarding.validation.email": "Введите действительный адрес эл. почты.",
     "links.dpaConfirmation.dialog.informHint": "Отправлять ничего не обязательно: можно просто сообщить организации.",
     "links.dpaConfirmation.dialog.inform": "Сообщить организации по эл. почте",
     "links.dpaConfirmation.dialog.sendAgain": "Отправить ещё раз",

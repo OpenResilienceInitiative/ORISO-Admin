@@ -8,6 +8,7 @@ import {
 } from '../../api/accountInvites/dpaConfirmations';
 import { FloatingLabelInput } from '../../components/FloatingLabelInput';
 import { Modal } from '../../components/Modal';
+import { explainInviteError } from './explainInviteError';
 import { isValidEmail } from './inviteRules';
 import styles from './dpaConfirmationDialog.module.scss';
 
@@ -23,22 +24,6 @@ const EXPLANATIONS: Record<HeldState, [key: string, fallback: string]> = {
         'links.dpaConfirmation.dialog.deliveryUnclear',
         'Der Mailserver hat den Versand nicht eindeutig bestätigt. Vielleicht ist die E-Mail schon angekommen. Wenn Sie erneut senden, kommt sie dann doppelt an.',
     ],
-};
-
-const failureText = (status?: number): [key: string, fallback: string] => {
-    if (status === 400) {
-        return ['links.dpaConfirmation.error.address', 'Diese E-Mail-Adresse ist ungültig.'];
-    }
-    if (status === 409) {
-        return [
-            'links.dpaConfirmation.error.conflict',
-            'Die Bestätigung kann gerade nicht gesendet werden: Sie ist inzwischen erledigt oder konnte nicht geprüft werden. Der Stand wurde neu geladen.',
-        ];
-    }
-    return [
-        'links.dpaConfirmation.error.send',
-        'Der Versand wurde nicht bestätigt. Die Bestätigung bleibt zurückgehalten. Bitte später erneut versuchen.',
-    ];
 };
 
 export interface DpaConfirmationDialogProps {
@@ -78,7 +63,7 @@ export const DpaConfirmationDialog = ({
         try {
             onSent(await send(confirmation.id, readdressed ? address : undefined));
         } catch (failure) {
-            setError(t(...failureText(failure instanceof Response ? failure.status : undefined)));
+            setError((await explainInviteError(failure, { t, action: 'dpaConfirmation' })).message);
             setSending(false);
             onFailed?.();
         }
@@ -119,14 +104,7 @@ export const DpaConfirmationDialog = ({
                     value={email}
                     disabled={sending}
                     error={!valid}
-                    supportingText={
-                        valid
-                            ? undefined
-                            : t(
-                                  'links.dpaConfirmation.dialog.emailInvalid',
-                                  'Bitte eine gültige E-Mail-Adresse eingeben.',
-                              )
-                    }
+                    supportingText={valid ? undefined : t('tenantOnboarding.validation.email')}
                     onChange={(event) => setEmail(event.target.value)}
                 />
                 <p className={styles.text}>

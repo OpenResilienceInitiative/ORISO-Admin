@@ -12,7 +12,7 @@
     "links.dpaConfirmation.dialog.addressChanged": "Die Adresse der Träger-Admin hat sich vor dem Versand geändert. Deshalb wurde nichts gesendet. Bitte prüfe die Adresse.",
     "links.dpaConfirmation.dialog.deliveryUnclear": "Der Mailserver hat den Versand nicht eindeutig bestätigt. Vielleicht ist die E-Mail schon angekommen. Wenn du erneut sendest, kommt sie dann doppelt an.",
     "links.dpaConfirmation.dialog.email": "E-Mail-Adresse",
-    "links.dpaConfirmation.dialog.emailInvalid": "Bitte eine gültige E-Mail-Adresse eingeben.",
+    "tenantOnboarding.validation.email": "Bitte gib eine gültige E-Mail-Adresse ein",
     "links.dpaConfirmation.dialog.informHint": "Du musst nichts senden: Du kannst auch nur den Träger informieren.",
     "links.dpaConfirmation.dialog.inform": "Träger per E-Mail informieren",
     "links.dpaConfirmation.dialog.sendAgain": "Erneut senden",

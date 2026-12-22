@@ -13,7 +13,7 @@ export const dpaConfirmationLocaleKeys = [
     'links.dpaConfirmation.dialog.addressChanged',
     'links.dpaConfirmation.dialog.deliveryUnclear',
     'links.dpaConfirmation.dialog.email',
-    'links.dpaConfirmation.dialog.emailInvalid',
+    'tenantOnboarding.validation.email',
     'links.dpaConfirmation.dialog.informHint',
     'links.dpaConfirmation.dialog.inform',
     'links.dpaConfirmation.dialog.sendAgain',

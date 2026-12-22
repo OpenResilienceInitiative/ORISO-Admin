@@ -58,6 +58,7 @@ describe('DpaConfirmationDialog (ORISO-Admin#1624)', () => {
         await userEvent.clear(field());
         await userEvent.type(field(), 'nobody');
         expect(confirm('sendToNew')).toHaveProperty('disabled', true);
+        expect(screen.getByText('tenantOnboarding.validation.email')).toBeTruthy();
     });
 
     it.each([

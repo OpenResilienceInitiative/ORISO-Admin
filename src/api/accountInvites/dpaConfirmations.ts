@@ -18,6 +18,9 @@ export interface DpaConfirmation {
 
 export { dpaConfirmationsEndpoint };
 
+// Every failure reaches the caller as the raw Response, except a 401: that one refreshes the token.
+const LOCAL_FAILURES = [FETCH_ERRORS.FORBIDDEN_WITH_RESPONSE, FETCH_ERRORS.CATCH_ALL_SILENT];
+
 /** Platform admin only. Rejects locally, also on 403: an older UserService does not know the path. */
 export const listDpaConfirmations = async (tenantIds: number[]): Promise<DpaConfirmation[]> =>
     withUtcInstants(
@@ -25,7 +28,7 @@ export const listDpaConfirmations = async (tenantIds: number[]): Promise<DpaConf
             url: `${dpaConfirmationsEndpoint}?tenant_ids=${tenantIds.join(',')}`,
             method: FETCH_METHODS.GET,
             skipAuth: false,
-            responseHandling: [FETCH_ERRORS.LOCAL_FAILURE_WITH_RESPONSE],
+            responseHandling: LOCAL_FAILURES,
         }),
     );
 
@@ -36,7 +39,7 @@ export const sendDpaConfirmation = async (id: number, recipientEmail?: string): 
             url: `${dpaConfirmationsEndpoint}/${id}/send`,
             method: FETCH_METHODS.POST,
             skipAuth: false,
-            responseHandling: [FETCH_ERRORS.LOCAL_FAILURE_WITH_RESPONSE, FETCH_SUCCESS.CONTENT],
+            responseHandling: [...LOCAL_FAILURES, FETCH_SUCCESS.CONTENT],
             bodyData: JSON.stringify({ recipientEmail }),
         }),
     );

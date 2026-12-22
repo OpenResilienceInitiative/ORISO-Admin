@@ -12,7 +12,7 @@
     "links.dpaConfirmation.dialog.addressChanged": "Kuruluş yöneticisinin adresi gönderimden önce değişti. Bu yüzden hiçbir şey gönderilmedi. Lütfen adresi kontrol edin.",
     "links.dpaConfirmation.dialog.deliveryUnclear": "Posta sunucusu gönderimi açıkça onaylamadı. E-posta ulaşmış olabilir. Yeniden gönderirseniz iki kez ulaşabilir.",
     "links.dpaConfirmation.dialog.email": "E-posta adresi",
-    "links.dpaConfirmation.dialog.emailInvalid": "Lütfen geçerli bir e-posta adresi girin.",
+    "tenantOnboarding.validation.email": "Lütfen geçerli bir e-posta adresi girin.",
     "links.dpaConfirmation.dialog.informHint": "Bir şey göndermek zorunda değilsiniz: yalnızca kuruluşu bilgilendirebilirsiniz.",
     "links.dpaConfirmation.dialog.inform": "Kuruluşu e-postayla bilgilendir",
     "links.dpaConfirmation.dialog.sendAgain": "Yeniden gönder",
