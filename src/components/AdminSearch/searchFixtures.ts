@@ -131,6 +131,7 @@ export const buildFixtureContext = ({
         shouldShowThemeSettings: spec.shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled: true,
+        hasRole,
     };
     const items = buildAdminNavItems({
         isSuperAdmin: spec.isSuperAdmin,

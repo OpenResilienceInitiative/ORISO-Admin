@@ -60,6 +60,7 @@ export const buildAdminNavTree = (context: AdminNavTreeContext): Record<string, 
         shouldShowThemeSettings: context.shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled: context.isTenantSettingsEditEnabled,
+        hasRole,
     }).map((tab) => ({ id: settingsId(tab.to), to: tab.to, labelKey: tab.titleKey }));
 
     const users = getUserSections({ isSuperAdmin, can }).map((section) => ({

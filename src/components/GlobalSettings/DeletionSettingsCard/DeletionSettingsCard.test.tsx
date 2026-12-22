@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -581,6 +581,47 @@ describe('saving', () => {
         // The read window was saved the first time; the retry does not send it again.
         expect(deletionPuts).toHaveLength(1);
     });
+    it('keeps the draft when the retry after a partial save fails too', async () => {
+        const dsgvo = deletionFixture('DSGVO_DEFAULTS');
+        const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+        saved.settings = saved.settings.map((setting) =>
+            setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, value: 'P7D' } : setting,
+        );
+        let deletionWritten = false;
+        let failures = 0;
+        server.use(
+            http.get(URL.deletion, () => HttpResponse.json(deletionWritten ? saved : dsgvo.deletion)),
+            http.put(URL.deletion, () => {
+                deletionWritten = true;
+                return HttpResponse.json(saved);
+            }),
+            http.put(URL.accountInactivity, async () => {
+                // Slow enough for the card to render its saving state in between.
+                await delay(200);
+                failures += 1;
+                return new HttpResponse(null, { status: 409 });
+            }),
+        );
+        showCard();
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        await userEvent.clear(readWindow);
+        await userEvent.type(readWindow, '7');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+
+        const failAndCheckDraft = async (attempt: number) => {
+            await userEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
+            await waitFor(() => expect(failures).toBe(attempt));
+            await screen.findByRole('button', { name: 'Speichern' });
+            expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+        };
+        await failAndCheckDraft(1);
+        await failAndCheckDraft(2);
+        // Two full save rounds: more than the 30 s default on a busy runner.
+    }, 90_000);
+
     it("lets untouched fields take another admin's change before a retry", async () => {
         const dsgvo = deletionFixture('DSGVO_DEFAULTS');
         // Meanwhile another admin set the consultants to 6 months.
@@ -669,6 +710,29 @@ describe('draft base', () => {
         expect(onSave.mock.calls[0][0]).toEqual({
             accountInactivity: { ...full.accountInactivity, askerMonths: 9 },
         });
+    });
+
+    it('keeps the draft of a failed save when the data changed while it was edited', async () => {
+        let fail: (() => void) | undefined;
+        const onSave = vi.fn((_plan: DeletionSavePlan, options?: { onError?: () => void }) => {
+            fail = options?.onError;
+        });
+        const { rerender } = render(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        const after = deletionFixture('DSGVO_DEFAULTS');
+        after.temporaryAccounts = { ...after.temporaryAccounts!, revision: 6 };
+        rerender(card(after, onSave));
+
+        // The card closes on submit, before the caller reports that it is saving.
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        act(() => fail!());
+
+        await screen.findByRole('button', { name: 'Speichern' });
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
     });
 
     it('retries against a newer snapshot that arrives after a failed save whose readback brought nothing', async () => {

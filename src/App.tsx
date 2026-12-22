@@ -24,6 +24,7 @@ import { ReleaseToggle } from './enums/ReleaseToggle';
 import { useReleasesToggle } from './hooks/useReleasesToggle.hook';
 import { usePublicTenantData } from './hooks/usePublicTenantData.hook';
 import { useUserRoles } from './hooks/useUserRoles.hook';
+import { canReadDeletionRules } from './constants/deletionRulesAccess';
 import { resolveVisibleLinksTabs } from './constants/linksAccess';
 import { canSeeAddonsSection } from './constants/addonsAccess';
 import { UserRole } from './enums/UserRole';
@@ -57,6 +58,7 @@ import {
     LazyGeneralSettingsPage,
     LazyGeneralTenantSettings,
     LazyGlobalLoginSettingsPage,
+    LazyDeletionRulesPage,
     LazyDeletionAuditLogsPage,
     LazyInactiveAccountAuditLogsPage,
     LazyLegalSettingsPage,
@@ -138,6 +140,7 @@ export const App = () => {
         shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled: isReleaseEnabled(ReleaseToggle.TENANT_ADMIN_SETTINGS_EDIT),
+        hasRole,
     });
 
     useEffect(() => {
@@ -155,7 +158,8 @@ export const App = () => {
     const canManageGlobalSettings = isSuperAdmin && can(PermissionAction.Update, Resource.Tenant);
     const canReadTopics = can(PermissionAction.Read, Resource.Topic);
     const canEditTopics = can([PermissionAction.Update, PermissionAction.Create], Resource.Topic);
-    const canOpenSettings = canReadTenant || canReadLegalText;
+    const canOpenDeletionRules = canReadDeletionRules(isSuperAdmin, hasRole);
+    const canOpenSettings = canReadTenant || canReadLegalText || canOpenDeletionRules;
     const settingsRoutes = [
         {
             path: `${routePathNames.themeSettings}/global-config`,
@@ -206,6 +210,11 @@ export const App = () => {
             path: `${routePathNames.themeSettings}/permissions`,
             allowed: canReadTenant,
             page: <LazyPermissionsSettingsPage />,
+        },
+        {
+            path: `${routePathNames.themeSettings}/deletion`,
+            allowed: canOpenDeletionRules,
+            page: <LazyDeletionRulesPage />,
         },
         { path: routePathNames.serviceNotices, allowed: canManageServiceNotices, page: <LazyServiceNoticesPage /> },
     ];
