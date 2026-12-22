@@ -6,7 +6,7 @@ import { useLanguage } from './useLanguage';
 interface UseTenantTopicsOptions {
     /**
      * By default a failing topic service yields an empty list, because most pages work without topics. A
-     * caller that must not decide on missing data (the agency activation gate) sets this to receive the error
+     * caller that must not decide on missing data (the journeys editor) sets this to receive the error
      * instead. The mode is part of the query key, so the two kinds of callers never share a cached result.
      */
     failClosed?: boolean;

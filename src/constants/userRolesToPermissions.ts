@@ -1,6 +1,5 @@
 import { useAppConfigContext } from '../context/useAppConfig';
 import { UserRole } from '../enums/UserRole';
-import { useTenantData } from '../hooks/useTenantData.hook';
 import { useUserRoles } from '../hooks/useUserRoles.hook';
 import { UserPermission, UserPermissions } from '../types/UserPermission';
 
@@ -82,20 +81,14 @@ export const enforceRestrictedAgencyAdminCeiling = (
 
 export const useUserRolesToPermission = () => {
     const { roles, isSuperAdmin, isTenantScopedAdmin } = useUserRoles();
-    const { data } = useTenantData();
     const { settings } = useAppConfigContext();
 
     // console.log('🔍 useUserRolesToPermission: roles:', roles);
-    // console.log('🔍 useUserRolesToPermission: tenant data:', data);
     // console.log('🔍 useUserRolesToPermission: settings:', settings);
 
     const singleCanEditLegalText =
         !settings.multitenancyWithSingleDomainEnabled || settings.legalContentChangesBySingleTenantAdminsAllowed;
     const isMultiTenancyWithSingleDomain = settings.multitenancyWithSingleDomainEnabled;
-    const isTopicsEnabled = data?.settings?.featureTopicsEnabled;
-
-    // console.log('🔍 useUserRolesToPermission: isTopicsEnabled:', isTopicsEnabled);
-
     const permissions: Partial<Record<UserRole, UserPermissions>> = {
         [UserRole.RestrictedAgencyAdmin]: {
             Statistic: { read: false },
@@ -144,7 +137,8 @@ export const useUserRolesToPermission = () => {
             ...(isSuperAdmin ? { Topic: { read: true, create: true, update: true, delete: true } } : {}),
         },
         [UserRole.TopicAdmin]: {
-            Topic: { read: isTopicsEnabled, create: isTopicsEnabled, update: isTopicsEnabled, delete: isTopicsEnabled },
+            // Topics are always on (ORISO-Frontend#2926): the role carries its rights unconditionally.
+            Topic: { read: true, create: true, update: true, delete: true },
         },
         [UserRole.SingleTenantAdmin]: {
             Tenant: { read: !isMultiTenancyWithSingleDomain, update: !isMultiTenancyWithSingleDomain },

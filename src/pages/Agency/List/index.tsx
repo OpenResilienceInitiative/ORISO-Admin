@@ -6,9 +6,7 @@ import type { DataTableSort } from '../../../components/DataTable';
 import { M3Button } from '../../../components/M3Button';
 import { AgencyData } from '../../../types/agency';
 import { AgencyDeletionModal } from './AgencyDeletionModal';
-import { useFeatureContext } from '../../../context/FeatureContext';
 import routePathNames from '../../../appConfig';
-import { FeatureFlag } from '../../../enums/FeatureFlag';
 import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
@@ -54,7 +52,6 @@ export const AgencyList = () => {
         isError: isDpaGateError,
     } = useDpaGate(tenantId ?? 0, isTenantScopedAdmin);
     const { data: tenantsData } = useTenantsData({ perPage: 1000, page: 1, enabled: isSuperAdmin });
-    const { isEnabled } = useFeatureContext();
     const [agencyToDelete, setAgencyToDelete] = useState<AgencyData>();
     const isAgencyCreationDpaBlocked =
         isTenantScopedAdmin && (isDpaGateLoading || isDpaGateError || !canStartNewCounselling(dpaGate));
@@ -159,8 +156,9 @@ export const AgencyList = () => {
                     tenantNameOf={(row) =>
                         row.tenantName || tenantNameById.get(Number(row.tenantId)) || String(row.tenantId ?? '')
                     }
-                    showTopics={can(PermissionAction.Read, Resource.Topic)}
-                    markMissingTopics={isEnabled(FeatureFlag.TopicsInRegistration)}
+                    // Topics are always on (ORISO-Frontend#2926): every admin of the list needs to see a
+                    // centre without a topic, since it cannot go active.
+                    showTopics
                     onEdit={
                         can(PermissionAction.Update, Resource.Agency)
                             ? (row) => navigate(`${routePathNames.agency}/${row.id}`)

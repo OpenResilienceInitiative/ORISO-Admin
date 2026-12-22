@@ -18,7 +18,6 @@ vi.mock('../../../../hooks/useSingleTenantData', () => ({
     useSingleTenantData: () => ({
         data: {
             settings: {
-                featureTopicsEnabled: false,
                 featureStatisticsEnabled: true,
                 featureAgencyLinkLabelEnabled: true,
             },
@@ -53,35 +52,40 @@ Object.defineProperty(window, 'matchMedia', {
     })),
 });
 
-const TOPICS = 'tenants.appSettings.otherFunctions.allowTopicCreation.title';
 const STATISTICS = 'tenants.appSettings.otherFunctions.statistics.title';
 const AGENCY_LINK_LABEL = 'tenants.appSettings.otherFunctions.agencyLinkLabel.title';
 
 /**
- * The tile of the Träger tab "Weitere" (ORISO-Admin#1577, Frank 2026-11-19): topics and counsellor
- * statistics only. Calls, group chats, Team-Chat and supervision moved to Funktionszugriff.
+ * The tile of the Träger tab "Weitere" (ORISO-Admin#1577, Frank 2026-11-19): counsellor statistics and
+ * the agency-link label. Calls, group chats, Team-Chat and supervision moved to Funktionszugriff; topics
+ * are always on and have no switch here any more (ORISO-Frontend#2926, Frank 2026-12-11).
  */
 describe('OtherFunctionsSettings ("Weitere")', () => {
-    it('holds topics and statistics in one folding section, each with what it does', async () => {
+    it('holds statistics and the agency-link label in one folding section, each with what it does', async () => {
         const user = userEvent.setup();
         render(<OtherFunctionsSettings tenantId="1" />);
 
         const section = screen.getByRole('group', { name: 'tileHelp.otherFunctions.general.title' });
         expect(section).toBeInTheDocument();
-        expect(screen.getByRole('switch', { name: TOPICS })).not.toBeChecked();
         expect(screen.getByRole('switch', { name: STATISTICS })).toBeChecked();
-        expect(screen.getByText('tenants.appSettings.otherFunctions.allowTopicCreation.description')).toBeVisible();
         expect(screen.getByText('tenants.appSettings.otherFunctions.statistics.description')).toBeVisible();
 
         await user.click(screen.getByRole('button', { name: 'tileHelp.otherFunctions.general.title' }));
         expect(screen.getByText('tenants.appSettings.otherFunctions.statistics.description')).not.toBeVisible();
     });
 
+    it('offers no topics switch: topics are always on (ORISO-Frontend#2926)', () => {
+        render(<OtherFunctionsSettings tenantId="1" />);
+
+        expect(screen.queryByRole('switch', { name: /topic/i })).toBeNull();
+        expect(screen.queryByText(/allowTopicCreation/)).toBeNull();
+    });
+
     it('offers nothing that moved to Funktionszugriff', () => {
         render(<OtherFunctionsSettings tenantId="1" />);
 
-        // Topics, statistics and the agency-link label (ORISO-Frontend#1870).
-        expect(screen.getAllByRole('switch')).toHaveLength(3);
+        // Statistics and the agency-link label (ORISO-Frontend#1870).
+        expect(screen.getAllByRole('switch')).toHaveLength(2);
         [
             'teamFunctions.chat.name',
             'tenants.appSettings.otherFunctions.supervision.title',
@@ -110,21 +114,21 @@ describe('OtherFunctionsSettings ("Weitere")', () => {
     it('hides the statistics switch when the level does not offer it', () => {
         render(<OtherFunctionsSettings tenantId="1" hideStatistics />);
 
-        expect(screen.getByRole('switch', { name: TOPICS })).toBeInTheDocument();
+        expect(screen.getByRole('switch', { name: AGENCY_LINK_LABEL })).toBeInTheDocument();
         expect(screen.queryByRole('switch', { name: STATISTICS })).toBeNull();
     });
 
-    it('saves both as plain Träger settings, without any permission-policy write', async () => {
+    it('saves as plain Träger settings, without any permission-policy write', async () => {
         const user = userEvent.setup();
         render(<OtherFunctionsSettings tenantId="1" />);
 
         await user.click(screen.getByRole('button', { name: 'edit' }));
-        await user.click(screen.getByRole('switch', { name: TOPICS }));
+        await user.click(screen.getByRole('switch', { name: STATISTICS }));
         await user.click(screen.getByRole('button', { name: 'card.edit.save' }));
 
         await vi.waitFor(() => expect(mutate).toHaveBeenCalled());
         expect(mutate.mock.calls.at(-1)?.[0]).toMatchObject({
-            settings: { featureTopicsEnabled: true, featureStatisticsEnabled: true },
+            settings: { featureStatisticsEnabled: false },
         });
     });
 });

@@ -13,9 +13,8 @@ import { getSingleTenantData } from '../../api/tenant/getSingleTenantData';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { useDpaStatus } from '../../hooks/useDpaStatus.hook';
 import { fetchPublicTenantBySlug } from '../../hooks/publicTenantQuery';
-import { useFeatureContext } from '../../context/FeatureContext';
-import { FeatureFlag } from '../../enums/FeatureFlag';
 import removeEmbedded from '../../utils/removeEmbedded';
+import { isActiveDeleteDate } from '../../utils/deleteDate';
 import { mapTenantDataToTenantAdminData } from '../../utils/mapTenantDataToTenantAdminData';
 import { isOwnSmtpServerComplete } from '../../utils/smtpCompleteness';
 import type { DpaStatusFact, HomeFacts, HomeRole, OwnTenantFacts } from './homeModel';
@@ -98,24 +97,32 @@ export const summariseOwnTenant = (tenant: any): OwnTenantFacts | undefined => {
 };
 
 /**
- * A Beratungsstelle counts as complete with a postcode and — only where topics
- * apply (feature "topicsInRegistration", the same switch that makes the agency
- * list mark missing topics) and the list carries them — at least one topic.
+ * A Beratungsstelle counts as complete when advice seekers can find it: a postcode, at least one topic
+ * (topics are always on, ORISO-Frontend#2926) and an active status. The list's own status (`ownActive`)
+ * wins; otherwise its inverse `offline` flag decides. Without either the centre is not shown as active.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- list payload, only two fields read
-export const isAgencyComplete = (agency: any, topicsRequired = false): boolean =>
-    hasText(agency?.postcode) && (!topicsRequired || !Array.isArray(agency?.topics) || agency.topics.length > 0);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- list payload, only a few fields read
+export const isAgencyComplete = (agency: any): boolean => {
+    const active = agency?.ownActive === true || (agency?.ownActive !== false && agency?.offline === false);
+    return hasText(agency?.postcode) && Array.isArray(agency?.topics) && agency.topics.length > 0 && active;
+};
 
 /**
  * Complete only when every centre was inspected: with more centres than one
  * page holds, or no total to compare with, the state stays unknown instead of
- * claiming "done" or "open".
+ * claiming "done" or "open". A centre marked for deletion is left out (an older
+ * AgencyService ignores `excludeDeleted`); a paused centre still counts and keeps
+ * the step open, since advice seekers do not find it.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- list payload, only two fields read
-export const agencyPageComplete = (agencies: any[], total?: number, topicsRequired = false): boolean | null => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- list payload, only a few fields read
+export const agencyPageComplete = (agencies: any[], total?: number): boolean | null => {
     // Without a numeric total the page cannot prove it holds every centre.
     if (typeof total !== 'number' || total > agencies.length) return null;
-    return agencies.length > 0 && agencies.every((agency) => isAgencyComplete(agency, topicsRequired));
+    // The raw list record carries `deleteDate`; a derived `status` may be missing.
+    const kept = agencies.filter(
+        (agency) => agency?.status !== 'IN_DELETION' && isActiveDeleteDate(agency?.deleteDate),
+    );
+    return kept.length > 0 && kept.every((agency) => isAgencyComplete(agency));
 };
 
 /** Page size of the centre list behind the contact-person tip; the list endpoint returns the admin's own scope. */
@@ -187,7 +194,6 @@ export interface HomeFactAccess {
 export const useHomeFacts = (access: HomeFactAccess): HomeFacts => {
     const { settings } = useAppConfigContext();
     const queryClient = useQueryClient();
-    const { isEnabled } = useFeatureContext();
     const tenantId = access.tenantId ?? null;
     const ownTenant = useFact(
         tenantId,
@@ -219,14 +225,13 @@ export const useHomeFacts = (access: HomeFactAccess): HomeFacts => {
         dropCacheOnMount: false,
     });
     const dpaStatus = dpaInfo?.status as DpaStatusFact | undefined;
-    const topicsRequired = isEnabled(FeatureFlag.TopicsInRegistration);
     const agencyComplete = useFact(
         tenantId,
-        `agency-complete:${topicsRequired ? 'topics' : 'no-topics'}`,
+        'agency-complete',
         access.role === 'agency' && access.canReadAgencies,
         async () => {
             const result = await fetchData({
-                url: `${agencyEndpointBase}?q=*&page=1&perPage=20&order=ASC&field=NAME`,
+                url: `${agencyEndpointBase}?q=*&page=1&perPage=20&order=ASC&field=NAME&excludeDeleted=true`,
                 method: FETCH_METHODS.GET,
                 skipAuth: false,
                 responseHandling: [FETCH_ERRORS.CATCH_ALL_SILENT],
@@ -234,7 +239,7 @@ export const useHomeFacts = (access: HomeFactAccess): HomeFacts => {
             const page = result ? removeEmbedded(result) : undefined;
             const agencies = page?.data;
             if (!Array.isArray(agencies)) return null;
-            return agencyPageComplete(agencies, page?.total, topicsRequired);
+            return agencyPageComplete(agencies, page?.total);
         },
         // Same as the own tenant: the step links to the agency editor, so a save
         // there must show as soon as the admin comes back to Home.
