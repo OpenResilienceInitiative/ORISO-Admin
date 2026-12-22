@@ -1149,8 +1149,8 @@ describe('InviteProgressBoard — confirmation of the contract documents (ORISO-
         expect(onOpen).toHaveBeenCalledWith(confirmation(state));
     });
 
-    it('names the send date only when there is one', async () => {
-        const sent = confirmation('SENT');
+    it.each([null, 'not a date'])('names the send date only when there is a valid one (%s)', async (sentAt) => {
+        const sent = { ...confirmation('SENT'), sentAt };
         const props = baseProps();
         const { rerender } = render(<InviteProgressBoard {...props} dpaConfirmations={{ 3: sent }} />);
         await userEvent.hover(screen.getByText('Bestätigung gesendet'));

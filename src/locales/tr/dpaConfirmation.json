@@ -21,6 +21,7 @@
     "links.dpaConfirmation.dialog.cancel": "İptal",
     "links.dpaConfirmation.error.load": "Sözleşme belgelerinin onayları yüklenemedi.",
     "notify.retry": "Yeniden dene",
+    "links.dpaConfirmation.error.noAccess": "Sözleşme belgelerinin onaylarına erişiminiz yok.",
     "links.dpaConfirmation.error.address": "Bu e-posta adresi geçersiz.",
     "links.dpaConfirmation.error.conflict": "Onay şu anda gönderilemiyor: bu arada işlendi veya doğrulanamadı. Durum yeniden yüklendi.",
     "links.dpaConfirmation.error.send": "Gönderim onaylanmadı. Onay beklemede kalıyor. Lütfen daha sonra tekrar deneyin.",

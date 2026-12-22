@@ -21,6 +21,7 @@
     "links.dpaConfirmation.dialog.cancel": "Annuler",
     "links.dpaConfirmation.error.load": "Les confirmations des documents contractuels n’ont pas pu être chargées.",
     "notify.retry": "Réessayer",
+    "links.dpaConfirmation.error.noAccess": "Vous n’avez pas accès aux confirmations des documents contractuels.",
     "links.dpaConfirmation.error.address": "Cette adresse e-mail n’est pas valide.",
     "links.dpaConfirmation.error.conflict": "La confirmation ne peut pas être envoyée pour le moment : elle a été traitée entre-temps ou n’a pas pu être vérifiée. L’état a été rechargé.",
     "links.dpaConfirmation.error.send": "L’envoi n’a pas été confirmé. La confirmation reste en attente. Veuillez réessayer plus tard.",

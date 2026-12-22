@@ -21,6 +21,7 @@
     "links.dpaConfirmation.dialog.cancel": "Отмена",
     "links.dpaConfirmation.error.load": "Не удалось загрузить подтверждения договорных документов.",
     "notify.retry": "Повторить попытку",
+    "links.dpaConfirmation.error.noAccess": "У вас нет доступа к подтверждениям договорных документов.",
     "links.dpaConfirmation.error.address": "Этот адрес эл. почты недействителен.",
     "links.dpaConfirmation.error.conflict": "Сейчас подтверждение нельзя отправить: оно уже обработано или его не удалось проверить. Состояние обновлено.",
     "links.dpaConfirmation.error.send": "Отправка не подтверждена. Подтверждение остаётся задержанным. Повторите попытку позже.",

@@ -606,6 +606,40 @@ describe('TenantInvitesTab contract confirmations (ORISO-Admin#1624)', () => {
         expect(await screen.findByDisplayValue('other@example.org')).toBeInTheDocument();
     });
 
+    it('closes a reopened dialog of the same confirmation once it is sent', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        let finish: (value: unknown) => void = () => {};
+        mocks.sendDpaConfirmation.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        renderTenantTab();
+        const user = userEvent.setup();
+        const chip = () => screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ });
+
+        await user.click(await chip());
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+        await user.click(screen.getByRole('button', { name: 'links.dpaConfirmation.dialog.cancel' }));
+        await user.click(await chip());
+        expect(await screen.findByDisplayValue('recorded@example.org')).toBeInTheDocument();
+        await act(async () => finish({ ...held, state: 'SENT' }));
+
+        // It is sent now: another send could only be refused with 409.
+        await waitFor(() => expect(screen.queryByDisplayValue('recorded@example.org')).not.toBeInTheDocument());
+        expect(mocks.sendDpaConfirmation).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when the access is denied, without a retry', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockRejectedValue(new Response(null, { status: 403 }));
+        renderTenantTab();
+
+        expect(await screen.findByText(/keinen Zugriff auf die Bestätigungen/)).toBeInTheDocument();
+        expect(screen.getByText('taken31@example.org')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'notify.retry' })).not.toBeInTheDocument();
+    });
+
     it('says when the states could not be loaded and tries again', { timeout: 90_000 }, async () => {
         mocks.listDpaConfirmations.mockRejectedValue(new Response(null, { status: 500 }));
         renderTenantTab();

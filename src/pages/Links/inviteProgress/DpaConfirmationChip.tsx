@@ -63,7 +63,7 @@ export const DpaConfirmationChip = ({
     const { t } = useTranslation();
     const { label, hint } = COPY[confirmation.state];
     const { recipientEmail: email, sentAt } = confirmation;
-    const date = sentAt ? formatDate(sentAt) : undefined;
+    const date = sentAt && !Number.isNaN(Date.parse(sentAt)) ? formatDate(sentAt) : undefined;
     const text = confirmation.state === 'SENT' && !date ? SENT_WITHOUT_DATE : hint;
     const className = classNames(styles.statusChip, styles.problemChip, {
         [styles.statusChipDead]: isHeldConfirmation(confirmation),

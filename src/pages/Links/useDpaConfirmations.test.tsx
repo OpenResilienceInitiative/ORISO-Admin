@@ -57,16 +57,16 @@ describe('contract confirmations of the listed Träger', () => {
         const invites = [invite(1, 7)];
         const { result } = renderHook(() => useDpaConfirmations(invites, true));
         await waitFor(() => expect(Object.keys(result.current.byInvite)).toEqual(['1']));
-        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.loadError).toBeUndefined();
 
         mocks.list.mockRejectedValueOnce(new Response(null, { status: 500 }));
         await act(async () => expect(await result.current.reload()).toBeUndefined());
-        expect(result.current.loadFailed).toBe(true);
+        expect(result.current.loadError).toBe('failed');
         expect(Object.keys(result.current.byInvite)).toEqual(['1']);
 
         mocks.list.mockResolvedValueOnce([confirmation(7)]);
         await act(async () => expect(await result.current.reload()).toEqual([confirmation(7)]));
-        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.loadError).toBeUndefined();
     });
 
     it('reloads the Träger listed now, also through an older reference', async () => {
@@ -82,12 +82,24 @@ describe('contract confirmations of the listed Träger', () => {
         expect(mocks.list).toHaveBeenLastCalledWith([8]);
     });
 
-    it.each([403, 404])('shows nothing when the backend does not know the path yet (%i)', async (status) => {
-        mocks.list.mockRejectedValue(new Response(null, { status }));
+    it('reports a denied access and drops what was loaded', async () => {
+        mocks.list.mockResolvedValueOnce([confirmation(7)]);
+        const invites = [invite(1, 7)];
+        const { result } = renderHook(() => useDpaConfirmations(invites, true));
+        await waitFor(() => expect(Object.keys(result.current.byInvite)).toEqual(['1']));
+
+        mocks.list.mockRejectedValueOnce(new Response(null, { status: 403 }));
+        await act(async () => expect(await result.current.reload()).toBeUndefined());
+        expect(result.current.loadError).toBe('forbidden');
+        expect(result.current.byInvite).toEqual({});
+    });
+
+    it('shows nothing when the backend does not know the path yet', async () => {
+        mocks.list.mockRejectedValue(new Response(null, { status: 404 }));
         const invites = [invite(1, 7)];
         const { result } = renderHook(() => useDpaConfirmations(invites, true));
         await waitFor(() => expect(mocks.list).toHaveBeenCalled());
         expect(result.current.byInvite).toEqual({});
-        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.loadError).toBeUndefined();
     });
 });

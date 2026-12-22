@@ -147,7 +147,7 @@ describe('explainInviteError', () => {
 
     it.each([
         [400, /E-Mail-Adresse ist ungültig/],
-        [403, /bleibt zurückgehalten/],
+        [403, /keinen Zugriff/],
         [404, /bleibt zurückgehalten/],
         [409, /inzwischen erledigt/],
         [502, /bleibt zurückgehalten/],

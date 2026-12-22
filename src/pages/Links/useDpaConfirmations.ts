@@ -23,21 +23,29 @@ export const confirmationsByInvite = (invites: AccountInviteDTO[], confirmations
     return byInvite;
 };
 
-/** Confirmations of these Träger, or undefined when they could not be read. */
-const readConfirmations = async (tenantKey: string): Promise<DpaConfirmation[] | undefined> => {
-    if (!tenantKey) return [];
+export type DpaConfirmationLoadError = 'forbidden' | 'failed';
+interface ReadResult {
+    /** Undefined when they could not be read. */
+    loaded?: DpaConfirmation[];
+    error?: DpaConfirmationLoadError;
+}
+
+const readConfirmations = async (tenantKey: string): Promise<ReadResult> => {
+    if (!tenantKey) return { loaded: [] };
     try {
-        return await listDpaConfirmations(tenantKey.split(',').map(Number));
+        return { loaded: await listDpaConfirmations(tenantKey.split(',').map(Number)) };
     } catch (error) {
-        // An older UserService answers 403 or 404 for the path: nothing to show, and nothing to retry.
-        return error instanceof Response && [403, 404].includes(error.status) ? [] : undefined;
+        const status = error instanceof Response ? error.status : undefined;
+        // An older UserService does not know the path: nothing to show, and nothing to retry.
+        if (status === 404) return { loaded: [] };
+        return { error: status === 403 ? 'forbidden' : 'failed' };
     }
 };
 
-/** Confirmations of the listed Träger. A failed read keeps the known ones; the invite list stays usable. */
+/** Confirmations of the listed Träger. A failed read keeps the known ones, a denied one drops them. */
 export const useDpaConfirmations = (invites: AccountInviteDTO[], enabled: boolean) => {
     const [confirmations, setConfirmations] = useState<DpaConfirmation[]>([]);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const [loadError, setLoadError] = useState<DpaConfirmationLoadError>();
     const revision = useRef(0);
     const tenantKey = enabled
         ? [...new Set(invites.flatMap((invite) => (invite.tenantId == null ? [] : [invite.tenantId])))]
@@ -51,10 +59,11 @@ export const useDpaConfirmations = (invites: AccountInviteDTO[], enabled: boolea
     const reload = useCallback(async () => {
         revision.current += 1;
         const { current } = revision;
-        const loaded = await readConfirmations(listed.current);
+        const { loaded, error } = await readConfirmations(listed.current);
         if (current === revision.current) {
             if (loaded) setConfirmations(loaded);
-            setLoadFailed(!loaded);
+            if (error === 'forbidden') setConfirmations([]);
+            setLoadError(error);
         }
         return loaded;
     }, []);
@@ -69,5 +78,5 @@ export const useDpaConfirmations = (invites: AccountInviteDTO[], enabled: boolea
     }, [reload, tenantKey, invites]);
 
     const byInvite = useMemo(() => confirmationsByInvite(invites, confirmations), [invites, confirmations]);
-    return { byInvite, loadFailed, reload };
+    return { byInvite, loadError, reload };
 };

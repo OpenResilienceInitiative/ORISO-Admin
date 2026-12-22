@@ -155,7 +155,7 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
     // ORISO-Admin#1624: only the platform admin sees and releases held contract confirmations.
     const {
         byInvite: dpaConfirmations,
-        loadFailed: dpaConfirmationsFailed,
+        loadError: dpaConfirmationsError,
         reload: reloadDpaConfirmations,
     } = useDpaConfirmations(invites, isTenantInvite && viewerScope === 'platform');
     const [heldConfirmation, setHeldConfirmation] = useState<HeldDpaConfirmation>();
@@ -682,7 +682,15 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
                     />
                 </div>
                 <div className={styles.invitesBoard}>
-                    {dpaConfirmationsFailed && (
+                    {dpaConfirmationsError === 'forbidden' && (
+                        <Notify severity="error" causeKey="links:dpa-confirmations">
+                            {t(
+                                'links.dpaConfirmation.error.noAccess',
+                                'Sie haben keinen Zugriff auf die Bestätigungen der Vertragsunterlagen.',
+                            )}
+                        </Notify>
+                    )}
+                    {dpaConfirmationsError === 'failed' && (
                         <Notify
                             severity="error"
                             causeKey="links:dpa-confirmations"

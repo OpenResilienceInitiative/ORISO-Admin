@@ -22,6 +22,7 @@ export const dpaConfirmationLocaleKeys = [
     'links.dpaConfirmation.dialog.cancel',
     'links.dpaConfirmation.error.load',
     'notify.retry',
+    'links.dpaConfirmation.error.noAccess',
     'links.dpaConfirmation.error.address',
     'links.dpaConfirmation.error.conflict',
     'links.dpaConfirmation.error.send',

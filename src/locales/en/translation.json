@@ -5685,6 +5685,7 @@
     "links.dpaConfirmation.dialog.sendToNew": "Send to new address",
     "links.dpaConfirmation.dialog.cancel": "Cancel",
     "links.dpaConfirmation.error.load": "The confirmations of the contract documents could not be loaded.",
+    "links.dpaConfirmation.error.noAccess": "You do not have access to the confirmations of the contract documents.",
     "links.dpaConfirmation.error.address": "This e-mail address is not valid.",
     "links.dpaConfirmation.error.conflict": "The confirmation cannot be sent right now: it has been dealt with in the meantime or could not be verified. The state was reloaded.",
     "links.dpaConfirmation.error.send": "The delivery was not confirmed. The confirmation stays on hold. Please try again later.",

@@ -21,6 +21,7 @@
     "links.dpaConfirmation.dialog.cancel": "ሰርዙ",
     "links.dpaConfirmation.error.load": "መረጋገጺታት ሰነዳት ውዕል ክጽዓን ኣይተኻእለን።",
     "notify.retry": "ደጊምኩም ፈትኑ",
+    "links.dpaConfirmation.error.noAccess": "ናብ መረጋገጺታት ሰነዳት ውዕል ክትኣትዉ ፍቓድ የብልኩምን።",
     "links.dpaConfirmation.error.address": "እዚ ኣድራሻ ኢመይል ቅኑዕ ኣይኮነን።",
     "links.dpaConfirmation.error.conflict": "እቲ መረጋገጺ ሕጂ ክለኣኽ ኣይከኣልን፦ ድሮ ተዛዚሙ ወይ ክረጋገጽ ኣይተኻእለን። እቲ ኩነታት ዳግማይ ተጻዒኑ።",
     "links.dpaConfirmation.error.send": "እቲ ምልኣኽ ኣይተረጋገጸን። እቲ መረጋገጺ ተታሒዙ ይጸንሕ። በጃኹም ጸኒሕኩም ደጊምኩም ፈትኑ።",

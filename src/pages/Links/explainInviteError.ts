@@ -98,6 +98,12 @@ const ACTION_FALLBACKS: Record<InviteErrorContext['action'], Key> = {
 // Not an invite, so the general 400, 403 and 404 texts would mislead.
 const dpaConfirmationMessage = (status?: number): Key => {
     if (status === 400) return ['links.dpaConfirmation.error.address', 'Diese E-Mail-Adresse ist ungültig.'];
+    if (status === 403) {
+        return [
+            'links.dpaConfirmation.error.noAccess',
+            'Sie haben keinen Zugriff auf die Bestätigungen der Vertragsunterlagen.',
+        ];
+    }
     if (status === 409) {
         return [
             'links.dpaConfirmation.error.conflict',
