@@ -7,115 +7,22 @@
     padding: 0 0 8px;
 }
 
-.themeTextButton {
-    display: inline-flex;
-    height: 2.5rem;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 100px;
-    appearance: none;
-    background: transparent;
-    color: var(--admin-scheme-on-surface, #273270);
-    cursor: pointer;
-    font-family: var(--m3-body-font-family);
-    font-size: 0.875rem;
-    font-weight: 500;
-    letter-spacing: 0.1px;
-    line-height: 1.25rem;
-}
-
-.themeFullscreenModalWrap {
-    :global {
-        .ant-modal {
-            top: 0;
-            max-width: none;
-            padding-bottom: 0;
-        }
-
-        .ant-modal-content {
-            min-height: 100vh;
-            padding: 0;
-            overflow: hidden;
-            border-radius: 0;
-            background: var(--m3-surface, #fcf9f9);
-            box-shadow: none;
-        }
-
-        .ant-modal-body {
-            min-height: 100vh;
-            padding: 0;
-        }
-    }
-}
-
-.themeFullscreenModal {
-    margin: 0;
-}
-
-.themeEditorForm {
-    min-height: 100vh;
-}
-
+// The editor sits in the shared dialog (`Modal`, organisms-modal) like the other wide editor sheets:
+// colours on the left, the two phones on the right; Abbrechen and Speichern live in the dialog footer
+// (ORISO-Frontend#2926).
 .themeEditorShell {
     display: grid;
-    min-height: 100vh;
-    background: var(--m3-surface, #fcf9f9);
+    align-items: start;
     color: var(--m3-on-surface, #1b1b1c);
     font-family: var(--m3-body-font-family);
-    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    gap: 32px;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
 }
 
 .themeEditorPanel {
     display: flex;
-    min-height: 100vh;
+    min-width: 0;
     flex-direction: column;
-    padding: 48px 36px 28px;
-    border-right: 1px solid rgb(0 0 0 / 12%);
-    background: var(--m3-surface-container-high, #eae7e8);
-}
-
-.themeEditorIntro {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 34px;
-    gap: 14px;
-
-    svg {
-        width: 40px;
-        height: 40px;
-        color: var(--admin-scheme-on-surface-variant, #444748);
-    }
-
-    h2 {
-        margin: 0;
-        color: var(--admin-scheme-on-surface, #1b1b1c);
-        font-family: var(--m3-body-font-family);
-        font-size: 2rem;
-        font-weight: 400;
-        letter-spacing: 0;
-        line-height: 2.5rem;
-    }
-
-    p {
-        margin: 0;
-        color: var(--admin-scheme-on-surface-variant, #444748);
-        font-size: 0.875rem;
-        font-weight: 400;
-        letter-spacing: 0.25px;
-        line-height: 1.25rem;
-    }
-}
-
-.themeEditorActions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: auto;
-    padding-top: 28px;
-    gap: 8px;
 }
 
 .themeEditorPanel .colorEditor {
@@ -128,7 +35,6 @@
     position: relative;
     display: flex;
     min-width: 0;
-    min-height: 100vh;
     flex-direction: column;
 }
 
@@ -140,13 +46,13 @@
     min-height: 0;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 44px clamp(28px, 5vw, 72px);
-    gap: clamp(24px, 4vw, 52px);
+    padding: 0 0 8px;
+    gap: 24px;
 
     /* min 0 so the two phones shrink inside the preview region instead of
        forcing a horizontal overflow band between the 1100px / 760px steps. */
-    grid-template-columns: repeat(2, minmax(0, 350px));
-    scroll-padding: clamp(28px, 5vw, 72px);
+    grid-template-columns: repeat(2, minmax(0, 280px));
+    scroll-padding: 0;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
 }
@@ -160,9 +66,9 @@
     --side-scroller-button-height: 96px;
 
     position: absolute;
-    right: clamp(28px, 5vw, 72px);
-    bottom: 38px;
-    left: clamp(28px, 5vw, 72px);
+    right: 0;
+    bottom: 24px;
+    left: 0;
     display: flex;
     justify-content: space-between;
     pointer-events: none;
@@ -189,7 +95,6 @@
 }
 
 .phoneFrame {
-    container-type: inline-size;
     position: relative;
     width: min(100%, 350px);
     aspect-ratio: 500 / 1056;
@@ -230,45 +135,7 @@
     pointer-events: none;
 }
 
-.phoneAddressText {
-    position: absolute;
-    z-index: 3;
-    right: 24%;
-    bottom: 11.6%;
-    left: 24%;
-    display: flex;
-    height: 3.2%;
-    align-items: center;
-    justify-content: center;
-    background: #e8eaed;
-    // stylelint-disable-next-line oriso/scheme-ink -- part of the fixed device mock in the theme preview (a picture of the phone, not Admin UI)
-    color: #000000;
-    font-family: Arial, sans-serif;
-    font-size: clamp(0.5625rem, 1vw, 0.875rem);
-    line-height: 1;
-    pointer-events: none;
-}
-
-.frameWrap {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-}
-
-.frame {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    pointer-events: none;
-}
-
-.frameShield {
-    position: absolute;
-    inset: 0;
-}
-
-.frameEmpty {
+.screenEmpty {
     display: flex;
     width: 100%;
     height: 100%;
@@ -538,45 +405,21 @@
     line-height: 1rem;
 }
 
-@media (max-width: 1100px) {
-    .themeEditorShell {
-        grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
-    }
-
-    .themePreviewPanel {
-        align-content: center;
-        justify-content: flex-start;
-        grid-template-columns: repeat(2, minmax(0, 320px));
-    }
-}
-
-/* Stacks at 860px, not 760px: side by side, the two phones are down to ~165px
-   wide by 800px and the chat inside the frame clips its own text, so the
-   preview stops being one. Stacked, the panel gets the full width back. */
+/* Stacks at 860px: side by side, the phones are too narrow for the chat inside the frame to read.
+   Stacked, colours come first and the phones follow in one scrollable row. */
 @media (max-width: 860px) {
     .themeEditorShell {
-        min-height: 100vh;
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .themeEditorPanel {
-        min-height: auto;
-        padding: 32px 24px 20px;
-        border-right: 0;
-        border-bottom: 1px solid rgb(0 0 0 / 12%);
-    }
-
     .themePreviewPanel {
-        padding: 28px 24px 40px;
-        grid-template-columns: minmax(0, 320px);
+        grid-template-columns: repeat(2, minmax(240px, 280px));
     }
 
     .themePreviewScrollerFooter {
         --side-scroller-button-width: 88px;
         --side-scroller-button-height: 56px;
 
-        right: 24px;
-        bottom: 20px;
-        left: 24px;
+        bottom: 16px;
     }
 }
