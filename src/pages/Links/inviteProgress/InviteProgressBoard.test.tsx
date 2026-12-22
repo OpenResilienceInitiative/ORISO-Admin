@@ -1149,6 +1149,21 @@ describe('InviteProgressBoard — confirmation of the contract documents (ORISO-
         expect(onOpen).toHaveBeenCalledWith(confirmation(state));
     });
 
+    it('names the send date only when there is one', async () => {
+        const sent = confirmation('SENT');
+        const props = baseProps();
+        const { rerender } = render(<InviteProgressBoard {...props} dpaConfirmations={{ 3: sent }} />);
+        await userEvent.hover(screen.getByText('Bestätigung gesendet'));
+        expect(screen.getByRole('tooltip')).toHaveTextContent(
+            'Die Bestätigung der Vertragsunterlagen ging an person3@example.org.',
+        );
+
+        rerender(
+            <InviteProgressBoard {...props} dpaConfirmations={{ 3: { ...sent, sentAt: '2026-12-22T10:00:00Z' } }} />,
+        );
+        expect(screen.getByRole('tooltip')).toHaveTextContent('ging am 22.12.2026 an person3@example.org.');
+    });
+
     it('shows neither a forwarding step nor a confirmation for a Träger admin who signed directly', () => {
         render(<InviteProgressBoard {...baseProps()} invites={[INVITES[2]]} dpaConfirmations={{}} />);
         expect(screen.queryByText(/weitergeleitet|Weiterleitung/)).toBeNull();

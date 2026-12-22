@@ -48,7 +48,9 @@ export const DpaConfirmationDialog = ({
     onClose,
 }: DpaConfirmationDialogProps) => {
     const { t } = useTranslation();
-    const [email, setEmail] = useState(confirmation.recipientEmail);
+    // Until it is edited, the field follows the recorded address, which a refresh can change.
+    const [draft, setDraft] = useState<string>();
+    const email = draft ?? confirmation.recipientEmail;
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const explanationId = useId();
@@ -105,7 +107,10 @@ export const DpaConfirmationDialog = ({
                     disabled={sending}
                     error={!valid}
                     supportingText={valid ? undefined : t('tenantOnboarding.validation.email')}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => {
+                        setDraft(event.target.value);
+                        setError(null);
+                    }}
                 />
                 <p className={styles.text}>
                     {t(

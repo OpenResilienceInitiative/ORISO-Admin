@@ -721,7 +721,7 @@ export const InviteProgressBoard = ({
                     <DpaConfirmationChip
                         confirmation={dpaConfirmations[invite.id]}
                         displayName={displayName}
-                        sentAt={formatDate(dpaConfirmations[invite.id].sentAt ?? '')}
+                        formatDate={formatDate}
                         onOpen={onDpaConfirmationOpen}
                     />
                 )}

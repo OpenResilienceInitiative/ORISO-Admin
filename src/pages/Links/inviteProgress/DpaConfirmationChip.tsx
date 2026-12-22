@@ -39,6 +39,11 @@ const COPY: Record<
     },
 };
 
+const SENT_WITHOUT_DATE: [key: string, fallback: string] = [
+    'links.dpaConfirmation.hint.sentWithoutDate',
+    'Die Bestätigung der Vertragsunterlagen ging an {{email}}.',
+];
+
 export const isHeldConfirmation = (confirmation: DpaConfirmation): confirmation is HeldDpaConfirmation =>
     confirmation.state === 'HELD_ADDRESS_CHANGED' || confirmation.state === 'HELD_DELIVERY_UNCLEAR';
 
@@ -46,23 +51,26 @@ export const isHeldConfirmation = (confirmation: DpaConfirmation): confirmation 
 export const DpaConfirmationChip = ({
     confirmation,
     displayName,
-    sentAt,
+    formatDate,
     onOpen,
 }: {
     confirmation: DpaConfirmation;
     displayName: string;
-    /** Send date in the board's format. */
-    sentAt: string;
+    /** The board's date format. */
+    formatDate: (iso: string) => string;
     onOpen?: (confirmation: HeldDpaConfirmation) => void;
 }) => {
     const { t } = useTranslation();
     const { label, hint } = COPY[confirmation.state];
+    const { recipientEmail: email, sentAt } = confirmation;
+    const date = sentAt ? formatDate(sentAt) : undefined;
+    const text = confirmation.state === 'SENT' && !date ? SENT_WITHOUT_DATE : hint;
     const className = classNames(styles.statusChip, styles.problemChip, {
         [styles.statusChipDead]: isHeldConfirmation(confirmation),
     });
 
     return (
-        <M3Tooltip portal text={t(...hint, { email: confirmation.recipientEmail, date: sentAt })}>
+        <M3Tooltip portal text={t(...text, { email, date })}>
             {isHeldConfirmation(confirmation) && onOpen ? (
                 <button
                     type="button"

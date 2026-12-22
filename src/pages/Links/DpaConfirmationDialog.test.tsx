@@ -74,6 +74,15 @@ describe('DpaConfirmationDialog (ORISO-Admin#1624)', () => {
         expect(onFailed).toHaveBeenCalledTimes(1);
     });
 
+    it('drops the send error once the address is edited', async () => {
+        send.mockRejectedValue(new Response(null, { status: 400 }));
+        open();
+        await userEvent.click(confirm('sendAgain'));
+        await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/ungültig/));
+        await userEvent.type(field(), 'x');
+        expect(screen.getByRole('alert').textContent).toBe('');
+    });
+
     it('offers to only inform the Träger from the own mail program', () => {
         open();
         const href = screen.getByRole('link').getAttribute('href') ?? '';

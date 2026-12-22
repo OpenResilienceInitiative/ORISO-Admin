@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { AccountInviteDTO } from '../../api/accountInvites/accountInvites';
 import type { DpaConfirmation } from '../../api/accountInvites/dpaConfirmations';
 import { confirmationsByInvite, useDpaConfirmations } from './useDpaConfirmations';
@@ -52,11 +52,42 @@ describe('contract confirmations of the listed Träger', () => {
         expect(mocks.list).not.toHaveBeenCalled();
     });
 
-    it('shows nothing when the backend does not know the path yet', async () => {
-        mocks.list.mockRejectedValue(new Response(null, { status: 403 }));
+    it('keeps what was loaded when a refresh fails, and says so until a retry works', async () => {
+        mocks.list.mockResolvedValueOnce([confirmation(7)]);
+        const invites = [invite(1, 7)];
+        const { result } = renderHook(() => useDpaConfirmations(invites, true));
+        await waitFor(() => expect(Object.keys(result.current.byInvite)).toEqual(['1']));
+        expect(result.current.loadFailed).toBe(false);
+
+        mocks.list.mockRejectedValueOnce(new Response(null, { status: 500 }));
+        await act(async () => expect(await result.current.reload()).toBeUndefined());
+        expect(result.current.loadFailed).toBe(true);
+        expect(Object.keys(result.current.byInvite)).toEqual(['1']);
+
+        mocks.list.mockResolvedValueOnce([confirmation(7)]);
+        await act(async () => expect(await result.current.reload()).toEqual([confirmation(7)]));
+        expect(result.current.loadFailed).toBe(false);
+    });
+
+    it('reloads the Träger listed now, also through an older reference', async () => {
+        mocks.list.mockResolvedValue([]);
+        const { result, rerender } = renderHook(({ invites }) => useDpaConfirmations(invites, true), {
+            initialProps: { invites: [invite(1, 7)] },
+        });
+        const older = result.current.reload;
+        rerender({ invites: [invite(2, 8)] });
+        await act(async () => {
+            await older();
+        });
+        expect(mocks.list).toHaveBeenLastCalledWith([8]);
+    });
+
+    it.each([403, 404])('shows nothing when the backend does not know the path yet (%i)', async (status) => {
+        mocks.list.mockRejectedValue(new Response(null, { status }));
         const invites = [invite(1, 7)];
         const { result } = renderHook(() => useDpaConfirmations(invites, true));
         await waitFor(() => expect(mocks.list).toHaveBeenCalled());
         expect(result.current.byInvite).toEqual({});
+        expect(result.current.loadFailed).toBe(false);
     });
 });

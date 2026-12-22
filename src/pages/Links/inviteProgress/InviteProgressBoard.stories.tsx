@@ -778,9 +778,14 @@ export const ConfirmationPending: Story = {
     },
 };
 
+/** The first measurement swaps the wide row for the compact one; a click during the swap hits a removed button. */
+const compactLayout = (canvasElement: HTMLElement) =>
+    waitFor(() => expect(canvasElement.querySelector('[data-layout="compact"]')).not.toBeNull());
+
 export const ConfirmationHeldAddressChanged: Story = {
     ...confirmationStory('HELD_ADDRESS_CHANGED'),
-    play: async ({ canvas, args }) => {
+    play: async ({ canvas, canvasElement, args }) => {
+        await compactLayout(canvasElement);
         await userEvent.click(canvas.getByRole('button', { name: /Adresse geändert|address changed/ }));
         await expect(args.onDpaConfirmationOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
     },
@@ -788,7 +793,8 @@ export const ConfirmationHeldAddressChanged: Story = {
 
 export const ConfirmationHeldDeliveryUnclear: Story = {
     ...confirmationStory('HELD_DELIVERY_UNCLEAR'),
-    play: async ({ canvas, args }) => {
+    play: async ({ canvas, canvasElement, args }) => {
+        await compactLayout(canvasElement);
         await userEvent.click(canvas.getByRole('button', { name: /Versand unklar|delivery unclear/ }));
         await expect(args.onDpaConfirmationOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
     },

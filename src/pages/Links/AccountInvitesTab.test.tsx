@@ -3,7 +3,7 @@ import React from 'react';
 // antd's static message API is a silent no-op under React 19 without this patch
 // (the app imports it in src/index.tsx; tests asserting on message text need it too).
 import '@ant-design/v5-patch-for-react-19';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SnackbarHost, snackbar } from '../../components/Snackbar';
@@ -515,6 +515,9 @@ describe('TenantInvitesTab contract confirmations (ORISO-Admin#1624)', () => {
         mocks.searchTenantData.mockResolvedValue({ data: [], total: 0 });
         mocks.listAccountInvites.mockResolvedValue(invitesPage([invite(31, 3, 'ACCEPTED')]));
     });
+    afterEach(() => {
+        mocks.listDpaConfirmations.mockResolvedValue([]);
+    });
 
     it('releases a held confirmation and shows its new state', { timeout: 90_000 }, async () => {
         mocks.listDpaConfirmations.mockResolvedValue([held]);
@@ -533,8 +536,90 @@ describe('TenantInvitesTab contract confirmations (ORISO-Admin#1624)', () => {
         await waitFor(() =>
             expect(screen.queryByRole('button', { name: /^Bestätigung: Versand unklar/ })).not.toBeInTheDocument(),
         );
-        expect(mocks.listDpaConfirmations).toHaveBeenCalledWith([3]);
-        mocks.listDpaConfirmations.mockResolvedValue([]);
+        // The success message has the same words, so look at the row itself.
+        const row = within(screen.getByText('taken31@example.org').closest('tr') as HTMLElement);
+        expect(await row.findByText('Bestätigung gesendet')).toBeInTheDocument();
+        expect(mocks.listDpaConfirmations).toHaveBeenLastCalledWith([3]);
+        expect(mocks.listDpaConfirmations.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    it('closes the dialog when someone else has sent it meanwhile', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        mocks.sendDpaConfirmation.mockImplementation(async () => {
+            mocks.listDpaConfirmations.mockResolvedValue([{ ...held, state: 'SENT', sentAt: '2026-12-22T10:00:00Z' }]);
+            return Promise.reject(new Response(null, { status: 409 }));
+        });
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }),
+            ).not.toBeInTheDocument(),
+        );
+        expect(await screen.findByText(/inzwischen erledigt/)).toBeInTheDocument();
+    });
+
+    it('shows the refreshed address when the confirmation is still held', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        mocks.sendDpaConfirmation.mockImplementation(async () => {
+            mocks.listDpaConfirmations.mockResolvedValue([{ ...held, recipientEmail: 'moved@example.org' }]);
+            return Promise.reject(new Response(null, { status: 409 }));
+        });
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+
+        expect(await screen.findByDisplayValue('moved@example.org')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' })).toBeEnabled();
+    });
+
+    it('keeps a newer dialog open when an older send finishes', { timeout: 90_000 }, async () => {
+        const other = { ...held, id: 6, tenantId: 4, recipientEmail: 'other@example.org' };
+        mocks.listAccountInvites.mockResolvedValue(invitesPage([invite(31, 3, 'ACCEPTED'), invite(41, 4, 'ACCEPTED')]));
+        mocks.listDpaConfirmations.mockResolvedValue([held, other]);
+        let finish: (value: unknown) => void = () => {};
+        mocks.sendDpaConfirmation.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        renderTenantTab();
+        const user = userEvent.setup();
+        const openRow = async (email: string) => {
+            const row = within((await screen.findByText(email)).closest('tr') as HTMLElement);
+            await user.click(await row.findByRole('button', { name: /^Bestätigung: Versand unklar/ }));
+        };
+
+        await openRow('taken31@example.org');
+        await user.click(await screen.findByRole('button', { name: 'links.dpaConfirmation.dialog.sendAgain' }));
+        await user.click(screen.getByRole('button', { name: 'links.dpaConfirmation.dialog.cancel' }));
+        await openRow('taken41@example.org');
+        await act(async () => finish({ ...held, state: 'SENT' }));
+
+        expect(await screen.findByDisplayValue('other@example.org')).toBeInTheDocument();
+    });
+
+    it('says when the states could not be loaded and tries again', { timeout: 90_000 }, async () => {
+        mocks.listDpaConfirmations.mockRejectedValue(new Response(null, { status: 500 }));
+        renderTenantTab();
+        const user = userEvent.setup();
+
+        expect(await screen.findByText(/Bestätigungen der Vertragsunterlagen konnten nicht/)).toBeInTheDocument();
+        expect(screen.getByText('taken31@example.org')).toBeInTheDocument();
+        mocks.listDpaConfirmations.mockResolvedValue([held]);
+        await user.click(screen.getByRole('button', { name: 'notify.retry' }));
+
+        expect(await screen.findByRole('button', { name: /^Bestätigung: Versand unklar/ })).toBeInTheDocument();
+        await waitFor(() =>
+            expect(screen.queryByText(/Bestätigungen der Vertragsunterlagen konnten nicht/)).not.toBeInTheDocument(),
+        );
     });
 
     it('does not ask for confirmations as a Träger admin', { timeout: 90_000 }, async () => {

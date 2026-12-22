@@ -23,31 +23,51 @@ export const confirmationsByInvite = (invites: AccountInviteDTO[], confirmations
     return byInvite;
 };
 
-/** Confirmations of the listed Träger; a failed read shows none, the invite list stays usable. */
+/** Confirmations of these Träger, or undefined when they could not be read. */
+const readConfirmations = async (tenantKey: string): Promise<DpaConfirmation[] | undefined> => {
+    if (!tenantKey) return [];
+    try {
+        return await listDpaConfirmations(tenantKey.split(',').map(Number));
+    } catch (error) {
+        // An older UserService answers 403 or 404 for the path: nothing to show, and nothing to retry.
+        return error instanceof Response && [403, 404].includes(error.status) ? [] : undefined;
+    }
+};
+
+/** Confirmations of the listed Träger. A failed read keeps the known ones; the invite list stays usable. */
 export const useDpaConfirmations = (invites: AccountInviteDTO[], enabled: boolean) => {
     const [confirmations, setConfirmations] = useState<DpaConfirmation[]>([]);
+    const [loadFailed, setLoadFailed] = useState(false);
     const revision = useRef(0);
     const tenantKey = enabled
         ? [...new Set(invites.flatMap((invite) => (invite.tenantId == null ? [] : [invite.tenantId])))]
               .slice(0, MAX_TENANTS)
               .join(',')
         : '';
+    // A send can outlast the page it was started on; its reload must read the Träger listed by then.
+    const listed = useRef(tenantKey);
 
+    /** Resolves with the current confirmations, or with undefined when they could not be read. */
     const reload = useCallback(async () => {
         revision.current += 1;
         const { current } = revision;
-        const loaded = tenantKey ? await listDpaConfirmations(tenantKey.split(',').map(Number)).catch(() => []) : [];
-        if (current === revision.current) setConfirmations(loaded);
-    }, [tenantKey]);
+        const loaded = await readConfirmations(listed.current);
+        if (current === revision.current) {
+            if (loaded) setConfirmations(loaded);
+            setLoadFailed(!loaded);
+        }
+        return loaded;
+    }, []);
 
     // `invites` too: every reload of the list also refreshes the confirmations.
     useEffect(() => {
+        listed.current = tenantKey;
         reload();
         return () => {
             revision.current += 1;
         };
-    }, [reload, invites]);
+    }, [reload, tenantKey, invites]);
 
     const byInvite = useMemo(() => confirmationsByInvite(invites, confirmations), [invites, confirmations]);
-    return { byInvite, reload };
+    return { byInvite, loadFailed, reload };
 };

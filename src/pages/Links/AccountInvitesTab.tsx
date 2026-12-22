@@ -29,6 +29,7 @@ import {
 } from '../../api/agency/searchInviteAgencies';
 import { resolveInviteViewerScope } from '../../constants/linksAccess';
 import { Modal } from '../../components/Modal';
+import { Notify } from '../../components/Notify';
 import { GlobalSearchBar } from '../../components/GlobalSearch/GlobalSearchBar';
 import { parseUserAuthInfo } from '../../utils/parseUserAuthInfo';
 import parseJwt from '../../utils/parseJWT';
@@ -42,6 +43,7 @@ import { InviteProgressBoard } from './inviteProgress/InviteProgressBoard';
 import { useInvitePanelCollapsed } from './InvitePanel';
 import { useInviteMoreMenu, type InviteBulkProps, type InviteCsvProps } from './inviteToolbarParts';
 import { DpaConfirmationDialog, type HeldDpaConfirmation } from './DpaConfirmationDialog';
+import { isHeldConfirmation } from './inviteProgress/DpaConfirmationChip';
 import { useDpaConfirmations } from './useDpaConfirmations';
 import { SelfAssignDialog, type SelfAssignTopic } from './SelfAssignDialog';
 import type { InviteRole, InviteViewerScope, TopicPermission } from './inviteModel';
@@ -151,11 +153,36 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
     } = useInviteList(tab, viewerScope, listRequest);
     const loading = listLoading || listRequest !== listQuery;
     // ORISO-Admin#1624: only the platform admin sees and releases held contract confirmations.
-    const { byInvite: dpaConfirmations, reload: reloadDpaConfirmations } = useDpaConfirmations(
-        invites,
-        isTenantInvite && viewerScope === 'platform',
-    );
+    const {
+        byInvite: dpaConfirmations,
+        loadFailed: dpaConfirmationsFailed,
+        reload: reloadDpaConfirmations,
+    } = useDpaConfirmations(invites, isTenantInvite && viewerScope === 'platform');
     const [heldConfirmation, setHeldConfirmation] = useState<HeldDpaConfirmation>();
+    // A send can finish after its dialog was dismissed: it only touches its own dialog, never a newer one.
+    const replaceHeldConfirmation = (id: number, next?: HeldDpaConfirmation) =>
+        setHeldConfirmation((shown) => (shown?.id === id ? next : shown));
+    const onConfirmationSent = (id: number) => {
+        replaceHeldConfirmation(id);
+        message.success(t('links.dpaConfirmation.sent', 'Bestätigung gesendet'));
+        reloadDpaConfirmations();
+    };
+    const onConfirmationFailed = async (id: number) => {
+        const latest = await reloadDpaConfirmations();
+        if (!latest) return;
+        const current = latest.find((confirmation) => confirmation.id === id);
+        if (current && isHeldConfirmation(current)) {
+            replaceHeldConfirmation(id, current);
+            return;
+        }
+        replaceHeldConfirmation(id);
+        message.info(
+            t(
+                'links.dpaConfirmation.error.conflict',
+                'Die Bestätigung kann gerade nicht gesendet werden: Sie ist inzwischen erledigt oder konnte nicht geprüft werden. Der Stand wurde neu geladen.',
+            ),
+        );
+    };
 
     // The backend scopes the agency search per role, so an empty query returns
     // exactly the agency admin's own agencies.
@@ -655,6 +682,18 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
                     />
                 </div>
                 <div className={styles.invitesBoard}>
+                    {dpaConfirmationsFailed && (
+                        <Notify
+                            severity="error"
+                            causeKey="links:dpa-confirmations"
+                            actions={[{ label: t('notify.retry'), onClick: () => reloadDpaConfirmations() }]}
+                        >
+                            {t(
+                                'links.dpaConfirmation.error.load',
+                                'Die Bestätigungen der Vertragsunterlagen konnten nicht geladen werden.',
+                            )}
+                        </Notify>
+                    )}
                     {bulk.selectedInvites.length > 0 && (
                         <div className={styles.selectionCount} role="status">
                             {t('links.bulk.selectedCount', '{{count}} ausgewählt', {
@@ -730,12 +769,8 @@ export const AccountInvitesTab = ({ targetRole, templateKind, includeAgencyField
             {heldConfirmation && (
                 <DpaConfirmationDialog
                     confirmation={heldConfirmation}
-                    onSent={() => {
-                        setHeldConfirmation(undefined);
-                        message.success(t('links.dpaConfirmation.sent', 'Bestätigung gesendet'));
-                        reloadDpaConfirmations();
-                    }}
-                    onFailed={reloadDpaConfirmations}
+                    onSent={() => onConfirmationSent(heldConfirmation.id)}
+                    onFailed={() => onConfirmationFailed(heldConfirmation.id)}
                     onClose={() => setHeldConfirmation(undefined)}
                 />
             )}
