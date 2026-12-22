@@ -602,6 +602,10 @@ export const DeletionSettingsCard = ({
             (store) => unavailable[store] === 'failed' || (!data[store] && unavailable[store] !== 'forbidden'),
         );
 
+    // Values this admin may not read could differ, so the visible ones cannot prove a profile.
+    // One visible value off both profiles still proves "Individuell".
+    const profileUnproven = profile !== 'CUSTOM' && OLDER_STORES.some((store) => unavailable[store] === 'forbidden');
+
     const applyPreset = useCallback(() => {
         if (!pendingPreset) return;
         const target = presetTarget(values, pendingPreset);
@@ -737,7 +741,7 @@ export const DeletionSettingsCard = ({
                                     <TileSections>
                                         <PresetBar
                                             // With a store missing, the card cannot tell which profile is in place.
-                                            profile={presetIncomplete ? undefined : profile}
+                                            profile={presetIncomplete || profileUnproven ? undefined : profile}
                                             readOnly={readOnly}
                                             disabled={presetIncomplete || isEditing || isSaving || isLoading}
                                             incomplete={presetIncomplete}

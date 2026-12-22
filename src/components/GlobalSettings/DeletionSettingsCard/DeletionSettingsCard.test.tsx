@@ -92,6 +92,38 @@ describe('preset detection', () => {
         await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
     });
 
+    it.each<DeletionPreset>(['KDG_DEFAULTS', 'DSGVO_DEFAULTS'])(
+        'claims no %s for an admin who may not read every value',
+        async (preset) => {
+            signIn(false);
+            const forbidden = () => new HttpResponse(null, { status: 403 });
+            server.use(
+                http.get(URL.accountInactivity, forbidden),
+                http.get(URL.temporaryAccounts, forbidden),
+                http.get(URL.sessionPolicy, forbidden),
+                ...serve(deletionFixture(preset)),
+            );
+            showCard();
+            await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
+            await waitFor(() => expect(screen.queryByTestId('deletion-profile')).not.toBeInTheDocument());
+        },
+    );
+
+    it('still says "Individuell" to such an admin when a visible value differs from both profiles', async () => {
+        signIn(false);
+        const data = deletionFixture('KDG_DEFAULTS');
+        data.deletion!.settings[0] = { ...data.deletion!.settings[0], value: 'P3D' };
+        const forbidden = () => new HttpResponse(null, { status: 403 });
+        server.use(
+            http.get(URL.accountInactivity, forbidden),
+            http.get(URL.temporaryAccounts, forbidden),
+            http.get(URL.sessionPolicy, forbidden),
+            ...serve(data),
+        );
+        showCard();
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
+    });
+
     it('speaks English', async () => {
         await i18n.changeLanguage('en');
         server.use(...serve(deletionFixture('DSGVO_DEFAULTS')));
