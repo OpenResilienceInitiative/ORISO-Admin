@@ -38,7 +38,7 @@ export const useDpaConfirmations = (invites: AccountInviteDTO[], enabled: boolea
 
     const reload = useCallback(async () => {
         revision.current += 1;
-        const current = revision.current;
+        const { current } = revision;
         const loaded = tenantKey ? await listDpaConfirmations(tenantKey.split(',').map(Number)).catch(() => []) : [];
         if (current === revision.current) setConfirmations(loaded);
     }, [tenantKey]);
