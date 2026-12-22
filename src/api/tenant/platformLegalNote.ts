@@ -16,7 +16,8 @@ export const getPlatformLegalNote = () =>
         url: url(),
         method: FETCH_METHODS.GET,
         skipAuth: false,
-        responseHandling: [FETCH_ERRORS.CATCH_ALL],
+        // FORBIDDEN keeps an older TenantService (403 for the unknown path) from redirecting the whole page.
+        responseHandling: [FETCH_ERRORS.FORBIDDEN, FETCH_ERRORS.CATCH_ALL],
     }) as Promise<PlatformLegalNote>;
 
 /** Replaces both notes (`PUT`, superadmin only). */
