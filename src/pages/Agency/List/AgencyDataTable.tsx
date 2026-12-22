@@ -49,8 +49,6 @@ export interface AgencyDataTableProps {
     showTenant: boolean;
     tenantNameOf: (row: AgencyData) => string | undefined;
     showTopics: boolean;
-    /** With the topics feature on, a centre without topics says so instead of staying blank. */
-    markMissingTopics: boolean;
     /** Omitted = no permission; the action is left out. */
     onEdit?: (row: AgencyData) => void;
     onDelete?: (row: AgencyData) => void;
@@ -169,7 +167,6 @@ export const AgencyDataTable = ({
     showTenant,
     tenantNameOf,
     showTopics,
-    markMissingTopics,
     onEdit,
     onDelete,
     ariaLabel,
@@ -239,7 +236,8 @@ export const AgencyDataTable = ({
     const topicsCell = (row: AgencyData) => {
         const names = topicNames(row);
         if (names.length === 0) {
-            return markMissingTopics ? <span className={styles.muted}>{t('agency.noTopics')}</span> : null;
+            // Topics are always on (ORISO-Frontend#2926): a centre without one says so instead of staying blank.
+            return <span className={styles.muted}>{t('agency.noTopics')}</span>;
         }
         return (
             <span className={styles.topics}>
@@ -255,6 +253,10 @@ export const AgencyDataTable = ({
         row.tenantId != null ? (
             <ScopeChip kind="tenant" id={String(row.tenantId)} name={tenantNameOf(row) ?? ''} />
         ) : null;
+
+    // Topics are always on (ORISO-Frontend#2926): a centre without one says so here too.
+    const topicsFact = (names: string[]) =>
+        names.length ? names.join(', ') : <span className={styles.muted}>{t('agency.noTopics')}</span>;
 
     /** Everything that does not fit the row: shown in the expansion row and in the phone card. */
     const details = (row: AgencyData, { withSummary }: { withSummary: boolean }) => {
@@ -281,7 +283,7 @@ export const AgencyDataTable = ({
                     </span>
                 ) : null,
             ],
-            [t('topics.title'), showTopics && names.length ? names.join(', ') : null],
+            [t('topics.title'), showTopics ? topicsFact(names) : null],
             [t('agency.description'), row.description?.trim() || null],
             [
                 t('users.table.lastUpdated'),
