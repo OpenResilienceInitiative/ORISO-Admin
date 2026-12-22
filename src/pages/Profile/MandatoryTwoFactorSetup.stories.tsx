@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { http, HttpResponse } from 'msw';
 import { ThemeProvider } from '@mui/material/styles';
+import { expect } from 'storybook/test';
 import { orisoMuiTheme } from '../../theme/orisoMuiTheme';
 import { MandatoryTwoFactorSetup } from './MandatoryTwoFactorSetup';
+import { UserRole } from '../../enums/UserRole';
+import { setStoryAuth } from '../../utils/storybook/adminStoryDecorators';
+import { clearSessionTokens } from '../../api/auth/tokenSessionStore';
 
 /**
  * The screen a gated administrator sees instead of the admin area (#891).
@@ -45,16 +49,40 @@ const withUserData = (twoFactorAuth: Record<string, unknown>) => ({
     },
 });
 
+const inactiveAppFactor = {
+    isEnabled: true,
+    isActive: false,
+    isToEncourage: true,
+    qrCode: '',
+    secret: 'stub-secret',
+    type: 'APP',
+};
+
 /** The ordinary case: a Träger-Admin who has not enrolled yet. */
 export const EnrolmentRequired: Story = {
-    parameters: withUserData({
-        isEnabled: true,
-        isActive: false,
-        isToEncourage: true,
-        qrCode: '',
-        secret: 'stub-secret',
-        type: 'APP',
-    }),
+    parameters: withUserData(inactiveAppFactor),
+};
+
+export const StatisticsReader: Story = {
+    beforeEach: ({ msw }) => {
+        setStoryAuth([UserRole.StatisticsReader]);
+        msw.use(
+            http.get('*/service/users/data', () =>
+                HttpResponse.json(userData({ ...inactiveAppFactor, secret: 'story-authenticator!' })),
+            ),
+        );
+        return clearSessionTokens;
+    },
+    play: async ({ canvas }) => {
+        const secret = await canvas.findByTestId('totp-secret');
+        await expect(secret).toBeVisible();
+        await expect(secret.textContent?.replace(/\s/g, '')).toHaveLength(32);
+        await expect(
+            canvas.getByText(/Richten Sie eine Authenticator-App ein|Set up an authenticator app/),
+        ).toBeVisible();
+        await expect(canvas.queryByRole('radio', { name: /E-Mail-Adresse|E-mail address/ })).toBeNull();
+        await expect(canvas.queryByRole('button', { name: /Code per E-Mail senden|Send code by email/ })).toBeNull();
+    },
 };
 
 /**

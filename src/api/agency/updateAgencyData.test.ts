@@ -221,19 +221,6 @@ describe('updateAgencyData — counsellor assignment on the edit path', () => {
         expect(mocks.assignAgencyToConsultants).not.toHaveBeenCalled();
     });
 
-    it('keeps the saved agency and reports the failure when assigning does not work', async () => {
-        // Losing the agency edit because one counsellor could not be attached would be worse
-        // than the partial result. The caller shows a warning on this flag.
-        mocks.assignAgencyToConsultants.mockRejectedValue(new Error('consultant service down'));
-
-        const result = await updateAgencyData(agencyModel, {
-            ...agencyModel,
-            consultantIds: [{ value: '7' }],
-        } as any);
-
-        expect(result).toMatchObject({ id: '55', consultantAssignmentFailed: true });
-    });
-
     it('assigns the counsellors before the PUT, so the first counsellor + "visible" saves in one go', async () => {
         // #1069: AgencyService's AgencyOfflineStatusValidator rejects offline=false while the
         // agency has no counsellor (AGENCY_CONTAINS_NO_CONSULTANTS). Assigning after the PUT
@@ -258,6 +245,8 @@ describe('updateAgencyData — counsellor assignment on the edit path', () => {
     });
 
     it('still saves the agency when the early assignment fails', async () => {
+        // Losing the agency edit because one counsellor could not be attached would be worse
+        // than the partial result. The caller shows a warning on this flag.
         mocks.assignAgencyToConsultants.mockRejectedValue(new Error('consultant service down'));
 
         const result = await updateAgencyData(agencyModel, {

@@ -1,0 +1,94 @@
+@use '../../../styles/muiSpacing' as mui;
+
+.list {
+    width: 100%;
+    min-width: 0;
+}
+
+.count {
+    display: block;
+    margin: 0 0 mui.$mui-unit;
+    color: var(--m3-on-surface-variant);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
+}
+
+.table {
+    margin-bottom: mui.$mui-unit * 3;
+
+    table {
+        table-layout: auto;
+    }
+
+    /* The header row sticks to the page scroll (docs/responsive-tables.md rule 4), right below the page's
+       own sticky tab bar, as on the case-handover log of #1767: both DataTable wrappers clip, so they are
+       opened up here. Doubled class beats the DataTable module's own rules. */
+    &#{&} {
+        overflow: visible;
+
+        > div:first-child {
+            overflow: visible;
+        }
+
+        thead th {
+            top: var(--log-table-sticky-top, 0);
+        }
+
+        thead th:first-child {
+            border-start-start-radius: var(--admin-table-radius, var(--data-table-radius));
+        }
+
+        thead th:last-child {
+            border-start-end-radius: var(--admin-table-radius, var(--data-table-radius));
+        }
+    }
+
+    td {
+        overflow-wrap: anywhere;
+    }
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+/* Änderung: the type badge, then one line old → new, then a quieter detail. */
+.change {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+
+    /* The shared ToneBadge is a one-line pill; long types wrap between words instead of widening the table. */
+    [data-tone] {
+        height: auto;
+        min-height: 1.75rem;
+        padding-block: 4px;
+        border-radius: var(--admin-table-radius, var(--data-table-radius));
+        white-space: normal;
+    }
+}
+
+.detail {
+    color: var(--m3-on-surface-variant);
+    font: 400 0.8125rem/1.125rem var(--m3-body-font-family);
+}
+
+.state {
+    min-width: 0;
+}
+
+/* Soft fade-in when rows arrive; never for people who asked for less motion. A transition from
+   `@starting-style`, not a keyframe animation: where transitions are off (or unsupported) the content is
+   simply there, never left at opacity 0. */
+@media (prefers-reduced-motion: no-preference) {
+    .row,
+    .state,
+    .count {
+        transition: opacity 180ms ease-out;
+
+        @starting-style {
+            opacity: 0;
+        }
+    }
+}

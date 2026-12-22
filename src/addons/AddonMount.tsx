@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { addonServiceURL } from '../appConfig';
-import type { AddonApp, AddonHostProps, AddonModule, AvailableAddon } from './addonTypes';
+import {
+    ADMIN_PAGE_SLOT,
+    type AdminSlot,
+    type AddonApp,
+    type AddonHostProps,
+    type AddonModule,
+    type AvailableAddon,
+} from './addonTypes';
 import { loadAddonModule } from './loadAddonModule';
 import { type AddonTenant, useAddonHostProps } from './useAddonHostProps';
 
@@ -30,6 +37,8 @@ interface AddonMountProps {
     addon: AvailableAddon;
     app: AddonApp;
     tenant: AddonTenant;
+    /** The slot the app is mounted in; `admin.page` unless it has a navigation entry of its own. */
+    slot?: AdminSlot;
     /** Injected in tests; defaults to the dynamic import of the bundle. */
     loader?: (url: string) => Promise<AddonModule>;
     baseUrl?: string;
@@ -40,6 +49,7 @@ export const AddonMount = ({
     addon,
     app,
     tenant,
+    slot = ADMIN_PAGE_SLOT,
     loader = loadAddonModule,
     baseUrl = addonServiceURL,
 }: AddonMountProps) => {
@@ -47,7 +57,7 @@ export const AddonMount = ({
     const element = useRef<HTMLDivElement>(null);
     const lifecycle = useRef<Promise<void>>(Promise.resolve());
     const [failed, setFailed] = useState(false);
-    const hostProps = useAddonHostProps(addon, app, tenant);
+    const hostProps = useAddonHostProps(addon, app, tenant, slot);
 
     useEffect(() => {
         const domElement = element.current;
@@ -96,7 +106,7 @@ export const AddonMount = ({
     }, [addon, app.id, hostProps, loader, baseUrl]);
 
     return (
-        <div className="addonMount" data-addon={addon.name} data-addon-app={app.id} data-addon-slot="admin.page">
+        <div className="addonMount" data-addon={addon.name} data-addon-app={app.id} data-addon-slot={slot}>
             {failed && <Alert type="error" showIcon role="alert" message={t('addons.page.loadError')} />}
             <div ref={element} />
         </div>

@@ -72,7 +72,6 @@ export interface TenantSettings {
         /** Read-only: whether an SMTP password is stored for this tenant. */
         passwordSet?: boolean | null;
         from?: string | null;
-        emailThemeColor?: string | null;
     };
     tenantAdminControls?: {
         permissionsPageEnabled?: boolean | null;

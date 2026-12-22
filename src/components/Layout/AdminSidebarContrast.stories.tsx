@@ -45,4 +45,3 @@ const seeded = (seed: string | undefined, scheme: 'light' | 'dark'): Story => ({
 export const DefaultDark = seeded(undefined, 'dark');
 export const YellowDark = seeded('#f9a825', 'dark');
 export const YellowLight = seeded('#f9a825', 'light');
-export const BlueDark = seeded('#1565c0', 'dark');

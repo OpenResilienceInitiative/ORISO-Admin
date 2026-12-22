@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 /*
  * Invited-account pages: one header, lead graphic, flow indicator, rule chips.
  * Pattern taken from the app's registration step (ORISO-Frontend
@@ -247,6 +249,8 @@
 
 /* ── rule chips ─────────────────────────────────────────────────── */
 .chips {
+    @include scrollbars.quiet;
+
     display: flex;
     gap: 8px;
     margin: 12px 0 0;
@@ -254,7 +258,6 @@
     list-style: none;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
 
     &:focus-visible {
         border-radius: 999px;

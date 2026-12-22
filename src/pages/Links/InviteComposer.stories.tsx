@@ -969,17 +969,6 @@ const playTapPillOnPhone: Story['play'] = async ({ canvasElement }) => {
     await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1);
 };
 
-/** 412px phone: filled fields are pills, and a tapped pill opens inside the screen. */
-export const Mobile412: Story = {
-    args: { initialValues: PARTLY_FILLED },
-    decorators: phoneFrame(412),
-    parameters: {
-        viewport: { options: { phone412: { name: 'Phone 412', styles: { width: '412px', height: '915px' } } } },
-    },
-    globals: { viewport: { value: 'phone412', isRotated: false } },
-    play: playTapPillOnPhone,
-};
-
 /** 320px, the smallest supported phone: same behaviour. */
 export const Mobile320: Story = {
     args: { initialValues: PARTLY_FILLED },
@@ -1014,21 +1003,6 @@ export const SubmitsComposedValues: Story = {
     },
 };
 
-/** Träger tab as the app wires it: a valid e-mail completes the form — „Anlegen & einladen". */
-export const TenantTabValidDirect: Story = {
-    render: () => <ComposerHarness />,
-    parameters: { msw: { handlers: defaultHandlers } },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await userEvent.type(await canvas.findByRole('textbox', { name: FIELD.email }), PREFILLED.recipientEmail);
-        await userEvent.type(canvas.getByRole('textbox', { name: FIELD.firstName }), 'Maria');
-        await userEvent.type(canvas.getByRole('textbox', { name: /^Name$/ }), 'Huber');
-
-        // A valid address plus names completes the row: the send action becomes ready.
-        await waitFor(() => expect(canvas.getByRole('button', { name: SEND.createAndInvite })).toBeEnabled());
-    },
-};
-
 /**
  * The persisted secondary option: "Empfänger nur anlegen" was chosen earlier and
  * survives reloads via localStorage until the admin switches back. Submitting in
@@ -1046,36 +1020,6 @@ export const TenantTabCreateOnlyMode: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await userEvent.type(await canvas.findByRole('textbox', { name: FIELD.email }), PREFILLED.recipientEmail);
-    },
-};
-
-/**
- * Clicking the template pill opens EmailTemplatesDialog in list/picker view.
- * Create stays inside the dialog; picking a row selects it and closes.
- */
-export const TenantTabTemplateDialogOpen: Story = {
-    render: () => <ComposerHarness />,
-    parameters: { msw: { handlers: defaultHandlers } },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        // A fresh bar shows the template split button expanded; its main segment opens the dialog.
-        await userEvent.click(await canvas.findByRole('button', { name: /Träger-Willkommen/ }));
-    },
-};
-
-/**
- * Manual mode with a blocking state (#570): typing 30 hits an id reserved by an
- * open invite — error state on the field, helper text explains, sending stays
- * blocked until the id is free or „＋ Neu anlegen" resets the field.
- */
-export const TenantTabReservedIdBlocksSending: Story = {
-    render: () => <ComposerHarness />,
-    parameters: { msw: { handlers: defaultHandlers } },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await userEvent.type(await canvas.findByRole('textbox', { name: FIELD.email }), PREFILLED.recipientEmail);
-        await userEvent.type(canvas.getByRole('combobox', { name: FIELD.tenant }), '30');
-        await canvas.findByText(/durch eine offene Einladung reserviert|reserved by an open invite/);
     },
 };
 

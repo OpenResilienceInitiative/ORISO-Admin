@@ -167,12 +167,6 @@ export const TopicLanguageError: Story = {
     },
 };
 
-export const Phone: Story = {
-    ...LanguageSwitch,
-    globals: { viewport: { value: 'phone', isRotated: false } },
-    parameters: { chromatic: { viewports: [390] } },
-};
-
 export const TwoFactorLanguage: Story = {
     name: 'Email second factor — DE and EN',
     args: { twoFactor: true },

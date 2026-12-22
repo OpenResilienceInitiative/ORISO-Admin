@@ -8,6 +8,9 @@ import { AdminApp } from './AdminApp';
 import { initObservability } from './observability/initObservability';
 import { installAdminTabLogoutListener } from './api/auth/logout';
 import { installAddonShared } from './addons/addonShared';
+import { installScrollActivity } from './utils/scrollActivity';
+
+installScrollActivity(document);
 
 // OBS-P8 (ORISO-Helm#62): start Real User Monitoring (Core Web Vitals) export
 // to SigNoz as early as possible, before the app renders.

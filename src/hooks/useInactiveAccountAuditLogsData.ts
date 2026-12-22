@@ -1,47 +1,44 @@
-import { useQuery, UseQueryOptions } from '@tanstack/react-query';
-import { fetchData, FETCH_METHODS } from '../api/fetchData';
+import { useQuery } from '@tanstack/react-query';
+import { fetchData, FETCH_ERRORS, FETCH_METHODS } from '../api/fetchData';
 import { withUtcInstants } from '../utils/backendInstant';
 import { inactiveAccountAuditLogsEndpoint } from '../appConfig';
 import { InactiveAccountAuditLogsResponse } from '../types/inactiveAccountAuditLogs';
+import { appendLogFilters, EMPTY_LOG_FILTERS, type LogFilters } from '../pages/Logs/common/logFilters';
 
-interface InactiveAccountAuditLogsDataProps
-    extends Omit<UseQueryOptions<InactiveAccountAuditLogsResponse>, 'queryKey' | 'queryFn'> {
+interface InactiveAccountAuditLogsQuery {
     page: number;
     perPage: number;
-    accountRole?: string;
-    accountId?: string;
+    filters?: LogFilters;
 }
+
+/**
+ * `GET /service/users/inactive-accounts/audit-logs` (ORISO-Admin#1368). The log has no Beratungsstelle, so
+ * no `agencyId`; `type` is the account role (ASKER, CONSULTANT, ADMIN).
+ */
+export const inactiveAccountAuditLogsUrl = ({
+    page,
+    perPage,
+    filters = EMPTY_LOG_FILTERS,
+}: InactiveAccountAuditLogsQuery) => {
+    const params = new URLSearchParams({ page: String(page || 1), perPage: String(perPage) });
+    return `${inactiveAccountAuditLogsEndpoint}?${appendLogFilters(params, filters, { agency: false }).toString()}`;
+};
 
 export const useInactiveAccountAuditLogsData = ({
     page,
     perPage,
-    accountRole,
-    accountId,
-    ...options
-}: InactiveAccountAuditLogsDataProps) => {
-    const params = new URLSearchParams({
-        page: String(page),
-        perPage: String(perPage),
-    });
-
-    if (accountRole) {
-        params.set('accountRole', accountRole);
-    }
-    if (accountId?.trim()) {
-        params.set('accountId', accountId.trim());
-    }
-
-    return useQuery({
-        queryKey: ['INACTIVE_ACCOUNT_AUDIT_LOGS', page, perPage, accountRole ?? '', accountId ?? ''],
+    filters = EMPTY_LOG_FILTERS,
+}: InactiveAccountAuditLogsQuery) =>
+    useQuery<InactiveAccountAuditLogsResponse>({
+        queryKey: ['INACTIVE_ACCOUNT_AUDIT_LOGS', page, perPage, filters],
         queryFn: () =>
             fetchData({
-                url: `${inactiveAccountAuditLogsEndpoint}?${params.toString()}`,
+                url: inactiveAccountAuditLogsUrl({ page, perPage, filters }),
                 method: FETCH_METHODS.GET,
                 skipAuth: false,
-                responseHandling: [],
+                // A 403 stays on the page ("Keine Berechtigung", no retry); a 400 is a refused filter (ORISO-Admin#1368).
+                responseHandling: [FETCH_ERRORS.FORBIDDEN, FETCH_ERRORS.BAD_REQUEST],
             }).then(withUtcInstants),
-        ...(options as object),
         retry: false,
         refetchOnWindowFocus: false,
     });
-};

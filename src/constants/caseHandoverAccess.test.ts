@@ -6,7 +6,9 @@ import {
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
     canSeeDeletionAuditLogsFor,
+    canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
+    logScopeKindFor,
 } from './caseHandoverAccess';
 
 const canReadConsultant = (action: PermissionAction | PermissionAction[], resource: Resource) =>
@@ -23,8 +25,13 @@ describe('canSeeSupervisorLogs', () => {
         expect(canSeeSupervisorLogs(false, canReadConsultant)).toBe(true);
     });
 
-    it('denies super admins and admins without consultant read', () => {
-        expect(canSeeSupervisorLogs(true, canReadConsultant)).toBe(false);
+    // ORISO-Admin#1368 (decision 3A): Supervision has the same rights as Fallübergaben, platform admin included.
+    it('allows the platform admin too, like the case-handover log', () => {
+        expect(canSeeSupervisorLogs(true, () => false)).toBe(true);
+        expect(canSeeSupervisorLogs(true, canReadConsultant)).toBe(canReadCaseHandoverAdmin(true, canReadConsultant));
+    });
+
+    it('denies admins without consultant read', () => {
         expect(canSeeSupervisorLogs(false, () => false)).toBe(false);
     });
 });
@@ -82,5 +89,29 @@ describe('canSeeCaseSharingLogsFor', () => {
         expect(canSeeCaseSharingLogsFor(canUpdateAgency)).toBe(false);
         expect(canSeeCaseSharingLogsFor(canReadConsultant)).toBe(false);
         expect(canSeeCaseSharingLogsFor(() => false)).toBe(false);
+    });
+});
+
+const canUpdateTenantOnly = (action: PermissionAction | PermissionAction[], resource: Resource) =>
+    action === PermissionAction.Update && resource === Resource.Tenant;
+
+describe('canSeeInactiveAuditLogsFor', () => {
+    // ORISO-Admin#1368: the UserService opens the inactivity log to Träger admins, scoped to their Träger.
+    it('allows the platform admin and Träger admins (Träger write access)', () => {
+        expect(canSeeInactiveAuditLogsFor(true, canUpdateTenantOnly)).toBe(true);
+        expect(canSeeInactiveAuditLogsFor(false, canUpdateTenantOnly)).toBe(true);
+    });
+
+    it('denies Beratungsstellen-Admins, who read consultants but cannot change the Träger', () => {
+        expect(canSeeInactiveAuditLogsFor(false, canReadConsultant)).toBe(false);
+        expect(canSeeInactiveAuditLogsFor(false, () => false)).toBe(false);
+    });
+});
+
+describe('logScopeKindFor', () => {
+    it('reads the platform admin, the Träger admin and the Beratungsstellen-Admin apart', () => {
+        expect(logScopeKindFor(true, canUpdateTenantOnly)).toBe('platform');
+        expect(logScopeKindFor(false, canUpdateTenantOnly)).toBe('traeger');
+        expect(logScopeKindFor(false, canReadConsultant)).toBe('agency');
     });
 });
