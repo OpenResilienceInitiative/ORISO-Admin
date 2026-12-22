@@ -11,6 +11,7 @@ import { SnackbarHost } from '../../Snackbar';
 import i18n from '../../../i18n';
 import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import type { DeletionPreset } from '../../../types/DeletionSettings';
+import type { SessionPolicyChange } from '../../../types/SessionPolicySettings';
 import type { DeletionCardData, DeletionSavePlan } from './deletionSettingsModel';
 import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
 import { deletionFixture } from './fixtures';
@@ -27,13 +28,26 @@ const URL = {
     accountInactivity: '*/controls/account-inactivity',
     temporaryAccounts: '*/service/users/admin/temporary-account-settings',
     sessionPolicy: '*/controls/session-policy',
+    sessionPolicyHistory: '*/controls/session-policy/history',
 };
+
+const HISTORY: SessionPolicyChange[] = [
+    {
+        userType: 'consultant',
+        setting: 'inactivityMinutes',
+        oldValue: '30',
+        newValue: '45',
+        changedByName: 'platform.admin',
+        effectiveFrom: '2026-12-10T09:00:00Z',
+    },
+];
 
 const serve = (data: DeletionCardData) => [
     http.get(URL.deletion, () => HttpResponse.json(data.deletion)),
     http.get(URL.accountInactivity, () => HttpResponse.json(data.accountInactivity)),
     http.get(URL.temporaryAccounts, () => HttpResponse.json(data.temporaryAccounts)),
     http.get(URL.sessionPolicy, () => HttpResponse.json(data.sessionPolicy)),
+    http.get(URL.sessionPolicyHistory, () => HttpResponse.json(HISTORY)),
 ];
 
 const server = setupServer(...serve(deletionFixture('DSGVO_DEFAULTS')));
@@ -150,7 +164,13 @@ describe('each value', () => {
         expect(configurationLogHref('deletion.chatType.MAIL.readWindow', '/admin/logs/configuration')).toBe(
             '/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow',
         );
-        expect(configurationLogHref('sessionPolicy.asker', '')).toBeUndefined();
+        expect(configurationLogHref('deletion.chatType.MAIL.readWindow', '')).toBeUndefined();
+    });
+
+    it('links no value the configuration log does not hold', () => {
+        ['sessionPolicy.asker', 'accountInactivity.askerMonths', 'temporaryAccounts.chatInactivityDays'].forEach(
+            (key) => expect(configurationLogHref(key, '/admin/logs/configuration')).toBeUndefined(),
+        );
     });
 
     // The tab comes with the Logs pages (ORISO-Admin#1368); a link before that would open "page not found".
@@ -165,10 +185,28 @@ describe('each value', () => {
         showCard();
         const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
         expect(mail).toHaveAttribute('href', `${CONFIGURATION_LOG_PATH}?settingKey=deletion.chatType.MAIL.readWindow`);
-        expect(screen.getByTestId('validity-sessionPolicy.asker')).toHaveAttribute(
-            'href',
-            `${CONFIGURATION_LOG_PATH}?settingKey=sessionPolicy.asker`,
-        );
+    });
+
+    it('claims no effect for the sign-in rules, which nothing applies yet', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        const area = screen.getByRole('region', { name: 'Anmeldung' });
+        expect(area).toHaveTextContent('Diese Regeln werden noch nicht angewendet.');
+        expect(area).not.toHaveTextContent(/sofort|für neue Ratsuchende|Gilt seit/);
+        expect(panel('Beratende').getByText('Wird noch nicht angewendet')).toBeVisible();
+    });
+
+    it('keeps the change log of the sign-in rules, newest values with who set them', async () => {
+        showCard();
+        const log = await screen.findByRole('table', { name: 'Änderungsprotokoll' });
+        expect(await within(log).findByText('platform.admin')).toBeVisible();
+        expect(within(log).getByText('Beratende: Abmeldung nach Inaktivität (Minuten)')).toBeVisible();
+    });
+
+    it('says so when the change log cannot be loaded', async () => {
+        server.use(http.get(URL.sessionPolicyHistory, () => new HttpResponse(null, { status: 500 })));
+        showCard();
+        expect(await screen.findByText('Das Änderungsprotokoll konnte nicht geladen werden.')).toBeInTheDocument();
     });
 
     it('names the default while no one changed it', async () => {
@@ -182,7 +220,8 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
-        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(6);
+        // Six deletion values and the three sign-in groups.
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(9);
     });
 
     it.each([
@@ -882,33 +921,18 @@ describe('presets with a store missing', () => {
         expect(screen.queryByTestId('deletion-profile')).toBeNull();
     });
 
-    it('applies a preset to the stores an admin may see when another store is not for them', async () => {
-        const sent: Record<string, unknown> = {};
-        const kdg = deletionFixture('KDG_DEFAULTS');
-        server.use(
-            http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })),
-            http.put(URL.deletion, async ({ request }) => {
-                sent.deletion = await request.json();
-                return HttpResponse.json(kdg.deletion);
-            }),
-            http.put(URL.accountInactivity, async ({ request }) => {
-                sent.accountInactivity = await request.json();
-                return HttpResponse.json(kdg.accountInactivity);
-            }),
-            http.put(URL.temporaryAccounts, async ({ request }) => {
-                sent.temporaryAccounts = await request.json();
-                return HttpResponse.json(kdg.temporaryAccounts);
-            }),
-        );
+    it('locks the presets when an older TenantService refuses the platform admin the sign-in rules', async () => {
+        // A TenantService without the session-policy routes denies them with 403.
+        server.use(http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })));
         showCard();
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
         expect(
-            await screen.findByText(/Alle angezeigten Werte dieser Karte werden auf KDG-Defaults gesetzt/),
+            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
         ).toBeVisible();
-        await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
-        await waitFor(() =>
-            expect(Object.keys(sent).sort()).toEqual(['accountInactivity', 'deletion', 'temporaryAccounts']),
-        );
+        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.queryByTestId('deletion-profile')).toBeNull();
+        expect(screen.queryByText('Diese Werte sieht nur der Plattform-Admin.')).toBeNull();
+        expect(screen.getByText('Diese Werte konnten nicht geladen werden.')).toBeInTheDocument();
     });
 
     it('locks the presets when a reload failed, although the last values are still shown', async () => {

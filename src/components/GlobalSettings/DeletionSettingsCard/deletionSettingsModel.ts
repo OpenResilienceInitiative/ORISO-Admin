@@ -380,8 +380,8 @@ export const isEmptyPlan = (plan: DeletionSavePlan) =>
 /* ------------------------------------------------------------------ labels and links */
 
 /**
- * The key the configuration log filters by. Deletion settings use their own key; the older
- * stores get a key of the same shape (to be confirmed with the log tab, ORISO-Admin#1367).
+ * The key that names a value on the card. Only the deletion keys are in the configuration log; the
+ * older stores get a key of the same shape, without a link.
  */
 export const configurationLogKey = {
     accountInactivity: (field: (typeof ACCOUNT_INACTIVITY_FIELDS)[number]) => `accountInactivity.${field}`,
@@ -398,11 +398,9 @@ export const APPLIES_TO = {
         otherMonths: 'STAFF_IMMEDIATELY',
     },
     temporaryAccounts: 'NEW_ADVICE_SEEKERS',
-    sessionPolicy: { asker: 'NEW_ADVICE_SEEKERS', consultant: 'STAFF_IMMEDIATELY', admin: 'STAFF_IMMEDIATELY' },
 } as const satisfies {
     accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], DeletionAppliesTo>;
     temporaryAccounts: DeletionAppliesTo;
-    sessionPolicy: Record<SessionGroup, DeletionAppliesTo>;
 };
 
 export type { DeletionSetting };
