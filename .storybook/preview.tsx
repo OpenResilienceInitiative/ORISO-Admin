@@ -27,12 +27,18 @@ import type { AdminContrast } from '../src/utils/theme/orisoScheme';
 // Global Admin styling: antd v5 reset + app less/overrides. Mirrors src/App.tsx.
 import 'antd/dist/reset.css';
 import '../src/styles/App.less';
+import '../src/styles/scrollSurfaces.scss';
 import '../src/app.css';
 // Preview-only override: re-enable scrolling for stories taller than the iframe.
 import './preview.css';
 import { SnackbarHost, snackbar } from '../src/components/Snackbar';
 // Initialise the shared i18next instance (side-effect import).
 import '../src/i18n';
+import { installScrollActivity } from '../src/utils/scrollActivity';
+
+// Tall stories can scroll the preview viewport independently of their panels.
+document.documentElement.classList.add('orisoScrollSurface');
+installScrollActivity(document);
 
 // Static modules and assets may load normally. Product requests must be backed
 // by story-local fixtures; a failed worker must never create a false-green test:

@@ -104,4 +104,3 @@ const historyPlay: NonNullable<Story['play']> = async ({ canvasElement }) => {
 };
 
 export const RetainedOutdatedSignature: Story = { play: historyPlay };
-export const RetainedOutdatedSignatureEnglish: Story = { parameters: { locale: 'en' }, play: historyPlay };

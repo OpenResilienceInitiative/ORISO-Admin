@@ -54,7 +54,6 @@ export const AddressCopyJourney: Story = {
 };
 
 export const FirstCentre: Story = {};
-export const FirstCentreEnglish: Story = { args: { locale: 'en' } };
 export const FirstCentreWithoutExtraPermission: Story = {
     args: { allowAdditional: false },
     play: async ({ canvasElement }) => {

@@ -26,8 +26,10 @@ const build = (context: Parameters<typeof buildAdminNavItems>[0]) => buildAdminN
 const logEntries = (items: ReturnType<typeof build>) => items.filter((item) => item.key === 'logs');
 
 describe('resolveLogsPage', () => {
-    it('prefers the supervision tab, then case handover, then the inactive-account audit', () => {
-        expect(resolveLogsPage(true, true, true)).toBe(routePathNames.logs);
+    // ORISO-Admin#1368: Fallübergaben is the first tab for every role, Supervision the second.
+    it('prefers the case-handover tab, then supervision, then the inactive-account audit', () => {
+        expect(resolveLogsPage(true, true, true)).toBe(routePathNames.caseHandoverLogs);
+        expect(resolveLogsPage(true, false, true)).toBe(routePathNames.logs);
         expect(resolveLogsPage(false, true, true)).toBe(routePathNames.caseHandoverLogs);
         expect(resolveLogsPage(false, false, true)).toBe(routePathNames.inactiveAccountAuditLogs);
     });
@@ -129,7 +131,7 @@ describe('buildAdminNavItems', () => {
                 can: canFor(Resource.Tenant, Resource.Consultant),
                 settingsPath: '/admin/theme-settings/general',
             },
-            routePathNames.logs,
+            routePathNames.caseHandoverLogs,
         ],
         [
             'Beratungsstellen-Admin (restricted-agency-admin + user-admin)',
@@ -139,7 +141,7 @@ describe('buildAdminNavItems', () => {
                 can: canFor(Resource.Agency, Resource.Consultant),
                 settingsPath: '/admin/theme-settings/legal',
             },
-            routePathNames.logs,
+            routePathNames.caseHandoverLogs,
         ],
     ])('gives the %s exactly one "Logs" entry', (_role, context, expectedLanding) => {
         const items = build({ ...context, labels });

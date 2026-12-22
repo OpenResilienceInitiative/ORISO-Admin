@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 /*
  * DPIA document page — layout taken from the v3 mockups (2a desktop / 2b mobile).
  * Colours come exclusively from the admin design tokens in `src/app.css`; the
@@ -288,6 +290,8 @@
 }
 
 .chapterNavInner {
+    @include scrollbars.quiet;
+
     display: flex;
     max-width: 1240px;
     padding: 12px 24px;

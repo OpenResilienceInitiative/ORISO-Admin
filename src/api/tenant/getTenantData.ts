@@ -9,7 +9,7 @@ import { decodeTenantBrandingAssets } from '../../utils/decodeTenantAsset';
  * retrieve all needed tenant data
  * @return data
  */
-const getTenantData = (tenantData: TenantData, useMultiTenancyWithSingleDomain: boolean) => {
+const getTenantData = (tenantData: TenantData, useMultiTenancyWithSingleDomain: boolean, signal?: AbortSignal) => {
     // console.log('🔍 getTenantData: Starting...');
     // console.log('🔍 getTenantData: tenantData:', tenantData);
     // console.log('🔍 getTenantData: useMultiTenancyWithSingleDomain:', useMultiTenancyWithSingleDomain);
@@ -45,6 +45,7 @@ const getTenantData = (tenantData: TenantData, useMultiTenancyWithSingleDomain: 
         method: FETCH_METHODS.GET,
         skipAuth: false,
         responseHandling: [],
+        signal,
     })
         .then((response: any) => {
             // console.log('🔍 getTenantData: Raw response:', response);

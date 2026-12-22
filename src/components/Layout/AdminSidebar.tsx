@@ -1,5 +1,6 @@
 import { Layout } from 'antd';
 import { NavLink } from 'react-router-dom';
+import { BuildIdentityLabel } from './BuildIdentityLabel';
 import { NavIcon } from './NavIcon';
 
 const { Sider } = Layout;
@@ -109,17 +110,19 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                 ))}
 
                 {activityLogs && activityLogs.items.length > 0 && (
-                    <li className="menuSection" role="group" aria-label={activityLogs.label}>
-                        <span className="menuSectionLabel" lang={lang}>
-                            {activityLogs.label}
-                        </span>
-                        <ul className="menuSectionItems">
-                            {activityLogs.items.map((item) => (
-                                <li key={item.key} className="menuItem">
-                                    <NavItemLink item={item} lang={lang} currentPath={currentPath} />
-                                </li>
-                            ))}
-                        </ul>
+                    <li className="menuSection">
+                        <div role="group" aria-label={activityLogs.label}>
+                            <span className="menuSectionLabel" lang={lang}>
+                                {activityLogs.label}
+                            </span>
+                            <ul className="menuSectionItems">
+                                {activityLogs.items.map((item) => (
+                                    <li key={item.key} className="menuItem">
+                                        <NavItemLink item={item} lang={lang} currentPath={currentPath} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </li>
                 )}
             </ul>
@@ -138,6 +141,11 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                             {logout.label}
                         </span>
                     </button>
+                </li>
+
+                {/* Always on screen after login, so every screenshot names the build (ORISO-Admin#1778). */}
+                <li className="sidebarBuildIdentity">
+                    <BuildIdentityLabel />
                 </li>
             </ul>
         </nav>
