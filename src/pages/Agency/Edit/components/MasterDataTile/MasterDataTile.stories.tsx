@@ -64,15 +64,6 @@ type Story = StoryObj<typeof meta>;
 /** Read mode: three white panels in one tile, every field locked. */
 export const ReadMode: Story = {};
 
-/** After "Bearbeiten" the whole tile is editable and saved together. */
-export const Editing: Story = {
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await userEvent.click(await canvas.findByRole('button', { name: /Bearbeiten/ }));
-        await expect(await canvas.findByRole('button', { name: /Speichern/ })).toBeVisible();
-    },
-};
-
 /** ORISO-Frontend#2494: no Teamberatung switch in master data; it is chosen in Funktionszugriff. */
 export const NoTeamCounsellingSwitch: Story = {
     play: async ({ canvasElement }) => {

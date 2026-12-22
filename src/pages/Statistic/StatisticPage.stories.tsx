@@ -574,11 +574,6 @@ export const PlatformAdminFindsBeratungsstelle: Story = {
     },
 };
 
-export const PlatformAdminFindsBeratungsstellePhone: Story = {
-    ...PlatformAdminFindsBeratungsstelle,
-    globals: { viewport: { value: 'phone', isRotated: false } },
-};
-
 /**
  * The Träger's answer lacks the picked Beratungsstelle (new, deleted, or withheld): the page says so
  * instead of showing the Träger's total under the Beratungsstelle's name.

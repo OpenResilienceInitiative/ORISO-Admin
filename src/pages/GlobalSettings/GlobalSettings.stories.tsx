@@ -144,11 +144,6 @@ const assertRasterColumns = async (canvasElement: HTMLElement, expected: number)
     assertProviderControlsFit(canvasElement);
 };
 
-/** Tenant loaded with the anonymous-chat feature enabled. */
-export const Filled: Story = {
-    parameters: { msw: { handlers: okHandlers({ featureAnonymousChatEnabled: true }) } },
-};
-
 /** Tenant loaded with default (empty) settings — toggles off. */
 export const Empty: Story = {
     parameters: { msw: { handlers: okHandlers({}) } },

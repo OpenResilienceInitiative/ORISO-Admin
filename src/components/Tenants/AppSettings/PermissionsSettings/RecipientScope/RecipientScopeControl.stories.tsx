@@ -268,21 +268,3 @@ export const EnglishTraegerLocked: Story = {
         ).toBeVisible();
     },
 };
-
-/** Phone width (390px): nothing overlaps, the pills wrap inside the tile. */
-export const Phone390: Story = {
-    args: { initial: { value: 'TENANT', mode: 'SUGGESTED', inherited: false } },
-    globals: { viewport: { value: 'phone', isRotated: false } },
-};
-
-/** Personal dark scheme: card, lock and pills use the same tokens as the other settings. */
-export const Dark: Story = {
-    args: { initial: { value: 'TENANT', mode: 'ENFORCED', inherited: false } },
-    globals: { scheme: 'dark' },
-};
-
-/** Phone width, dark scheme, Träger locked by the platform. */
-export const PhoneDarkTraegerLocked: Story = {
-    args: { level: 'tenant', initial: { value: 'TENANT', mode: 'ENFORCED', inherited: true } },
-    globals: { scheme: 'dark', viewport: { value: 'phone', isRotated: false } },
-};

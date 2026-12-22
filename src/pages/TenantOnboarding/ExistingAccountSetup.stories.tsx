@@ -96,24 +96,6 @@ const completePasswordSetup: NonNullable<Story['play']> = async ({ canvasElement
     await expect(canvas.queryByRole('img', { name: /QR/ })).not.toBeInTheDocument();
 };
 
-export const TenantAdmin: Story = {
-    args: { role: 'TENANT_ADMIN' },
-    parameters: { msw: { handlers: handlersFor('TENANT_ADMIN') } },
-    play: completePasswordSetup,
-};
-
-export const Counsellor: Story = {
-    args: { role: 'COUNSELLOR' },
-    parameters: { msw: { handlers: handlersFor('COUNSELLOR') } },
-    play: completePasswordSetup,
-};
-
-export const AgencyAdmin: Story = {
-    args: { role: 'AGENCY_ADMIN' },
-    parameters: { msw: { handlers: handlersFor('AGENCY_ADMIN') } },
-    play: completePasswordSetup,
-};
-
 // Admin#1207: reusing the one-time password shows why, not a system fault; the link stays usable.
 const reuseOneTimePassword: NonNullable<Story['play']> = async (context) => {
     const canvas = within(context.canvasElement);

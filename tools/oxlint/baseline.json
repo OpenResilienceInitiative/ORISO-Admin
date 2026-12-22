@@ -390,9 +390,6 @@
 	"src/components/AdminSearch/useAdminSearchIndex.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
-	"src/components/AdminSearch/useTileTarget.ts": {
-		"anti-slop(no-runtime-typeof)": 1
-	},
 	"src/components/AdminSegmentedTabs/AdminSegmentedTabs.tsx": {
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 1,
@@ -864,8 +861,7 @@
 		"anti-slop(no-unsafe-dictionary-type)": 1
 	},
 	"src/components/Tenants/AppSettings/PermissionsSettings/Calendar/AskerUsernamesControl.tsx": {
-		"anti-slop(no-unknown-returns)": 1,
-		"react(set-state-in-effect)": 1
+		"anti-slop(no-unknown-returns)": 1
 	},
 	"src/components/Tenants/AppSettings/PermissionsSettings/Calendar/CalendarCard.tsx": {
 		"anti-slop(no-unknown-returns)": 1
@@ -917,8 +913,7 @@
 	},
 	"src/components/Tenants/AppSettings/PermissionsSettings/RecipientScope/RecipientScopeControl.tsx": {
 		"anti-slop(no-unknown-returns)": 1,
-		"anti-slop(require-safety-comment-for-type-assertion)": 1,
-		"react(set-state-in-effect)": 1
+		"anti-slop(require-safety-comment-for-type-assertion)": 1
 	},
 	"src/components/Tenants/AppSettings/PermissionsSettings/RecipientScope/recipientScopePolicy.ts": {
 		"anti-slop(no-known-value-widening)": 1,

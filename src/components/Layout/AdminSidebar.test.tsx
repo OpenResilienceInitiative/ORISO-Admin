@@ -1,15 +1,18 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vite-plus/test';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { Layout } from 'antd';
 import { AdminSidebar, type AdminSidebarNavItem, type AdminSidebarProps } from './AdminSidebar';
+import { runtimeConfig } from '../../config/runtimeConfig';
 
 // NavIcon pulls in ~30 SVGs via `ReactComponent`, which the test runner does not transform.
 // It is not what we are testing here, so stub it with a lightweight marker.
 vi.mock('./NavIcon', () => ({
-    NavIcon: ({ path }: { path: string }) => <span data-testid="nav-icon" data-path={path} />,
+    NavIcon: ({ path, url }: { path: string; url?: string }) => (
+        <span data-testid="nav-icon" data-path={path} data-url={url} />
+    ),
 }));
 
 const agencyItem: AdminSidebarNavItem = {
@@ -63,6 +66,20 @@ describe('AdminSidebar', () => {
         renderSidebar();
         expect(screen.getByRole('link', { name: 'Agencies' })).toHaveAttribute('href', '/admin/agency');
         expect(screen.getByRole('link', { name: 'Statistics' })).toHaveAttribute('href', '/admin/statistic');
+    });
+
+    it('hands an add-on entry its own icon URL', () => {
+        const addonItem: AdminSidebarNavItem = {
+            key: 'addon:befragungen:editor',
+            to: '/admin/addon-apps/befragungen/editor',
+            label: 'Befragungen',
+            iconPath: '/admin/addon-apps/befragungen/editor',
+            iconUrl: 'https://api.example/service/addons/befragungen/ui/icons/editor.svg',
+        };
+        renderSidebar({ items: [agencyItem, addonItem] });
+        const link = screen.getByRole('link', { name: 'Befragungen' });
+        expect(link).toHaveAttribute('href', '/admin/addon-apps/befragungen/editor');
+        expect(link.querySelector('[data-testid="nav-icon"]')).toHaveAttribute('data-url', addonItem.iconUrl);
     });
 
     it('only renders the items it is given (visibility is the caller’s job)', () => {
@@ -135,5 +152,48 @@ describe('AdminSidebar tour anchors', () => {
         expect(screen.getByRole('link', { name: 'Statistics' })).toHaveAttribute('data-tour-target', 'admin-nav-stats');
         expect(screen.getByRole('link', { name: 'Links' })).toHaveAttribute('data-tour-target', 'admin-nav-links');
         expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('data-tour-target', 'admin-nav-account');
+    });
+});
+
+// ORISO-Admin#1778: every screenshot taken after login names the build it shows.
+describe('AdminSidebar build label', () => {
+    const previousRelease = runtimeConfig.platformVersion;
+
+    afterEach(() => {
+        runtimeConfig.platformVersion = previousRelease;
+        vi.unstubAllEnvs();
+    });
+
+    it('shows the same version and commit as the sign-in footer, below logout', () => {
+        runtimeConfig.platformVersion = 'v2.0.21';
+        vi.stubEnv('VITE_BUILD_COMMIT', 'a6b74669b6fe20a515c277228bdb42d67eb5a9a9');
+        renderSidebar();
+
+        const label = within(screen.getByRole('navigation')).getByTestId('build-identity');
+        expect(label).toHaveTextContent('v2.0.21 - a6b7466');
+        expect(label).toHaveAttribute('data-platform-version', 'v2.0.21');
+        expect(label).toHaveAttribute('data-build-commit', 'a6b74669b6fe20a515c277228bdb42d67eb5a9a9');
+
+        const lowerItems = within(
+            screen.getByRole('button', { name: 'Logout' }).closest('ul') as HTMLElement,
+        ).getAllByRole('listitem');
+        expect(lowerItems.at(-1)).toContainElement(label);
+        expect(label.closest('a, button')).toBeNull();
+    });
+
+    it('keeps the label behind the two-factor gate, where only logout is offered', () => {
+        runtimeConfig.platformVersion = 'v2.0.21';
+        vi.stubEnv('VITE_BUILD_COMMIT', 'b'.repeat(40));
+        renderSidebar({ items: [], account: undefined });
+
+        expect(screen.getByTestId('build-identity')).toHaveTextContent('v2.0.21 - bbbbbbb');
+    });
+
+    it('names a build without a deployed version by its commit alone', () => {
+        runtimeConfig.platformVersion = '';
+        vi.stubEnv('VITE_BUILD_COMMIT', 'invalid');
+        renderSidebar();
+
+        expect(screen.getByTestId('build-identity')).toHaveTextContent(/^unknown$/);
     });
 });

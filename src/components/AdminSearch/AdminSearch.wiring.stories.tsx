@@ -65,6 +65,8 @@ const AGENCIES = [
 ];
 
 const handlers = [
+    // The navigation asks for add-on apps with an entry of their own; none here.
+    http.get('*/service/addons/registry', () => HttpResponse.json({ contract: 'oriso-addon/v1', addons: [] })),
     http.get(`${tenantAdminEndpoint}/search`, ({ request }) =>
         list(matching(TENANTS, new URL(request.url).searchParams.get('query'))),
     ),
@@ -190,7 +192,8 @@ const Shell = () => {
                         aria-label={COPY[i18n.language?.startsWith('de') ? 'de' : 'en'].region}
                         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                         tabIndex={0}
-                        style={{ height: 'calc(760px - 56px)', overflow: 'auto' }}
+                        className={layoutStyles.content}
+                        style={{ height: 'calc(760px - 56px)' }}
                     >
                         <CurrentPage />
                     </div>

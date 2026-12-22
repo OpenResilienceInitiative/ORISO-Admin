@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 .field {
     display: flex;
     flex-direction: column;
@@ -23,6 +25,8 @@
  */
 
 .viewport {
+    @include scrollbars.quiet;
+
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;

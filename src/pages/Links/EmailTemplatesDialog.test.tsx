@@ -1296,6 +1296,31 @@ describe('EmailTemplatesDialog — the platform admin', () => {
         expect(mocks.createInviteEmailTemplate).not.toHaveBeenCalled();
     });
 
+    // ORISO-Frontend#2926: a Träger's own template is sent in that Träger's design, so the
+    // platform admin's preview of it must use that Träger too, not the platform design.
+    it("previews a Träger's own template in that Träger's design", async () => {
+        const user = userEvent.setup();
+        const traegerTemplate = { ...counsellorTemplate, tenantId: 41, editable: true };
+        mocks.previewInviteEmailTemplateContent.mockReset();
+        mocks.previewInviteEmailTemplateContent.mockResolvedValue({
+            subject: 'Träger preview',
+            html: '<!doctype html><html><body>Träger preview</body></html>',
+            plainText: 'Träger preview',
+        });
+        mocks.listInviteEmailTemplates.mockImplementation((kind: string) =>
+            Promise.resolve(kind === 'COUNSELLOR_INVITE' ? [traegerTemplate] : []),
+        );
+        render(<EmailTemplatesDialog templateKind="COUNSELLOR_INVITE" onClose={vi.fn()} onChanged={vi.fn()} />);
+        await waitFor(() => expect(screen.getAllByTestId('template-row')).toHaveLength(1));
+        await user.click(screen.getByRole('button', { name: 'Edit' }));
+
+        await waitFor(() =>
+            expect(mocks.previewInviteEmailTemplateContent).toHaveBeenLastCalledWith(
+                expect.objectContaining({ tenantId: 41 }),
+            ),
+        );
+    });
+
     it('gives the general lock reason when the server denies a row to the platform admin', async () => {
         mocks.listInviteEmailTemplates.mockImplementation((kind: string) =>
             Promise.resolve(

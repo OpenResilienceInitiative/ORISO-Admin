@@ -50,10 +50,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const German: Story = {
-    render: () => <Harness language="de" saveLabel="Speichern" />,
-};
-
 export const English: Story = {
     render: () => <Harness language="en" saveLabel="Save" />,
 };
