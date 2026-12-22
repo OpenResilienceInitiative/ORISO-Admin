@@ -55,6 +55,11 @@
     display: grid;
     gap: mui.$mui-unit;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+
+    /* "Immediately" and "off" have no amount: the choice takes the whole row. */
+    > :only-child {
+        grid-column: 1 / -1;
+    }
 }
 
 .notInEffect {

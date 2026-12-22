@@ -154,9 +154,11 @@ describe('each value', () => {
     });
 
     it.each([
+        ['de', 'seconds', '1 Sekunde', '2 Sekunden'],
         ['de', 'minutes', '1 Minute', '2 Minuten'],
         ['de', 'hours', '1 Stunde', '2 Stunden'],
         ['de', 'days', '1 Tag', '2 Tage'],
+        ['en', 'seconds', '1 second', '2 seconds'],
         ['en', 'minutes', '1 minute', '2 minutes'],
         ['en', 'hours', '1 hour', '2 hours'],
         ['en', 'days', '1 day', '2 days'],
@@ -327,8 +329,91 @@ describe('saving', () => {
         await userEvent.clear(field);
         await userEvent.type(field, '31');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-        expect(await screen.findByText('Erlaubt: 1 Minute bis 30 Tage.')).toBeVisible();
+        expect(await screen.findByText('Erlaubt: sofort bis 30 Tage.')).toBeVisible();
         expect(sent).toBe(false);
+    });
+
+    describe('seconds, immediately and off (UserService#1115)', () => {
+        const HANDOVER = 'deletion.caseHandover.retention';
+        const withHandover = (value: string) => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion!.settings = data.deletion!.settings.map((setting) =>
+                setting.key === HANDOVER ? { ...setting, value } : setting,
+            );
+            return data;
+        };
+        const editHandover = async (choice: string) => {
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const unit = panel('Fallübergaben').getAllByRole('combobox')[0];
+            await userEvent.click(unit);
+            await userEvent.click(await screen.findByRole('option', { name: choice }));
+        };
+        const captureSave = () => {
+            const bodies: unknown[] = [];
+            server.use(
+                http.put(URL.deletion, async ({ request }) => {
+                    bodies.push(await request.json());
+                    return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+                }),
+            );
+            return bodies;
+        };
+
+        it('shows twelve months for finished case handovers by default', async () => {
+            showCard();
+            await screen.findByTestId('deletion-profile');
+            expect(panel('Fallübergaben').getByLabelText('Übergaben löschen nach')).toHaveValue(365);
+            expect(panel('Fallübergaben').queryByText('Wird noch nicht angewendet')).toBeNull();
+        });
+
+        it.each([
+            ['sofort', 'PT0S'],
+            ['aus (nie automatisch löschen)', 'OFF'],
+        ])('saves "%s" without an amount', async (choice, value) => {
+            const bodies = captureSave();
+            showCard();
+            await editHandover(choice);
+            expect(panel('Fallübergaben').queryByRole('spinbutton')).toBeNull();
+            await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+            await waitFor(() =>
+                expect(bodies).toEqual([{ changes: [{ key: HANDOVER, value, expectedValue: 'P365D' }], preset: null }]),
+            );
+        });
+
+        it('goes from off to half a minute, and asks for the amount first', async () => {
+            const bodies = captureSave();
+            server.use(...serve(withHandover('OFF')));
+            showCard();
+            expect(await screen.findByDisplayValue('aus (nie automatisch löschen)')).toBeVisible();
+            await editHandover('Sekunden');
+            await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+            expect(await screen.findByText('Bitte eine ganze Zahl ab 1 eingeben.')).toBeVisible();
+            expect(bodies).toEqual([]);
+            await userEvent.type(panel('Fallübergaben').getByLabelText('Übergaben löschen nach'), '30');
+            await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+            await waitFor(() =>
+                expect(bodies).toEqual([
+                    { changes: [{ key: HANDOVER, value: 'PT30S', expectedValue: 'OFF' }], preset: null },
+                ]),
+            );
+        });
+
+        it('never offers "off" for a read window', async () => {
+            showCard();
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            await userEvent.click(panel('Mail Beratung').getAllByRole('combobox')[0]);
+            expect(await screen.findByRole('option', { name: 'sofort' })).toBeVisible();
+            expect(screen.queryByRole('option', { name: 'aus (nie automatisch löschen)' })).toBeNull();
+        });
+
+        it('leaves the panel out while the UserService does not know the setting', async () => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== HANDOVER);
+            server.use(...serve(data));
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(screen.queryByRole('group', { name: 'Fallübergaben' })).toBeNull();
+        });
     });
 
     it('applies a preset to every store and names it in the deletion request', async () => {
@@ -389,7 +474,7 @@ describe('saving', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(
             await screen.findByText(
-                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur 1 Minute bis 6 Tage. Es wurde nichts gespeichert.',
+                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur sofort bis 6 Tage. Es wurde nichts gespeichert.',
             ),
         ).toBeVisible();
         expect(sent).toEqual([]);

@@ -1,4 +1,5 @@
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import AutoDeleteOutlinedIcon from '@mui/icons-material/AutoDeleteOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import CommentsDisabledOutlinedIcon from '@mui/icons-material/CommentsDisabledOutlined';
@@ -48,16 +49,19 @@ import {
     detectProfile,
     durationUnitOf,
     firstOutOfRange,
+    hasAmount,
+    isAllowed,
     isEmptyPlan,
-    isoToMinutes,
     planSave,
     presetTarget,
+    rangeOf,
     sessionGroupsOf,
-    splitMinutes,
-    toMinutes,
+    splitPeriod,
+    toPeriod,
     valuesOf,
     type DeletionCardData,
     type DeletionCardValues,
+    type DeletionPeriod,
     type DeletionSavePlan,
     type DurationUnit,
     type SessionGroup,
@@ -90,9 +94,9 @@ const toFormValues = (values: DeletionCardValues) => {
         form[temporaryName(field)] = values.temporaryAccounts?.[field];
     });
     DELETION_SETTING_KEYS.forEach((key) => {
-        const minutes = values.deletion?.[key];
-        if (minutes === undefined) return;
-        const { amount, unit } = splitMinutes(minutes);
+        const period = values.deletion?.[key];
+        if (period === undefined) return;
+        const { amount, unit } = splitPeriod(period);
         form[amountName(key)] = amount;
         form[unitName(key)] = unit;
     });
@@ -127,7 +131,7 @@ const fromFormValues = (form: FormValues, base: DeletionCardValues): DeletionCar
             DELETION_SETTING_KEYS.flatMap((key) =>
                 base.deletion?.[key] === undefined
                     ? []
-                    : [[key, toMinutes(num(form[amountName(key)]), durationUnitOf(form[unitName(key)]))]],
+                    : [[key, toPeriod(num(form[amountName(key)]), durationUnitOf(form[unitName(key)]))]],
             ),
         ),
     sessionPolicy:
@@ -193,8 +197,8 @@ export const staySignedInConflicts = (draft: FormValues, oldBase: FormValues, ne
 
 /* ------------------------------------------------------------------ small parts */
 
-const formatDuration = (minutes: number, t: TFunction) => {
-    const { amount, unit } = splitMinutes(minutes);
+const formatPeriod = (period: DeletionPeriod, t: TFunction) => {
+    const { amount, unit } = splitPeriod(period);
     return t(`${PREFIX}.duration.${unit}`, { count: amount });
 };
 
@@ -205,10 +209,11 @@ const formatDate = (dateTime: string, language: string) => {
 };
 
 /** The heading of the panel that holds a deletion value. */
-const areaTitleKey = (key: DeletionSettingKey) =>
-    key === 'deletion.deletedAdviceSeekerNotice'
-        ? `${PREFIX}.notice.title`
-        : `${PREFIX}.chat.${key.split('.')[2]}.title`;
+const areaTitleKey = (key: DeletionSettingKey) => {
+    if (key === 'deletion.deletedAdviceSeekerNotice') return `${PREFIX}.notice.title`;
+    if (key === 'deletion.caseHandover.retention') return `${PREFIX}.caseHandover.title`;
+    return `${PREFIX}.chat.${key.split('.')[2]}.title`;
+};
 
 /** Where the configuration log shows the history of one value; undefined while that tab does not exist. */
 export const configurationLogHref = (settingKey: string, logPath = CONFIGURATION_LOG_PATH) =>
@@ -253,42 +258,52 @@ const Unavailable = ({ reason }: { reason: Exclude<UnavailableReason, undefined>
     return <HintText>{t(`${PREFIX}.unavailable.${reason}`)}</HintText>;
 };
 
-/** A duration of the deletion settings: amount and unit, checked against the range the server sends. */
+/**
+ * A period of the deletion settings: amount and unit, checked against the range the server sends.
+ * "Immediately" and "off" stand in the unit list and need no amount; each is offered only where the
+ * server allows it.
+ */
 const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; data: DeletionCardData }) => {
     const { t } = useTranslation();
+    const unit = durationUnitOf(useMuiFieldValue<string>(unitName(settingKey)));
     const setting = deletionSettingOf(data.deletion, settingKey);
     if (!setting) return null;
-    const min = isoToMinutes(setting.min) ?? 1;
-    const max = isoToMinutes(setting.max) ?? Number.MAX_SAFE_INTEGER;
-    const rangeMessage = t(`${PREFIX}.validation.range`, { min: formatDuration(min, t), max: formatDuration(max, t) });
+    const { min, max } = rangeOf(setting);
+    const rangeMessage = t(`${PREFIX}.validation.range`, { min: formatPeriod(min, t), max: formatPeriod(max, t) });
+    const units = DURATION_UNITS.filter(
+        (option) => hasAmount(option) || option === unit || isAllowed(setting, toPeriod(0, option)),
+    );
     return (
         <div className={styles.setting}>
             <div className={styles.duration}>
-                <MuiNumberFormField
-                    name={amountName(settingKey)}
-                    label={t(`${PREFIX}.key.${settingKey}`)}
-                    required
-                    min={1}
-                    inputProps={{ step: 1 }}
-                    dependencies={[unitName(settingKey)]}
-                    rules={[
-                        ({ getFieldValue }) => ({
-                            validator: (_rule, value) => {
-                                if (!Number.isInteger(value) || value < 1)
-                                    return Promise.reject(new Error(t(`${PREFIX}.validation.whole`)));
-                                const minutes = toMinutes(value, getFieldValue(unitName(settingKey)));
-                                return minutes >= min && minutes <= max
-                                    ? Promise.resolve()
-                                    : Promise.reject(new Error(rangeMessage));
-                            },
-                        }),
-                    ]}
-                />
+                {hasAmount(unit) && (
+                    <MuiNumberFormField
+                        name={amountName(settingKey)}
+                        label={t(`${PREFIX}.key.${settingKey}`)}
+                        required
+                        min={1}
+                        inputProps={{ step: 1 }}
+                        dependencies={[unitName(settingKey)]}
+                        rules={[
+                            ({ getFieldValue }) => ({
+                                validator: (_rule, value) => {
+                                    if (!Number.isInteger(value) || value < 1)
+                                        return Promise.reject(new Error(t(`${PREFIX}.validation.whole`)));
+                                    const period = toPeriod(value, durationUnitOf(getFieldValue(unitName(settingKey))));
+                                    return isAllowed(setting, period)
+                                        ? Promise.resolve()
+                                        : Promise.reject(new Error(rangeMessage));
+                                },
+                            }),
+                        ]}
+                    />
+                )}
                 <MuiSelectField
                     name={unitName(settingKey)}
-                    label={`${PREFIX}.unit.label`}
+                    // Without an amount next to it, this field alone names the setting.
+                    label={hasAmount(unit) ? `${PREFIX}.unit.label` : `${PREFIX}.key.${settingKey}`}
                     required
-                    options={DURATION_UNITS.map((unit) => ({ value: unit, label: t(`${PREFIX}.unit.${unit}`) }))}
+                    options={units.map((option) => ({ value: option, label: t(`${PREFIX}.unit.${option}`) }))}
                 />
             </div>
             {!setting.inEffect && <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>}
@@ -612,8 +627,8 @@ export const DeletionSettingsCard = ({
                 content: t(`${PREFIX}.preset.outOfRange`, {
                     profile: profileName,
                     setting: `${t(areaTitleKey(blocked.key))} · ${t(`${PREFIX}.key.${blocked.key}`)}`,
-                    min: formatDuration(isoToMinutes(blocked.min) ?? 1, t),
-                    max: formatDuration(isoToMinutes(blocked.max) ?? Number.MAX_SAFE_INTEGER, t),
+                    min: formatPeriod(rangeOf(blocked).min, t),
+                    max: formatPeriod(rangeOf(blocked).max, t),
                 }),
             });
             return;
@@ -843,6 +858,20 @@ export const DeletionSettingsCard = ({
                                             </TileSections.Section>
                                         ) : (
                                             <DeletionUnavailable id="deletion-notice-unavailable" />
+                                        )}
+                                        {/* Missing from a UserService that does not know the setting yet. */}
+                                        {deletionSettingOf(shown.deletion, 'deletion.caseHandover.retention') && (
+                                            <TileSections.Section
+                                                id="deletion-case-handover"
+                                                icon={<AssignmentTurnedInOutlinedIcon />}
+                                                title={t(`${PREFIX}.caseHandover.title`)}
+                                                note={t(`${PREFIX}.caseHandover.description`)}
+                                            >
+                                                <DurationField
+                                                    settingKey="deletion.caseHandover.retention"
+                                                    data={shown}
+                                                />
+                                            </TileSections.Section>
                                         )}
                                     </Area>
 

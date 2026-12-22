@@ -144,6 +144,36 @@ export const Individuell: Story = {
     },
 };
 
+/** Half a minute, "immediately" and "off": the last two need no amount (UserService#1115). */
+export const SecondsImmediatelyAndOff: Story = {
+    name: 'Sekunden, sofort und aus',
+    beforeEach({ msw }) {
+        const values = new Map([
+            ['deletion.chatType.MAIL.readWindow', 'PT30S'],
+            ['deletion.chatType.LIVE_CHAT.retention', 'PT0S'],
+            ['deletion.caseHandover.retention', 'OFF'],
+        ]);
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        msw.use(
+            ...serve({
+                ...data,
+                deletion: data.deletion && {
+                    settings: data.deletion.settings.map((setting) => ({
+                        ...setting,
+                        value: values.get(setting.key) ?? setting.value,
+                    })),
+                },
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('group', { name: 'Fallübergaben' })).toBeVisible();
+        await expect(canvas.getByDisplayValue('Sekunden')).toBeVisible();
+        await expect(canvas.getByLabelText(/Löschfrist nach dem Ende/)).toHaveValue('sofort');
+        await expect(canvas.getByLabelText(/Übergaben löschen nach/)).toHaveValue('aus (nie automatisch löschen)');
+    },
+};
+
 /** Träger and Beratungsstelle admins read the rules but cannot change them (ADR-049 D4). */
 export const ReadOnly: Story = {
     parameters: { token: TENANT_ADMIN },
