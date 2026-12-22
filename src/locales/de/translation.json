@@ -5704,7 +5704,7 @@
     "globalSettings.deletion.notice.title": "Hinweis „Gelöschte:r Ratsuchende:r“",
     "globalSettings.deletion.notice.description": "Nach Ablauf der Lesefrist sehen Beratende statt des Chats nur noch diesen Hinweis, ohne Inhalt. So lange bleibt er sichtbar.",
     "globalSettings.deletion.caseHandover.title": "Fallübergaben",
-    "globalSettings.deletion.caseHandover.description": "Abgeschlossene Anfragen und Übergaben von Fällen, mit Begründung. Die Frist zählt ab dem Erstellen. Was noch offen ist oder zurückgeholt werden kann, bleibt.",
+    "globalSettings.deletion.caseHandover.description": "Abgeschlossene Anfragen und Übergaben von Fällen, mit Begründung. Die Frist zählt ab dem Erstellen. Was noch offen ist oder zurückgeholt werden kann, bleibt. Laut DSFA sind mindestens sechs Monate verbindlich (KDG-DVO).",
     "globalSettings.deletion.signIn.asker.title": "Ratsuchende",
     "globalSettings.deletion.signIn.asker.description": "Abmelden nach einer Pause ohne Eingabe. „Angemeldet bleiben“ wählt die Person selbst beim Anmelden.",
     "globalSettings.deletion.signIn.consultant.title": "Beratende",
