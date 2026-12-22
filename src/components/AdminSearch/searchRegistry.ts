@@ -225,6 +225,13 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/components/GlobalSettings/TemporaryAccountSettingsCards/index.tsx',
     ),
     tile(
+        'global:live-chat-retention',
+        'globalSettings.liveChatRetention.title',
+        ['settings:global-config'],
+        'src/components/GlobalSettings/TemporaryAccountSettingsCards/index.tsx',
+        { fieldKeys: ['globalSettings.temporaryAccounts.liveChatRetentionHours'] },
+    ),
+    tile(
         'global:chat-recovery',
         'globalSettings.chatRecovery.title',
         ['settings:global-config'],

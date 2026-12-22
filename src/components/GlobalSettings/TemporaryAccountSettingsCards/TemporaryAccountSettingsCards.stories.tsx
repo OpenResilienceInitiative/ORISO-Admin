@@ -5,7 +5,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { orisoMuiTheme } from '../../../theme/orisoMuiTheme';
 import { CardGrid } from '../../CardGrid';
 import { walkThroughTileHelp } from '../../TileHelp/tileHelpStory.matrix';
-import { TemporaryGuestAccountsSettingsCard, TemporaryMessagesSettingsCard } from '.';
+import { LiveChatRetentionSettingsCard, TemporaryGuestAccountsSettingsCard, TemporaryMessagesSettingsCard } from '.';
 import type { TemporaryAccountSettings } from '../../../types/TemporaryAccountSettings';
 
 const defaults: TemporaryAccountSettings = {
@@ -14,6 +14,7 @@ const defaults: TemporaryAccountSettings = {
     chatInactivityDays: 30,
     hidePasswordField: false,
     messageRetention: 'GUEST_DECIDES',
+    liveChatRetentionHours: 48,
     revision: 0,
 };
 
@@ -87,7 +88,36 @@ export const MessagesSave: Story = {
     },
 };
 
-/** Both tiles as they sit on the page: the wide one with its panels, the short one with its picture. */
+export const LiveChatRetentionDefault: Story = { render: (args) => <LiveChatRetentionSettingsCard {...args} /> };
+export const LiveChatRetentionLoadError: Story = {
+    args: { data: undefined, error: new Error('network') },
+    render: (args) => <LiveChatRetentionSettingsCard {...args} />,
+};
+export const LiveChatRetentionSave: Story = {
+    render: (args) => <LiveChatRetentionSettingsCard {...args} />,
+    play: async ({ canvas, userEvent: user, args }) => {
+        await user.click(canvas.getByRole('button', { name: /edit|bearbeiten/i }));
+        const hours = canvas.getByRole('spinbutton');
+        await user.clear(hours);
+        await user.type(hours, '24');
+        await user.click(canvas.getByRole('button', { name: /save|speichern/i }));
+        await expect(args.onSave).toHaveBeenCalledWith({ ...defaults, liveChatRetentionHours: 24 }, expect.anything());
+    },
+};
+export const LiveChatRetentionValidationError: Story = {
+    render: (args) => <LiveChatRetentionSettingsCard {...args} />,
+    play: async ({ canvas, userEvent: user, args }) => {
+        await user.click(canvas.getByRole('button', { name: /edit|bearbeiten/i }));
+        const hours = canvas.getByRole('spinbutton');
+        await user.clear(hours);
+        await user.type(hours, '1');
+        await user.click(canvas.getByRole('button', { name: /save|speichern/i }));
+        await expect(await canvas.findByText(/2.*48/)).toBeVisible();
+        await expect(args.onSave).not.toHaveBeenCalled();
+    },
+};
+
+/** The tiles as they sit on the page: the wide one with its panels, the short one with its picture. */
 export const InTheRaster: Story = {
     parameters: { tileWidth: 'none' },
     render: (args) => (
@@ -97,6 +127,9 @@ export const InTheRaster: Story = {
             </CardGrid.Item>
             <CardGrid.Item>
                 <TemporaryMessagesSettingsCard {...args} />
+            </CardGrid.Item>
+            <CardGrid.Item>
+                <LiveChatRetentionSettingsCard {...args} />
             </CardGrid.Item>
         </CardGrid>
     ),

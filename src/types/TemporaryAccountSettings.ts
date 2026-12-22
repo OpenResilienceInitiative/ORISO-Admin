@@ -17,6 +17,12 @@ export interface TemporaryAccountSettings {
     hidePasswordField: boolean;
     /** What happens to the guest's messages (default GUEST_DECIDES). */
     messageRetention: MessageRetentionMode;
+    /**
+     * Delete an ended live chat at the latest after N hours (2–48, default 48; guests are told 48), also when the guest
+     * kept the account. Unlike the other values it applies to every ended live chat at once.
+     * Missing while UserService does not know the setting yet.
+     */
+    liveChatRetentionHours?: number;
     revision: number;
 }
 
@@ -24,4 +30,5 @@ export const TEMPORARY_ACCOUNT_LIMITS = {
     callDeleteAfterMinutes: { min: 1, max: 1440 },
     callMaxLifetimeHours: { min: 1, max: 24 },
     chatInactivityDays: { min: 1, max: 365 },
+    liveChatRetentionHours: { min: 2, max: 48 },
 } as const;

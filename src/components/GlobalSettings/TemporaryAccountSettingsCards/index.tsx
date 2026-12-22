@@ -1,6 +1,8 @@
+import AutoDeleteOutlinedIcon from '@mui/icons-material/AutoDeleteOutlined';
 import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { Form } from 'antd';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,12 +14,14 @@ import {
 import { CardGrid } from '../../CardGrid';
 import { FETCH_ERRORS } from '../../../api/fetchData';
 import { CardEditable } from '../../CardEditable';
+import { TilePicture } from '../../TileFill';
 import { TileSections } from '../../TileSections';
 import { MuiNumberFormField } from '../../mui/MuiFormField';
 import { MuiSwitchField } from '../../mui/MuiSwitchField';
 import { MuiRadioGroupField } from '../../mui/MuiRadioGroupField';
 import { useTemporaryAccountSettings } from '../../../hooks/useTemporaryAccountSettings.hook';
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
+import liveChatPicture from '../../../resources/img/tile-help/live-chat.webp';
 import { guestAccountsHelp, temporaryMessagesHelp } from './help';
 import styles from './styles.module.scss';
 import { Notify } from '../../Notify';
@@ -261,7 +265,72 @@ export const TemporaryMessagesSettingsCard = ({
     );
 };
 
-/** Both cards, platform admin only; they share one settings resource and its revision. */
+/** ORISO-Admin#1366: when ended live chats are deleted, on the whole platform. */
+export const LiveChatRetentionSettingsCard = ({
+    data,
+    isLoading,
+    isSaving,
+    error,
+    onSave,
+}: TemporaryAccountSettingsCardProps) => {
+    const { t } = useTranslation();
+    const [form] = Form.useForm();
+    const syncedRevision = useRef<number | undefined>(undefined);
+
+    return (
+        <CardEditable
+            className={styles.card}
+            variant="dialog"
+            headerIcon={<AutoDeleteOutlinedIcon />}
+            picture={<TilePicture src={liveChatPicture} />}
+            note={{ icon: <WarningAmberOutlinedIcon />, text: t('globalSettings.liveChatRetention.notice') }}
+            titleKey="globalSettings.liveChatRetention.title"
+            subTitleKey="globalSettings.liveChatRetention.description"
+            initialValues={data ? { ...data } : undefined}
+            isLoading={isLoading || isSaving}
+            allowEdit={Boolean(data) && !isLoading && !isSaving && !error}
+            editButtonPlacement="footer"
+            formProp={form}
+            onSave={(values: Partial<TemporaryAccountSettings>, options) => {
+                if (!data || values.liveChatRetentionHours === undefined) return;
+                onSave(
+                    {
+                        ...data,
+                        liveChatRetentionHours: values.liveChatRetentionHours,
+                        revision: syncedRevision.current ?? data.revision,
+                    },
+                    options,
+                );
+            }}
+        >
+            {({ editing }) => (
+                <>
+                    <SyncConfirmedSettings
+                        data={data}
+                        editing={editing}
+                        onSynced={(revision) => {
+                            syncedRevision.current = revision;
+                        }}
+                    />
+                    {Boolean(error) && (
+                        <Notify
+                            retry
+                            quietText={t('notify.tile.notLoaded')}
+                            causeKey="globalSettings:load"
+                            title={t('notify.title.globalSettings')}
+                            severity="error"
+                        >
+                            {t('globalSettings.temporaryAccounts.error.load')}
+                        </Notify>
+                    )}
+                    <LifetimeField name="liveChatRetentionHours" />
+                </>
+            )}
+        </CardEditable>
+    );
+};
+
+/** All three cards, platform admin only; they share one settings resource and its revision. */
 export const TemporaryAccountSettingsCardsContainer = () => {
     const { isSuperAdmin } = useUserRoles();
     const settings = useTemporaryAccountSettings(isSuperAdmin);
@@ -287,6 +356,12 @@ export const TemporaryAccountSettingsCardsContainer = () => {
             <CardGrid.Item>
                 <TemporaryMessagesSettingsCard {...props} />
             </CardGrid.Item>
+            {/* An older UserService neither returns nor stores this value. */}
+            {settings.data?.liveChatRetentionHours !== undefined && (
+                <CardGrid.Item>
+                    <LiveChatRetentionSettingsCard {...props} />
+                </CardGrid.Item>
+            )}
         </>
     );
 };

@@ -18,6 +18,7 @@ const defaults: TemporaryAccountSettings = {
     chatInactivityDays: 30,
     hidePasswordField: false,
     messageRetention: 'GUEST_DECIDES',
+    liveChatRetentionHours: 48,
     revision: 0,
 };
 const server = setupServer(http.get(ENDPOINT, () => HttpResponse.json(defaults)));
@@ -55,6 +56,13 @@ const guestCard = async () =>
 const messagesCard = async () =>
     within(
         (await screen.findByText('Nachrichten von temporären Konten')).closest(
+            '.ant-card, section, article, [data-admin-card-grid-item]',
+        ) as HTMLElement,
+    );
+
+const liveChatCard = async () =>
+    within(
+        (await screen.findByText('Beendete Live-Chats')).closest(
             '.ant-card, section, article, [data-admin-card-grid-item]',
         ) as HTMLElement,
     );
@@ -119,13 +127,45 @@ it('saves the retention mode with the lifetimes the server confirmed', async () 
     });
 });
 
+it('saves the live chat period and says it applies to chats that have already ended', async () => {
+    let stored = { ...defaults, chatInactivityDays: 7, revision: 4 };
+    const payloads: unknown[] = [];
+    server.use(
+        http.get(ENDPOINT, () => HttpResponse.json(stored)),
+        http.put(ENDPOINT, async ({ request }) => {
+            const body = (await request.json()) as typeof stored;
+            payloads.push(body);
+            stored = { ...body, revision: stored.revision + 1 };
+            return HttpResponse.json(stored);
+        }),
+    );
+    showCards();
+    const card = await liveChatCard();
+    expect(card.getByText(/Gilt auch für Live-Chats, die schon beendet sind/)).toBeVisible();
+    await userEvent.click(card.getByRole('button', { name: 'Bearbeiten' }));
+    const hours = screen.getByLabelText(/Spätestens löschen nach \(Stunden nach dem Ende\)/);
+    expect(hours).toHaveValue(48);
+    await userEvent.clear(hours);
+    await userEvent.type(hours, '24');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(payloads).toHaveLength(1));
+    expect(payloads[0]).toEqual({ ...defaults, chatInactivityDays: 7, liveChatRetentionHours: 24, revision: 4 });
+});
+
+it('leaves the live chat card out while the server does not know the setting', async () => {
+    server.use(http.get(ENDPOINT, () => HttpResponse.json({ ...defaults, liveChatRetentionHours: undefined })));
+    showCards();
+    expect(await screen.findByLabelText(/Löschen nach dem Auflegen/)).toHaveValue(15);
+    expect(screen.queryByText('Beendete Live-Chats')).not.toBeInTheDocument();
+});
+
 it('marks the three lifetime fields as required, visibly and for assistive technology', async () => {
     showCards();
     const card = await guestCard();
     await userEvent.click(await card.findByRole('button', { name: 'Bearbeiten' }));
     const fields = [
         screen.getByLabelText(/Löschen nach dem Auflegen/),
-        screen.getByLabelText(/Spätestens löschen nach \(Stunden/),
+        screen.getByLabelText(/Spätestens löschen nach \(Stunden\)/),
         screen.getByLabelText(/Spätestens löschen nach \(Tage ohne Aktivität/),
     ];
     fields.forEach((field) => {
@@ -136,7 +176,7 @@ it('marks the three lifetime fields as required, visibly and for assistive techn
 
 it.each([
     ['Löschen nach dem Auflegen', '0', 'Geben Sie eine ganze Zahl von 1 bis 1440 ein.'],
-    [String.raw`Spätestens löschen nach \(Stunden`, '25', 'Geben Sie eine ganze Zahl von 1 bis 24 ein.'],
+    [String.raw`Spätestens löschen nach \(Stunden\)`, '25', 'Geben Sie eine ganze Zahl von 1 bis 24 ein.'],
     [String.raw`Spätestens löschen nach \(Tage ohne Aktivität`, '366', 'Geben Sie eine ganze Zahl von 1 bis 365 ein.'],
 ])('rejects %s = %s without sending it', async (label, value, errorMessage) => {
     let saved = false;
