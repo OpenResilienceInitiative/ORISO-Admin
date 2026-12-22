@@ -23,6 +23,7 @@ import {
     type DeletionPreset,
     type DeletionSettingKey,
 } from '../../../types/DeletionSettings';
+import type { SessionPolicyChange } from '../../../types/SessionPolicySettings';
 import { TEMPORARY_ACCOUNT_LIMITS } from '../../../types/TemporaryAccountSettings';
 import { toIntlLocale } from '../../../utils/language';
 import { CardEditable } from '../../CardEditable';
@@ -68,6 +69,7 @@ import {
 } from './deletionSettingsModel';
 import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
 import { deletionHelp } from './help';
+import { SessionPolicyHistory } from './SessionPolicyHistory';
 import styles from './styles.module.scss';
 
 const PREFIX = 'globalSettings.deletion';
@@ -217,7 +219,10 @@ const areaTitleKey = (key: DeletionSettingKey) => {
 
 /** Where the configuration log shows the history of one value; undefined while that tab does not exist. */
 export const configurationLogHref = (settingKey: string, logPath = CONFIGURATION_LOG_PATH) =>
-    logPath ? `${logPath}?settingKey=${encodeURIComponent(settingKey)}` : undefined;
+    // The log tab reads the UserService, which holds only the `deletion.*` keys.
+    logPath && settingKey.startsWith('deletion.')
+        ? `${logPath}?settingKey=${encodeURIComponent(settingKey)}`
+        : undefined;
 
 /**
  * ADR-049 D2 under each value: since when it applies and whom a change affects. It links to the
@@ -415,10 +420,8 @@ const SessionGroupFields = ({
                     ]}
                 />
             )}
-            <Validity
-                settingKey={configurationLogKey.sessionPolicy(group)}
-                appliesTo={APPLIES_TO.sessionPolicy[group]}
-            />
+            {/* No app signs anyone out by these rules yet (ORISO-Frontend#2469). */}
+            <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>
         </div>
     );
 };
@@ -569,6 +572,8 @@ export interface DeletionSettingsCardProps {
     error?: unknown;
     /** Older stores that could not be loaded; their values are left out. */
     unavailable?: Partial<Record<'accountInactivity' | 'temporaryAccounts' | 'sessionPolicy', UnavailableReason>>;
+    /** The audit log of the sign-in rules; only the TenantService keeps it. */
+    sessionPolicyHistory?: { changes?: SessionPolicyChange[]; isLoading: boolean; error?: unknown };
     /** ADR-049 D4: Träger and Beratungsstelle admins see the rules but cannot change them. */
     readOnly: boolean;
     onSave: (plan: DeletionSavePlan, options?: { onError?: () => void }) => void;
@@ -584,12 +589,18 @@ export const DeletionSettingsCard = ({
     isLoading,
     isSaving,
     error,
-    unavailable = {},
+    unavailable: reported = {},
+    sessionPolicyHistory,
     readOnly,
     onSave,
 }: DeletionSettingsCardProps) => {
     const { t } = useTranslation();
     const values = useMemo(() => valuesOf(data), [data]);
+    // The platform admin may read every store. A 403 to them means a service that does not serve the
+    // route yet (an older TenantService), so the values are missing like after any failed load.
+    const unavailable: typeof reported = readOnly
+        ? reported
+        : Object.fromEntries(OLDER_STORES.map((store) => [store, reported[store] && 'failed']));
     const profile = detectProfile(values);
     const [pendingPreset, setPendingPreset] = useState<DeletionPreset>();
     const [editing, setEditing] = useState(false);
@@ -925,6 +936,20 @@ export const DeletionSettingsCard = ({
                                                 <Unavailable reason={unavailable.sessionPolicy ?? 'failed'} />
                                             </TileSections.Section>
                                         )}
+                                        {shown.sessionPolicy && sessionPolicyHistory && (
+                                            <TileSections.Section
+                                                wide
+                                                id="deletion-sign-in-history"
+                                                title={t('globalSettings.sessionPolicy.history.title')}
+                                                note={t('globalSettings.sessionPolicy.history.hint')}
+                                            >
+                                                <SessionPolicyHistory
+                                                    history={sessionPolicyHistory.changes}
+                                                    isLoading={sessionPolicyHistory.isLoading}
+                                                    error={sessionPolicyHistory.error}
+                                                />
+                                            </TileSections.Section>
+                                        )}
                                     </Area>
                                 </div>
                             )}
@@ -961,6 +986,7 @@ export const DeletionSettingsCardContainer = () => {
             isSaving={settings.isSaving}
             error={settings.error}
             unavailable={settings.unavailable}
+            sessionPolicyHistory={settings.sessionPolicyHistory}
             readOnly={!isSuperAdmin}
             onSave={(plan, options) => settings.save(plan, { onError: () => options?.onError?.() })}
         />

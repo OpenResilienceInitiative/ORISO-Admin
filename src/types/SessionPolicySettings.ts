@@ -36,9 +36,6 @@ export interface SessionPolicyChange {
     effectiveFrom: string;
 }
 
-export const SESSION_INACTIVITY_STEP_MINUTES = 30;
-/** Ten hours: the longest session the Keycloak realm allows today (`ssoSessionMaxLifespan`). */
-export const SESSION_INACTIVITY_MAX_MINUTES = 600;
 export const SESSION_POLICY_DEFAULT: SessionPolicy = {
     inactivityMinutes: 30,
     staySignedInEnabled: false,

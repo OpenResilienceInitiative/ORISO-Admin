@@ -23,6 +23,7 @@ const URL = {
     accountInactivity: '*/controls/account-inactivity',
     temporaryAccounts: '*/service/users/admin/temporary-account-settings',
     sessionPolicy: '*/controls/session-policy',
+    sessionPolicyHistory: '*/controls/session-policy/history',
 };
 
 /** An unsigned fixture token: the card only reads the claims. */
@@ -65,6 +66,7 @@ const serve = (data: DeletionCardData) => [
     http.get(URL.accountInactivity, () => HttpResponse.json(data.accountInactivity)),
     http.get(URL.temporaryAccounts, () => HttpResponse.json(data.temporaryAccounts)),
     http.get(URL.sessionPolicy, () => HttpResponse.json(data.sessionPolicy)),
+    http.get(URL.sessionPolicyHistory, () => HttpResponse.json([])),
 ];
 
 /** The DSGVO profile with one value changed: the card then reports "Individuell". */
