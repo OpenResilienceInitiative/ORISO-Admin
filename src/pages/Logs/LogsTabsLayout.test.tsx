@@ -218,4 +218,20 @@ describe('LogsTabsLayout', () => {
 
         expect(screen.getByText('agency')).toBeInTheDocument();
     });
+
+    // ORISO-Admin#1368: every admin role gets the Konfiguration tab, after all other tabs.
+    it('puts the Konfiguration tab last', () => {
+        renderLayout({
+            showSupervisor: true,
+            showCaseHandover: true,
+            showInactive: false,
+            showDeletion: false,
+            showConfiguration: true,
+        });
+        expect(tabTargets()).toEqual([
+            routePathNames.caseHandoverLogs,
+            routePathNames.logs,
+            routePathNames.configurationLogs,
+        ]);
+    });
 });

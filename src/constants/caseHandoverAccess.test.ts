@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { PermissionAction } from '../enums/PermissionAction';
 import { Resource } from '../enums/Resource';
+import { UserRole } from '../enums/UserRole';
 import {
     canEditCaseHandoverReasonPolicies,
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
+    canSeeConfigurationLogsFor,
     canSeeDeletionAuditLogsFor,
     canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
@@ -113,5 +115,28 @@ describe('logScopeKindFor', () => {
         expect(logScopeKindFor(true, canUpdateTenantOnly)).toBe('platform');
         expect(logScopeKindFor(false, canUpdateTenantOnly)).toBe('traeger');
         expect(logScopeKindFor(false, canReadConsultant)).toBe('agency');
+    });
+});
+
+describe('canSeeConfigurationLogsFor', () => {
+    const roles =
+        (...held: UserRole[]) =>
+        (role: UserRole | UserRole[]) =>
+            (Array.isArray(role) ? role : [role]).some((one) => held.includes(one));
+
+    // ADR-049 D4, UserService#1941: every admin role reads the global settings and their history. The UI list is a
+    // deliberate subset of the backend's: restricted-consultant-admin and global-support-admin may also read the
+    // log, but cannot open the Admin on their own.
+    it('allows the platform admin, Träger admins and Beratungsstellen-Admins (the admin bundles the Admin creates)', () => {
+        expect(canSeeConfigurationLogsFor(true, roles())).toBe(true);
+        expect(canSeeConfigurationLogsFor(false, roles(UserRole.TenantAdmin))).toBe(true);
+        expect(canSeeConfigurationLogsFor(false, roles(UserRole.SingleTenantAdmin))).toBe(true);
+        expect(canSeeConfigurationLogsFor(false, roles(UserRole.RestrictedAgencyAdmin, UserRole.UserAdmin))).toBe(true);
+    });
+
+    it('denies statistics readers, topic admins and consultants, whom the UserService answers with 403', () => {
+        expect(canSeeConfigurationLogsFor(false, roles(UserRole.StatisticsReader))).toBe(false);
+        expect(canSeeConfigurationLogsFor(false, roles(UserRole.TopicAdmin))).toBe(false);
+        expect(canSeeConfigurationLogsFor(false, roles(UserRole.Consultant))).toBe(false);
     });
 });

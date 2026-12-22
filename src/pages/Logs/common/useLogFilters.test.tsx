@@ -72,4 +72,23 @@ describe('useLogFilters', () => {
         expect(result.current.filters.agencyId).toBeNull();
         expect(result.current.activeCount).toBe(0);
     });
+
+    // The Löschen card links here: /admin/logs/configuration?settingKey=… (ORISO-Admin#1368).
+    it('reads the setting of a deep link on the Konfiguration tab and ignores a Träger there', () => {
+        const Probe = () => useLogFilters({ types: [], agencyFilter: false, tenantFilter: false, settingFilter: true });
+        const { result } = renderHook(Probe, {
+            wrapper: at('/admin/logs/configuration?settingKey=deletion.chatType.MAIL.readWindow&tenantId=7'),
+        });
+        expect(result.current.filters.settingKey).toBe('deletion.chatType.MAIL.readWindow');
+        expect(result.current.filters.tenantId).toBeNull();
+        expect(result.current.activeCount).toBe(1);
+    });
+
+    it('ignores a setting key on every other tab', () => {
+        const { result } = renderHook(useFiltersAndSearch, {
+            wrapper: at('/admin/logs/case-handover?settingKey=deletion.chatType.MAIL.readWindow'),
+        });
+        expect(result.current.filters.filters.settingKey).toBeUndefined();
+        expect(result.current.filters.activeCount).toBe(0);
+    });
 });
