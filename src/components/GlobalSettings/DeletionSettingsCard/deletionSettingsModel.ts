@@ -25,12 +25,11 @@ export type DeletionPeriod = number | 'OFF';
 const ISO_DURATION = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 
 /**
- * The period of `OFF` or an ISO-8601 duration in days, hours, minutes and seconds, the shapes
+ * The seconds of an ISO-8601 duration in days, hours, minutes and seconds, the shapes
  * java.time.Duration writes. Undefined for anything else, e.g. `P12M`.
  */
-export const isoToPeriod = (iso: string | null | undefined): DeletionPeriod | undefined => {
+const isoToSeconds = (iso: string | null | undefined): number | undefined => {
     if (!iso) return undefined;
-    if (iso === 'OFF') return 'OFF';
     const match = ISO_DURATION.exec(iso);
     if (!match || iso === 'P' || iso.endsWith('T')) return undefined;
     const [, days = '0', hours = '0', minutes = '0', seconds = '0'] = match;
@@ -41,6 +40,10 @@ export const isoToPeriod = (iso: string | null | undefined): DeletionPeriod | un
         Number(seconds)
     );
 };
+
+/** The period a stored value stands for: `OFF` or an ISO-8601 duration. */
+export const isoToPeriod = (iso: string | null | undefined): DeletionPeriod | undefined =>
+    iso === 'OFF' ? 'OFF' : isoToSeconds(iso);
 
 /** The amount and unit a period field shows: the largest unit that divides the value. */
 export type PeriodParts = { amount: number; unit: TimeUnit } | { amount?: undefined; unit: 'immediately' | 'off' };
@@ -73,14 +76,10 @@ export const toPeriod = (amount: number, unit: DurationUnit): DeletionPeriod => 
 };
 
 /** The range the UserService sent for a value, in seconds. */
-export const rangeOf = (setting: DeletionSetting) => {
-    const min = isoToPeriod(setting.min);
-    const max = isoToPeriod(setting.max);
-    return {
-        min: typeof min === 'number' ? min : 0,
-        max: typeof max === 'number' ? max : Number.MAX_SAFE_INTEGER,
-    };
-};
+export const rangeOf = (setting: DeletionSetting) => ({
+    min: isoToSeconds(setting.min) ?? 0,
+    max: isoToSeconds(setting.max) ?? Number.MAX_SAFE_INTEGER,
+});
 
 export const isAllowed = (setting: DeletionSetting, period: DeletionPeriod) => {
     if (period === 'OFF') return setting.offAllowed === true;
