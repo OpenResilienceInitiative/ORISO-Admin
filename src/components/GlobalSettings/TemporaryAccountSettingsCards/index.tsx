@@ -265,7 +265,7 @@ export const TemporaryMessagesSettingsCard = ({
     );
 };
 
-/** ORISO-Admin#1366: when ended live chats are deleted, on the whole platform. */
+/** ORISO-Admin#1366: when a forgotten live chat ends and when ended ones are deleted, on the whole platform. */
 export const LiveChatRetentionSettingsCard = ({
     data,
     isLoading,
@@ -297,6 +297,7 @@ export const LiveChatRetentionSettingsCard = ({
                     {
                         ...data,
                         liveChatRetentionHours: values.liveChatRetentionHours,
+                        liveChatEndAfterHours: values.liveChatEndAfterHours ?? data.liveChatEndAfterHours,
                         revision: syncedRevision.current ?? data.revision,
                     },
                     options,
@@ -323,6 +324,8 @@ export const LiveChatRetentionSettingsCard = ({
                             {t('globalSettings.temporaryAccounts.error.load')}
                         </Notify>
                     )}
+                    {/* An older UserService neither returns nor stores this value. */}
+                    {data?.liveChatEndAfterHours !== undefined && <LifetimeField name="liveChatEndAfterHours" />}
                     <LifetimeField name="liveChatRetentionHours" />
                 </>
             )}

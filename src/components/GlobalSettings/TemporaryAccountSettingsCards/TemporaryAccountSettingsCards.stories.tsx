@@ -15,6 +15,7 @@ const defaults: TemporaryAccountSettings = {
     hidePasswordField: false,
     messageRetention: 'GUEST_DECIDES',
     liveChatRetentionHours: 48,
+    liveChatEndAfterHours: 6,
     revision: 0,
 };
 
@@ -97,18 +98,23 @@ export const LiveChatRetentionSave: Story = {
     render: (args) => <LiveChatRetentionSettingsCard {...args} />,
     play: async ({ canvas, userEvent: user, args }) => {
         await user.click(canvas.getByRole('button', { name: /edit|bearbeiten/i }));
-        const hours = canvas.getByRole('spinbutton');
+        const [end, hours] = canvas.getAllByRole('spinbutton');
+        await user.clear(end);
+        await user.type(end, '3');
         await user.clear(hours);
         await user.type(hours, '24');
         await user.click(canvas.getByRole('button', { name: /save|speichern/i }));
-        await expect(args.onSave).toHaveBeenCalledWith({ ...defaults, liveChatRetentionHours: 24 }, expect.anything());
+        await expect(args.onSave).toHaveBeenCalledWith(
+            { ...defaults, liveChatEndAfterHours: 3, liveChatRetentionHours: 24 },
+            expect.anything(),
+        );
     },
 };
 export const LiveChatRetentionValidationError: Story = {
     render: (args) => <LiveChatRetentionSettingsCard {...args} />,
     play: async ({ canvas, userEvent: user, args }) => {
         await user.click(canvas.getByRole('button', { name: /edit|bearbeiten/i }));
-        const hours = canvas.getByRole('spinbutton');
+        const [, hours] = canvas.getAllByRole('spinbutton');
         await user.clear(hours);
         await user.type(hours, '1');
         await user.click(canvas.getByRole('button', { name: /save|speichern/i }));

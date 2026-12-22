@@ -23,6 +23,11 @@ export interface TemporaryAccountSettings {
      * Missing while UserService does not know the setting yet.
      */
     liveChatRetentionHours?: number;
+    /**
+     * End a live chat nobody ended after N hours (1–24, default 6), counted from its acceptance: messages do not
+     * extend it. Applies to every running live chat. Missing while UserService does not know the setting yet.
+     */
+    liveChatEndAfterHours?: number;
     revision: number;
 }
 
@@ -31,4 +36,5 @@ export const TEMPORARY_ACCOUNT_LIMITS = {
     callMaxLifetimeHours: { min: 1, max: 24 },
     chatInactivityDays: { min: 1, max: 365 },
     liveChatRetentionHours: { min: 2, max: 48 },
+    liveChatEndAfterHours: { min: 1, max: 24 },
 } as const;
