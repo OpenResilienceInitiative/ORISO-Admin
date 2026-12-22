@@ -513,16 +513,21 @@ const PresetBar = ({
  * Keeps the form on the confirmed values while the card is not being edited. A draft is saved
  * against the values it was opened on, not against newer ones a refetch brought in meanwhile.
  * While the card is edited, `onRebase` may still move that base (after a failed save).
+ * `submitted` holds the data a save was sent with: the card closes before `isSaving` arrives, and
+ * syncing then would replace the draft that a failure has to bring back. A later snapshot differs
+ * from it, so a successful save still syncs.
  */
 const SyncForm = ({
     signature,
     editing,
+    submitted,
     onSync,
     onRebase,
     onEditingChange,
 }: {
     signature: string;
     editing: boolean;
+    submitted: { readonly current: string | undefined };
     onSync: () => void;
     onRebase: () => void;
     onEditingChange: (editing: boolean) => void;
@@ -534,10 +539,10 @@ const SyncForm = ({
             onRebase();
             return;
         }
-        if (shown.current === signature) return;
+        if (shown.current === signature || submitted.current === signature) return;
         shown.current = signature;
         onSync();
-    }, [editing, signature, onSync, onRebase]);
+    }, [editing, signature, submitted, onSync, onRebase]);
     return null;
 };
 
@@ -581,6 +586,8 @@ export const DeletionSettingsCard = ({
     const [switchConflicts, setSwitchConflicts] = useState<SessionGroup[]>([]);
     /** Set when a save fails; the store values read back after it become the draft's base. */
     const rebaseAfterFailure = useRef(false);
+    /** See SyncForm: set from sending a save until the card is open again. */
+    const submitted = useRef<string | undefined>(undefined);
     // All of it, revisions and fields of other cards included: the save base must not go stale.
     const signature = JSON.stringify(data);
     // Each area stands on its own store: a failed deletion read leaves the older stores editable.
@@ -663,6 +670,7 @@ export const DeletionSettingsCard = ({
                     const target = fromFormValues({ ...toFormValues(baseValues), ...formValues }, baseValues);
                     const plan = planSave(base, target, null);
                     if (isEmptyPlan(plan)) return;
+                    submitted.current = signature;
                     onSave(plan, {
                         onError: () => {
                             rebaseAfterFailure.current = true;
@@ -681,6 +689,7 @@ export const DeletionSettingsCard = ({
                             <SyncForm
                                 signature={signature}
                                 editing={isEditing}
+                                submitted={submitted}
                                 onSync={() => {
                                     rebaseAfterFailure.current = false;
                                     setSwitchConflicts((open) => (open.length ? [] : open));
@@ -689,6 +698,8 @@ export const DeletionSettingsCard = ({
                                     setDraftBase(data);
                                 }}
                                 onRebase={() => {
+                                    // Open again, so no save is on its way any more.
+                                    submitted.current = undefined;
                                     // The card reopened with the draft after a failed save. What part of it
                                     // was saved is now confirmed: a retry sends only the rest.
                                     if (!rebaseAfterFailure.current) return;
