@@ -5716,6 +5716,8 @@
     "globalSettings.deletion.help.slide.scope.title": "Whom a change affects",
     "globalSettings.deletion.help.slide.scope.body": "For counsellors and admins a change applies at once. For advice seekers it applies only to what is new: new accounts, new conversations, new deletions. Whatever is running keeps its value.",
     "globalSettings.deletion.help.slide.log.title": "History in the log",
+    "globalSettings.deletion.help.slide.since.title": "Since when a value applies",
+    "globalSettings.deletion.help.slide.since.body": "Under each value it says since when it applies and whom a change affects.",
     "globalSettings.deletion.help.slide.log.body": "Under each value it says since when it applies. A click on it opens the history in the configuration log.",
     "logs.filters.from": "From",
     "logs.filters.to": "To",

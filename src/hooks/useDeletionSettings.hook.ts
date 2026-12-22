@@ -38,6 +38,13 @@ const unavailableReason = (error: Error | null): UnavailableReason => {
     return error.message === FETCH_ERRORS.FORBIDDEN ? 'forbidden' : 'failed';
 };
 
+/**
+ * React Query keeps the last values when a reload fails. After a 403 they are no longer for this
+ * admin: a preset or save planned from them would be refused after other stores were written.
+ */
+const permittedData = <T>({ data, error }: { data: T | undefined; error: Error | null }) =>
+    unavailableReason(error) === 'forbidden' ? undefined : data;
+
 const QUERY = { retry: false, refetchOnWindowFocus: false } as const;
 
 export const deletionSaveErrorKey = (error: SaveFailure) => settingsSaveErrorKey('globalSettings.deletion', error);
@@ -138,9 +145,9 @@ export const useDeletionSettings = () => {
 
     const data: DeletionCardData = {
         deletion: deletion.data,
-        accountInactivity: accountInactivity.data,
-        temporaryAccounts: temporaryAccounts.data,
-        sessionPolicy: sessionPolicy.data,
+        accountInactivity: permittedData(accountInactivity),
+        temporaryAccounts: permittedData(temporaryAccounts),
+        sessionPolicy: permittedData(sessionPolicy),
     };
     const olderStores = [accountInactivity, temporaryAccounts, sessionPolicy];
     return {

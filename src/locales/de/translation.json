@@ -5716,6 +5716,8 @@
     "globalSettings.deletion.help.slide.scope.title": "Für wen eine Änderung gilt",
     "globalSettings.deletion.help.slide.scope.body": "Für Beratende und Admins gilt eine Änderung sofort. Für Ratsuchende gilt sie nur für Neues: neue Konten, neue Gespräche, neue Löschungen. Was schon läuft, behält seinen Wert.",
     "globalSettings.deletion.help.slide.log.title": "Verlauf im Protokoll",
+    "globalSettings.deletion.help.slide.since.title": "Seit wann ein Wert gilt",
+    "globalSettings.deletion.help.slide.since.body": "Unter jedem Wert steht, seit wann er gilt und wen eine Änderung betrifft.",
     "globalSettings.deletion.help.slide.log.body": "Unter jedem Wert steht, seit wann er gilt. Ein Klick darauf öffnet den Verlauf im Konfigurationsprotokoll.",
     "logs.filters.from": "Von",
     "logs.filters.to": "Bis",

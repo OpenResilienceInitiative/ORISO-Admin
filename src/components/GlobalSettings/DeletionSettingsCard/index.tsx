@@ -14,7 +14,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { TFunction } from 'i18next';
-import routePathNames from '../../../appConfig';
 import { useDeletionSettings, type UnavailableReason } from '../../../hooks/useDeletionSettings.hook';
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
 import {
@@ -63,6 +62,7 @@ import {
     type DurationUnit,
     type SessionGroup,
 } from './deletionSettingsModel';
+import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
 import { deletionHelp } from './help';
 import styles from './styles.module.scss';
 
@@ -209,13 +209,6 @@ const areaTitleKey = (key: DeletionSettingKey) =>
     key === 'deletion.deletedAdviceSeekerNotice'
         ? `${PREFIX}.notice.title`
         : `${PREFIX}.chat.${key.split('.')[2]}.title`;
-
-/**
- * The configuration log tab. Its route comes with the Logs pages (ORISO-Admin#1368); until it is
- * registered, a link would open "page not found", so the values show their date as plain text.
- */
-const ROUTES: Partial<Record<string, string>> = routePathNames;
-export const CONFIGURATION_LOG_PATH = ROUTES.configurationLogs;
 
 /** Where the configuration log shows the history of one value; undefined while that tab does not exist. */
 export const configurationLogHref = (settingKey: string, logPath = CONFIGURATION_LOG_PATH) =>

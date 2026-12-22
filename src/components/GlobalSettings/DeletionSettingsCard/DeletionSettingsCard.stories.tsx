@@ -9,7 +9,8 @@ import type { DeletionPreset } from '../../../types/DeletionSettings';
 import { CardGrid } from '../../CardGrid';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
-import { CONFIGURATION_LOG_PATH, DeletionSettingsCardContainer } from '.';
+import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
+import { DeletionSettingsCardContainer } from '.';
 
 import { toIntlLocale } from '../../../utils/language';
 /** The fixture date as the card formats it: the day depends on the host time zone. */

@@ -12,14 +12,9 @@ import i18n from '../../../i18n';
 import { clearSessionTokens, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import type { DeletionPreset } from '../../../types/DeletionSettings';
 import type { DeletionCardData, DeletionSavePlan } from './deletionSettingsModel';
+import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
 import { deletionFixture } from './fixtures';
-import {
-    CONFIGURATION_LOG_PATH,
-    DeletionSettingsCard,
-    DeletionSettingsCardContainer,
-    configurationLogHref,
-    rebaseDraft,
-} from '.';
+import { DeletionSettingsCard, DeletionSettingsCardContainer, configurationLogHref, rebaseDraft } from '.';
 
 import { toIntlLocale } from '../../../utils/language';
 /** The fixture date as the card formats it: the day depends on the host time zone. */

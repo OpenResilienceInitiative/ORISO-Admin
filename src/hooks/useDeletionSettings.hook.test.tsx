@@ -4,36 +4,110 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { deletionFixture } from '../components/GlobalSettings/DeletionSettingsCard/fixtures';
 
-const mocks = vi.hoisted(() => ({ getDeletion: vi.fn(), updateDeletion: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    getDeletion: vi.fn(),
+    updateDeletion: vi.fn(),
+    getInactivity: vi.fn(),
+    updateInactivity: vi.fn(),
+    updateTemporary: vi.fn(),
+    updateSessionPolicy: vi.fn(),
+}));
 
 vi.mock('../api/user/deletionSettings', () => ({
     getDeletionSettings: mocks.getDeletion,
     updateDeletionSettings: mocks.updateDeletion,
 }));
-// Only the deletion store is under test; the older stores answer at once.
+// The older stores answer at once unless a test says otherwise.
 vi.mock('../api/tenant/accountInactivitySettings', () => ({
-    getAccountInactivitySettings: async () => ({}),
-    updateAccountInactivitySettings: vi.fn(),
+    getAccountInactivitySettings: mocks.getInactivity,
+    updateAccountInactivitySettings: mocks.updateInactivity,
 }));
 vi.mock('../api/user/temporaryAccountSettings', () => ({
     getTemporaryAccountSettings: async () => ({}),
-    updateTemporaryAccountSettings: vi.fn(),
+    updateTemporaryAccountSettings: mocks.updateTemporary,
 }));
 vi.mock('../api/tenant/sessionPolicySettings', () => ({
     getSessionPolicySettings: async () => ({}),
-    updateSessionPolicySettings: vi.fn(),
+    updateSessionPolicySettings: mocks.updateSessionPolicy,
 }));
 
 import { FETCH_ERRORS } from '../api/fetchData';
+import { ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY } from './useAccountInactivitySettings.hook';
 import { DELETION_SETTINGS_QUERY_KEY, DeletionSaveError, useDeletionSettings } from './useDeletionSettings.hook';
+import { SESSION_POLICY_SETTINGS_QUERY_KEY } from './useSessionPolicySettings.hook';
+import { TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY } from './useTemporaryAccountSettings.hook';
 
 const dsgvo = deletionFixture('DSGVO_DEFAULTS');
 const kdg = deletionFixture('KDG_DEFAULTS');
 
 describe('useDeletionSettings saving', () => {
     beforeEach(() => {
-        mocks.getDeletion.mockReset();
-        mocks.updateDeletion.mockReset();
+        Object.values(mocks).forEach((mock) => mock.mockReset());
+        mocks.getInactivity.mockResolvedValue({});
+    });
+
+    it('writes store after store and keeps each confirmed answer under its own key', async () => {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        );
+        mocks.getDeletion.mockResolvedValue(dsgvo.deletion);
+        const { result } = renderHook(() => useDeletionSettings(), { wrapper });
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+        // The answers differ from what is sent, so the cache is seen to hold the answer.
+        const inactivityAnswer = { ...kdg.accountInactivity!, revision: 91 };
+        const temporaryAnswer = { ...kdg.temporaryAccounts!, revision: 92 };
+        const policyAnswer = { ...kdg.sessionPolicy!, revision: 93 };
+        mocks.updateDeletion.mockResolvedValueOnce(kdg.deletion);
+        mocks.updateInactivity.mockResolvedValueOnce(inactivityAnswer);
+        mocks.updateTemporary.mockResolvedValueOnce(temporaryAnswer);
+        mocks.updateSessionPolicy.mockResolvedValueOnce(policyAnswer);
+        const onSuccess = vi.fn();
+        act(() =>
+            result.current.save(
+                {
+                    deletion: { changes: [], preset: 'KDG_DEFAULTS' },
+                    accountInactivity: kdg.accountInactivity,
+                    temporaryAccounts: kdg.temporaryAccounts,
+                    sessionPolicy: kdg.sessionPolicy,
+                },
+                { onSuccess },
+            ),
+        );
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+
+        const order = [mocks.updateDeletion, mocks.updateInactivity, mocks.updateTemporary, mocks.updateSessionPolicy];
+        const calls = order.map((mock) => mock.mock.invocationCallOrder[0]);
+        expect(calls).toEqual([...calls].sort((a, b) => a - b));
+        expect(queryClient.getQueryData(DELETION_SETTINGS_QUERY_KEY)).toEqual(kdg.deletion);
+        expect(queryClient.getQueryData(ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY)).toEqual(inactivityAnswer);
+        expect(queryClient.getQueryData(TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY)).toEqual(temporaryAnswer);
+        expect(queryClient.getQueryData(SESSION_POLICY_SETTINGS_QUERY_KEY)).toEqual(policyAnswer);
+    });
+
+    it('leaves out a store that a reload refuses (403), but keeps the values when a reload only failed', async () => {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        );
+        mocks.getDeletion.mockResolvedValue(dsgvo.deletion);
+        mocks.getInactivity.mockResolvedValueOnce(dsgvo.accountInactivity);
+        const { result } = renderHook(() => useDeletionSettings(), { wrapper });
+        await waitFor(() => expect(result.current.data.accountInactivity).toEqual(dsgvo.accountInactivity));
+        const reload = () =>
+            act(() => queryClient.refetchQueries({ queryKey: ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY, exact: true }));
+
+        mocks.getInactivity.mockRejectedValueOnce(new Error('FAILED'));
+        await reload();
+        await waitFor(() => expect(result.current.unavailable.accountInactivity).toBe('failed'));
+        expect(result.current.data.accountInactivity).toEqual(dsgvo.accountInactivity);
+
+        // React Query still caches the old values: a preset planned from them would end in a 403 halfway.
+        mocks.getInactivity.mockRejectedValueOnce(new Error(FETCH_ERRORS.FORBIDDEN));
+        await reload();
+        await waitFor(() => expect(result.current.unavailable.accountInactivity).toBe('forbidden'));
+        expect(result.current.data.accountInactivity).toBeUndefined();
     });
 
     it('keeps the saved answer when an older read lands after it', async () => {
