@@ -203,7 +203,6 @@ export const SEARCH_TILES: RegistryTile[] = [
             fieldKeys: [
                 'globalSettings.deletion.section.accounts.title',
                 'globalSettings.deletion.section.chats.title',
-                'globalSettings.deletion.key.deletion.chatType.LIVE_CHAT.endAfter',
                 'globalSettings.deletion.section.archive.title',
                 'globalSettings.deletion.section.signIn.title',
                 'globalSettings.deletion.preset.KDG_DEFAULTS',

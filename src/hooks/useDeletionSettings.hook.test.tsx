@@ -28,6 +28,7 @@ vi.mock('../api/user/temporaryAccountSettings', () => ({
 }));
 vi.mock('../api/tenant/sessionPolicySettings', () => ({
     getSessionPolicySettings: async () => ({}),
+    getSessionPolicyHistory: async () => [],
     updateSessionPolicySettings: mocks.updateSessionPolicy,
 }));
 

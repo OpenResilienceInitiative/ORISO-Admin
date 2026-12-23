@@ -16,6 +16,7 @@ const server = setupServer(
     http.get('*/service/useradmin/deletion-settings', () => HttpResponse.json({ settings: [] })),
     http.get('*/service/users/admin/temporary-account-settings', () => new HttpResponse(null, { status: 404 })),
     http.get('*/controls/session-policy', () => new HttpResponse(null, { status: 404 })),
+    http.get('*/controls/session-policy/history', () => new HttpResponse(null, { status: 404 })),
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterAll(() => server.close());

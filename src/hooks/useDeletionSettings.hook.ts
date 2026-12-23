@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { FETCH_ERRORS } from '../api/fetchData';
 import { settingsSaveErrorKey } from '../utils/settingsSaveErrorKey';
 import { getAccountInactivitySettings, updateAccountInactivitySettings } from '../api/tenant/accountInactivitySettings';
-import { getSessionPolicySettings, updateSessionPolicySettings } from '../api/tenant/sessionPolicySettings';
+import {
+    getSessionPolicyHistory,
+    getSessionPolicySettings,
+    updateSessionPolicySettings,
+} from '../api/tenant/sessionPolicySettings';
 import { getDeletionSettings, updateDeletionSettings } from '../api/user/deletionSettings';
 import { getTemporaryAccountSettings, updateTemporaryAccountSettings } from '../api/user/temporaryAccountSettings';
 import { snackbar } from '../components/Snackbar';
@@ -14,7 +18,7 @@ import type {
 } from '../components/GlobalSettings/DeletionSettingsCard/deletionSettingsModel';
 import { sameDeletionValues } from '../components/GlobalSettings/DeletionSettingsCard/deletionSettingsModel';
 import { ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY } from './useAccountInactivitySettings.hook';
-import { SESSION_POLICY_SETTINGS_QUERY_KEY } from './useSessionPolicySettings.hook';
+import { SESSION_POLICY_HISTORY_QUERY_KEY, SESSION_POLICY_SETTINGS_QUERY_KEY } from './useSessionPolicySettings.hook';
 import { TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY } from './useTemporaryAccountSettings.hook';
 
 /** What a store's request rejects with: an Error with a FETCH_ERRORS code, or the raw Response. */
@@ -75,6 +79,12 @@ export const useDeletionSettings = () => {
         ...QUERY,
     });
 
+    const sessionPolicyHistory = useQuery({
+        queryKey: SESSION_POLICY_HISTORY_QUERY_KEY,
+        queryFn: getSessionPolicyHistory,
+        ...QUERY,
+    });
+
     const refetchAll = () =>
         Promise.all(
             [
@@ -82,6 +92,7 @@ export const useDeletionSettings = () => {
                 ACCOUNT_INACTIVITY_SETTINGS_QUERY_KEY,
                 TEMPORARY_ACCOUNT_SETTINGS_QUERY_KEY,
                 SESSION_POLICY_SETTINGS_QUERY_KEY,
+                SESSION_POLICY_HISTORY_QUERY_KEY,
             ].map((queryKey) => queryClient.invalidateQueries({ queryKey, exact: true })),
         );
 
@@ -124,6 +135,8 @@ export const useDeletionSettings = () => {
                         SESSION_POLICY_SETTINGS_QUERY_KEY,
                         await updateSessionPolicySettings(plan.sessionPolicy),
                     );
+                    // The save wrote new log lines.
+                    await queryClient.invalidateQueries({ queryKey: SESSION_POLICY_HISTORY_QUERY_KEY, exact: true });
                 }
             } catch (error) {
                 const failure = error instanceof Error || error instanceof Response ? error : new Error(String(error));
@@ -160,6 +173,11 @@ export const useDeletionSettings = () => {
             accountInactivity: unavailableReason(accountInactivity.error),
             temporaryAccounts: unavailableReason(temporaryAccounts.error),
             sessionPolicy: unavailableReason(sessionPolicy.error),
+        },
+        sessionPolicyHistory: {
+            changes: sessionPolicyHistory.data,
+            isLoading: sessionPolicyHistory.isLoading,
+            error: sessionPolicyHistory.error ?? undefined,
         },
         save: mutation.mutate,
         isSaving: mutation.isPending,
