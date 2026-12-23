@@ -197,7 +197,7 @@ export const SEARCH_TILES: RegistryTile[] = [
     tile(
         'deletion:rules',
         'globalSettings.deletion.title',
-        // The platform admin has it on both pages, every other admin on the own route (ADR-049 D4).
+        // The platform admin has it on the global settings page, every other admin on the own route (ADR-049 D4).
         ['settings:global-config', 'settings:deletion'],
         'src/components/GlobalSettings/DeletionSettingsCard/index.tsx',
         {
