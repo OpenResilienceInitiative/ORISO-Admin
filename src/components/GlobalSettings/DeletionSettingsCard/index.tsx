@@ -10,6 +10,7 @@ import GroupWorkOutlinedIcon from '@mui/icons-material/GroupWorkOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -214,6 +215,7 @@ const formatDate = (dateTime: string, language: string) => {
 const areaTitleKey = (key: DeletionSettingKey) => {
     if (key === 'deletion.deletedAdviceSeekerNotice') return `${PREFIX}.notice.title`;
     if (key === 'deletion.caseHandover.retention') return `${PREFIX}.caseHandover.title`;
+    if (key === 'deletion.adviceSeekerAccount.readWindow') return `${PREFIX}.accountDeletion.title`;
     return `${PREFIX}.chat.${key.split('.')[2]}.title`;
 };
 
@@ -816,6 +818,23 @@ export const DeletionSettingsCard = ({
                                                 )}
                                             </TileSections.Section>
                                         ))}
+                                        {/* Missing from a UserService that does not know the setting yet. */}
+                                        {deletionSettingOf(
+                                            shown.deletion,
+                                            'deletion.adviceSeekerAccount.readWindow',
+                                        ) && (
+                                            <TileSections.Section
+                                                id="deletion-advice-seeker-account"
+                                                icon={<PersonRemoveOutlinedIcon />}
+                                                title={t(`${PREFIX}.accountDeletion.title`)}
+                                                note={t(`${PREFIX}.accountDeletion.description`)}
+                                            >
+                                                <DurationField
+                                                    settingKey="deletion.adviceSeekerAccount.readWindow"
+                                                    data={shown}
+                                                />
+                                            </TileSections.Section>
+                                        )}
                                         <TileSections.Section
                                             id="deletion-never-wrote"
                                             icon={<HowToRegOutlinedIcon />}

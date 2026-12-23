@@ -144,7 +144,9 @@ interface DeletionPresetValues {
  * ADR-049 D7: the two profiles, one click each. DSGVO column → GDPR defaults, KDG column → KDG
  * defaults. Durations as java.time.Duration writes them (12 months = 365 days). The values are
  * proposals awaiting legal review; the case handover period is the same in both: the ADR sets
- * 12 months, above the six-month minimum the DSFA names (UserService#1115). Where "stay signed in"
+ * 12 months, above the six-month minimum the DSFA names (UserService#1115). The read window after
+ * an account deletion is the same too: only its default, 48 hours, is decided
+ * (ORISO-Frontend#2974). Where "stay signed in"
  * is off, the maximum is not part of the profile and keeps its stored value.
  */
 export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues> = {
@@ -158,6 +160,7 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
             'deletion.chatType.GROUP_CHAT.readWindow': 'P7D',
             'deletion.chatType.GROUP_CHAT.retention': 'P14D',
             'deletion.chatType.INTERNAL_GROUP_CHAT.retention': 'P30D',
+            'deletion.adviceSeekerAccount.readWindow': 'PT48H',
             'deletion.deletedAdviceSeekerNotice': 'P14D',
             'deletion.caseHandover.retention': 'P365D',
         },
@@ -177,6 +180,7 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
             'deletion.chatType.GROUP_CHAT.readWindow': 'P14D',
             'deletion.chatType.GROUP_CHAT.retention': 'P30D',
             'deletion.chatType.INTERNAL_GROUP_CHAT.retention': 'P90D',
+            'deletion.adviceSeekerAccount.readWindow': 'PT48H',
             'deletion.deletedAdviceSeekerNotice': 'P30D',
             'deletion.caseHandover.retention': 'P365D',
         },

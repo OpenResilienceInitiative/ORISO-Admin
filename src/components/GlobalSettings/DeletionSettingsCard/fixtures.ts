@@ -2,7 +2,11 @@ import { DELETION_SETTING_KEYS, type DeletionPreset, type DeletionSetting } from
 import { DELETION_PRESET_VALUES, type DeletionCardData } from './deletionSettingsModel';
 
 /** The values a deletion job reads today; the others are stored and logged only (ORISO-Admin#1367). */
-const IN_EFFECT = new Set<string>(['deletion.chatType.MAIL.readWindow', 'deletion.caseHandover.retention']);
+const IN_EFFECT = new Set<string>([
+    'deletion.chatType.MAIL.readWindow',
+    'deletion.adviceSeekerAccount.readWindow',
+    'deletion.caseHandover.retention',
+]);
 const STAFF = new Set<string>([
     'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
     'deletion.deletedAdviceSeekerNotice',
@@ -13,6 +17,7 @@ const READ_WINDOW_LIMITS = { max: 'P30D', offAllowed: false };
 const LIMITS = new Map([
     ['deletion.chatType.MAIL.readWindow', READ_WINDOW_LIMITS],
     ['deletion.chatType.GROUP_CHAT.readWindow', READ_WINDOW_LIMITS],
+    ['deletion.adviceSeekerAccount.readWindow', READ_WINDOW_LIMITS],
 ]);
 
 /**
