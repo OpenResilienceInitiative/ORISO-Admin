@@ -1,7 +1,6 @@
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import i18next from 'i18next';
 import { useAdminFeedback } from '../../../../../hooks/useAdminFeedback';
 import { useDeleteConsultantOrAgencyAdmin } from '../../../../../hooks/useDeleteConsultantOrAdmin';
 import { Modal } from '../../../../../components/Modal';
@@ -53,7 +52,7 @@ export const DelayedDeletion = ({ typeOfUser, deleteUserId, onClose }: DelayedDe
                         break;
                     default:
                         message.error({
-                            content: i18next.t([`message.error.${reason}`, 'message.error.default']) as string,
+                            content: t([`message.error.${reason}`, 'message.error.default']),
                         });
                 }
             }

@@ -72,7 +72,7 @@ const CircleRow = ({ circle, rule, choice, disabled, onChoose }: CircleRowProps)
 
     return (
         <li>
-            <div role="group" aria-labelledby={headingId} className={styles.circle}>
+            <fieldset aria-labelledby={headingId} className={styles.circle}>
                 <strong id={headingId}>{circle.topic}</strong>
                 <span className={styles.date}>
                     {circle.nextDate
@@ -95,7 +95,7 @@ const CircleRow = ({ circle, rule, choice, disabled, onChoose }: CircleRowProps)
                         onChange={onChoose}
                     />
                 )}
-            </div>
+            </fieldset>
         </li>
     );
 };
@@ -193,7 +193,7 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
             onConfirm={submit}
             onClose={onClose}
         >
-            {!preview && isLoading && <p role="status">{t('counselor.delete.now.loading')}</p>}
+            {!preview && isLoading && <output>{t('counselor.delete.now.loading')}</output>}
             {!preview && !isLoading && (
                 <HintText
                     role="alert"

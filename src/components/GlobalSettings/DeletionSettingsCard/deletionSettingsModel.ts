@@ -207,7 +207,7 @@ export const staffCirclesSettingOf = (data: DeletionSettings | undefined) =>
     data?.settings.find((setting): setting is StaffCirclesSetting => setting.key === STAFF_CIRCLES_KEY);
 
 /** The rule a stored or selected value stands for; undefined for one this Admin does not know. */
-export const staffCircleRuleOf = (value: unknown): StaffCircleRule | undefined =>
+export const staffCircleRuleOf = (value?: string | number | boolean): StaffCircleRule | undefined =>
     STAFF_CIRCLE_RULES.find((rule) => rule === value);
 
 export const sessionGroupsOf = (policy: SessionPolicyWithAdmin | undefined): SessionGroup[] =>
@@ -326,9 +326,9 @@ export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset)
  */
 export const firstOutOfRange = (data: DeletionCardData, target: DeletionCardValues): DeletionSetting | undefined =>
     data.deletion?.settings.find((setting): setting is DeletionSetting => {
-        if (!isDeletionKey(setting.key)) return false;
+        if (setting.key === STAFF_CIRCLES_KEY) return false;
         const period = target.deletion?.[setting.key];
-        return period !== undefined && !isAllowed(setting as DeletionSetting, period);
+        return period !== undefined && !isAllowed(setting, period);
     });
 
 /* ------------------------------------------------------------------ save plan */

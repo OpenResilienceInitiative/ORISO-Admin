@@ -9,7 +9,8 @@ interface DeleteUserModalProps {
 }
 
 /** How a UserService without the immediate deletion answers: it does not serve the route. */
-const isRouteMissing = (error: unknown) => error instanceof Response && [403, 404, 405].includes(error.status);
+const isRouteMissing = (error: Error | Response | null) =>
+    error instanceof Response && [403, 404, 405].includes(error.status);
 
 const ConsultantDeletion = ({ deleteUserId, onClose }: Omit<DeleteUserModalProps, 'typeOfUser'>) => {
     const { data, error, isFetching, refetch } = useConsultantDeletionPreview(deleteUserId);
