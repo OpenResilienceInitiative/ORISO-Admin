@@ -5675,7 +5675,7 @@
     "globalSettings.deletion.temporary.description": "Gäste aus einem Einladungslink bekommen ein Konto auf Zeit. So lange bleibt es bestehen.",
     "globalSettings.deletion.temporary.callDeleteAfterMinutes": "Löschfrist nach dem Anruf (Minuten)",
     "globalSettings.deletion.temporary.callMaxLifetimeHours": "Höchstens (Stunden)",
-    "globalSettings.deletion.temporary.chatInactivityDays": "Chat ohne Aktivität löschen nach (Tagen)",
+    "globalSettings.deletion.temporary.chatInactivityDays": "Gastkonto löschen nach (Tage ohne Aktivität im Chat)",
     "globalSettings.deletion.chat.MAIL.title": "Mail Beratung",
     "globalSettings.deletion.chat.MAIL.description": "Löscht eine ratsuchende Person diesen Chat, können Beratende ihn noch lesen und extern dokumentieren.",
     "globalSettings.deletion.chat.LIVE_CHAT.title": "Live Chat",
