@@ -21,6 +21,7 @@ vi.mock('./useSingleTenantData', () => ({ useSingleTenantData: () => ({ data: st
 
 // eslint-disable-next-line import/first
 import { useAddOrUpdateTenant } from './useAddOrUpdateTenant.hook';
+import { INVITE_EMAIL_PREVIEW_KEY } from './inviteEmailPreviewCache';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -52,5 +53,27 @@ describe('saving Trägerinformationen', () => {
         const body = await savedBody({ ...addressChange, settings: {} });
 
         expect(body.settings).toEqual(stored.settings);
+    });
+});
+
+// ORISO-Frontend#2926: the Träger name is in every invite mail; a rename must not leave the
+// cached preview (60 s) showing the old name.
+describe('saving Trägerinformationen refreshes the invite-mail preview', () => {
+    it("marks this Träger's previews stale and leaves other Träger alone", async () => {
+        fetchData.mockReset();
+        fetchData.mockResolvedValue(stored);
+        const client = new QueryClient();
+        client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 7, 'de'], { subject: 'old' });
+        client.setQueryData([INVITE_EMAIL_PREVIEW_KEY, null, null, 8, 'de'], { subject: 'other' });
+        const { result } = renderHook(() => useAddOrUpdateTenant({ id: '7' }), {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={client}>{children}</QueryClientProvider>
+            ),
+        });
+
+        await result.current.mutateAsync({ ...stored, name: 'Caritas Neustadt' } as unknown as TenantAdminData);
+
+        expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 7, 'de'])?.isInvalidated).toBe(true);
+        expect(client.getQueryState([INVITE_EMAIL_PREVIEW_KEY, null, null, 8, 'de'])?.isInvalidated).toBe(false);
     });
 });

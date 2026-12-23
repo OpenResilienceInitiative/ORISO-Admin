@@ -16,17 +16,17 @@
 
 .sectionTitle {
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.5rem;
 }
 
 .help {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
 }
 
 .row {
@@ -60,9 +60,9 @@
 }
 
 .iconTitle {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.25rem;
 }
 
 .iconPreview {
@@ -76,8 +76,8 @@
 
 .iconEmpty {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .iconActions {
@@ -89,8 +89,8 @@
 .error {
     margin: 0;
     color: var(--m3-error, #ba1a1a);
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .preview {
@@ -107,7 +107,7 @@
     display: inline-flex;
     align-items: center;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     gap: mui.$mui-unit;
 

@@ -23,7 +23,6 @@ const storedTenant = {
             username: 'example-smtp-user',
             passwordSet: true,
             from: 'sender@tenant.example',
-            emailThemeColor: '#145080',
         },
     },
     theming: {},

@@ -17,7 +17,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PlatformAdmin: Story = { beforeEach: () => installAgencyStoryAuth('platformAdmin') };
 export const TraegerAdmin: Story = { beforeEach: () => installAgencyStoryAuth('traegerAdmin') };
 export const AgencyAdmin: Story = { beforeEach: () => installAgencyStoryAuth('agencyAdmin') };
 

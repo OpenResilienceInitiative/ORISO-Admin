@@ -19,6 +19,7 @@ import { useSmtpSyncStatus } from '../../hooks/useSmtpSyncStatus';
 import { SmtpSyncStatus } from '../../api/settings/getSmtpSyncStatus';
 import { TranslationApiKeysCardContainer } from '../../components/GlobalSettings/TranslationApiKeysCardContainer';
 import { DocumentMasterDataCardContainer } from '../../components/GlobalSettings/DocumentMasterDataCardContainer';
+import { PlatformLegalNoteCardContainer } from '../../components/GlobalSettings/PlatformLegalNoteCard';
 import { platformSmtpHelp } from '../../components/Tenants/AppSettings/SmtpSettings/help';
 import { TilePicture } from '../../components/TileFill';
 import { TileSections } from '../../components/TileSections';
@@ -130,6 +131,10 @@ export const GlobalLoginSettingsPage = () => {
                         <StatisticsSettingsCardContainer />
                     </CardGrid.Item>
                 )}
+                {/* ORISO-Admin#698: the platform's own note behind the legal links on the login screen. */}
+                <CardGrid.Item span={3}>
+                    <PlatformLegalNoteCardContainer />
+                </CardGrid.Item>
                 {/* ORISO-Admin#735: operator master data for the living DPIA and the other legal
                     documents. */}
                 <CardGrid.Item span={3}>

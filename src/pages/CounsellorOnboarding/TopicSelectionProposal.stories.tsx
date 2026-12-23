@@ -50,14 +50,10 @@ export const ApplyCancelAndLanguage: Story = {
     },
 };
 export const Catalogue: Story = { args: { initialOpen: true, requiredTopicIds: [101] } };
-export const Phone390: Story = { ...Catalogue, globals: { viewport: { value: 'phone', isRotated: false } } };
-export const Tablet820: Story = { ...Catalogue, globals: { viewport: { value: 'topicTablet', isRotated: false } } };
-export const Desktop1440: Story = { ...Catalogue, globals: { viewport: { value: 'desktop', isRotated: false } } };
 export const Narrow320: Story = {
     args: { initialOpen: true, initialLanguage: 'en', initialSelectedIds: [104, 113] },
     globals: { viewport: { value: 'topic320', isRotated: false } },
 };
-export const Phone412: Story = { ...Catalogue, globals: { viewport: { value: 'topic412', isRotated: false } } };
 export const EnglishLongLabels: Story = {
     args: { initialOpen: true, initialLanguage: 'en', initialSelectedIds: [104, 113] },
 };

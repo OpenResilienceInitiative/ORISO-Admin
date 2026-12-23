@@ -211,7 +211,7 @@
     border-radius: 11px;
     color: var(--m3-on-secondary-container);
     background: var(--m3-secondary-container);
-    font-size: 18px;
+    font-size: 1.125rem;
 }
 
 .node[aria-pressed='true'] .nodeIcon,
@@ -249,7 +249,7 @@
     grid-column: 2;
     grid-row: 1;
     margin-top: 6px;
-    font-size: 16px;
+    font-size: 1rem;
 }
 
 .details {
@@ -287,7 +287,7 @@
     height: 40px;
     margin-bottom: 14px;
     border-radius: 14px;
-    font-size: 21px;
+    font-size: 1.3125rem;
 }
 
 .connections {

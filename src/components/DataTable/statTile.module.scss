@@ -13,7 +13,7 @@
 
 .value {
     color: var(--m3-on-surface, #1b1b1c);
-    font: 400 28px/36px var(--m3-body-font-family);
+    font: 400 1.75rem/2.25rem var(--m3-body-font-family);
     font-variant-numeric: tabular-nums;
 }
 
@@ -23,7 +23,7 @@
 
 .label {
     color: var(--m3-on-surface-variant, #444748);
-    font: 500 12px/16px var(--m3-body-font-family);
+    font: 500 0.75rem/1rem var(--m3-body-font-family);
     letter-spacing: 0.3px;
 }
 
@@ -31,7 +31,7 @@
     overflow: hidden;
     max-width: 100%;
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 12px/16px var(--m3-body-font-family);
+    font: 400 0.75rem/1rem var(--m3-body-font-family);
     letter-spacing: 0.4px;
     text-overflow: ellipsis;
     white-space: nowrap;

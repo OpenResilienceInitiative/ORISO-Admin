@@ -401,7 +401,6 @@ export const SEARCH_TILES: RegistryTile[] = [
                 'tenants.appSettings.smtp.systemEmailToggle.title',
                 'tenants.appSettings.smtp.platformMode',
                 'tenants.appSettings.smtp.ownMode',
-                'tenants.appSettings.smtp.emailThemeColor',
                 'tenants.appSettings.smtp.host',
                 'tenants.appSettings.smtp.port',
                 'tenants.appSettings.smtp.from',
@@ -540,8 +539,8 @@ export const SEARCH_TILES: RegistryTile[] = [
         {
             fieldKeys: [
                 'tileHelp.otherFunctions.general.title',
-                'tenants.appSettings.otherFunctions.allowTopicCreation.title',
                 'tenants.appSettings.otherFunctions.statistics.title',
+                'tenants.appSettings.otherFunctions.agencyLinkLabel.title',
             ],
         },
     ),

@@ -13,11 +13,6 @@ import { TopicSettingsPage } from '.';
 
 vi.setConfig({ testTimeout: 60_000 });
 
-/* The registration switch has its own gating (feature, permission, role); here it only has to be on the page. */
-vi.mock('../../Topics/List/TopicRegistrationSwitch', () => ({
-    TopicRegistrationSwitch: () => <div data-testid="registration-switch" />,
-}));
-
 const OWN_ICON = 'data:image/png;base64,iVBORw0KGgo=';
 
 /** What the ConsultingTypeService answers on GET /topicadmin/catalogue (trimmed to three topics). */
@@ -218,10 +213,12 @@ it('offers every active language for a first translation, even without any text 
     expect(screen.getByRole('button', { name: /Französisch/ })).toBeInTheDocument();
 });
 
-it('keeps the switch for the topic step of the registration, since /admin/topics redirects here', async () => {
+it('has no switch for topics in the registration: topics are always on (ORISO-Frontend#2926)', async () => {
     showTab();
 
-    expect(await screen.findByTestId('registration-switch')).toBeInTheDocument();
+    await waitFor(() => expect(groupItems('1')).toHaveLength(2));
+    expect(screen.queryByText('Themen in der Registrierung')).toBeNull();
+    expect(screen.queryByRole('switch', { name: /Themen übergreifend/ })).toBeNull();
 });
 
 it('opens the editor only once a running visibility change and its reload are done', async () => {

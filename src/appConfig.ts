@@ -134,6 +134,7 @@ export const adminStatisticsSettingsEndpoint = `${userServiceURL}/service/userad
 export const tutorialStatisticsEndpoint = `${userServiceURL}/service/useradmin/statistics/tutorials`;
 export const invitelinksEndpoint = `${userServiceURL}/service/useradmin/invitelinks`;
 export const accountInvitesEndpoint = `${userServiceURL}/service/useradmin/account-invites`;
+export const dpaConfirmationsEndpoint = `${userServiceURL}/service/useradmin/dpa-confirmations`;
 export const selfAssignmentsEndpoint = `${userServiceURL}/service/useradmin/self-assignments`;
 export const inviteEmailTemplatesEndpoint = `${userServiceURL}/service/useradmin/invite-email-templates`;
 export const dpaInviteEmailEndpoint = `${userServiceURL}/service/useradmin/dpa-invites/email`;
@@ -178,6 +179,8 @@ const routePathNames = {
     topics: '/admin/topics',
     statistic: '/admin/statistic',
     addons: '/admin/addons',
+    /** Add-on apps with an entry of their own in the navigation (`admin.navigation`). */
+    addonApps: '/admin/addon-apps',
     statisticPreview: '/admin/statistic-preview',
     logs: '/admin/logs',
     caseHandoverLogs: '/admin/logs/case-handover',

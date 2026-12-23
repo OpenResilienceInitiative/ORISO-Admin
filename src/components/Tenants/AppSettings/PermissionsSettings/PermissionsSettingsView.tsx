@@ -800,6 +800,8 @@ export const PermissionsSettingsView = ({
                         cards={cardsToRender.map((card) => ({
                             key: card.key,
                             name: typeNames?.[card.key] ?? t(card.titleKey),
+                            Icon: card.Icon,
+                            tileKey: card.titleKey,
                         }))}
                     />
                     <CardGrid raster>

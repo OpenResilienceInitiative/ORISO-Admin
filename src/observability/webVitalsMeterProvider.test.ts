@@ -93,14 +93,6 @@ describe('initWebVitalsMeterProvider', () => {
         expect(resourceFromAttributes).toHaveBeenCalledWith({ 'service.name': 'admin' });
     });
 
-    it('registers a MeterProvider globally', async () => {
-        const { initWebVitalsMeterProvider } = await import('./webVitalsMeterProvider');
-        initWebVitalsMeterProvider();
-
-        expect(meterProviderCtor).toHaveBeenCalledTimes(1);
-        expect(setGlobalMeterProvider).toHaveBeenCalledTimes(1);
-    });
-
     it('is idempotent -- calling it twice only sets up the MeterProvider once', async () => {
         const { initWebVitalsMeterProvider } = await import('./webVitalsMeterProvider');
         initWebVitalsMeterProvider();

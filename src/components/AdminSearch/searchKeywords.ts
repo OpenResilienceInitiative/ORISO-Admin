@@ -41,8 +41,6 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'subjects',
         'categories',
         'focus area',
-        'themen aktivieren',
-        'topics in registration',
         'registrierung',
     ],
     'page:found-agency': [
@@ -359,6 +357,9 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'locale',
     ],
     'appearance:colors': [
+        // The mail accent is the dark accent (ORISO-Frontend#2926).
+        'e-mail farbe',
+        'email colour',
         'farbe',
         'farben',
         'farbschema',
@@ -471,14 +472,12 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'zugangsdaten',
         'systembenachrichtigungen',
         'benachrichtigungen per e-mail',
-        'e-mail farbe',
         'mail server',
         'outgoing mail',
         'sender',
         'credentials',
         'system notifications',
         'notification emails',
-        'email colour',
     ],
     'smtp:test': [
         'test mail',
@@ -664,14 +663,13 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
     'access:supervision': ['supervision', 'supervisor', 'supervisorin', 'mitlesen', 'supervision chat', 'read along'],
 
     // ── Weitere (Träger) ─────────────────────────────────────────────────────
+    // ORISO-Frontend#2926: topics are always on, so this tile has no topics switch any more.
     'app:other': [
         'statistik für berater',
-        'themen',
-        'fachbereiche',
-        'themen aktivieren',
         'show statistics',
-        'use topics',
-        'topics',
+        'beratungsstellen-link',
+        'kennzeichnung',
+        'agency link label',
     ],
 
     // ── Beratungsstelle ──────────────────────────────────────────────────────

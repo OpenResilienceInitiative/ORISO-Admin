@@ -85,13 +85,13 @@
 .sectionTitle {
     margin: 0 0 4px;
     color: var(--m3-on-surface);
-    font: 600 15px/22px var(--m3-body-font-family);
+    font: 600 0.9375rem/1.375rem var(--m3-body-font-family);
 }
 
 .sectionHint {
     margin: 0 0 16px;
     color: var(--m3-on-surface-variant);
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
 }
 
 .fieldStack {
@@ -133,5 +133,5 @@
 
 .switchLabel {
     color: var(--m3-on-surface);
-    font: 400 16px/24px var(--m3-body-font-family);
+    font: 400 1rem/1.5rem var(--m3-body-font-family);
 }

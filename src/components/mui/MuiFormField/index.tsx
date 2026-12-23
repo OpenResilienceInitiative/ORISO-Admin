@@ -147,8 +147,8 @@ const MuiControl = ({
                     backgroundColor: inputSurface,
                     color: 'var(--admin-form-field-text)',
                     fontFamily: 'var(--m3-body-font-family)',
-                    fontSize: 16,
-                    lineHeight: '24px',
+                    fontSize: '1rem',
+                    lineHeight: '1.5rem',
                     letterSpacing: '0.5px',
                 },
                 '& .MuiInputBase-input': {

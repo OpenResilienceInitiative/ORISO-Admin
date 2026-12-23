@@ -151,10 +151,10 @@
 
 .breadcrumb {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     letter-spacing: 0.1px;
-    line-height: 18px;
+    line-height: 1.125rem;
     text-decoration: none;
 
     &:hover,
@@ -165,9 +165,9 @@
 }
 
 .backBar .backHeadline {
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 500;
-    line-height: 32px;
+    line-height: 2rem;
 }
 
 .backMeta {
@@ -184,9 +184,9 @@
         border-radius: 12px;
         background: var(--m3-surface-container, #f0edee);
         color: var(--m3-on-surface-variant, #444748);
-        font-size: 13px;
+        font-size: 0.8125rem;
         font-weight: 500;
-        line-height: 20px;
+        line-height: 1.25rem;
         white-space: nowrap;
     }
 }

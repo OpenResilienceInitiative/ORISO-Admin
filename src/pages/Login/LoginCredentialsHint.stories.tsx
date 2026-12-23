@@ -32,15 +32,3 @@ type Story = StoryObj<typeof meta>;
 
 /** The combined hint shown inline under the login fields on auth failure. */
 export const AuthFailureHint: Story = {};
-
-/** Same hint at the 390x844 mobile viewport. */
-export const AuthFailureHintMobile: Story = {
-    parameters: {
-        viewport: {
-            options: {
-                phone390: { name: 'Phone 390×844', styles: { width: '390px', height: '844px' } },
-            },
-        },
-    },
-    globals: { viewport: { value: 'phone390', isRotated: false } },
-};

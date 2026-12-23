@@ -26,7 +26,7 @@ export const UserProfile = () => {
 
             {/* The settings raster: tiles share the rows, nothing scrolls sideways. */}
             <CardGrid raster>
-                {!hasRole(UserRole.TenantAdmin) && (
+                {!isStatisticsReader && !hasRole(UserRole.TenantAdmin) && (
                     <CardGrid.Item>
                         <PrivateData />
                     </CardGrid.Item>
@@ -49,9 +49,11 @@ export const UserProfile = () => {
                         <DisplaySettings />
                     </CardGrid.Item>
                 )}
-                <CardGrid.Item>
-                    <Absence />
-                </CardGrid.Item>
+                {!isStatisticsReader && (
+                    <CardGrid.Item>
+                        <Absence />
+                    </CardGrid.Item>
+                )}
                 {settings.enableWalkthrough !== false && !isStatisticsReader && (
                     <CardGrid.Item span={3}>
                         <TourOverviewSection />

@@ -8,7 +8,6 @@ import { UserRole } from './enums/UserRole';
 import { setStoryAuth } from './utils/storybook/adminStoryDecorators';
 
 const fixture = vi.hoisted(() => ({
-    topicsEnabled: true,
     mountTenantEditor: vi.fn(),
     mountSettingsLayout: vi.fn(),
 }));
@@ -17,7 +16,7 @@ vi.mock('./context/useAppConfig', () => ({
     useAppConfigContext: () => ({ settings: { multitenancyWithSingleDomainEnabled: true } }),
 }));
 vi.mock('./hooks/useTenantData.hook', () => ({
-    useTenantData: () => ({ isLoading: false, data: { settings: { featureTopicsEnabled: fixture.topicsEnabled } } }),
+    useTenantData: () => ({ isLoading: false, data: { settings: {} } }),
 }));
 vi.mock('./hooks/usePublicTenantData.hook', () => ({ usePublicTenantData: () => ({ isFetched: true }) }));
 vi.mock('./hooks/usePlatformBranding.hook', () => ({
@@ -60,8 +59,7 @@ vi.mock('./pages/lazyPages', async (importOriginal) => ({
 const centreAdmin = [UserRole.RestrictedAgencyAdmin, UserRole.UserAdmin];
 const platformAdmin = [UserRole.AgencyAdmin, UserRole.TenantAdmin];
 
-const open = (path: string, roles: UserRole[], { tenantId = 17, topicsEnabled = true } = {}) => {
-    fixture.topicsEnabled = topicsEnabled;
+const open = (path: string, roles: UserRole[], { tenantId = 17 } = {}) => {
     fixture.mountTenantEditor.mockClear();
     fixture.mountSettingsLayout.mockClear();
     setStoryAuth(roles, tenantId);
@@ -138,20 +136,15 @@ describe('Admin routing for recognised and unavailable pages', () => {
         expect(fixture.mountSettingsLayout).not.toHaveBeenCalled();
     });
 
-    it('allows a topic administrator to open the enabled tenant topics list', async () => {
+    // Topics are always on (ORISO-Frontend#2926): the routes no longer wait for a Träger topic flag.
+    it('allows a topic administrator to open the tenant topics list without any topic flag', async () => {
         open('/admin/topics', [UserRole.TopicAdmin]);
 
         await expectHeading('Tenant topics');
     });
 
-    it.each(['/admin/topics', '/admin/topics/17'])('keeps disabled topic route %s unavailable', async (path) => {
-        open(path, [UserRole.TopicAdmin], { topicsEnabled: false });
-
-        await expectHeading('Page not found');
-    });
-
-    it('keeps the platform topics redirect when tenant topics are disabled', async () => {
-        open('/admin/topics', platformAdmin, { tenantId: 0, topicsEnabled: false });
+    it('keeps the platform topics redirect', async () => {
+        open('/admin/topics', platformAdmin, { tenantId: 0 });
 
         await expectHeading('Platform topics');
     });

@@ -211,18 +211,6 @@ export const AllKindsAndIcons: Story = {
     },
 };
 
-export const AllKindsAndIconsGerman: Story = {
-    name: 'All kinds and icons (German UI)',
-    args: {
-        initialQuery: 'mail',
-        allEntities: true,
-        tall: true,
-        height: 1500,
-        initialFilters: { kinds: ['pages', 'topics', 'departments', 'tenants', 'agencies', 'accounts'] },
-        fixture: { role: 'platform', language: 'de', singleDomain: false },
-    },
-};
-
 /** The overlay as the app shows it: grows out of the pressed button, shrinks back into it. */
 const OverlayDemo = ({ corner }: { corner: 'bottom-right' | 'top-centre' }) => {
     const [state, setState] = useState<{ open: boolean; origin: { x: number; y: number } }>({
@@ -319,40 +307,8 @@ export const ShowAllInTheList: Story = {
     play: listLinksPlay,
 };
 
-export const ShowAllInTheListPhone: Story = {
-    name: 'Show all matches in the list (phone 390)',
-    args: {
-        initialQuery: 'beratung',
-        height: 780,
-        onOpenList: fn(),
-        fixture: { role: 'platform', language: 'de', singleDomain: false },
-    },
-    globals: { viewport: { value: 'phone', isRotated: false } },
-    decorators: [
-        (Story) => (
-            <div style={{ width: 390 }}>
-                <Story />
-            </div>
-        ),
-    ],
-    play: listLinksPlay,
-};
-
 export const Phone390: Story = {
     args: { initialQuery: 'daten', height: 780 },
-    globals: { viewport: { value: 'phone', isRotated: false } },
-    decorators: [
-        (Story) => (
-            <div style={{ width: 390 }}>
-                <Story />
-            </div>
-        ),
-    ],
-};
-
-export const Phone390German: Story = {
-    name: 'Phone 390, German UI',
-    args: { initialQuery: 'daten', height: 780, fixture: { role: 'platform', language: 'de', singleDomain: false } },
     globals: { viewport: { value: 'phone', isRotated: false } },
     decorators: [
         (Story) => (

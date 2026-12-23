@@ -72,3 +72,4 @@ export const LazyGlobalLoginSettingsPage = lazyNamed(() => import('./GlobalSetti
 export const LazyAddonsLayout = lazyNamed(() => import('./Addons'), 'AddonsLayout');
 export const LazyAddonsOverview = lazyNamed(() => import('./Addons'), 'AddonsOverview');
 export const LazyAddonAdminPage = lazyNamed(() => import('./Addons'), 'AddonAdminPage');
+export const LazyAddonNavigationPage = lazyNamed(() => import('./Addons'), 'AddonNavigationPage');

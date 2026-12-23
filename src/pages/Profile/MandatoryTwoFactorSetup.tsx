@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/Card';
 import { Page } from '../../components/Page';
 import { useUserData } from '../../hooks/useUserData.hook';
+import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { TwoFactorSetup } from '../../components/TwoFactorSetup/TwoFactorSetup';
 import { HintText } from '../../components/HintText';
 
@@ -16,6 +17,10 @@ import { HintText } from '../../components/HintText';
 export const MandatoryTwoFactorSetup = () => {
     const { t } = useTranslation();
     const { data: userData } = useUserData();
+    const { isStatisticsReader } = useUserRoles();
+    const setupPrompt = isStatisticsReader
+        ? 'twoFactorAuth.required.authenticatorApp'
+        : 'twoFactorAuth.required.subtitle';
     const setupAvailable = userData?.twoFactorAuth?.isEnabled === true;
 
     return (
@@ -34,9 +39,7 @@ export const MandatoryTwoFactorSetup = () => {
                         // An unavailable setup blocks the admin: announce it. The ordinary prompt is not an alert.
                         role={setupAvailable ? undefined : 'alert'}
                     >
-                        {setupAvailable
-                            ? t('twoFactorAuth.required.subtitle')
-                            : t('twoFactorAuth.required.unavailable')}
+                        {setupAvailable ? t(setupPrompt) : t('twoFactorAuth.required.unavailable')}
                     </HintText>
                     <Card titleKey="twoFactorAuth.title" subTitleKey="twoFactorAuth.subtitle">
                         <TwoFactorSetup context="profile" required />

@@ -95,8 +95,8 @@ const formatDay = (dateTime: string, language: string) => {
 const helpTooltipSx = {
     backgroundColor: '#000',
     color: '#fff',
-    fontSize: 14,
-    lineHeight: '20px',
+    fontSize: '0.875rem',
+    lineHeight: '1.25rem',
     maxWidth: 320,
     p: 1.5,
 };

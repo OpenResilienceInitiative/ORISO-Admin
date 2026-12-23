@@ -1,10 +1,11 @@
 import type { TutorialProgressItem } from '../../api/tutorial/getTutorialProgress';
+import { describeTour } from './tourLauncherFacts';
 import type { TourDefinition, TourStatus } from './types';
 
 const themes = [
-    { id: 'orientation', tourIds: ['admin-introduction'] },
+    { id: 'orientation', tourIds: ['admin-introduction', 'responsibility-cascade'] },
     { id: 'accounts', tourIds: ['tenant-admins-add', 'counsellor-accounts', 'accounts-edit-delete'] },
-    { id: 'legal', tourIds: ['tenant-legal-texts', 'agency-legal-texts', 'contract-signature'] },
+    { id: 'legal', tourIds: ['tenant-legal-texts'] },
     { id: 'settings', tourIds: ['tenant-appearance', 'feature-access', 'registration-journeys'] },
     { id: 'agencies', tourIds: ['agency-go-live'] },
 ] as const;
@@ -49,3 +50,27 @@ export const groupAdminTours = (tours: TourDefinition[], progress: TutorialProgr
         ];
     });
 };
+
+export interface TourProgressSummary {
+    completedTours: number;
+    totalTours: number;
+    completedSteps: number;
+    totalSteps: number;
+}
+
+/** Whole-catalogue progress: every tour of every theme, never only one theme. */
+export const summarizeTourProgress = (groups: TourTheme[]): TourProgressSummary =>
+    groups
+        .flatMap(({ tours }) => tours)
+        .reduce(
+            (summary, { tour, status, resumeStepId }) => {
+                const { doneSteps, totalSteps } = describeTour(tour, status, resumeStepId);
+                return {
+                    completedTours: summary.completedTours + (status === 'completed' ? 1 : 0),
+                    totalTours: summary.totalTours + 1,
+                    completedSteps: summary.completedSteps + doneSteps,
+                    totalSteps: summary.totalSteps + totalSteps,
+                };
+            },
+            { completedTours: 0, totalTours: 0, completedSteps: 0, totalSteps: 0 },
+        );

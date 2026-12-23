@@ -76,10 +76,11 @@ describe('updateAgencyData — ADR-014 multi-topic departments', () => {
         expect(sentBody().topicIds).toEqual(['7']);
     });
 
-    it('sends an empty topicIds array when the picker was explicitly cleared', async () => {
-        // Explicit clearing must stay possible and distinguishable from "field absent" below.
+    it('never sends an empty topicIds array, because [] deletes the departments with their legal texts', async () => {
+        // AgencyService reads [] as "remove every department". The Impressum and the Datenschutzerklärung
+        // of a department live on its agency_topic row, so [] would delete them unseen (ORISO-Admin#1769).
         await updateAgencyData(agencyModel, { ...agencyModel, topicIds: [] } as any);
-        expect(sentBody().topicIds).toEqual([]);
+        expect(sentBody()).not.toHaveProperty('topicIds');
     });
 
     it('omits topicIds entirely when the form carries no topic field', async () => {
@@ -90,6 +91,22 @@ describe('updateAgencyData — ADR-014 multi-topic departments', () => {
         const withoutTopics: any = { id: '55', consultingType: '1', name: 'Caritas Neukölln' };
         await updateAgencyData(agencyModel, withoutTopics);
         expect(sentBody()).not.toHaveProperty('topicIds');
+    });
+
+    it('keeps the stored topic when the single-select was emptied', async () => {
+        // An emptied select leaves `topicIds: undefined` next to the stored `topics`. Resending the stored topic
+        // keeps the department and its Impressum and Datenschutzerklärung.
+        await updateAgencyData(agencyModel, {
+            ...agencyModel,
+            topics: [{ id: 7, name: 'Debt counselling' }],
+            topicIds: undefined,
+        } as any);
+        expect(sentBody().topicIds).toEqual(['7']);
+    });
+
+    it('falls back to the stored topics only when the patch has no topicIds key', async () => {
+        await updateAgencyData(agencyModel, { ...agencyModel, topics: [{ id: 7, name: 'Debt counselling' }] } as any);
+        expect(sentBody().topicIds).toEqual(['7']);
     });
 });
 
@@ -204,19 +221,6 @@ describe('updateAgencyData — counsellor assignment on the edit path', () => {
         expect(mocks.assignAgencyToConsultants).not.toHaveBeenCalled();
     });
 
-    it('keeps the saved agency and reports the failure when assigning does not work', async () => {
-        // Losing the agency edit because one counsellor could not be attached would be worse
-        // than the partial result. The caller shows a warning on this flag.
-        mocks.assignAgencyToConsultants.mockRejectedValue(new Error('consultant service down'));
-
-        const result = await updateAgencyData(agencyModel, {
-            ...agencyModel,
-            consultantIds: [{ value: '7' }],
-        } as any);
-
-        expect(result).toMatchObject({ id: '55', consultantAssignmentFailed: true });
-    });
-
     it('assigns the counsellors before the PUT, so the first counsellor + "visible" saves in one go', async () => {
         // #1069: AgencyService's AgencyOfflineStatusValidator rejects offline=false while the
         // agency has no counsellor (AGENCY_CONTAINS_NO_CONSULTANTS). Assigning after the PUT
@@ -241,6 +245,8 @@ describe('updateAgencyData — counsellor assignment on the edit path', () => {
     });
 
     it('still saves the agency when the early assignment fails', async () => {
+        // Losing the agency edit because one counsellor could not be attached would be worse
+        // than the partial result. The caller shows a warning on this flag.
         mocks.assignAgencyToConsultants.mockRejectedValue(new Error('consultant service down'));
 
         const result = await updateAgencyData(agencyModel, {

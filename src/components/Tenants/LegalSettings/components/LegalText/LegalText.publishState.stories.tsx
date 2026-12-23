@@ -133,7 +133,6 @@ const fullscreenContrast = (globals: Story['globals']): Story => ({
 
 export const FullscreenLightHighContrast = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.lightHigh);
 export const FullscreenDarkHighContrast = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.darkHigh);
-export const FullscreenBlueDark = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.blueDark);
 export const FullscreenYellowDark = fullscreenContrast(LEGAL_CONTRAST_GLOBALS.yellowDark);
 
 /** Right after publishing: "Veröffentlicht am <Datum, Uhrzeit>" on the card. */

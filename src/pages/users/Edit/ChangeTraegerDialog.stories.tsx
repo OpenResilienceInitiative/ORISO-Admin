@@ -181,16 +181,6 @@ export const Phone390: Story = {
     ...SomeOpenCases,
 };
 
-export const Phone390Error: Story = {
-    ...phone,
-    ...ErrorLastCounsellorOfCentre,
-};
-
-export const Phone390Done: Story = {
-    ...phone,
-    ...DoneWithOpenCases,
-};
-
 export const English: Story = {
     beforeEach: english,
     args: { openCases: 12 },
@@ -234,11 +224,6 @@ export const EnglishDone: Story = {
         ).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Done' })).toBeVisible();
     },
-};
-
-export const EnglishPhone390: Story = {
-    ...phone,
-    ...English,
 };
 
 /** Closing without saving: nothing was sent, the form stays. */

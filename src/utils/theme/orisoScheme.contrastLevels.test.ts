@@ -3,7 +3,8 @@ import { computeOrisoPalette } from './orisoScheme';
 
 /**
  * The snapshots were written from the palette BEFORE the high-contrast ink tones
- * (ORISO-Admin#1671), so standard and medium must stay byte-identical to that.
+ * (ORISO-Admin#1671), so standard and medium must stay byte-identical to that. Dark was re-recorded
+ * once for the calm grey surface ladder (ORISO-Admin#1742); only surface fills changed.
  */
 describe('personal contrast: standard and medium stay as they were', () => {
     it.each(['light', 'dark'] as const)('%s', (scheme) => {

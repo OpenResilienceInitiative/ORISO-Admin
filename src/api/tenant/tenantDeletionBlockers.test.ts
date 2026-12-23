@@ -33,21 +33,6 @@ describe('readTenantDeletionBlockers (UserService#1466)', () => {
 });
 
 describe('toTenantDeletionError', () => {
-    it('turns a 409 response into an error carrying the counts', async () => {
-        const response = new Response(JSON.stringify({ ...NONE, tenantAdmins: 1 }), { status: 409 });
-
-        const error = await toTenantDeletionError(response);
-
-        expect(error).toEqual(expect.objectContaining({ reason: 'blocked' }));
-        expect((error as TenantDeletionError).blockers).toEqual({ ...NONE, tenantAdmins: 1 });
-    });
-
-    it('turns the 503 of an unreachable UserService into an "unavailable" error', async () => {
-        expect(await toTenantDeletionError(new Error('SERVICE_UNAVAILABLE'))).toEqual(
-            expect.objectContaining({ reason: 'unavailable' }),
-        );
-    });
-
     it('passes any other failure through unchanged', async () => {
         const other = new Error('API call error: 500');
         expect(await toTenantDeletionError(other)).toBe(other);

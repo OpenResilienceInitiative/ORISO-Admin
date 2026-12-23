@@ -16,7 +16,7 @@ const tenant = {
     legalName: 'Caritasverband Süd e.V.',
     contactEmail: 'beratung@caritas-sued.de',
     licensing: { allowedNumberOfUsers: 40 },
-    settings: { featureTopicsEnabled: true, featureStatisticsEnabled: true },
+    settings: { featureStatisticsEnabled: true },
 };
 
 const meta = {

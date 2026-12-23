@@ -6,7 +6,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
+    height: 2rem;
     padding: 0 8px;
     border: 0;
     border-radius: 100px;
@@ -63,7 +63,7 @@
     :global(.ant-dropdown-menu-item) {
         padding: 8px 16px 8px 8px;
         color: var(--m3-on-surface, #1b1b1c);
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 
     /* antd tints the selected row with the brand colour. On this surface that is
@@ -104,5 +104,5 @@
     align-items: center;
     justify-content: center;
     color: var(--oriso-primary-text, #a5000a);
-    font-size: 18px;
+    font-size: 1.125rem;
 }

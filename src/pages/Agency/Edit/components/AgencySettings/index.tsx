@@ -105,7 +105,6 @@ export const AgencySettings = ({ isEditMode, asFields }: AgencySettingsProps) =>
                         name="topicIds"
                         isMulti={!oneTopicPerAgency || hasLegacyTopics}
                         labelInValue
-                        allowClear
                         placeholder="plsSelect"
                         help={oneTopicPerAgency ? 'agency.form.settings.oneTopicPerAgency.help' : undefined}
                         options={topicOptions}

@@ -95,12 +95,10 @@ export const ProfileLearningOverview: Story = {
         const opener = await canvas.findByRole('button', { name: 'Gesamtübersicht öffnen' });
         await userEvent.click(opener);
         const dialog = await screen.findByRole('dialog', { name: /^Rundgänge im Überblick/ });
-        const introduction = await within(dialog).findByRole('region', { name: 'Einführung in die Verwaltung' });
-        const nextTour = within(introduction).getByRole('button', { name: 'Weitere Träger-Admins hinzufügen' });
+        const introduction = await within(dialog).findByRole('region', { name: 'Sich zurechtfinden' });
+        const nextTour = within(introduction).getByRole('button', { name: 'Wer legt was fest?' });
         await userEvent.click(nextTour);
-        await waitFor(() =>
-            expect(within(dialog).getByRole('region', { name: 'Weitere Träger-Admins hinzufügen' })).toBeVisible(),
-        );
+        await waitFor(() => expect(within(dialog).getByRole('region', { name: 'Wer legt was fest?' })).toBeVisible());
         // The modal adapter still reads Escape's legacy key code.
         fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape', keyCode: 27 });
         await waitFor(() => expect(dialog).not.toBeVisible());

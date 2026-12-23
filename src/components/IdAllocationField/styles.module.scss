@@ -43,9 +43,9 @@
     border-radius: 8px;
     color: var(--m3-secondary, #4c555f);
     cursor: pointer;
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 8px;
-    line-height: 20px;
+    line-height: 1.25rem;
     transition: background-color 120ms ease;
 }
 
@@ -87,9 +87,9 @@
 .optionSecondary {
     overflow: hidden;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.4px;
-    line-height: 16px;
+    line-height: 1rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -97,8 +97,8 @@
 .empty {
     padding: 8px 12px;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 
 @keyframes id-allocation-menu-in {

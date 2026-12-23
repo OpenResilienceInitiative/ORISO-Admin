@@ -125,7 +125,7 @@ export const Filled: Story = {
     },
 };
 
-/** Narrow viewport: the row keeps its width and scrolls horizontally on a real, hoverable scrollbar. */
+/** Narrow viewport: the row keeps its width and scrolls horizontally with a thumb during scrolling. */
 export const Overflow: Story = {
     args: {
         ...Minimized.args,

@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { CollapsibleTile } from './index';
+import { horizontalOverflow } from '../../utils/storybook/horizontalOverflow';
+import { PHONE_TEXT_200_GLOBALS, expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 const meta = {
     title: 'Molecules/CollapsibleTile',
@@ -95,10 +97,12 @@ export const IconSlidesWhenFolding: Story = {
         const header = canvas.getByRole('button', { name: /Impressum der Beratungsstelle/ });
         const icon = () => canvasElement.querySelector('[data-collapsible-tile-icon]');
         const title = () => canvasElement.querySelector('[data-collapsible-tile-title]');
-        const settle = () =>
-            new Promise((resolve) => {
-                setTimeout(resolve, 400);
-            });
+        // Wait for the slide itself, not a fixed delay: on a loaded runner a 320ms animation can
+        // still be running after 400ms, and the boxes would be measured mid-slide.
+        const settle = async () => {
+            const running = [icon(), title()].flatMap((element) => element?.getAnimations() ?? []);
+            await Promise.all(running.map((animation) => animation.finished));
+        };
 
         await step('open: icon centred above the title', async () => {
             await expect(box(icon()).bottom).toBeLessThanOrEqual(box(title()).top + 1);
@@ -153,5 +157,37 @@ export const DocumentTileNarrowCard: Story = {
         const apart = chipBox.left >= titleBox.right || chipBox.top >= titleBox.bottom;
         await expect(apart).toBe(true);
         await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth + 1);
+    },
+};
+
+/**
+ * 200 % text on a 390px phone (ORISO-Admin#1742): an open document tile whose body holds a tool row wider
+ * than the phone. The body takes the tile's width and the row scrolls inside it; before,
+ * the grid track grew to the content and the legal page scrolled sideways.
+ */
+export const DocumentTileText200Phone: Story = {
+    args: {
+        documentMotion: true,
+        defaultOpen: true,
+        title: 'Datenschutzerklärung',
+        children: (
+            <div style={{ padding: 16 }}>
+                <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                    {['Fett', 'Kursiv', 'Liste', 'Link', 'Platzhalter', 'Rückgängig'].map((label) => (
+                        <button key={label} type="button" style={{ flex: '0 0 auto' }}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                <p>Bitte bestätigen Sie die Datenschutzerklärung.</p>
+            </div>
+        ),
+    },
+    globals: PHONE_TEXT_200_GLOBALS,
+    play: async ({ canvasElement }) => {
+        const body = canvasElement.querySelector<HTMLElement>('[data-collapsible-tile-body]')!;
+        await expectRootTextAt200();
+        await expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
+        await expect(horizontalOverflow(canvasElement)).toEqual([]);
     },
 };

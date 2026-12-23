@@ -1,8 +1,10 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import i18next from 'i18next';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
+import { snackbar } from '../../../components/Snackbar';
 import { StatisticsReaderEditOrAdd } from './index';
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +17,9 @@ const mocks = vi.hoisted(() => ({
     loadError: null as Error | null,
     refetch: vi.fn(),
     isFetching: false,
-    mutationOptions: undefined as { onSuccess?: () => void } | undefined,
+    mutationOptions: undefined as
+        | { onSuccess?: () => void; onError?: (error: Error | Response) => Promise<void> }
+        | undefined,
 }));
 
 const t = (key: string) => key;
@@ -38,7 +42,7 @@ vi.mock('../../../hooks/useStatisticsReaders', () => ({
         error: enabled ? mocks.loadError : null,
         refetch: mocks.refetch,
     }),
-    useAddOrUpdateStatisticsReader: (options: { onSuccess?: () => void }) => {
+    useAddOrUpdateStatisticsReader: (options: typeof mocks.mutationOptions) => {
         mocks.mutationOptions = options;
         return { mutate: mocks.mutate, isPending: false };
     },
@@ -133,6 +137,37 @@ describe('StatisticsReaderEditOrAdd (ORISO-UserService#1666)', () => {
         );
         mocks.mutationOptions?.onSuccess?.();
         expect(mocks.navigate).toHaveBeenCalledWith('/admin/users/statistics-readers');
+    });
+
+    it.each([
+        ['ROLE_NOT_FOUND', 'Rolle fehlt'],
+        [null, 'Allgemeiner Fehler'],
+    ])('shows one toast with the reason (%s) when a save fails, never server text', async (reason, shown) => {
+        await i18next.init({
+            lng: 'de',
+            keySeparator: false,
+            resources: {
+                de: {
+                    translation: {
+                        'message.error.ROLE_NOT_FOUND': 'Rolle fehlt',
+                        'message.error.default': 'Allgemeiner Fehler',
+                    },
+                },
+            },
+        });
+        const toast = vi.spyOn(snackbar, 'error').mockImplementation(() => '');
+        render(<StatisticsReaderEditOrAdd />);
+
+        await mocks.mutationOptions?.onError?.(
+            new Response(JSON.stringify({ error: 'Not Found', message: 'raw server text' }), {
+                status: 404,
+                headers: reason ? { 'X-Reason': reason } : {},
+            }),
+        );
+
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast).toHaveBeenCalledWith({ message: shown });
+        toast.mockRestore();
     });
 
     it('does not save with required fields left empty', async () => {

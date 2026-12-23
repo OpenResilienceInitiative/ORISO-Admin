@@ -28,8 +28,3 @@ export const Default: Story = {
         await expect(canvas.getByRole('button')).toBeEnabled();
     },
 };
-
-export const Phone: Story = {
-    globals: { viewport: { value: 'phone390', isRotated: false } },
-    play: Default.play,
-};

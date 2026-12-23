@@ -8,19 +8,19 @@
 .page {
     max-width: 900px;
     color: var(--m3-on-surface, #1b1b1c);
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.5;
 }
 
 .title {
     margin: 0 0 mui.$mui-unit * 0.5;
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 400;
 }
 
 .sectionHeading {
     margin: mui.$mui-unit * 3.5 0 mui.$mui-unit;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 400;
 }
 
@@ -60,7 +60,7 @@
 .verdict {
     padding: 2px mui.$mui-unit * 1.25;
     border-radius: 100px;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 /* Each verdict pairs a container token with its matching `on-` token: the container
@@ -87,12 +87,12 @@
     display: block;
     margin: mui.$mui-unit * 0.75 0;
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .today {
     color: var(--m3-on-surface-variant, #444748);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .note {

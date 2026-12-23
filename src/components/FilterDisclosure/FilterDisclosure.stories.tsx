@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, waitFor } from 'storybook/test';
 import { FilterDisclosure } from '.';
+import { horizontalOverflow } from '../../utils/storybook/horizontalOverflow';
+import { PHONE_TEXT_200_GLOBALS, expectRootTextAt200 } from '../../utils/storybook/textScaleStory';
 
 /**
  * One "Filter" button above a list instead of a row of always-visible dropdowns (Admin#1510).
@@ -54,5 +56,39 @@ export const WithActiveFilters: Story = {
     args: { activeCount: 2 },
     play: async ({ canvas }) => {
         await waitFor(() => expect(canvas.getByRole('button', { name: /^Filter/ })).toHaveAccessibleName(/2/));
+    },
+};
+
+/**
+ * 200 % text on a 390px phone (ORISO-Admin#1742): the Beratende list puts two actions in the trailing
+ * slot. They wrap below the search instead of pushing "+ Neu" past the screen edge.
+ */
+export const TextSize200Phone: Story = {
+    args: {
+        // Like the Beratende toolbar: a wrapping action group whose pills keep their label on one line.
+        trailing: (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {['Zu Einladungen →', '+ Neu'].map((label) => (
+                    <button
+                        key={label}
+                        type="button"
+                        style={{
+                            height: '3.5rem',
+                            padding: '0 20px',
+                            font: '500 1rem/1.5rem Inter',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+        ),
+    },
+    globals: PHONE_TEXT_200_GLOBALS,
+    play: async ({ canvas, canvasElement }) => {
+        await expectRootTextAt200();
+        await expect(canvas.getByRole('button', { name: '+ Neu' })).toBeVisible();
+        await expect(horizontalOverflow(canvasElement)).toEqual([]);
     },
 };

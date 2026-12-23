@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 // Settings → Themen → Bearbeiten. Pool left (tiles), categories right in the registration look.
 // Every colour is a scheme role (ORISO-Admin#1685): the fixed light greys stayed light in the dark Admin.
 $line: var(--m3-outline-variant);
@@ -41,7 +43,7 @@ $amberSoft: var(--m3-warning-container);
 
 .languageLabel {
     margin-right: auto;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: $muted;
 }
 
@@ -83,7 +85,7 @@ $amberSoft: var(--m3-warning-container);
     border-radius: 10px;
     background: $amberSoft;
     color: $amber;
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .columns {
@@ -130,7 +132,7 @@ $amberSoft: var(--m3-warning-container);
         top: 8px;
         left: 8px;
         color: $muted;
-        font-size: 20px;
+        font-size: 1.25rem;
     }
 }
 
@@ -148,18 +150,22 @@ $amberSoft: var(--m3-warning-container);
 }
 
 .search input {
-    padding-left: 34px;
+    /* Icon inset + icon (1.25rem, grows with the text size) + 6px gap. */
+    padding-left: calc(8px + 1.25rem + 6px);
 }
 
 .tiles {
+    @include scrollbars.quiet;
+
     display: grid;
     grid-auto-rows: max-content;
     grid-template-columns: repeat(3, 1fr);
     align-content: start;
     gap: 8px;
     min-height: 0;
-    margin: 0;
-    padding: 0 0 24px;
+    // Put the track in the pool's 16px inset, clear of the last column.
+    margin: 0 -14px 0 0;
+    padding: 0 14px 24px 0;
     overflow-y: auto;
     list-style: none;
 }
@@ -200,7 +206,7 @@ $amberSoft: var(--m3-warning-container);
 .tileName {
     display: -webkit-box;
     overflow: hidden;
-    font-size: 12.5px;
+    font-size: 0.7812rem;
     font-weight: 600;
     line-height: 1.2;
     -webkit-line-clamp: 2;
@@ -216,7 +222,7 @@ $amberSoft: var(--m3-warning-container);
     border-radius: 10px;
     background: var(--m3-surface-container-high);
     color: $muted;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-align: center;
 }
@@ -239,7 +245,7 @@ $amberSoft: var(--m3-warning-container);
     border-radius: 6px;
     background: $amberSoft;
     color: $amber;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -261,7 +267,7 @@ $amberSoft: var(--m3-warning-container);
     display: grid;
     gap: 4px;
     color: $muted;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .membership {
@@ -271,14 +277,14 @@ $amberSoft: var(--m3-warning-container);
     margin: 0;
     padding: 0;
     border: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
 
     legend {
         width: auto;
         margin-bottom: 4px;
         border: 0;
         color: $muted;
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
 }
 
@@ -297,7 +303,7 @@ $amberSoft: var(--m3-warning-container);
 
 .hint {
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .done {
@@ -311,6 +317,8 @@ $amberSoft: var(--m3-warning-container);
 }
 
 .categories {
+    @include scrollbars.quiet;
+
     display: grid;
     grid-auto-rows: max-content;
     align-content: start;
@@ -362,14 +370,14 @@ $amberSoft: var(--m3-warning-container);
         padding: 4px 8px;
         border-color: $line;
         background: color-mix(in srgb, var(--m3-surface-container-lowest) 60%, transparent);
-        font-size: 18px;
+        font-size: 1.125rem;
         font-weight: 700;
     }
 }
 
 .pen {
     color: $muted;
-    font-size: 18px !important;
+    font-size: 1.125rem !important;
 }
 
 .meta {
@@ -377,7 +385,7 @@ $amberSoft: var(--m3-warning-container);
     gap: 6px;
     padding-left: 8px;
     color: $muted;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .iconButton {
@@ -436,14 +444,14 @@ $amberSoft: var(--m3-warning-container);
     min-width: 0;
 
     strong {
-        font-size: 16px;
+        font-size: 1rem;
     }
 
     span {
         display: -webkit-box;
         overflow: hidden;
         color: $muted;
-        font-size: 13px;
+        font-size: 0.8125rem;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
     }
@@ -455,7 +463,7 @@ $amberSoft: var(--m3-warning-container);
     border: 1.5px dashed $line;
     border-radius: 10px;
     color: $muted;
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-align: center;
 }
 
@@ -546,7 +554,7 @@ $amberSoft: var(--m3-warning-container);
     cursor: pointer;
 
     svg {
-        font-size: 13px;
+        font-size: 0.8125rem;
     }
 }
 
@@ -560,7 +568,7 @@ $amberSoft: var(--m3-warning-container);
 .footerHint,
 .problem {
     margin-right: auto;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .footerHint {
@@ -620,7 +628,7 @@ $amberSoft: var(--m3-warning-container);
     margin: 0;
     padding: 4px 0;
     color: $ink;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 700;
 }
 
@@ -650,7 +658,7 @@ $amberSoft: var(--m3-warning-container);
     // Primary-container role: the theme pairs it with its own readable on-colour.
     background: var(--m3-primary-container);
     color: var(--m3-on-primary-container);
-    font-size: 11px;
+    font-size: 0.6875rem;
 
     svg {
         width: 14px;

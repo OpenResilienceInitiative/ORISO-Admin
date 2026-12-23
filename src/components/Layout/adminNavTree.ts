@@ -75,20 +75,20 @@ export const buildAdminNavTree = (context: AdminNavTreeContext): Record<string, 
 
     const logs: AdminNavSubsection[] = [];
 
-    if (canSeeSupervisorLogs(isSuperAdmin, can)) {
-        logs.push({
-            id: 'logs:supervisors',
-            to: routePathNames.logs,
-            labelKey: 'sidebar.supervisorLogs',
-            fallbackKey: 'logs.supervisors.subTitle',
-        });
-    }
     if (canReadCaseHandoverAdmin(isSuperAdmin, can)) {
         logs.push({
             id: 'logs:case-handover',
             to: routePathNames.caseHandoverLogs,
             labelKey: 'sidebar.caseHandoverLogs',
             fallbackKey: 'caseHandoverLogs.title',
+        });
+    }
+    if (canSeeSupervisorLogs(isSuperAdmin, can)) {
+        logs.push({
+            id: 'logs:supervisors',
+            to: routePathNames.logs,
+            labelKey: 'sidebar.supervisorLogs',
+            fallbackKey: 'logs.supervisors.subTitle',
         });
     }
     if (canSeeCaseSharingLogsFor(can)) {

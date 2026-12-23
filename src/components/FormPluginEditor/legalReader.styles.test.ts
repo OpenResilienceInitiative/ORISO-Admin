@@ -96,6 +96,18 @@ describe('fluid READ card — text scrolls in its own box, the chapter bar stand
         expect(fluidReadBlock()).toMatch(/\.anchorNav\s*{[^}]*position:\s*static;/);
     });
 
+    it('lets the static chapter bar take the page tone, never a white strip (owner, 4 Dec 2026)', () => {
+        // In a narrow container the shared rules paint the bar white; on the
+        // grey public page that read as a stray strip under the agreement.
+        expect(fluidReadBlock()).toMatch(/\.anchorNav\s*{[^}]*background:\s*transparent;/);
+    });
+
+    it('lets the maximised reader’s static chapter bar take the dialog tone too', () => {
+        expect(moduleStyles).toMatch(
+            /\.module\.fluid\.readMode\.inDialog \.editor \.anchorNav\s*{[^}]*background:\s*transparent;/,
+        );
+    });
+
     it('drops the 56px sticky-bar clearance the internal box no longer needs', () => {
         // The clearance existed so the sticky bar never covered the last lines;
         // with a static bar OUTSIDE the scroll box it would just be dead space

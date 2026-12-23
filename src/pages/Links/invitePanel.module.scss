@@ -50,14 +50,14 @@
 .title {
     margin: 0;
     color: var(--m3-on-surface, #1b1b1c);
-    font: 500 16px/24px var(--m3-body-font-family);
+    font: 500 1rem/1.5rem var(--m3-body-font-family);
     letter-spacing: 0.15px;
 }
 
 .summary {
     margin: 0;
     color: var(--m3-on-surface-variant, #444748);
-    font: 400 14px/20px var(--m3-body-font-family);
+    font: 400 0.875rem/1.25rem var(--m3-body-font-family);
     letter-spacing: 0.25px;
 }
 
@@ -220,7 +220,7 @@
 
 .railCount {
     color: var(--m3-on-surface-variant, #444748);
-    font: 600 11px/14px var(--m3-body-font-family);
+    font: 600 0.6875rem/0.875rem var(--m3-body-font-family);
     letter-spacing: 0.5px;
 }
 

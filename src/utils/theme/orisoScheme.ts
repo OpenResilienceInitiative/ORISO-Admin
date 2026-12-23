@@ -424,14 +424,42 @@ const invertedTokens = (
     };
 };
 
-// Neutral roles match the ORISO Frontend Dark fixture. The admin-specific
-// aliases below describe where these surfaces are used in the workspace.
-const darkSurface = '#131314';
-const darkLowest = '#0e0e0f';
-const darkLow = '#1b1b1c';
-const darkContainer = '#1f1f20';
-const darkHigh = '#2a2a2b';
-const darkHighest = '#353535';
+export interface DarkSurfaceLadder {
+    surface: string;
+    lowest: string;
+    low: string;
+    container: string;
+    high: string;
+    highest: string;
+}
+
+/**
+ * Dark surfaces, the same two ladders as the app (ORISO-Frontend#1134, `DARK_NEUTRAL_TONES` and
+ * `DARK_DEEP_NEUTRAL_TONES`). The default dark is calm grey (tones 11-23): the M3 baseline near-black
+ * read like a high-contrast mode (ORISO-Admin#1742). Dark + high keeps the deep ladder (tones 4-22), so
+ * the high level is visibly different and not only whiter ink.
+ */
+export const DARK_SURFACE_LADDERS: Record<'calm' | 'deep', DarkSurfaceLadder> = {
+    calm: {
+        surface: '#1f1f20',
+        lowest: '#1d1d1e',
+        low: '#242424',
+        container: '#282828',
+        high: '#2e2e2f',
+        highest: '#373738',
+    },
+    deep: {
+        surface: '#131314',
+        lowest: '#0e0e0f',
+        low: '#1b1b1c',
+        container: '#1f1f20',
+        high: '#2a2a2b',
+        highest: '#353535',
+    },
+};
+
+export const darkSurfaceLadder = (contrast: AdminContrast = 'standard'): DarkSurfaceLadder =>
+    DARK_SURFACE_LADDERS[contrast === 'high' ? 'deep' : 'calm'];
 const darkInk = '#e4e2e2';
 const darkMuted = '#c4c7c8';
 const darkOutline = '#8e9192';
@@ -442,51 +470,51 @@ const darkDivider = '#444748';
  * `var(--admin-scheme-on-surface[-variant], <that literal>)` (borders: `--admin-scheme-outline`).
  * Only the dark scheme writes these, so light renders exactly as before and dark gets the on-surface roles.
  */
-const personalDarkSurfaceTokens = {
+const personalDarkSurfaceTokens = (ladder: DarkSurfaceLadder) => ({
     '--admin-scheme-on-surface': darkInk,
     '--admin-scheme-on-surface-variant': darkMuted,
     '--admin-scheme-outline': darkOutline,
-    '--m3-surface': darkSurface,
-    '--m3-background': darkSurface,
+    '--m3-surface': ladder.surface,
+    '--m3-background': ladder.surface,
     '--m3-on-surface': darkInk,
-    '--m3-surface-container-lowest': darkLowest,
-    '--m3-surface-container-low': darkLow,
-    '--m3-surface-container': darkContainer,
-    '--m3-surface-container-high': darkHigh,
-    '--m3-surface-container-highest': darkHighest,
+    '--m3-surface-container-lowest': ladder.lowest,
+    '--m3-surface-container-low': ladder.low,
+    '--m3-surface-container': ladder.container,
+    '--m3-surface-container-high': ladder.high,
+    '--m3-surface-container-highest': ladder.highest,
     '--m3-on-surface-variant': darkMuted,
     '--m3-outline': darkOutline,
     '--m3-outline-variant': darkDivider,
     '--m3-surface-variant': darkDivider,
-    '--admin-workspace-background': darkSurface,
+    '--admin-workspace-background': ladder.surface,
     '--admin-picture-filter': PICTURE_FILTER_ON_DARK,
-    '--admin-search-surface': darkHigh,
+    '--admin-search-surface': ladder.high,
     '--admin-search-text': darkMuted,
     '--admin-search-placeholder': darkMuted,
     '--admin-search-icon': darkMuted,
-    '--admin-search-hover-surface': darkHighest,
-    '--admin-table-surface': darkLow,
-    '--admin-table-header-surface': darkHighest,
-    '--admin-table-row-hover-surface': darkContainer,
-    '--admin-table-footer-surface': darkHighest,
+    '--admin-search-hover-surface': ladder.highest,
+    '--admin-table-surface': ladder.low,
+    '--admin-table-header-surface': ladder.highest,
+    '--admin-table-row-hover-surface': ladder.container,
+    '--admin-table-footer-surface': ladder.highest,
     '--admin-table-border': darkDivider,
     '--admin-table-text': darkMuted,
     '--admin-table-header-text': darkInk,
-    '--admin-table-chip-surface': darkHighest,
+    '--admin-table-chip-surface': ladder.highest,
     '--admin-table-chip-border': darkOutline,
     '--admin-table-chip-text': darkMuted,
-    '--admin-form-card-surface': darkHigh,
-    '--admin-form-field-surface': darkLowest,
+    '--admin-form-card-surface': ladder.high,
+    '--admin-form-field-surface': ladder.lowest,
     '--admin-form-field-text': darkInk,
     '--admin-form-muted-text': darkMuted,
     '--admin-form-disabled-text': darkMuted,
     '--admin-form-label-text': darkMuted,
-    '--admin-field-surface': darkLowest,
+    '--admin-field-surface': ladder.lowest,
     '--admin-field-outline': darkOutline,
-    '--admin-field-surface-hover': darkLow,
+    '--admin-field-surface-hover': ladder.low,
     '--admin-dialog-scrim': 'rgba(0, 0, 0, 0.7)',
     ...DARK_STATUS_INKS,
-};
+});
 
 const applyPersonalContrast = (
     tokens: Record<string, string>,
@@ -530,7 +558,74 @@ const applyPersonalContrast = (
     };
 };
 
-const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoPaletteResult => {
+/**
+ * "Grautonwärme" (ORISO-Frontend#2981 `greyWarmthPalettes`, constants in its `orisoTuning`): an integer
+ * w in −12 … +12 (rounded, clamped). The surface greys (NEUTRAL) take HCT hue 50 for w >= 0 and 250.5
+ * for w < 0 at chroma |w|; lines and text (NEUTRAL_VARIANT) take the opposite hue at chroma 0 for w = 0,
+ * else 4 + (|w| − 1) · 4 / 11. Unset (null, undefined, NaN) leaves today's greys untouched.
+ *
+ * The Admin has no HCT engine and takes no new dependency for it, so the light tones the app uses
+ * (LIGHT_NEUTRAL_TONES: surface 98, container low 96, container 94, high 92, highest 90, on-surface 10;
+ * variant 30, 50, 80) are the Frontend engine's own values, generated once per w with
+ * material-color-utilities 0.4.0 `TonalPalette.fromHueAndChroma(hue, chroma).tone(t)`.
+ */
+const GREY_WARMTH_LIMIT = 12;
+const GREY_WARMTH_ROLES = [
+    '--m3-surface',
+    '--m3-surface-container-low',
+    '--m3-surface-container',
+    '--m3-surface-container-high',
+    '--m3-surface-container-highest',
+    '--m3-on-surface',
+    '--m3-on-surface-variant',
+    '--m3-outline',
+    '--m3-outline-variant',
+] as const;
+/** Row w + 12, columns in GREY_WARMTH_ROLES order. */
+const GREY_WARMTH_TONES: readonly (readonly string[])[] = [
+    ['#f7f9ff', '#eef4ff', '#e6effc', '#e0e9f7', '#dae3f1', '#131c26', '#52443c', '#85746b', '#d7c2b8'], // -12
+    ['#f7f9ff', '#eef4ff', '#e7eefb', '#e1e9f5', '#dbe3ef', '#141c25', '#52443d', '#84746b', '#d6c3b9'], // -11
+    ['#f7f9ff', '#eef4ff', '#e8eef9', '#e2e9f4', '#dce3ee', '#151c24', '#51443d', '#83746c', '#d6c3b9'], // -10
+    ['#f7f9ff', '#eff4fe', '#e9eef8', '#e3e8f2', '#dde3ec', '#161c23', '#51443e', '#83746c', '#d5c3ba'], // -9
+    ['#f7f9ff', '#f0f4fc', '#eaeef6', '#e4e8f1', '#dee3eb', '#171c22', '#50443e', '#82746d', '#d4c3bb'], // -8
+    ['#f7f9ff', '#f1f4fb', '#ebeef5', '#e5e8ef', '#dfe2ea', '#181c21', '#50443f', '#82746e', '#d4c3bb'], // -7
+    ['#f7f9ff', '#f2f3f9', '#eceef4', '#e6e8ee', '#e0e2e8', '#191c20', '#4f453f', '#81756e', '#d3c3bc'], // -6
+    ['#f8f9fe', '#f3f3f8', '#edeef2', '#e7e8ed', '#e1e2e7', '#191c1f', '#4f453f', '#81756f', '#d2c4bd'], // -5
+    ['#f9f9fc', '#f4f3f7', '#eeedf1', '#e8e8eb', '#e2e2e5', '#1a1c1e', '#4e4540', '#80756f', '#d2c4bd'], // -4
+    ['#faf9fb', '#f4f3f5', '#efedf0', '#e9e8ea', '#e3e2e4', '#1a1c1d', '#4e4540', '#807570', '#d1c4be'], // -3
+    ['#fbf9fa', '#f5f3f4', '#efedee', '#eae7e9', '#e4e2e3', '#1b1b1d', '#4d4541', '#7f7570', '#d0c4be'], // -2
+    ['#fcf8f9', '#f6f3f3', '#f0eded', '#ebe7e7', '#e5e2e2', '#1c1b1c', '#4d4541', '#7e7571', '#d0c4bf'], // -1
+    ['#f9f9f9', '#f3f3f3', '#eeeeee', '#e8e8e8', '#e2e2e2', '#1b1b1b', '#474747', '#777777', '#c6c6c6'], // 0
+    ['#fef8f6', '#f8f2f0', '#f3edeb', '#ede7e5', '#e7e1df', '#1d1b1a', '#45474a', '#76777a', '#c6c6ca'], // 1
+    ['#fff8f5', '#faf2ef', '#f4ece9', '#eee6e4', '#e9e1de', '#1e1b19', '#45474a', '#76777a', '#c6c6ca'], // 2
+    ['#fff8f5', '#fcf1ed', '#f6ece8', '#f0e6e2', '#eae0dc', '#1f1b18', '#45474a', '#75777b', '#c5c6ca'], // 3
+    ['#fff8f5', '#fef1eb', '#f8ebe6', '#f2e6e0', '#ece0db', '#201a17', '#44474b', '#75777b', '#c5c6cb'], // 4
+    ['#fff8f5', '#fff1ea', '#faebe4', '#f4e5de', '#eee0d9', '#211a16', '#44474b', '#75777c', '#c5c6cb'], // 5
+    ['#fff8f5', '#fff1ea', '#fceae2', '#f6e5dd', '#f0dfd7', '#221a15', '#44474c', '#74777c', '#c4c6cc'], // 6
+    ['#fff8f5', '#fff1ea', '#feeae0', '#f8e4db', '#f2dfd5', '#231914', '#44474c', '#74777d', '#c4c6cc'], // 7
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#fae4d9', '#f4ded3', '#241913', '#43474c', '#74777d', '#c4c6cd'], // 8
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#fce3d7', '#f6ded2', '#251912', '#43474d', '#73777d', '#c3c7cd'], // 9
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#fee3d5', '#f8ddd0', '#261910', '#43474d', '#73777e', '#c3c7ce'], // 10
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#ffe3d4', '#faddce', '#27180f', '#42474d', '#73777e', '#c3c7ce'], // 11
+    ['#fff8f5', '#fff1ea', '#ffeadf', '#ffe3d4', '#fbdccc', '#28180e', '#42474e', '#73777f', '#c2c7cf'], // 12
+];
+
+/** The light grey roles for a grey warmth, or nothing at all when it is unset. */
+const greyWarmthTokens = (greyWarmth: number | null | undefined): Record<string, string> => {
+    if (greyWarmth == null || !Number.isFinite(greyWarmth)) {
+        return {};
+    }
+    const w = Math.max(-GREY_WARMTH_LIMIT, Math.min(GREY_WARMTH_LIMIT, Math.round(greyWarmth)));
+    const tones = GREY_WARMTH_TONES[w + GREY_WARMTH_LIMIT];
+    return Object.fromEntries(GREY_WARMTH_ROLES.map((name, index) => [name, tones[index]]));
+};
+
+const computeBasePalette = (
+    seeds: TenantSeeds,
+    scheme: OrisoSchemeName,
+    contrast: AdminContrast = 'standard',
+): OrisoPaletteResult => {
+    const ladder = darkSurfaceLadder(contrast);
     const accentDark = normalizeHex(getAccentDark(seeds)) ?? DEFAULT_ACCENT_DARK;
     const explicitAccentLight = normalizeHex(getAccentLight(seeds));
     const errorSeed = resolveErrorSeed(seeds);
@@ -550,12 +645,12 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             signalTooClose,
             tokens: {
                 ...invertedTokens(accentDark, accentLight, accentDim, onAccentLightVariant, errorSeed),
-                ...(scheme === 'dark' && personalDarkSurfaceTokens),
+                ...(scheme === 'dark' && personalDarkSurfaceTokens(ladder)),
                 ...adminStageTokens(accentDark, scheme, 4.5, accentLight),
                 ...primaryTextTokens(
                     accentLight,
                     scheme === 'dark'
-                        ? [darkSurface, darkLow, darkHigh, darkHighest]
+                        ? [ladder.surface, ladder.low, ladder.high, ladder.highest]
                         : ['#303030', '#474545', '#514f50'],
                 ),
             },
@@ -598,6 +693,8 @@ const computeBasePalette = (seeds: TenantSeeds, scheme: OrisoSchemeName): OrisoP
             '--m3-on-surface-variant': '#444748',
             '--m3-outline': '#747878',
             '--m3-outline-variant': '#c4c7c8',
+            // The Träger's grey warmth for the app preview; the Admin's own chrome never sets one.
+            ...greyWarmthTokens(seeds.greyWarmth),
             ...adminStageTokens(accentDark, 'light', 4.5, accentLight),
             ...primaryTextTokens(accentDark, LIGHT_TEXT_SURFACES),
             '--oriso-app-accent': accentDark,
@@ -793,12 +890,80 @@ const withDarkFabMenu = (
     };
 };
 
+/**
+ * The contrast layer (ORISO-Admin#1742, same contract as ORISO-Frontend#1134): High replaces the
+ * soft grey steps with one flat surface, white in light and near black in dark, and the edges do
+ * the separating. Every fill token that carried one of the neutral surface colours moves to it.
+ */
+export const HIGH_CONTRAST_FLAT_SURFACE = { light: '#ffffff', dark: '#131314' } as const;
+const LAYER_SURFACES = [
+    '--m3-surface',
+    '--m3-surface-container-lowest',
+    '--m3-surface-container-low',
+    '--m3-surface-container',
+    '--m3-surface-container-high',
+    '--m3-surface-container-highest',
+    '--admin-workspace-background',
+    '--admin-form-card-surface',
+    '--admin-table-surface',
+    '--admin-table-header-surface',
+    '--admin-search-surface',
+    '--admin-field-surface',
+];
+const flattenSurfaces = (tokens: Record<string, string>, scheme: 'light' | 'dark') => {
+    const flat = HIGH_CONTRAST_FLAT_SURFACE[scheme];
+    const neutral = new Set(LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name].toLowerCase()] : [])));
+    const next: Record<string, string> = {};
+    Object.entries(tokens).forEach(([name, value]) => {
+        // Interaction-state fills (hover, selected, pressed, active, focus) keep their step: on the
+        // flat surface they are what shows the state. Every other neutral fill becomes the surface.
+        const interactionState = /hover|selected|pressed|active|focus/.test(name);
+        // Role containers (primary, secondary, error, …) keep their fill even when it happens to be grey.
+        const roleFill = /primary|secondary|tertiary|accent|brand|error|success|warning|info/.test(name);
+        next[name] =
+            !interactionState && !roleFill && isFillToken(name) && neutral.has(value.toLowerCase()) ? flat : value;
+    });
+    // Light leaves the M3 surface ladder to `app.css`; High writes it, so it is flat too.
+    LAYER_SURFACES.forEach((name) => {
+        next[name] = flat;
+    });
+    return next;
+};
+
+/** Edge minimum per level: WCAG 1.4.11 asks 3:1; High asks the text bar. */
+const LAYER_EDGE_MINIMUM = { medium: 3, high: 7 } as const;
+
+/**
+ * The layer edge: the quiet outline walked toward the ink until it clears the minimum on every
+ * surface. Cards, tiles and dialogs (`--admin-card-outline`) and tables (`--admin-table-border`)
+ * draw it; `app.css` drops the card elevation and underlines links in High.
+ */
+const withLayerEdge = (
+    tokens: Record<string, string>,
+    scheme: 'light' | 'dark',
+    contrast: Exclude<AdminContrast, 'standard'>,
+) => {
+    // Light Medium keeps the M3 ladder of `app.css`, so its static surfaces count too.
+    const surfaces = [
+        ...LAYER_SURFACES.flatMap((name) => (tokens[name] ? [tokens[name]] : [])),
+        ...(scheme === 'light' && contrast === 'medium' ? LIGHT_TEXT_SURFACES : []),
+    ];
+    const passes = (candidate: string) =>
+        surfaces.every((surface) => contrastRatio(candidate, surface) >= LAYER_EDGE_MINIMUM[contrast]);
+    const base = tokens['--m3-outline-variant'];
+    let tone = Math.round(lightnessOf(base));
+    const step = scheme === 'light' ? -1 : 1;
+    while (!passes(toneOf(base, tone)) && tone > 0 && tone < 100) tone += step;
+    const edge = toneOf(base, tone);
+    return { ...tokens, '--admin-layer-edge': edge, '--admin-card-outline': edge, '--admin-table-border': edge };
+};
+
 export const computeOrisoPalette = (
     seeds: TenantSeeds,
     scheme: OrisoSchemeName = 'light',
     contrast: AdminContrast = 'standard',
 ): OrisoPaletteResult => {
-    const palette = computeBasePalette(seeds, scheme);
+    const palette = computeBasePalette(seeds, scheme, contrast);
     if (contrast === 'standard' || scheme === 'inverted') {
         return {
             ...palette,
@@ -809,19 +974,24 @@ export const computeOrisoPalette = (
             ),
         };
     }
-    const inked = contrast === 'high' ? applyHighContrastInk(palette.tokens, scheme) : palette.tokens;
+    const inked =
+        contrast === 'high' ? applyHighContrastInk(flattenSurfaces(palette.tokens, scheme), scheme) : palette.tokens;
 
     return {
         ...palette,
-        tokens: withDarkFabMenu(
-            withLightSurfaceInks(
-                withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+        tokens: withLayerEdge(
+            withDarkFabMenu(
+                withLightSurfaceInks(
+                    withFocusRing(applyPersonalContrast(inked, contrast, scheme), seeds, scheme),
+                    seeds,
+                    CONTRAST_THRESHOLD[contrast],
+                ),
                 seeds,
+                scheme,
                 CONTRAST_THRESHOLD[contrast],
             ),
-            seeds,
             scheme,
-            CONTRAST_THRESHOLD[contrast],
+            contrast,
         ),
     };
 };

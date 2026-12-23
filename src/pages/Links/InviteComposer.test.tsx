@@ -93,6 +93,9 @@ vi.mock('../../api/idAllocation/idAllocation', () => ({
     agencyIdAllocationClient: mocks.agencyIdAllocationClient,
 }));
 
+vi.mock('../../api/accountInvites/dpaConfirmations', () => ({
+    listDpaConfirmations: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../../api/accountInvites/accountInvites', () => ({
     accountInviteAcceptBaseUrl: 'https://admin.example/account-invite',
     acceptBaseUrlForRole: () => 'https://admin.example/account-invite',

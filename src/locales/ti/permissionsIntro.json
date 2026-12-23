@@ -1,0 +1,14 @@
+{
+    "tenants.permissions.intro.lead": "ኣብዚ ኣየኖት ዓይነታት ዝርርብ ከም ዝቐርቡን ኣብ ነፍሲ ወከፍ እንታይ ከም ዝከኣልን ትውስኑ። ናብ ሰሌዳኡ ንምኻድ ሓደ ዓይነት ዝርርብ ምረጹ።",
+    "tenants.permissions.intro.purpose.oneOnOne": "ብሕሳብ፦ ሕቶታት ኣቐዲምካ ከም ቅጥዒ ሕተትን ኣጻርይን።",
+    "tenants.permissions.intro.purpose.liveChat": "ብዘይ ሕሳብ ግዝያዊ ቻት፦ ስም ዘይብሉ፣ ምስ ክፍለ-ግዜ ይውዳእ።",
+    "tenants.permissions.intro.purpose.group": "ምስ ብዙሓት ምኽሪ ደለይቲ ንቖጸራ ወይ ፍጻመ ዝኸውን ቻት።",
+    "tenants.permissions.intro.purpose.groupInternal": "ብዘይ ምኽሪ ደለይቲ ኣብ ውሽጢ ትካል ዝግበር ልውውጥ።",
+    "tenants.permissions.intro.label": "ዓይነታት ዝርርብ ብሓፈሻ",
+    "tenants.permissions.intro.legend.adjustable": "ታሕተዋይ ደረጃ ክቕይሮ ይኽእል",
+    "tenants.permissions.intro.legend.enforced": "ብላዕለዋይ ደረጃ ዝተወሰነ",
+    "tenants.permissions.card.oneOnOne.title": "ብኢመይል ምኽሪ",
+    "tenants.permissions.card.liveChat.title": "Live Chat",
+    "tenants.permissions.card.group.title": "ክቢ ዝርርብ",
+    "tenants.permissions.card.groupInternal.title": "ውሽጣዊ ናይ ጉጅለ ቻታት"
+}

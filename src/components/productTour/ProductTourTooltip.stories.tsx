@@ -86,34 +86,7 @@ export const FinalStep: Story = {
     args: tooltipProps({ index: 3, isLastStep: true }),
 };
 
-export const LongTranslatedCopy: Story = {
-    args: tooltipProps({
-        step: {
-            title: 'productTour.adminTour.welcome.title',
-            content: 'productTour.adminTour.welcome.content',
-        },
-    }),
-    parameters: {
-        docs: {
-            description: {
-                story: 'Long translated copy wraps without hiding the navigation actions.',
-            },
-        },
-    },
-};
-
-export const German: Story = {
-    args: tooltipProps({ index: 0 }),
-    decorators: [
-        (StoryComponent) => (
-            <WithLanguage language="de">
-                <StoryComponent />
-            </WithLanguage>
-        ),
-    ],
-};
-
-export const English: Story = {
+const English: Story = {
     args: tooltipProps({ index: 0 }),
     decorators: [
         (StoryComponent) => (

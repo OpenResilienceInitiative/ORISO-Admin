@@ -123,7 +123,6 @@ export const FirstCentre: Story = {
     },
 };
 export const Mobile: Story = { globals: { viewport: { value: 'phone', isRotated: false } }, ...FirstCentre };
-export const NarrowMobile: Story = { globals: { viewport: { value: 'phoneSmall', isRotated: false } }, ...FirstCentre };
 export const English: Story = {
     play: async ({ canvasElement }) => {
         await i18n.changeLanguage('en');

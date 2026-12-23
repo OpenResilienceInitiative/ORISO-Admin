@@ -16,7 +16,7 @@ import { M3Tooltip } from '../../../components/M3Tooltip';
 import { useDeletionAuditLogsData } from '../../../hooks/useDeletionAuditLogsData';
 import { DeletionAuditLogEntry } from '../../../types/deletionAuditLogs';
 import { useDeletionLogLayout } from './useDeletionLogLayout';
-import { LogFilterBar } from '../LogFilterBar';
+import { IdSearchLogFilterBar as LogFilterBar } from '../LogFilterBar/IdSearchLogFilterBar';
 import styles from './deletionAuditLogs.module.scss';
 import { Notify } from '../../../components/Notify';
 import { toIntlLocale } from '../../../utils/language';

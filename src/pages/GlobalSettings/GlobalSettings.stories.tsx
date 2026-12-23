@@ -32,6 +32,7 @@ const okHandlers = (settings: Record<string, unknown>) => [
 // The platform admin also loads the superadmin-only cards. `dpia` must precede TENANT_ADMIN,
 // whose `:id` would otherwise answer it with a tenant.
 const platformAdminHandlers = [
+    http.get('*/service/tenantadmin/platform-legal-note', () => HttpResponse.json({ imprint: {}, dataProtection: {} })),
     http.get('*/service/tenantadmin/dpia', () => HttpResponse.json({})),
     http.get('*/service/tenantadmin/translation/keys', () => HttpResponse.json({})),
     http.get('*/service/tenantadmin/controls/account-inactivity', () =>
@@ -137,11 +138,6 @@ const assertRasterColumns = async (canvasElement: HTMLElement, expected: number)
     const grid = canvasElement.querySelector<HTMLElement>('[data-admin-card-grid]')!;
     expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(expected);
     assertProviderControlsFit(canvasElement);
-};
-
-/** Tenant loaded with the anonymous-chat feature enabled. */
-export const Filled: Story = {
-    parameters: { msw: { handlers: okHandlers({ featureAnonymousChatEnabled: true }) } },
 };
 
 /** Tenant loaded with default (empty) settings — toggles off. */

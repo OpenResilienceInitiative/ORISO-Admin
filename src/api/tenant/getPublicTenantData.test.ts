@@ -60,6 +60,47 @@ describe('getPublicTenantData', () => {
         expect(result).toEqual({ id: 1, theming: { assistantName: 'Platform helper' } });
     });
 
+    it('does not fall back to the host tenant when the configured main slug is empty', async () => {
+        const result = await getPublicTenantData({
+            multitenancyWithSingleDomainEnabled: true,
+            mainTenantSubdomainForSingleDomainMultitenancy: '',
+        } as never);
+
+        expect(result).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['slug', () => getPublicTenantData({ multitenancyWithSingleDomainEnabled: false } as never)],
+        ['id', () => getPublicTenantDataById('1')],
+    ] as const)('decodes branding only when reading a public tenant by %s', async (_, readTenant) => {
+        const theming = {
+            logo: 'a&#43;b',
+            favicon: 'c&#61;',
+            associationLogo: 'd&#43;e',
+            assistantIcon: 'f&#61;',
+            assistantName: 'A&#43;B',
+        };
+        fetchMock.mockResolvedValue({ theming });
+
+        expect(await readTenant()).toEqual({
+            theming: {
+                logo: 'a+b',
+                favicon: 'c=',
+                associationLogo: 'd+e',
+                assistantIcon: 'f=',
+                assistantName: 'A&#43;B',
+            },
+        });
+    });
+
+    it('preserves a failed public read instead of returning an empty tenant', async () => {
+        const error = new Error('Public tenant unavailable');
+        fetchMock.mockRejectedValue(error);
+
+        await expect(getPublicTenantData({ multitenancyWithSingleDomainEnabled: false } as never)).rejects.toBe(error);
+    });
+
     it('resolves to null without fetching when there is no slug', async () => {
         locMock.mockReturnValue({ subdomain: '', host: '', protocol: '', origin: '' });
 

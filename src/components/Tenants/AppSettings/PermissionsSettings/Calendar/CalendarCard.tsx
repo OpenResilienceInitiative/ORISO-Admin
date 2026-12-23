@@ -15,7 +15,7 @@ export type CalendarCardProps = {
      */
     policies?: CalendarPolicies | null;
     level: 'platform' | 'tenant';
-    /** Saves one changed policy; rejects when the save fails, and the control keeps the edit. */
+    /** Saves one changed policy; rejects when the save fails, and the control says so and shows the served value again. */
     onSave: (change: CalendarPolicyChange) => Promise<unknown>;
 };
 
@@ -37,6 +37,7 @@ export const CalendarCard = ({ policies, level, onSave }: CalendarCardProps) => 
                 <RecipientScopeControl
                     i18nKey={CALENDAR_VISIBILITY_SCOPE_KEY}
                     testId="calendar-visibility-scope-control"
+                    featureKey="calendarVisibilityScope"
                     level={level}
                     policy={served ? policies.visibilityScope ?? {} : undefined}
                     onSave={(next) => onSave({ visibilityScope: next })}

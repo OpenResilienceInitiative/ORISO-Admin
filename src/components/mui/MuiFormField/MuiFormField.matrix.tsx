@@ -65,8 +65,8 @@ const StateColumn = ({ caption, children }: { caption: string; children: React.R
             style={{
                 marginTop: 8,
                 textAlign: 'center',
-                fontSize: 12,
-                lineHeight: '16px',
+                fontSize: '0.75rem',
+                lineHeight: '1rem',
                 color: 'var(--admin-form-muted-text, #5f6368)',
                 fontFamily: 'var(--m3-body-font-family)',
             }}

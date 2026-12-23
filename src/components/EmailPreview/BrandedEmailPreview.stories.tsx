@@ -89,9 +89,6 @@ export const NoTenantLogo: Story = {
     },
 };
 
-/** Older response: no selected outcome is known, so the panel shows no speculative warning. */
-export const LogoNotUsableInEmail: Story = {};
-
 /** While the render request is in flight. */
 export const Loading: Story = {
     args: { preview: null, isLoading: true },

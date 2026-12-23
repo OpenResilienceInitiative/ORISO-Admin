@@ -9,14 +9,17 @@
 
 .chip {
     display: inline-flex;
-    height: 32px;
+
+    /* A long role name wraps at a large text size: the chip grows with it (ORISO-Admin#1742). */
+    min-height: 2rem;
     align-items: center;
-    padding: 0 12px;
+    padding: 0.25rem 12px;
+    box-sizing: border-box;
     border-radius: 8px;
     background: var(--m3-primary-container);
     color: var(--m3-on-primary-container);
     font-family: var(--m3-body-font-family);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 

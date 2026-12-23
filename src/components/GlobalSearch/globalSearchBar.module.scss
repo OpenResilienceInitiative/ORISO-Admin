@@ -1,7 +1,9 @@
+@use '../../styles/scrollbars';
+
 /*
  * Global search row (Figma 1165:17005). Minimized search pill expands towards
  * the right with a width animation, pushing the sibling controls along. The
- * row scrolls horizontally (real, hoverable scrollbar) once it outgrows the
+ * row scrolls horizontally (native scrollbar during scrolling) once it outgrows the
  * viewport instead of clipping.
  */
 
@@ -11,25 +13,7 @@
     overflow-x: auto;
     overflow-y: hidden;
 
-    // Intentionally no `scrollbar-width`: setting it makes Chromium ignore the
-    // `::-webkit-scrollbar` styling below and fall back to the auto-hiding
-    // overlay scrollbar; the spec asks for a real, hoverable scrollbar.
-    &::-webkit-scrollbar {
-        height: 8px;
-    }
-
-    &::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    &::-webkit-scrollbar-thumb {
-        border-radius: 4px;
-        background: var(--m3-outline-variant, #c4c7c8);
-
-        &:hover {
-            background: var(--m3-outline, #747878);
-        }
-    }
+    @include scrollbars.quiet;
 }
 
 /*
@@ -65,13 +49,13 @@
     display: flex;
     overflow: hidden;
     width: 104px;
-    height: 56px;
+    height: 3.5rem;
     box-sizing: border-box;
     flex: 0 0 auto;
     align-items: center;
     padding: 4px;
     background: var(--admin-search-surface, var(--m3-surface-container-high, #eae7e8));
-    border-radius: 28px;
+    border-radius: 999px;
     transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -149,7 +133,7 @@
     }
 
     :global(.anticon) {
-        font-size: 20px;
+        font-size: 1.25rem;
         line-height: 1;
     }
 }
@@ -181,9 +165,9 @@
         padding: 0 8px;
         background: transparent;
         color: var(--admin-search-text, var(--m3-on-surface-variant, #444748));
-        font-size: 16px;
+        font-size: 1rem;
         letter-spacing: 0.5px;
-        line-height: 24px;
+        line-height: 1.5rem;
 
         &::placeholder {
             color: var(--admin-search-placeholder, var(--m3-on-surface-variant, #444748));

@@ -47,7 +47,8 @@ describe('buildAdminNavTree', () => {
         expect(ids(tree, 'logs')).toContain('logs:addons');
     });
 
-    it('lists the add-on log only for admins who may change the Träger', () => {
+    // ORISO-Admin#1368: the inactivity log is open to Träger admins too, like the add-on log.
+    it('lists the inactivity and add-on logs only for admins who may change the Träger', () => {
         const withTenantUpdate = (allowed: boolean) =>
             buildAdminNavTree({
                 ...base,
@@ -57,8 +58,9 @@ describe('buildAdminNavTree', () => {
                     allowed && action === PermissionAction.Update && resource === Resource.Tenant,
             });
 
-        expect(ids(withTenantUpdate(true), 'logs')).toEqual(['logs:addons']);
+        expect(ids(withTenantUpdate(true), 'logs')).toEqual(['logs:inactive', 'logs:addons']);
         expect(ids(withTenantUpdate(false), 'logs')).not.toContain('logs:addons');
+        expect(ids(withTenantUpdate(false), 'logs')).not.toContain('logs:inactive');
     });
 
     it('offers an agency admin only what the pages would let them open', () => {
@@ -80,7 +82,7 @@ describe('buildAdminNavTree', () => {
         expect(ids(tree, 'logs')).not.toContain('logs:inactive');
     });
 
-    it('hides the inactive-account audit from a super admin without Update Tenant, like the sidebar', () => {
+    it('hides the inactive-account audit and the deletion log from a super admin without Update Tenant, like the sidebar', () => {
         const tree = buildAdminNavTree({
             ...base,
             isSuperAdmin: true,

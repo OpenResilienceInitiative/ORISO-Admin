@@ -28,7 +28,10 @@ describe('primary text ink', () => {
 
     it('follows the personal contrast level', () => {
         const t = computeOrisoPalette({ accentDark: '#2b5797', primary: '#2b5797' }, 'light', 'high').tokens;
-        expect(contrastRatio(t['--oriso-primary-text'], '#eae7e8')).toBeGreaterThanOrEqual(7);
+        // High is the flat contrast layer (ORISO-Admin#1742): the ink reads on the one white surface.
+        expect(t['--admin-workspace-background']).toBe('#ffffff');
+        expect(contrastRatio(t['--oriso-primary-text'], t['--admin-workspace-background'])).toBeGreaterThanOrEqual(7);
+        expect(contrastRatio(t['--oriso-primary-text'], t['--admin-form-card-surface'])).toBeGreaterThanOrEqual(7);
     });
 
     it('checks the light ink against the search hover surface (#e4e2e2) too', () => {

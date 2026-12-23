@@ -104,8 +104,8 @@ export const EscapeClosesOnlyFullTemplate: Story = {
 export const AgreementRenewal: Story = {
     args: { id: 'dpa-signature-practice' },
     play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole('button', { name: 'AVV-Ablauf üben' }));
-        const preview = await screen.findByRole('dialog', { name: /^Auftragsverarbeitungsvertrag \(AVV\)/ });
+        await userEvent.click(canvas.getByRole('button', { name: 'Bestätigung üben' }));
+        const preview = await screen.findByRole('dialog', { name: /^Vertragsunterlagen bestätigen/ });
         const open = within(preview).getByRole('button', { name: 'Vertragsunterlagen öffnen' });
         await waitFor(() => expect(open).toBeVisible());
         await expect(within(preview).getByText(/pat@example\.test/)).toBeVisible();
@@ -128,7 +128,7 @@ export const AgreementResign: Story = {
     play: async (context) => {
         await AgreementRenewal.play?.(context);
         await context.userEvent.click(screen.getByRole('button', { name: 'Fristablauf simulieren' }));
-        const preview = screen.getByRole('dialog', { name: /^Auftragsverarbeitungsvertrag \(AVV\)/ });
+        const preview = screen.getByRole('dialog', { name: /^Vertragsunterlagen bestätigen/ });
         await expect(within(preview).getByRole('status')).toHaveTextContent(/Laufende Beratungen bleiben zugänglich/);
         await context.userEvent.click(screen.getByRole('button', { name: 'Fassung 2 zur Bestätigung öffnen' }));
         await expect(screen.getByText(/Melden eines Datenschutzvorfalls/)).toBeVisible();

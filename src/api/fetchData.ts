@@ -85,6 +85,9 @@ export const X_REASON = {
     ONE_TOPIC_PER_AGENCY: 'ONE_TOPIC_PER_AGENCY',
     // AgencyService 503: the switch could not be read, so a topic-adding save is refused; retry helps.
     SETTINGS_UNAVAILABLE: 'SETTINGS_UNAVAILABLE',
+    // UserService 404: a Keycloak realm role the new account needs (e.g. statistics-reader) is
+    // missing in this realm; the half-created user was rolled back.
+    ROLE_NOT_FOUND: 'ROLE_NOT_FOUND',
 };
 
 export const FETCH_SUCCESS = {

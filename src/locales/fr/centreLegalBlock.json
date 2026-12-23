@@ -1,0 +1,13 @@
+{
+    "agency.legalBlock.title": "Centre de conseil bloqué pour les nouvelles demandes",
+    "agency.legalBlock.description": "En raison d’une remise à plat juridique et de la protection des données, les personnes en recherche de conseil ne voient pas ce centre. Il réapparaîtra dès que ses propres textes juridiques seront publiés. Les consultations déjà commencées peuvent continuer.",
+    "agency.legalBlock.partlyTitle": "Certains thèmes sont bloqués",
+    "agency.legalBlock.partlyDescription": "En raison d’une remise à plat juridique et de la protection des données, les thèmes de ce centre sans textes juridiques propres ne sont pas visibles pour les personnes en recherche de conseil.",
+    "agency.legalBlock.missing": "Il manque : {{texts}}.",
+    "agency.legalBlock.openLegalTexts": "Ouvrir les textes juridiques",
+    "agency.legalBlock.text.PRIVACY": "politique de confidentialité",
+    "agency.legalBlock.text.IMPRINT": "mentions légales",
+    "agency.legalBlock.text.CONSENT": "texte de consentement",
+    "entityStatus.error.legalTexts": "Publiez d’abord la politique de confidentialité, les mentions légales et le texte de consentement du centre de conseil.",
+    "entityStatus.restrictions.legal_texts_missing": "Bloqué en raison d’une remise à plat juridique et de la protection des données : les textes juridiques propres au centre manquent."
+}

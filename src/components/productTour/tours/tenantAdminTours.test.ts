@@ -68,14 +68,13 @@ describe('tenant admin walkthroughs', () => {
         keys.forEach((key) => expect(dictionary[key], key).toBeTruthy());
     });
 
-    it('ships the eight Träger journeys with unique ids', () => {
+    it('ships the seven Träger journeys with unique ids', () => {
         const ids = tenantAdminTours.map((tour) => tour.id);
         expect(ids).toEqual([
             'tenant-admins-add',
             'counsellor-accounts',
             'accounts-edit-delete',
             'tenant-legal-texts',
-            'agency-legal-texts',
             'tenant-appearance',
             'feature-access',
             'agency-go-live',

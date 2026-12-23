@@ -55,8 +55,8 @@ export const FunctionalityAccess: Story = {
             await within(liveChat).findByRole('region', { name: i18n.t('liveChatLinks.title') }, { timeout: 8000 }),
         ).toBeInTheDocument();
         await expect(canvas.getAllByRole('region', { name: i18n.t('liveChatLinks.title') })).toHaveLength(1);
-        // Frank, 2026-11-25: the same page as Einstellungen → Funktionszugriff: lead and hint, no extra paragraph.
-        await expect(canvas.getByTestId('permissions-intro').querySelectorAll(':scope > p')).toHaveLength(2);
+        // Frank, 2026-11-25: the same page as Einstellungen → Funktionszugriff: only the lead, no extra paragraph.
+        await expect(canvas.getByTestId('permissions-intro').querySelectorAll(':scope > p')).toHaveLength(1);
         await expect(canvas.queryByTestId('supervision-tile')).not.toBeInTheDocument();
         await expect(
             within(canvas.getByTestId('chat-type-card-oneOnOne')).getByRole('group', {
@@ -82,8 +82,8 @@ export const More: Story = {
             { name: String(i18n.t('tileHelp.otherFunctions.general.title')) },
             { timeout: 8000 },
         );
-        // Topics, statistics and the agency-link label (ORISO-Frontend#1870).
-        await expect(within(section).getAllByRole('switch')).toHaveLength(3);
+        // Statistics and the agency-link label (ORISO-Frontend#1870); topics are always on (ORISO-Frontend#2926).
+        await expect(within(section).getAllByRole('switch')).toHaveLength(2);
         await canvas.findByDisplayValue('40', {}, { timeout: 8000 });
         await expect(canvas.getByRole('group', { name: String(i18n.t('tenants.form.section.sender')) })).toBeVisible();
         await expect(canvas.getAllByText(String(i18n.t('tenants.edit.tabs.appSettings'))).length).toBeGreaterThan(0);

@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { ThemeEditorModal } from './index';
 
-/** Stub origin — stories must never fall back to configured `appURL`. */
-const STUB_APP_BASE_URL = 'https://theme-preview.test';
-
 /**
- * Full-screen Farben editor with all three seed pickers (dark accent, light
+ * Farben editor in the shared dialog (`Modal`, 1080 px like the other editor
+ * sheets; ORISO-Frontend#2926) with all three seed pickers (dark accent, light
  * accent, error/signal). Alert/warning row intentionally absent (#905).
  * Preset circles under the dark accent and a purpose line per colour (#1374).
+ * The two phones are a static mock-up of the chat in the stored and the draft colours (product
+ * owner, 11 Dec): no iframe, nothing loaded from the app.
  */
 const meta = {
     title: 'Settings/Einstellungen/Erscheinungsbild/ThemeBuilder',
@@ -18,7 +18,6 @@ const meta = {
     parameters: { layout: 'fullscreen' },
     args: {
         open: true,
-        appBaseUrl: STUB_APP_BASE_URL,
         initialValues: {
             theming: {
                 primaryColor: '#a5000a',
@@ -40,26 +39,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ThreePickers: Story = {
-    play: async ({ canvasElement }) => {
-        const doc = canvasElement.ownerDocument;
-        const body = within(doc.body);
-
-        const frames = (await body.findAllByTestId('preview-frame')) as HTMLIFrameElement[];
-        expect(frames.length).toBeGreaterThanOrEqual(1);
-
-        frames.forEach((frame) => {
-            expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
-            expect(frame.getAttribute('src')).toContain(`${STUB_APP_BASE_URL}/theme-demo?`);
-            expect(frame.getAttribute('src')).toContain('themePreviewPrimary=');
-            expect(frame.getAttribute('src')).toContain('themePreviewAccent=');
-            expect(frame.getAttribute('src')).toContain('themePreviewSignal=');
-        });
-
-        expect(body.getAllByTestId('preview-frame-shield').length).toBe(frames.length);
-        expect(doc.querySelectorAll('img[aria-hidden="true"]').length).toBeGreaterThanOrEqual(2);
-    },
-};
+const PHONE_CURRENT = /^(Aktuelle Farbgebung|Current colors)$/;
+const PHONE_NEW = /^(Veränderte Farbansicht|Changed color view)$/;
+const MOCK_CURRENT =
+    /^(Vorschau der Chat-Ansicht mit den aktuellen Farben|Preview of the chat view in the current colours)$/;
+const MOCK_NEW =
+    /^(Vorschau der Chat-Ansicht mit den geänderten Farben|Preview of the chat view in the changed colours)$/;
 
 const PRESET_NAME = {
     caritasRed: /^(Caritas-Rot|Caritas red)$/,
@@ -71,6 +56,54 @@ const SIGNAL_TOO_CLOSE = /(liegt sehr nah an der Markenfarbe|very close to the b
 
 /** Body of the open modal: antd renders it in a portal outside the story root. */
 const modalBody = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
+
+/** Both phones draw the chat mock-up in the stored colours; no iframe, each phone has one name. */
+export const ThreePickers: Story = {
+    play: async ({ canvasElement }) => {
+        const doc = canvasElement.ownerDocument;
+        const body = within(doc.body);
+
+        // The modal zooms in: wait until the phones are drawn before checking visibility.
+        await waitFor(() =>
+            expect(body.getByRole('figure', { name: PHONE_CURRENT, description: MOCK_CURRENT })).toBeVisible(),
+        );
+        await expect(body.getByRole('figure', { name: PHONE_NEW, description: MOCK_NEW })).toBeVisible();
+        const mocks = body.getAllByTestId('theme-preview-mock');
+        await expect(mocks).toHaveLength(2);
+        await Promise.all(
+            mocks.map(async (mock) => {
+                await expect(mock).toHaveAttribute('aria-hidden', 'true');
+                await expect(mock.style.getPropertyValue('--m3-primary')).toBe('#a5000a');
+                await expect(mock.style.getPropertyValue('--m3-error')).toBe('#b1005e');
+            }),
+        );
+        await expect(doc.querySelector('iframe')).toBeNull();
+    },
+};
+
+/** Picking another preset recolours only the "changed" phone, after a short pause. */
+export const DraftPhoneFollowsPreset: Story = {
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+
+        await userEvent.click(await body.findByRole('radio', { name: PRESET_NAME.blue }));
+        const [stored, draft] = body.getAllByTestId('theme-preview-mock');
+        await waitFor(() => expect(draft.style.getPropertyValue('--m3-primary')).toBe('#00639b'));
+        await expect(stored.style.getPropertyValue('--m3-primary')).toBe('#a5000a');
+    },
+};
+
+/** Admin in dark mode: the phones still show the app's light chat in the Träger colours. */
+export const DarkAdmin: Story = {
+    globals: { scheme: 'dark' },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        const [stored] = await body.findAllByTestId('theme-preview-mock');
+
+        await expect(stored.style.getPropertyValue('--m3-surface')).toBe('#fcf9f9');
+        await expect(getComputedStyle(stored).backgroundColor).toBe('rgb(252, 249, 249)');
+    },
+};
 
 /** Untouched Caritas colours: Caritas-Rot is the selected circle and nothing warns. */
 export const CaritasDefaults: Story = {
@@ -225,6 +258,18 @@ export const EmptyPreview: Story = {
             signal: '#b1005e',
         },
     },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+
+        await waitFor(() =>
+            expect(
+                body.getAllByText(
+                    /^(Wählen Sie eine Hauptfarbe, um die Vorschau zu sehen\.|Pick a main colour to see the preview\.)$/,
+                ),
+            ).toHaveLength(2),
+        );
+        await expect(body.queryByTestId('theme-preview-mock')).toBeNull();
+    },
 };
 
 /**
@@ -249,5 +294,163 @@ export const PreviewFitsOverflowBand: Story = {
         const panel = await body.findByRole('region', { name: /^(Colors|Farben)$/ });
 
         expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+    },
+};
+
+/**
+ * ORISO-Frontend#2926: the standard dialog with Abbrechen before Speichern in its footer; Speichern
+ * hands the colours to `onSubmit`.
+ */
+export const StandardDialogActions: Story = {
+    args: { onSubmit: fn(), onCancel: fn() },
+    play: async ({ canvasElement, args }) => {
+        const body = modalBody(canvasElement);
+        const dialog = await body.findByRole('dialog');
+        const labels = within(dialog)
+            .getAllByRole('button')
+            .map((button) => button.textContent?.trim())
+            .filter((text) => text && /^(Abbrechen|Cancel|Speichern|Save)$/.test(text));
+
+        await expect(labels).toHaveLength(2);
+        await expect(labels[0]).toMatch(/^(Abbrechen|Cancel)$/);
+        await userEvent.click(within(dialog).getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
+        await expect(args.onCancel).not.toHaveBeenCalled();
+    },
+};
+
+const WARMTH_SLIDER = { name: /^(Grautonwärme|Grey warmth)$/ };
+const WARMTH_RESET = { name: /^(Wie Plattform|Same as platform)$/ };
+// The app's own greys for these values (ORISO-Frontend#2981), see orisoScheme.greyWarmth.test.ts.
+const WARM_6_SURFACE = '#fff8f5';
+const COOL_2_SURFACE = '#fbf9fa';
+const withWarmth = (greyWarmth: number | null) => ({
+    initialValues: { theming: { primaryColor: '#a5000a', accent: '#ffe2de', signal: '#b1005e', greyWarmth } },
+    storedSeeds: {
+        accentDark: '#a5000a',
+        accentLight: '#ffe2de',
+        signal: '#b1005e',
+        ...(greyWarmth === null ? {} : { greyWarmth }),
+    },
+});
+
+/**
+ * Grautonwärme: a Träger with its own warm +6 under a platform at −2. „Wie Plattform“ puts the slider
+ * on the platform's value (saved, the server stores „follow the platform“) and the draft phone follows.
+ */
+export const GreyWarmthOwnValue: Story = {
+    args: { ...withWarmth(6), platformGreyWarmth: -2, ownGreyWarmth: 6, onSubmit: fn() },
+    play: async ({ canvasElement, args }) => {
+        const body = modalBody(canvasElement);
+        const slider = await body.findByRole('slider', WARMTH_SLIDER);
+        await expect(slider).toHaveAttribute('aria-valuetext', '+6');
+        const [, draft] = body.getAllByTestId('theme-preview-mock');
+        await expect(draft.style.getPropertyValue('--m3-surface')).toBe(WARM_6_SURFACE);
+
+        await userEvent.click(body.getByRole('button', WARMTH_RESET));
+        await expect(slider).toHaveAttribute('aria-valuetext', '\u22122');
+        await expect(slider).toHaveFocus();
+        await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await waitFor(() => expect(draft.style.getPropertyValue('--m3-surface')).toBe(COOL_2_SURFACE));
+        await userEvent.click(body.getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
+        await expect(args.onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ theming: expect.objectContaining({ greyWarmth: -2 }) }),
+        );
+    },
+};
+
+/** Nothing set anywhere: the slider rests on neutral 0, says „nicht gesetzt“, and the phone gets no warmth. */
+export const GreyWarmthUnset: Story = {
+    args: { ...withWarmth(null), ownGreyWarmth: null },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '0');
+        await waitFor(() => expect(body.getByText(/^(Nicht gesetzt|Not set)/)).toBeVisible());
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        // No warmth: the phones keep today's greys.
+        body.getAllByTestId('theme-preview-mock').forEach((mock) =>
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#fcf9f9'),
+        );
+    },
+};
+
+/** The Träger stores no own value (null) and shows the platform's cool −4; there is nothing to reset. */
+export const GreyWarmthFollowsPlatform: Story = {
+    args: { ...withWarmth(-4), platformGreyWarmth: -4, ownGreyWarmth: null },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22124');
+        await waitFor(() => expect(body.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible());
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+    },
+};
+
+/** Locked by the platform (`theming.greyWarmth` read-only): the slider is disabled and offers no reset. */
+export const GreyWarmthLocked: Story = {
+    args: {
+        ...withWarmth(6),
+        platformGreyWarmth: -2,
+        ownGreyWarmth: 6,
+        locks: { accentDark: false, accentLight: false, signal: false, greyWarmth: true },
+    },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toBeDisabled();
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+    },
+};
+
+export const GreyWarmthDark: Story = {
+    args: { ...withWarmth(6), platformGreyWarmth: -2, ownGreyWarmth: 6 },
+    globals: { scheme: 'dark' },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
+        await waitFor(() => expect(body.getByText(/^(Grautonwärme|Grey warmth)$/)).toBeVisible());
+        await expect(body.getByRole('button', WARMTH_RESET)).toBeVisible();
+    },
+};
+
+/**
+ * Own +6, but the platform value is unknown (GET /tenant/public/platform gave nothing): neither „Wie
+ * Plattform“ nor „Folgt der Plattform“, so a Träger is never reset to another tenant's value.
+ */
+export const GreyWarmthPlatformUnknown: Story = {
+    args: { ...withWarmth(6), ownGreyWarmth: 6 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+6');
+        await expect(body.queryByRole('button', WARMTH_RESET)).not.toBeInTheDocument();
+        await expect(body.queryByText(/^(Folgt der Plattform|Follows the platform)$/)).not.toBeInTheDocument();
+        await expect(body.getByTestId('grey-warmth-status')).toHaveAttribute('aria-live', 'polite');
+    },
+};
+
+/** Both phones at a warm +8: warm paper surfaces, cool lines, as the app will draw them. */
+export const GreyWarmthWarmPreview: Story = {
+    args: { ...withWarmth(8), platformGreyWarmth: 0, ownGreyWarmth: 8 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '+8');
+        body.getAllByTestId('theme-preview-mock').forEach((mock) => {
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#fff8f5');
+            expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#ffeadf');
+            expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#c4c6cd');
+        });
+    },
+};
+
+/** Both phones at a cool −8: blue-grey surfaces, warm lines. */
+export const GreyWarmthCoolPreview: Story = {
+    args: { ...withWarmth(-8), platformGreyWarmth: 0, ownGreyWarmth: -8 },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await expect(await body.findByRole('slider', WARMTH_SLIDER)).toHaveAttribute('aria-valuetext', '\u22128');
+        body.getAllByTestId('theme-preview-mock').forEach((mock) => {
+            expect(mock.style.getPropertyValue('--m3-surface')).toBe('#f7f9ff');
+            expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#eaeef6');
+            expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#d4c3bb');
+        });
     },
 };
