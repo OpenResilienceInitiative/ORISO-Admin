@@ -4,6 +4,7 @@ import { DELETION_PRESET_VALUES, type DeletionCardData } from './deletionSetting
 /** The values a deletion job reads today; the others are stored and logged only (ORISO-Admin#1367). */
 const IN_EFFECT = new Set<string>([
     'deletion.chatType.MAIL.readWindow',
+    'deletion.chatType.GROUP_CHAT.readWindow',
     'deletion.adviceSeekerAccount.readWindow',
     'deletion.caseHandover.retention',
 ]);

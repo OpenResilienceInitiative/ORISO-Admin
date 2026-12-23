@@ -238,7 +238,7 @@ const Validity = ({
 }: {
     settingKey: string;
     since?: string | null;
-    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS';
+    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS' | 'NEW_ACCOUNT_DELETIONS';
 }) => {
     const { t, i18n } = useTranslation();
     let start: string | undefined;
@@ -316,7 +316,17 @@ const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; d
                 />
             </div>
             {!setting.inEffect && <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>}
-            <Validity settingKey={setting.key} since={setting.validSince} appliesTo={setting.appliesTo} />
+            <Validity
+                settingKey={setting.key}
+                since={setting.validSince}
+                // UserService reports NEW_ADVICE_SEEKERS here too, but the window is taken when a
+                // deletion starts, so it also reaches people who already have an account.
+                appliesTo={
+                    setting.key === 'deletion.adviceSeekerAccount.readWindow'
+                        ? 'NEW_ACCOUNT_DELETIONS'
+                        : setting.appliesTo
+                }
+            />
         </div>
     );
 };

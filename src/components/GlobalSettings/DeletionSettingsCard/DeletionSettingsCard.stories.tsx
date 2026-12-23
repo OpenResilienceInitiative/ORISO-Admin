@@ -135,6 +135,9 @@ export const Dsgvo: Story = {
         // ORISO-Frontend#2974: how long counsellors can read after an advice seeker's account is deleted.
         await expect(canvas.getByRole('group', { name: 'Kontolöschung · Ratsuchende' })).toBeVisible();
         await expect(canvas.getByLabelText(/Lesefrist nach Kontolöschung/)).toHaveValue(2);
+        await expect(canvas.getByTestId('validity-deletion.adviceSeekerAccount.readWindow')).toHaveTextContent(
+            `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+        );
     },
 };
 

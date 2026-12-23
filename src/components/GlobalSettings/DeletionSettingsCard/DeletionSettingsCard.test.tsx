@@ -257,8 +257,8 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
-        // Six deletion values and the three sign-in groups.
-        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(9);
+        // Five deletion values and the three sign-in groups.
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(8);
     });
 
     it.each([
@@ -537,6 +537,22 @@ describe('saving', () => {
             expect(accountDeletion.getByLabelText(FIELD)).toHaveValue(2);
             expect(accountDeletion.getByRole('combobox')).toHaveValue('Tage');
             expect(accountDeletion.queryByText('Wird noch nicht angewendet')).toBeNull();
+        });
+
+        it('says that a change reaches new account deletions, existing people included', async () => {
+            showCard();
+            expect(await screen.findByTestId(`validity-${ACCOUNT_WINDOW}`)).toHaveTextContent(
+                `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+            );
+        });
+
+        it('has a fixture that marks every read window as applied, as UserService does', () => {
+            const { settings } = deletionFixture('DSGVO_DEFAULTS').deletion!;
+            const readWindows = settings.filter((setting) => setting.key.endsWith('.readWindow'));
+            expect(readWindows.map((setting) => [setting.key, setting.inEffect])).toEqual(
+                readWindows.map((setting) => [setting.key, true]),
+            );
+            expect(readWindows).toHaveLength(3);
         });
 
         it('saves a new period as an ISO-8601 duration', async () => {
