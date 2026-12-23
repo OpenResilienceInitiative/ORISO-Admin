@@ -182,7 +182,8 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
-        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(6);
+        expect(panel('Live Chat').queryByText('Wird noch nicht angewendet')).toBeNull();
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(5);
     });
 
     it.each([
@@ -305,7 +306,7 @@ describe('saving', () => {
                 HttpResponse.json({
                     settings: saved.settings.map((setting) =>
                         setting.key === 'deletion.chatType.LIVE_CHAT.retention'
-                            ? { ...setting, value: 'P3D' }
+                            ? { ...setting, value: 'P1D' }
                             : setting,
                     ),
                 }),
@@ -363,6 +364,73 @@ describe('saving', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         expect(await screen.findByText('Erlaubt: sofort bis 30 Tage.')).toBeVisible();
         expect(sent).toBe(false);
+    });
+
+    describe('live chat periods (ORISO-Admin#1366)', () => {
+        const END = 'Vergessenen Chat beenden nach';
+        const DELETE = 'Löschfrist nach dem Ende';
+        const END_KEY = 'deletion.chatType.LIVE_CHAT.endAfter';
+        const DELETE_KEY = 'deletion.chatType.LIVE_CHAT.retention';
+        const captureSave = () => {
+            const bodies: unknown[] = [];
+            server.use(
+                http.put(URL.deletion, async ({ request }) => {
+                    bodies.push(await request.json());
+                    return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+                }),
+            );
+            return bodies;
+        };
+        const saveAs = async (label: string, amount: string) => {
+            showCard();
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const field = panel('Live Chat').getByLabelText(label);
+            await userEvent.clear(field);
+            await userEvent.type(field, amount);
+            await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        };
+
+        it('shows when a forgotten chat ends, then when an ended one is deleted', async () => {
+            showCard();
+            await screen.findByTestId('deletion-profile');
+            const amounts = panel('Live Chat').getAllByRole('spinbutton');
+            expect(amounts).toEqual([
+                panel('Live Chat').getByLabelText(END),
+                panel('Live Chat').getByLabelText(DELETE),
+            ]);
+            expect(amounts[0]).toHaveValue(6);
+            expect(amounts[1]).toHaveValue(2);
+        });
+
+        it.each([
+            [END, '1', { key: END_KEY, value: 'PT1H', expectedValue: 'PT6H' }],
+            [END, '24', { key: END_KEY, value: 'P1D', expectedValue: 'PT6H' }],
+            [DELETE, '1', { key: DELETE_KEY, value: 'P1D', expectedValue: 'P2D' }],
+        ])('saves "%s" = %s', async (label, amount, change) => {
+            const bodies = captureSave();
+            await saveAs(label, amount);
+            await waitFor(() => expect(bodies).toEqual([{ changes: [change], preset: null }]));
+        });
+
+        it.each([
+            [END, '25', 'Erlaubt: 1 Stunde bis 1 Tag.'],
+            [DELETE, '3', 'Erlaubt: sofort bis 2 Tage.'],
+        ])('rejects "%s" = %s before sending it', async (label, amount, message) => {
+            const bodies = captureSave();
+            await saveAs(label, amount);
+            expect(await screen.findByText(message)).toBeVisible();
+            expect(bodies).toEqual([]);
+        });
+
+        it('leaves out the end of forgotten chats while the UserService does not know it', async () => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== END_KEY);
+            server.use(...serve(data));
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(panel('Live Chat').queryByLabelText(END)).toBeNull();
+            expect(panel('Live Chat').getByLabelText(DELETE)).toHaveValue(2);
+        });
     });
 
     describe('seconds, immediately and off (UserService#1115)', () => {

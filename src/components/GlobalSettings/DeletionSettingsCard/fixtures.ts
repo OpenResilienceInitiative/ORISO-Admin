@@ -2,17 +2,25 @@ import { DELETION_SETTING_KEYS, type DeletionPreset, type DeletionSetting } from
 import { DELETION_PRESET_VALUES, type DeletionCardData } from './deletionSettingsModel';
 
 /** The values a deletion job reads today; the others are stored and logged only (ORISO-Admin#1367). */
-const IN_EFFECT = new Set<string>(['deletion.chatType.MAIL.readWindow', 'deletion.caseHandover.retention']);
+const IN_EFFECT = new Set<string>([
+    'deletion.chatType.MAIL.readWindow',
+    'deletion.chatType.LIVE_CHAT.endAfter',
+    'deletion.chatType.LIVE_CHAT.retention',
+    'deletion.caseHandover.retention',
+]);
 const STAFF = new Set<string>([
     'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
     'deletion.deletedAdviceSeekerNotice',
     'deletion.caseHandover.retention',
 ]);
 /** Read windows: at most 30 days and never off (ADR-049 D1). */
-const READ_WINDOW_LIMITS = { max: 'P30D', offAllowed: false };
+const READ_WINDOW_LIMITS = { min: 'PT0S', max: 'P30D', offAllowed: false };
 const LIMITS = new Map([
     ['deletion.chatType.MAIL.readWindow', READ_WINDOW_LIMITS],
     ['deletion.chatType.GROUP_CHAT.readWindow', READ_WINDOW_LIMITS],
+    ['deletion.chatType.LIVE_CHAT.endAfter', { min: 'PT1H', max: 'P1D', offAllowed: false }],
+    // Guests are told that their chat is deleted after 48 hours (ORISO-Admin#1366).
+    ['deletion.chatType.LIVE_CHAT.retention', { min: 'PT0S', max: 'P2D', offAllowed: false }],
 ]);
 
 /**
@@ -33,7 +41,7 @@ export const deletionFixture = (preset: DeletionPreset, validSince: string | nul
                 : validSince,
         appliesTo: STAFF.has(key) ? 'STAFF_IMMEDIATELY' : 'NEW_ADVICE_SEEKERS',
         inEffect: IN_EFFECT.has(key),
-        min: 'PT0S',
+        min: LIMITS.get(key)?.min ?? 'PT0S',
         max: LIMITS.get(key)?.max ?? 'P3650D',
         offAllowed: LIMITS.get(key)?.offAllowed ?? true,
     }));

@@ -1,7 +1,7 @@
 import { useEffect, type ReactElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- Storybook subpath export.
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { delay, http, HttpResponse } from 'msw';
 import { getSessionAccessToken, getSessionRefreshToken, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import i18n from '../../../i18n';
@@ -171,6 +171,21 @@ export const SecondsImmediatelyAndOff: Story = {
         await expect(canvas.getByDisplayValue('Sekunden')).toBeVisible();
         await expect(canvas.getByLabelText(/Löschfrist nach dem Ende/)).toHaveValue('sofort');
         await expect(canvas.getByLabelText(/Übergaben löschen nach/)).toHaveValue('aus (nie automatisch löschen)');
+    },
+};
+
+/** Both live chat periods sit in one panel; a forgotten chat ends after at most 24 hours (ORISO-Admin#1366). */
+export const LiveChatPeriods: Story = {
+    name: 'Live Chat beenden und löschen',
+    play: async ({ canvas, userEvent }) => {
+        const liveChat = within(await canvas.findByRole('group', { name: 'Live Chat' }));
+        await expect(liveChat.getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
+        await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
+        const end = liveChat.getByLabelText('Vergessenen Chat beenden nach');
+        await userEvent.clear(end);
+        await userEvent.type(end, '25');
+        await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
+        await expect(await liveChat.findByText('Erlaubt: 1 Stunde bis 1 Tag.')).toBeVisible();
     },
 };
 

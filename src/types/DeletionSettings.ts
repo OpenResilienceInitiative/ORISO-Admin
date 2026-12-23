@@ -6,6 +6,7 @@
 export const DELETION_SETTING_KEYS = [
     'deletion.chatType.MAIL.readWindow',
     'deletion.chatType.MAIL.retention',
+    'deletion.chatType.LIVE_CHAT.endAfter',
     'deletion.chatType.LIVE_CHAT.retention',
     'deletion.chatType.GROUP_CHAT.readWindow',
     'deletion.chatType.GROUP_CHAT.retention',

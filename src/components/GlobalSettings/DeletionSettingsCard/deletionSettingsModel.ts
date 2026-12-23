@@ -143,7 +143,8 @@ interface DeletionPresetValues {
 /**
  * ADR-049 D7: the two profiles, one click each. DSGVO column → GDPR defaults, KDG column → KDG
  * defaults. Durations as java.time.Duration writes them (12 months = 365 days). The values are
- * proposals awaiting legal review; the case handover period is the same in both, because the DSFA
+ * proposals awaiting legal review. A forgotten live chat ends after the same time in both, because no
+ * rule sets it. The case handover period is the same in both, because the DSFA
  * sets it (12 months, UserService#1115). Where "stay signed in" is off, the maximum is not part of the
  * profile and keeps its stored value.
  */
@@ -154,6 +155,7 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
         deletion: {
             'deletion.chatType.MAIL.readWindow': 'P7D',
             'deletion.chatType.MAIL.retention': 'P180D',
+            'deletion.chatType.LIVE_CHAT.endAfter': 'PT6H',
             'deletion.chatType.LIVE_CHAT.retention': 'PT24H',
             'deletion.chatType.GROUP_CHAT.readWindow': 'P7D',
             'deletion.chatType.GROUP_CHAT.retention': 'P14D',
@@ -173,6 +175,7 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
         deletion: {
             'deletion.chatType.MAIL.readWindow': 'P14D',
             'deletion.chatType.MAIL.retention': 'P365D',
+            'deletion.chatType.LIVE_CHAT.endAfter': 'PT6H',
             'deletion.chatType.LIVE_CHAT.retention': 'PT48H',
             'deletion.chatType.GROUP_CHAT.readWindow': 'P14D',
             'deletion.chatType.GROUP_CHAT.retention': 'P30D',

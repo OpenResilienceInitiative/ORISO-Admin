@@ -445,7 +445,11 @@ const CHAT_PANELS: { id: string; icon: ReactNode; keys: DeletionSettingKey[] }[]
         icon: <MailOutlineOutlinedIcon />,
         keys: ['deletion.chatType.MAIL.readWindow', 'deletion.chatType.MAIL.retention'],
     },
-    { id: 'LIVE_CHAT', icon: <ForumOutlinedIcon />, keys: ['deletion.chatType.LIVE_CHAT.retention'] },
+    {
+        id: 'LIVE_CHAT',
+        icon: <ForumOutlinedIcon />,
+        keys: ['deletion.chatType.LIVE_CHAT.endAfter', 'deletion.chatType.LIVE_CHAT.retention'],
+    },
     {
         id: 'GROUP_CHAT',
         icon: <GroupsOutlinedIcon />,
