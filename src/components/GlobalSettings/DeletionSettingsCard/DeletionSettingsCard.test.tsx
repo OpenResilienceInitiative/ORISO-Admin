@@ -544,7 +544,12 @@ describe('saving', () => {
             server.use(
                 http.put(URL.deletion, async ({ request }) => {
                     bodies.push(await request.json());
-                    return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+                    const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+                    return HttpResponse.json({
+                        settings: saved.settings.map((setting) =>
+                            setting.key === ACCOUNT_WINDOW ? { ...setting, value: 'P14D' } : setting,
+                        ),
+                    });
                 }),
             );
             showCard();
@@ -558,6 +563,11 @@ describe('saving', () => {
                     { changes: [{ key: ACCOUNT_WINDOW, value: 'P14D', expectedValue: 'P2D' }], preset: null },
                 ]),
             );
+            expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+            // The closed card shows what the server confirmed.
+            await waitFor(() => expect(panel(PANEL).getByLabelText(FIELD)).toBeDisabled());
+            expect(panel(PANEL).getByLabelText(FIELD)).toHaveValue(14);
+            expect(await profile()).toBe('Aktuell: Individuell');
         });
 
         it('offers "immediately" but never "off", as for every read window', async () => {
