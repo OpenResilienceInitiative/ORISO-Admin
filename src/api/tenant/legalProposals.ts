@@ -171,9 +171,7 @@ export const getAgencyLegalTemplateHistory = async (
     }));
 };
 
-/* ---------------------------------------------------------------------------------------- */
 /* Träger inbox: templates the platform sent (ORISO-TenantService#262 / #266).              */
-/* ---------------------------------------------------------------------------------------- */
 
 /** `DISMISSED` stays adoptable; `SUPERSEDED` is read-only history. */
 export type LegalProposalStatus = 'PENDING' | 'DISMISSED' | 'ADOPTED' | 'SUPERSEDED';

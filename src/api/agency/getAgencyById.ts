@@ -16,10 +16,6 @@ export class AgencyAccessError extends Error {
     }
 }
 
-/**
- * retrieve all data based on agency
- * @return {Promise}
- */
 const getAgencyDataById = (agencyId: string) => {
     return fetchData({
         url: agencyDataAgencyId(agencyId),

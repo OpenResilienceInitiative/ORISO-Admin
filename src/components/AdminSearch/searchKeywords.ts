@@ -23,7 +23,7 @@ const LEGAL_SETTINGS_KEYWORDS = [
  * are added automatically; do not repeat them here.
  */
 export const SEARCH_KEYWORDS: Record<string, string[]> = {
-    // ── Pages and actions ────────────────────────────────────────────────────
+    // Pages and actions
     'page:topics': [
         'themen',
         'thema',
@@ -70,7 +70,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'onboarding',
     ],
 
-    // ── Settings › Configuration ─────────────────────────────────────────────
+    // Settings › Configuration
     'global:one-topic': [
         'fachbereiche',
         'themen',
@@ -248,7 +248,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'rechtsrahmen',
     ],
 
-    // ── Master data ──────────────────────────────────────────────────────────
+    // Master data
     'master:tenant-information': [
         'träger daten',
         'name',
@@ -307,7 +307,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'who can edit',
     ],
 
-    // ── Appearance ───────────────────────────────────────────────────────────
+    // Appearance
     'appearance:images': [
         'logo',
         'favicon',
@@ -381,7 +381,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'fehlerfarbe',
     ],
 
-    // ── Legal ────────────────────────────────────────────────────────────────
+    // Legal
     'global:legal-settings': LEGAL_SETTINGS_KEYWORDS,
     'legal:settings': LEGAL_SETTINGS_KEYWORDS,
     'legal:contracts': [
@@ -431,7 +431,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'template',
     ],
 
-    // ── Introduction, e-mail, notices ────────────────────────────────────────
+    // Introduction, e-mail, notices
     'erstantwort:texts': [
         'erstantwort',
         'begrüßung',
@@ -522,7 +522,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
     'notices:send': ['senden', 'versenden', 'empfänger', 'send', 'recipients', 'confirm and send'],
     'notices:preview': ['vorschau', 'preview', 'entwurf', 'draft'],
 
-    // ── Functionality access ─────────────────────────────────────────────────
+    // Functionality access
     'access:case-handover': [
         'fallübergabe',
         'übergabe',
@@ -646,7 +646,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'staff chat',
     ],
 
-    // ── Moved from the former Funktionalitäten tab (ORISO-Admin#1577) ─────────
+    // Moved from the former Funktionalitäten tab (ORISO-Admin#1577)
     'access:team-chat': [
         'teamdiskussion',
         'team chat',
@@ -662,7 +662,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
     ],
     'access:supervision': ['supervision', 'supervisor', 'supervisorin', 'mitlesen', 'supervision chat', 'read along'],
 
-    // ── Weitere (Träger) ─────────────────────────────────────────────────────
+    // Weitere (Träger)
     // ORISO-Frontend#2926: topics are always on, so this tile has no topics switch any more.
     'app:other': [
         'statistik für berater',
@@ -672,7 +672,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'agency link label',
     ],
 
-    // ── Beratungsstelle ──────────────────────────────────────────────────────
+    // Beratungsstelle
     'agency:master-data': [
         'name',
         'adresse',
@@ -766,7 +766,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'alternative vertretung',
     ],
 
-    // ── My account ───────────────────────────────────────────────────────────
+    // My account
     'account:personal': [
         'name',
         'vorname',

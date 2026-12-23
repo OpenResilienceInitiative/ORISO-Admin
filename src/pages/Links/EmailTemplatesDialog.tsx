@@ -602,9 +602,7 @@ export const EmailTemplatesDialog = ({
         </div>
     );
 
-    /* --------------------------------------------------------------------- */
     /* Form view: the placeholder-template module in the house dialog shell  */
-    /* --------------------------------------------------------------------- */
 
     const saveHintId = `${fieldId}-save-hint`;
 
@@ -866,9 +864,7 @@ export const EmailTemplatesDialog = ({
         );
     }
 
-    /* --------------------------------------------------------------------- */
     /* List view                                                             */
-    /* --------------------------------------------------------------------- */
 
     let listDescriptionKey = onSelect ? 'links.templates.pickHint' : 'links.templates.dialogDescription';
     if (deletePrompt) listDescriptionKey = 'links.templates.deleteDescription';

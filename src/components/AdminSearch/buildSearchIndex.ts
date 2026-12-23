@@ -95,7 +95,7 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
     const canUpdateTenant = context.can(PermissionAction.Update, Resource.Tenant);
     const canUpdateAgency = context.can(PermissionAction.Update, Resource.Agency);
 
-    // ── Sections the sidebar shows ───────────────────────────────────────────
+    // Sections the sidebar shows
     Object.entries(context.navTo).forEach(([navKey, to]) => {
         const titleKey = NAV_TITLE_KEYS[navKey];
 
@@ -122,7 +122,7 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
         });
     });
 
-    // ── Tabs of those sections ───────────────────────────────────────────────
+    // Tabs of those sections
     subs.forEach((sub) => {
         const prefix = sub.id.split(':')[0];
         const navKey = NAV_KEY_OF_SUB_PREFIX[prefix];
@@ -151,7 +151,7 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
         });
     });
 
-    // ── Pages without a menu entry, and actions ──────────────────────────────
+    // Pages without a menu entry, and actions
     EXTRA_PAGES.forEach((page) => {
         const to = page.to(context);
 
@@ -180,7 +180,7 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
         });
     });
 
-    // ── Where tiles can live ─────────────────────────────────────────────────
+    // Where tiles can live
     const parents = new Map<string, Parent>();
     const tabTerms = (key: string, fallback?: string) => allLanguages(translate, key, fallback);
 
@@ -267,7 +267,7 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
     }
     addEntityTabs(AGENCY_TABS, routePathNames.agency, context.agency, 'agency', 'agency', !canUpdateAgency);
 
-    // ── Tiles ────────────────────────────────────────────────────────────────
+    // Tiles
     SEARCH_TILES.forEach((tile) => {
         if (tile.gate && !TILE_GATES[tile.gate](context)) {
             return;

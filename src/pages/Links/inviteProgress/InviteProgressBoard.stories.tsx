@@ -730,7 +730,7 @@ export const TraegerDatedTracker: Story = {
     },
 };
 
-/* ── Confirmation of the contract documents (ORISO-Admin#1624) ─────────────── */
+/* Confirmation of the contract documents (ORISO-Admin#1624) */
 
 const FORWARDED = tenantInvite({
     firstName: 'Sabine',
@@ -826,7 +826,7 @@ export const RoleChipAfterReload: Story = {
     },
 };
 
-/* ── Card layouts (toolbar slots, wide vs. compact reflow, short list) ─────── */
+/* Card layouts (toolbar slots, wide vs. compact reflow, short list) */
 
 const MoreIcon = () => (
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>

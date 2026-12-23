@@ -124,7 +124,7 @@ const BROWSER_NOTIFICATION = ['tenants.permissions.card.notifications.browser'];
 const EMAIL_AND_BROWSER_NOTIFICATION = NOTIFICATION_LABELS.slice(1);
 
 export const SEARCH_TILES: RegistryTile[] = [
-    // ── Settings › Configuration (platform admin) ────────────────────────────
+    // Settings › Configuration (platform admin)
     tile(
         'global:legal-settings',
         'tenants.legal.singleTenantsManageLegal.title',
@@ -264,7 +264,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Master data (platform, Träger, and a Träger in context) ──────────────
+    // Master data (platform, Träger, and a Träger in context)
     tile(
         'master:tenant-information',
         'tenants.add.mainTenantTitle',
@@ -299,7 +299,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Appearance ───────────────────────────────────────────────────────────
+    // Appearance
     tile(
         'appearance:images',
         'settings.images.title',
@@ -334,7 +334,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Legal ────────────────────────────────────────────────────────────────
+    // Legal
     tile(
         'legal:settings',
         'tenants.legal.singleTenantsManageLegal.title',
@@ -361,7 +361,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/components/Tenants/LegalSettings/index.tsx',
     ),
 
-    // ── Introduction for advice seekers, e-mail, notices ─────────────────────
+    // Introduction for advice seekers, e-mail, notices
     tile(
         'greeting:platform',
         'settings.greeting.title',
@@ -453,7 +453,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/pages/TenantSettings/ServiceNotices/index.tsx',
     ),
 
-    // ── Functionality access (policies per conversation type) ────────────────
+    // Functionality access (policies per conversation type)
     tile(
         'access:case-handover',
         'tenants.permissions.card.caseHandover.title',
@@ -530,7 +530,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         ],
     }),
 
-    // ── Weitere (Träger; ORISO-Admin#1577, formerly Funktionalitäten) ───────────
+    // Weitere (Träger; ORISO-Admin#1577, formerly Funktionalitäten)
     tile(
         'app:other',
         'tenants.appSettings.otherFunctions.title',
@@ -561,7 +561,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Beratungsstelle in context ───────────────────────────────────────────
+    // Beratungsstelle in context
     // One card: the three former cards "General information", "Visibility in registration" and "Counseling
     // service settings" are the sections of the "General" card (`AgencyMasterDataTile`), and that card is
     // the only scroll target. Its section titles and controls stay findable as fields.
@@ -618,7 +618,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/pages/Agency/Edit/components/ContactSettings/index.tsx',
     ),
 
-    // ── My account ───────────────────────────────────────────────────────────
+    // My account
     tile('account:personal', 'profile.privateData.title', ['page:account'], 'src/pages/Profile/PrivateData/index.tsx', {
         gate: 'notTenantAdmin',
         level: 'personal',
