@@ -394,12 +394,13 @@ export const configurationLogKey = {
 export const APPLIES_TO = {
     accountInactivity: {
         askerMonths: 'NEW_ADVICE_SEEKERS',
-        consultantMonths: 'STAFF_IMMEDIATELY',
-        otherMonths: 'STAFF_IMMEDIATELY',
+        // The UserService fixes the period when it creates the account, for staff too.
+        consultantMonths: 'NEW_ACCOUNTS',
+        otherMonths: 'NEW_ACCOUNTS',
     },
     temporaryAccounts: 'NEW_ADVICE_SEEKERS',
 } as const satisfies {
-    accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], DeletionAppliesTo>;
+    accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], DeletionAppliesTo | 'NEW_ACCOUNTS'>;
     temporaryAccounts: DeletionAppliesTo;
 };
 
