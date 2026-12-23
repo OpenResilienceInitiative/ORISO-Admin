@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { Navigate, Route, Routes } from 'react-router-dom';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath the eslint node resolver can't see (resolves for tsc/Vite)
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { UserRole } from '../../../enums/UserRole';
+import { DPA_GATE_KEY } from '../../../hooks/useDpaGate.hook';
 import { popupsOf } from '../../../test/storyPopups';
-import { setStoryAuth, withAdminProviders } from '../../../utils/storybook/adminStoryDecorators';
+import { setStoryAuth, withSeededAdminProviders } from '../../../utils/storybook/adminStoryDecorators';
 import { AgencyPageEdit } from './index';
 import { contactPersonReadHandlers } from '../../../utils/storybook/contactPersonStoryHandlers';
 
@@ -14,6 +16,7 @@ import { contactPersonReadHandlers } from '../../../utils/storybook/contactPerso
  * unmocked one 401s and force-logs-out the story.
  */
 const DPA_GATE = '*/service/tenantadmin/21/dpa/gate';
+let storyClient: QueryClient;
 
 const baseHandlers = [
     http.get('*/service/topic*', () => HttpResponse.json([])),
@@ -33,12 +36,17 @@ const meta = {
             // A Träger admin also holds agency-admin: creating a centre needs Agency.create (#1405).
             setStoryAuth([UserRole.TenantAdmin, UserRole.AgencyAdmin], 21);
             // The preview already provides a MemoryRouter at "/"; the page reads `:id` from the route.
-            return withAdminProviders(() => (
-                <Routes>
-                    <Route path="/" element={<Navigate to="/admin/agency/add" replace />} />
-                    <Route path="/admin/agency/:id" element={<Story />} />
-                </Routes>
-            ));
+            return withSeededAdminProviders(
+                () => (
+                    <Routes>
+                        <Route path="/" element={<Navigate to="/admin/agency/add" replace />} />
+                        <Route path="/admin/agency/:id" element={<Story />} />
+                    </Routes>
+                ),
+                (client) => {
+                    storyClient = client;
+                },
+            );
         },
     ],
 } satisfies Meta<typeof AgencyPageEdit>;
@@ -92,6 +100,11 @@ export const GateUnavailableRetry: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const retry = await canvas.findByRole('button', { name: 'Erneut versuchen' });
+        // The page is blocked, with this button, while the first request still runs. A click then joins that
+        // request instead of asking again, so wait until it has failed.
+        await waitFor(() => expect(storyClient.getQueryState([DPA_GATE_KEY, 21])?.status).toBe('error'), {
+            timeout: 5000,
+        });
         const before = gateRequests;
         gateRecovered = true;
         await userEvent.click(retry);
