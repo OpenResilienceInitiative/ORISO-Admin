@@ -143,7 +143,7 @@ export const SEARCH_KEYWORDS: Record<string, string[]> = {
         'ai',
         'token',
     ],
-    'global:deletion': [
+    'deletion:rules': [
         'löschen',
         'löschfrist',
         'lesefrist',
