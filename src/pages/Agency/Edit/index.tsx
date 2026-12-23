@@ -75,6 +75,7 @@ import { isFieldMounted, parseAgencyFieldValidationError } from '../../../api/ag
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { describeAgencyValidationErrors, ValidationErrorField } from './agencyValidationFeedback';
 import { HintText } from '../../../components/HintText';
+import { CentreLegalBlockNotice } from '../../../components/CentreLegalBlockNotice';
 
 function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
     return data?.length === 0 || (data?.length === 1 && data[0].from === '00000' && data[0].until === '99999');
@@ -82,6 +83,8 @@ function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
 
 /** ORISO-Frontend#2926: the service's reason when an active centre would be left without a topic. */
 const AGENCY_CONTAINS_NO_TOPICS = 'AGENCY_CONTAINS_NO_TOPICS';
+/** ORISO-Frontend#3068: the service's reason when a centre without own published legal texts goes active. */
+const AGENCY_LEGAL_TEXTS_MISSING = 'AGENCY_LEGAL_TEXTS_MISSING';
 const NO_TOPIC_KEY = 'entityStatus.activationNoTopic';
 /** No active topic exists, so none can be assigned here: only the platform admin manages the topic catalogue. */
 const NO_ACTIVE_TOPIC_KEY = 'entityStatus.activationNoActiveTopic';
@@ -435,6 +438,14 @@ const AgencyPageEditForm = ({
                         showNoTopicError(options?.form);
                         return;
                     }
+                    if (
+                        error instanceof Response &&
+                        error.status === 400 &&
+                        error.headers.get('X-Reason') === AGENCY_LEGAL_TEXTS_MISSING
+                    ) {
+                        snackbar.error({ message: t('entityStatus.error.legalTexts') });
+                        return;
+                    }
                     const validationError = await parseAgencyFieldValidationError(error);
                     if (validationError) {
                         const message = t(validationError.translationKey);
@@ -710,6 +721,14 @@ const AgencyPageEditForm = ({
 
     const renderPageBody = () => (
         <>
+            {isEditing && (
+                <CentreLegalBlockNotice
+                    centre={agencyData}
+                    onOpenLegalTexts={
+                        isLegalSection ? undefined : () => navigate(`${routePathNames.agency}/${id}/legal-settings`)
+                    }
+                />
+            )}
             {isLegalSection && renderLegalSettings()}
             {isFunctionalitiesSection &&
                 (isEditing ? renderFunctionalitiesSettings() : renderLegacyFunctionalitiesSettings())}
