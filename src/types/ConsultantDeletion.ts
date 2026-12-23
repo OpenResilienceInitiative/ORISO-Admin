@@ -34,6 +34,8 @@ export type CircleDecision =
 
 export interface ConsultantDeletionRequest {
     forceDeleteSessions: boolean;
+    /** The rule the dialog showed; the UserService refuses with 409 when the setting changed since. */
+    rule: StaffCircleRule;
     /** One entry for each circle of the preview; the UserService refuses an outdated list with 409. */
     circles: CircleDecision[];
 }

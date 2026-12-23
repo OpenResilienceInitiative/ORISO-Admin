@@ -84,7 +84,11 @@ describe('deleting a counsellor at once', () => {
 
         await user.click(button('Löschen'));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(immediate).toHaveBeenCalledWith({ forceDeleteSessions: false, circles: [] });
+        expect(immediate).toHaveBeenCalledWith({
+            forceDeleteSessions: false,
+            rule: 'TAKEOVER_PROPOSED',
+            circles: [],
+        });
         expect(delayed).not.toHaveBeenCalled();
     });
 
@@ -100,6 +104,7 @@ describe('deleting a counsellor at once', () => {
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(immediate).toHaveBeenCalledWith({
             forceDeleteSessions: false,
+            rule: 'TAKEOVER_PROPOSED',
             circles: [
                 { circleId: 11, action: 'TAKE_OVER', newOwnerId: 'anna' },
                 { circleId: 12, action: 'TAKE_OVER', newOwnerId: 'ben' },
@@ -118,6 +123,7 @@ describe('deleting a counsellor at once', () => {
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(immediate).toHaveBeenCalledWith({
             forceDeleteSessions: false,
+            rule: 'TAKEOVER_PROPOSED',
             circles: [
                 { circleId: 11, action: 'TAKE_OVER', newOwnerId: 'ben' },
                 { circleId: 12, action: 'DELETE' },
@@ -138,6 +144,7 @@ describe('deleting a counsellor at once', () => {
         await waitFor(() =>
             expect(immediate).toHaveBeenCalledWith({
                 forceDeleteSessions: false,
+                rule: 'TAKEOVER_PROPOSED',
                 circles: [
                     { circleId: 11, action: 'DELETE' },
                     { circleId: 12, action: 'DELETE' },
@@ -172,6 +179,7 @@ describe('deleting a counsellor at once', () => {
         await waitFor(() =>
             expect(immediate).toHaveBeenCalledWith({
                 forceDeleteSessions: false,
+                rule: 'ALWAYS_DELETE',
                 circles: [
                     { circleId: 11, action: 'DELETE' },
                     { circleId: 12, action: 'DELETE' },
@@ -184,6 +192,43 @@ describe('deleting a counsellor at once', () => {
         serve(deletionPreviewFixture({ circles: [], archivedCircles: 2, archivedUntil: '2027-01-06T10:00:00' }));
         open();
         expect(await screen.findByText(/2 archivierte Gesprächskreise .* 6\. Januar 2027/)).toBeVisible();
+        expect(screen.getByText(/Das Konto wird sofort gesperrt/)).toBeVisible();
+        expect(screen.queryByText(/wenige Minuten später/)).toBeNull();
+    });
+
+    it('asks again, with what applies now, when the setting changed while it was open', async () => {
+        let current = deletionPreviewFixture({ rule: 'ALWAYS_DELETE' });
+        server.use(
+            http.get(NOW, () => HttpResponse.json(current)),
+            http.post(NOW, async ({ request }) => {
+                const sent = (await request.json()) as ConsultantDeletionRequest;
+                immediate(sent);
+                return sent.rule === current.rule
+                    ? new HttpResponse(null, { status: 204 })
+                    : refuse(X_REASON.CIRCLE_DECISION_REQUIRED);
+            }),
+        );
+        const { onClose, user } = open();
+        await screen.findByText(/werden sie mit dem Konto gelöscht/);
+        current = deletionPreviewFixture({ rule: 'TAKEOVER_PROPOSED' });
+
+        await user.click(button('Löschen'));
+        expect(await screen.findByText(/oder die Einstellung haben sich geändert/)).toBeVisible();
+        expect(await (await circle(GRIEF)).findByText('Anna Beispiel')).toBeVisible();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(immediate).toHaveBeenCalledTimes(1);
+
+        await waitFor(() => expect(button('Löschen')).toBeEnabled());
+        await user.click(button('Löschen'));
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(immediate).toHaveBeenLastCalledWith({
+            forceDeleteSessions: false,
+            rule: 'TAKEOVER_PROPOSED',
+            circles: [
+                { circleId: 11, action: 'TAKE_OVER', newOwnerId: 'anna' },
+                { circleId: 12, action: 'TAKE_OVER', newOwnerId: 'ben' },
+            ],
+        });
     });
 
     it('shows the circles anew, and keeps what is still valid, when they changed meanwhile', async () => {
@@ -214,6 +259,7 @@ describe('deleting a counsellor at once', () => {
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(immediate).toHaveBeenLastCalledWith({
             forceDeleteSessions: false,
+            rule: 'TAKEOVER_PROPOSED',
             circles: [
                 { circleId: 11, action: 'TAKE_OVER', newOwnerId: 'ben' },
                 { circleId: 12, action: 'DELETE' },
@@ -235,7 +281,11 @@ describe('deleting a counsellor at once', () => {
         await user.click(screen.getByRole('checkbox'));
         await user.click(force);
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(immediate).toHaveBeenLastCalledWith({ forceDeleteSessions: true, circles: [] });
+        expect(immediate).toHaveBeenLastCalledWith({
+            forceDeleteSessions: true,
+            rule: 'TAKEOVER_PROPOSED',
+            circles: [],
+        });
     });
 
     it('offers no deletion for the last counsellor of an active counselling centre', async () => {

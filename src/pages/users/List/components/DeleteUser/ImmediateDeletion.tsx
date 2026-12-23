@@ -128,6 +128,8 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
     const { rule = 'TAKEOVER_REQUIRED', circles = [] } = preview ?? {};
     const choices = circles.map((circle) => ({ circle, choice: choiceFor(circle, rule, picked[circle.id]) }));
     const undecided = choices.some(({ choice }) => choice === undefined);
+    // The locked account outlives the confirmation until its archived circles are deleted.
+    const keptUntil = preview && preview.archivedCircles > 0 ? preview.archivedUntil : undefined;
     const blocked = rule === 'TAKEOVER_REQUIRED' && circles.some((circle) => circle.newOwners.length === 0);
 
     const onError = async (error: Error | Response) => {
@@ -163,7 +165,7 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
         });
         inFlight.current = true;
         mutate(
-            { forceDeleteSessions: hasSessions && force, circles: decisions },
+            { forceDeleteSessions: hasSessions && force, rule, circles: decisions },
             {
                 onSuccess: () => {
                     snackbar.success({ content: t('message.counselor.delete.success'), duration: 3 });
@@ -205,12 +207,12 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
             )}
             {preview && (
                 <>
-                    <p>{t('counselor.delete.now.text')}</p>
-                    {preview.archivedCircles > 0 && preview.archivedUntil && (
+                    <p>{t(keptUntil ? 'counselor.delete.now.lockedText' : 'counselor.delete.now.text')}</p>
+                    {keptUntil && (
                         <p>
                             {t('counselor.delete.now.archived', {
                                 count: preview.archivedCircles,
-                                date: formatUtc(preview.archivedUntil, i18n.language),
+                                date: formatUtc(keptUntil, i18n.language),
                             })}
                         </p>
                     )}
