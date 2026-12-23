@@ -348,6 +348,21 @@
     margin-top: 4px;
 }
 
+/* A held contract confirmation opens its actions: the chip is a button. */
+.confirmationAction {
+    min-height: 24px;
+    cursor: pointer;
+
+    &:hover {
+        background: color-mix(in srgb, var(--m3-error, #b1005e) 18%, var(--m3-surface-container-low, #f6f3f3));
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--m3-error, #b1005e);
+        outline-offset: 2px;
+    }
+}
+
 /* Same height, border and type as `.roleChip`, so a counsellor row is no taller than any other. */
 .topicChip {
     display: inline-flex;

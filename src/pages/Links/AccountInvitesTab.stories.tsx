@@ -123,6 +123,9 @@ const templatesByKind = http.get(TEMPLATES_ENDPOINT, ({ request }) => {
 // Stubbed allocation endpoints (#570): ids 1–3 are taken (see TENANTS/INVITES),
 // everything else is free. Register `next-free` before the `:id` catch-all.
 const TAKEN_IDS = new Set([1, 2, 3]);
+// No Träger of these lists has a contract confirmation; its states live in the InviteProgress stories.
+const noConfirmations = http.get('*/service/useradmin/dpa-confirmations', () => HttpResponse.json([]));
+
 const idAllocationHandlers = [
     http.get('*/service/tenantadmin/id-allocation/next-free', ({ request }) => {
         const url = new URL(request.url);
@@ -146,6 +149,7 @@ const defaultHandlers = [
     templatesByKind,
     http.get(TENANT_SEARCH_ENDPOINT, () => HttpResponse.json(TENANTS)),
     ...idAllocationHandlers,
+    noConfirmations,
     http.post(TEMPLATES_ENDPOINT, async ({ request }) => {
         const body = (await request.json()) as Partial<InviteEmailTemplateDTO>;
         return HttpResponse.json(
@@ -234,6 +238,7 @@ export const SmtpCredentialsMissing: Story = {
                 http.get(TEMPLATES_ENDPOINT, () => HttpResponse.json([TEMPLATES[0]])),
                 http.get(TENANT_SEARCH_ENDPOINT, () => HttpResponse.json(TENANTS)),
                 ...idAllocationHandlers,
+                noConfirmations,
                 http.post(INVITES_ENDPOINT, () =>
                     HttpResponse.json(
                         { reason: 'SMTP_SEND_FAILED', detail: 'SMTP_CREDENTIALS_MISSING' },
@@ -331,6 +336,7 @@ export const SetupResendWithoutTemplates: Story = {
                 http.get(TEMPLATES_ENDPOINT, () => HttpResponse.json([])),
                 http.get(TENANT_SEARCH_ENDPOINT, () => HttpResponse.json(TENANTS)),
                 ...idAllocationHandlers,
+                noConfirmations,
                 http.post(`${INVITES_ENDPOINT}/11/resend`, async ({ request }) => {
                     setupResendRequests.push(await request.json());
                     return HttpResponse.json({
@@ -369,6 +375,7 @@ export const OrdinaryResendStillRequiresTemplate: Story = {
                 http.get(TEMPLATES_ENDPOINT, () => HttpResponse.json([])),
                 http.get(TENANT_SEARCH_ENDPOINT, () => HttpResponse.json(TENANTS)),
                 ...idAllocationHandlers,
+                noConfirmations,
                 http.post(`${INVITES_ENDPOINT}/11/resend`, async ({ request }) => {
                     ordinaryResendRequests.push(await request.json());
                     return HttpResponse.json(INVITES[0]);
@@ -534,6 +541,7 @@ export const ServerSearchAndPaging: Story = {
                 templatesByKind,
                 http.get(TENANT_SEARCH_ENDPOINT, () => HttpResponse.json(TENANTS)),
                 ...idAllocationHandlers,
+                noConfirmations,
             ],
         },
     },
