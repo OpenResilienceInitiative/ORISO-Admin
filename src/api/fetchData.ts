@@ -88,6 +88,14 @@ export const X_REASON = {
     // UserService 404: a Keycloak realm role the new account needs (e.g. statistics-reader) is
     // missing in this realm; the half-created user was rolled back.
     ROLE_NOT_FOUND: 'ROLE_NOT_FOUND',
+    // UserService, delete a counsellor at once (ORISO-Frontend#2974). 409: the circles or the
+    // platform setting changed since the dialog read them, or the choice is not allowed (any more).
+    CIRCLE_DECISION_REQUIRED: 'CIRCLE_DECISION_REQUIRED',
+    CIRCLE_TAKEOVER_REQUIRED: 'CIRCLE_TAKEOVER_REQUIRED',
+    CIRCLE_NEW_OWNER_NOT_ELIGIBLE: 'CIRCLE_NEW_OWNER_NOT_ELIGIBLE',
+    // 502: the chat server refused; nothing was deleted, a retry helps.
+    CIRCLE_TAKEOVER_FAILED: 'CIRCLE_TAKEOVER_FAILED',
+    MATRIX_ROOM_NOT_CLOSED: 'MATRIX_ROOM_NOT_CLOSED',
 };
 
 export const FETCH_SUCCESS = {

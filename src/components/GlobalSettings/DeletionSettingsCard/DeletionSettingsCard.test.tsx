@@ -620,6 +620,58 @@ describe('saving', () => {
         });
     });
 
+    describe('circles of a deleted counsellor (ORISO-Frontend#2974)', () => {
+        const CIRCLES = 'deletion.staffAccount.circles';
+        const PANEL = 'Kontolöschung · Beratende';
+
+        it('proposes a takeover by default, among the accounts, and says what that means', async () => {
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            const accounts = within(screen.getByRole('region', { name: 'Konten' }));
+            const staff = within(accounts.getByRole('group', { name: PANEL }));
+            expect(staff.getByRole('combobox')).toHaveValue('Übernahme wird vorgeschlagen');
+            expect(staff.getByText(/schlägt eine neue Leitung vor/)).toBeVisible();
+            expect(screen.getByTestId(`validity-${CIRCLES}`)).toHaveTextContent(
+                `Gilt seit ${fixtureDate} · für neue Löschungen`,
+            );
+        });
+
+        it('saves another rule with the value the card showed', async () => {
+            const user = userEvent.setup();
+            const bodies: unknown[] = [];
+            server.use(
+                http.put(URL.deletion, async ({ request }) => {
+                    bodies.push(await request.json());
+                    return HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion);
+                }),
+            );
+            showCard();
+            await screen.findByRole('group', { name: PANEL });
+            await user.click(screen.getByRole('button', { name: /bearbeiten/i }));
+            await user.click(panel(PANEL).getByRole('combobox'));
+            await user.click(await screen.findByRole('option', { name: 'Übernahme ist Pflicht' }));
+            expect(panel(PANEL).getByText(/erst löschen, wenn für jeden Kreis/)).toBeVisible();
+            await user.click(screen.getByRole('button', { name: /speichern/i }));
+            await waitFor(() =>
+                expect(bodies).toEqual([
+                    {
+                        changes: [{ key: CIRCLES, value: 'TAKEOVER_REQUIRED', expectedValue: 'TAKEOVER_PROPOSED' }],
+                        preset: null,
+                    },
+                ]),
+            );
+        });
+
+        it('leaves the panel out while the UserService does not know the setting', async () => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion = { settings: data.deletion!.settings.filter((setting) => setting.key !== CIRCLES) };
+            server.use(...serve(data));
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(screen.queryByRole('group', { name: PANEL })).not.toBeInTheDocument();
+        });
+    });
+
     it('applies a preset to every store and names it in the deletion request', async () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         const sent: Record<string, unknown> = {};

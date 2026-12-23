@@ -40,8 +40,24 @@ export interface DeletionSetting {
     offAllowed?: boolean;
 }
 
+/**
+ * What happens to the self-help circles of a counsellor whose account is deleted
+ * (ORISO-Frontend#2974). The one value of the card that is a choice and not a period.
+ */
+export const STAFF_CIRCLES_KEY = 'deletion.staffAccount.circles';
+export const STAFF_CIRCLE_RULES = ['TAKEOVER_REQUIRED', 'TAKEOVER_PROPOSED', 'ALWAYS_DELETE'] as const;
+export type StaffCircleRule = (typeof STAFF_CIRCLE_RULES)[number];
+
+export interface StaffCirclesSetting
+    extends Omit<DeletionSetting, 'key' | 'value' | 'defaultValue' | 'min' | 'max' | 'offAllowed'> {
+    key: typeof STAFF_CIRCLES_KEY;
+    value: StaffCircleRule;
+    defaultValue: StaffCircleRule;
+    allowedValues?: StaffCircleRule[];
+}
+
 export interface DeletionSettings {
-    settings: DeletionSetting[];
+    settings: (DeletionSetting | StaffCirclesSetting)[];
 }
 
 export const DELETION_PRESETS = ['KDG_DEFAULTS', 'DSGVO_DEFAULTS'] as const;
@@ -52,7 +68,7 @@ export interface DeletionSettingsUpdate {
      * `expectedValue` is the value the card showed. The UserService refuses the whole save with 409
      * when the stored value is no longer the same, so a second admin cannot overwrite it unseen.
      */
-    changes: { key: DeletionSettingKey; value: string; expectedValue: string }[];
+    changes: { key: DeletionSettingKey | typeof STAFF_CIRCLES_KEY; value: string; expectedValue: string }[];
     /** The preset the platform admin clicked; null for a change of single values. */
     preset: DeletionPreset | null;
 }

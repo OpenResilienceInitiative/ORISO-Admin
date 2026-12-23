@@ -1,12 +1,16 @@
 import type { AccountInactivitySettings } from '../../../types/AccountInactivitySettings';
 import {
     DELETION_SETTING_KEYS,
+    STAFF_CIRCLE_RULES,
+    STAFF_CIRCLES_KEY,
     type DeletionAppliesTo,
     type DeletionPreset,
     type DeletionSetting,
     type DeletionSettingKey,
     type DeletionSettings,
     type DeletionSettingsUpdate,
+    type StaffCircleRule,
+    type StaffCirclesSetting,
 } from '../../../types/DeletionSettings';
 import type { SessionPolicy, SessionPolicySettings } from '../../../types/SessionPolicySettings';
 import type { TemporaryAccountSettings } from '../../../types/TemporaryAccountSettings';
@@ -128,6 +132,8 @@ export interface DeletionCardValues {
     accountInactivity?: AccountInactivityValues;
     temporaryAccounts?: TemporaryAccountValues;
     deletion?: Partial<Record<DeletionSettingKey, DeletionPeriod>>;
+    /** Missing while the UserService does not know the setting. No profile holds a value for it. */
+    staffCircles?: StaffCircleRule;
     sessionPolicy?: Partial<Record<SessionGroup, SessionPolicy>>;
 }
 
@@ -195,7 +201,14 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
 const isDeletionKey = (key: string): key is DeletionSettingKey => DELETION_SETTING_KEYS.some((known) => known === key);
 
 export const deletionSettingOf = (data: DeletionSettings | undefined, key: DeletionSettingKey) =>
-    data?.settings.find((setting) => setting.key === key);
+    data?.settings.find((setting): setting is DeletionSetting => setting.key === key);
+
+export const staffCirclesSettingOf = (data: DeletionSettings | undefined) =>
+    data?.settings.find((setting): setting is StaffCirclesSetting => setting.key === STAFF_CIRCLES_KEY);
+
+/** The rule a stored or selected value stands for; undefined for one this Admin does not know. */
+export const staffCircleRuleOf = (value: unknown): StaffCircleRule | undefined =>
+    STAFF_CIRCLE_RULES.find((rule) => rule === value);
 
 export const sessionGroupsOf = (policy: SessionPolicyWithAdmin | undefined): SessionGroup[] =>
     policy ? SESSION_GROUPS.filter((group) => policy[group] !== undefined) : [];
@@ -220,6 +233,7 @@ export const valuesOf = (data: DeletionCardData): DeletionCardValues => {
             chatInactivityDays: data.temporaryAccounts.chatInactivityDays,
         },
         deletion: data.deletion ? deletion : undefined,
+        staffCircles: staffCircleRuleOf(staffCirclesSettingOf(data.deletion)?.value),
         sessionPolicy: policy && Object.fromEntries(sessionGroupsOf(policy).map((group) => [group, policy[group]])),
     };
 };
@@ -284,6 +298,8 @@ export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset)
                     isoToPeriod(target.deletion[key]),
                 ]),
             ),
+        // Whether a circle outlives its owner is no retention period: a preset leaves the choice alone.
+        staffCircles: values.staffCircles,
         sessionPolicy:
             sessionPolicy &&
             Object.fromEntries(
@@ -309,9 +325,10 @@ export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset)
  * A preset is checked against it before any store is written, as a manual edit is.
  */
 export const firstOutOfRange = (data: DeletionCardData, target: DeletionCardValues): DeletionSetting | undefined =>
-    data.deletion?.settings.find((setting) => {
+    data.deletion?.settings.find((setting): setting is DeletionSetting => {
+        if (!isDeletionKey(setting.key)) return false;
         const period = target.deletion?.[setting.key];
-        return period !== undefined && !isAllowed(setting, period);
+        return period !== undefined && !isAllowed(setting as DeletionSetting, period);
     });
 
 /* ------------------------------------------------------------------ save plan */
@@ -332,9 +349,12 @@ export interface DeletionSavePlan {
 
 /** Whether two answers of the deletion store hold the same values (durations compared by length). */
 export const sameDeletionValues = (a: DeletionSettings, b: DeletionSettings) => {
-    const left = valuesOf({ deletion: a }).deletion;
-    const right = valuesOf({ deletion: b }).deletion;
-    return DELETION_SETTING_KEYS.every((key) => left[key] === right[key]);
+    const left = valuesOf({ deletion: a });
+    const right = valuesOf({ deletion: b });
+    return (
+        left.staffCircles === right.staffCircles &&
+        DELETION_SETTING_KEYS.every((key) => left.deletion?.[key] === right.deletion?.[key])
+    );
 };
 
 /**
@@ -393,13 +413,20 @@ export const planSave = (
 
     if (base.deletion && target.deletion) {
         const nextDeletion = target.deletion;
-        const changes = DELETION_SETTING_KEYS.flatMap((key) => {
+        const changes: DeletionSettingsUpdate['changes'] = DELETION_SETTING_KEYS.flatMap((key) => {
             const after = nextDeletion[key];
             const before = current.deletion?.[key];
             return after !== undefined && before !== undefined && before !== after
                 ? [{ key, value: periodToIso(after), expectedValue: periodToIso(before) }]
                 : [];
         });
+        if (current.staffCircles && target.staffCircles && current.staffCircles !== target.staffCircles) {
+            changes.push({
+                key: STAFF_CIRCLES_KEY,
+                value: target.staffCircles,
+                expectedValue: current.staffCircles,
+            });
+        }
         // The UserService refuses an empty list of changes; the preset is logged with the values it sets.
         if (changes.length > 0) {
             plan.deletion = { changes, preset };
