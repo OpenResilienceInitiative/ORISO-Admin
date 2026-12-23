@@ -144,9 +144,9 @@ interface DeletionPresetValues {
  * ADR-049 D7: the two profiles, one click each. DSGVO column → GDPR defaults, KDG column → KDG
  * defaults. Durations as java.time.Duration writes them (12 months = 365 days). The values are
  * proposals awaiting legal review. A forgotten live chat ends after the same time in both, because no
- * rule sets it. The case handover period is the same in both, because the DSFA
- * sets it (12 months, UserService#1115). Where "stay signed in" is off, the maximum is not part of the
- * profile and keeps its stored value.
+ * rule sets it. The case handover period is the same in both: the ADR sets 12 months, above the
+ * six-month minimum the DSFA names (UserService#1115). Where "stay signed in" is off, the maximum is
+ * not part of the profile and keeps its stored value.
  */
 export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues> = {
     KDG_DEFAULTS: {
@@ -428,12 +428,13 @@ export const configurationLogKey = {
 export const APPLIES_TO = {
     accountInactivity: {
         askerMonths: 'NEW_ADVICE_SEEKERS',
-        consultantMonths: 'STAFF_IMMEDIATELY',
-        otherMonths: 'STAFF_IMMEDIATELY',
+        // The UserService fixes the period when it creates the account, for staff too.
+        consultantMonths: 'NEW_ACCOUNTS',
+        otherMonths: 'NEW_ACCOUNTS',
     },
     temporaryAccounts: 'NEW_ADVICE_SEEKERS',
 } as const satisfies {
-    accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], DeletionAppliesTo>;
+    accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], DeletionAppliesTo | 'NEW_ACCOUNTS'>;
     temporaryAccounts: DeletionAppliesTo;
 };
 

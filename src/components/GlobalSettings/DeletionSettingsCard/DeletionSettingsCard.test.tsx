@@ -155,9 +155,46 @@ describe('each value', () => {
         expect(screen.getByTestId('validity-deletion.chatType.INTERNAL_GROUP_CHAT.retention')).toHaveTextContent(
             '· sofort für Beratende',
         );
-        expect(screen.getByTestId('validity-accountInactivity.consultantMonths')).toHaveTextContent(
-            'sofort für Beratende',
+    });
+
+    // UserService fixes an account's period when it creates the account, for staff too.
+    it('says that account periods reach newly created accounts only, and names no log', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        ['consultantMonths', 'otherMonths'].forEach((field) =>
+            expect(screen.getByTestId(`validity-accountInactivity.${field}`)).toHaveTextContent(
+                /^nur für neu angelegte Konten$/,
+            ),
         );
+        expect(screen.getByTestId('validity-accountInactivity.askerMonths')).toHaveTextContent(
+            /^für neue Ratsuchende$/,
+        );
+        expect(screen.getByTestId('validity-temporaryAccounts.chatInactivityDays')).toHaveTextContent(
+            /^für neue Ratsuchende$/,
+        );
+    });
+
+    it('says what happens to inactive accounts: advice seekers deleted, other roles locked', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        const accounts = screen.getByRole('region', { name: 'Konten' });
+        expect(accounts).toHaveTextContent('Die Kontenprüfung läuft nur, wenn der Betrieb sie eingeschaltet hat');
+        expect(accounts).toHaveTextContent('Im Prüfmodus werden Fälle nur gezählt');
+        expect(accounts).toHaveTextContent('gelten nur für neu angelegte Personen');
+        expect(accounts).toHaveTextContent('keine Warnung');
+        expect(accounts).not.toHaveTextContent(/Erinnerung|vorher informiert/);
+        expect(panel('Inaktive Konten · Ratsuchende').getByText(/nur mit der Rolle Ratsuchende/)).toBeVisible();
+        expect(panel('Inaktive Konten · Beratende').getByText(/gesperrt, nicht gelöscht/)).toBeVisible();
+        expect(panel('Inaktive Konten · Sonstige Personen').getByText(/gesperrt, nicht gelöscht/)).toBeVisible();
+    });
+
+    it.each([
+        ['de', /neu angelegte Konten/],
+        ['en', /newly created accounts/],
+    ])('excepts account periods where it says changes reach staff at once (%s)', async (language, exception) => {
+        await i18n.changeLanguage(language);
+        expect(i18n.t('globalSettings.deletion.preset.confirm.content', { profile: 'X' })).toMatch(exception);
+        expect(i18n.t('globalSettings.deletion.help.slide.scope.body')).toMatch(exception);
     });
 
     it('builds the configuration log address with the value as filter', () => {
@@ -673,7 +710,7 @@ describe('saving', () => {
         expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\. Jemand hat/)).toBeVisible();
         await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
         expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(12);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(12);
     });
 
     it('keeps the unsaved part of a draft after a partial save and sends only that on retry', async () => {
@@ -702,7 +739,7 @@ describe('saving', () => {
         const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
         await userEvent.clear(readWindow);
         await userEvent.type(readWindow, '7');
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -710,7 +747,7 @@ describe('saving', () => {
 
         // The card reopens with the draft; the unsaved value is still there.
         expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
         expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
 
         inactivityAnswer = 200;
@@ -746,7 +783,7 @@ describe('saving', () => {
         const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
         await userEvent.clear(readWindow);
         await userEvent.type(readWindow, '7');
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
@@ -754,7 +791,9 @@ describe('saving', () => {
             await userEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
             await waitFor(() => expect(failures).toBe(attempt));
             await screen.findByRole('button', { name: 'Speichern' });
-            expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+            expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(
+                9,
+            );
         };
         await failAndCheckDraft(1);
         await failAndCheckDraft(2);
@@ -776,7 +815,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -784,9 +823,9 @@ describe('saving', () => {
 
         expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
         await waitFor(() =>
-            expect(panel('Inaktive Konten · Beratende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(6),
+            expect(panel('Inaktive Konten · Beratende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(6),
         );
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
 
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
@@ -835,7 +874,7 @@ describe('draft base', () => {
         const full = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card({ ...full, deletion: undefined }, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
@@ -858,7 +897,7 @@ describe('draft base', () => {
         });
         const { rerender } = render(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         const after = deletionFixture('DSGVO_DEFAULTS');
@@ -871,7 +910,7 @@ describe('draft base', () => {
         act(() => fail!());
 
         await screen.findByRole('button', { name: 'Speichern' });
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
     });
 
     it('retries against a newer snapshot that arrives after a failed save whose readback brought nothing', async () => {
@@ -1052,7 +1091,7 @@ describe('loading', () => {
         expect(panel('Beratende').getByLabelText('Höchstens (Tage)')).toHaveValue(30);
 
         await userEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Löschen nach (Monaten)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
