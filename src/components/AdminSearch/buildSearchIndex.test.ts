@@ -24,6 +24,11 @@ describe('buildSearchIndex: what each role may find', () => {
         expect(has(list, 'legal:imprint')).toBe(true);
     });
 
+    // ADR-049 D4: they read the deletion rules on their own page.
+    it.each(['tenant', 'agency'] as const)('lets a %s admin find the deletion rules', (role) => {
+        expect(ids({ role, singleDomain: true })).toContain('deletion:rules@settings:deletion');
+    });
+
     it('shows a Beratungsstellen admin only what the navigation shows', () => {
         const list = ids({ role: 'agency', singleDomain: true });
 

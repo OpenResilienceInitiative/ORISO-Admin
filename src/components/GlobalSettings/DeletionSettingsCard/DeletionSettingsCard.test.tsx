@@ -878,6 +878,41 @@ describe('draft base', () => {
         });
     });
 
+    it('keeps following after a recovery that only brought the store that was saved', async () => {
+        const plans: DeletionSavePlan[] = [];
+        let fail: (() => void) | undefined;
+        const onSave = vi.fn((plan: DeletionSavePlan, options?: { onError?: () => void }) => {
+            plans.push(plan);
+            fail = options?.onError;
+        });
+        const before = deletionFixture('DSGVO_DEFAULTS');
+        const { rerender } = render(card(before, onSave));
+        await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        await userEvent.clear(asker);
+        await userEvent.type(asker, '9');
+        const call = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        await userEvent.clear(call);
+        await userEvent.type(call, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(plans).toHaveLength(1));
+
+        // Account inactivity was saved; the guest accounts failed and so did reading them back.
+        const partial = deletionFixture('DSGVO_DEFAULTS');
+        partial.accountInactivity = { ...partial.accountInactivity!, askerMonths: 9, revision: 20 };
+        act(() => fail!());
+        await screen.findByRole('button', { name: 'Speichern' });
+        rerender(card(partial, onSave));
+
+        // Their newer state arrives later, while the draft is still open.
+        const after = { ...partial, temporaryAccounts: { ...partial.temporaryAccounts!, revision: 6 } };
+        rerender(card(after, onSave));
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        await waitFor(() => expect(plans).toHaveLength(2));
+        expect(plans[1].temporaryAccounts).toMatchObject({ callDeleteAfterMinutes: 10, revision: 6 });
+        expect(plans[1].accountInactivity).toBeUndefined();
+    });
+
     /** Changes the consultants' maximum to 10 days, fails the save, then another admin's "off" arrives. */
     const switchedOffMeanwhile = async (onSave: ReturnType<typeof vi.fn>) => {
         const before = deletionFixture('DSGVO_DEFAULTS');
