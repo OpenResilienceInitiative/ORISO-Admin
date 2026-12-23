@@ -3,11 +3,6 @@ import { counselorEndpoint } from '../../appConfig';
 import { CounselorData } from '../../types/counselor';
 import { normaliseAvatarValue } from '../../utils/counsellorAvatar';
 
-/**
- * add new counselor
- * @param counselorData
- * @return data
- */
 const parseTopicIds = (counselorData: Record<string, any>): number[] | undefined => {
     const topics = counselorData?.topicIds || counselorData?.topics;
     const topicIds = topics

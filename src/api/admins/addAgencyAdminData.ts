@@ -4,11 +4,6 @@ import { AdminData } from '../../types/admin';
 import { putAgenciesForAgencyAdmin } from '../agency/putAgenciesForAdmin';
 import { parseHalResponse } from '../../utils/parseHalResponse';
 
-/**
- * add new admin
- * @param adminData
- * @return data
- */
 export const addAgencyAdminData = (adminData: Record<string, any>): Promise<AdminData> => {
     const { firstname, lastname, email, username, twoFactorAuth, tenantId, password, contactEmail } = adminData;
 

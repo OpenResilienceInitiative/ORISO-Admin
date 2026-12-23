@@ -2,10 +2,6 @@ import { topicEndpoint } from '../../appConfig';
 
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
 
-/**
- * retrieve all needed agency data
- * @return {Promise}
- */
 const getTopicByTenantData = () => {
     return fetchData({
         url: `${topicEndpoint}`,

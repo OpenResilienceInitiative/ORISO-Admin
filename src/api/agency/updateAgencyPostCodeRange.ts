@@ -2,15 +2,9 @@ import { FETCH_ERRORS, fetchData } from '../fetchData';
 import { agencyPostcodeRangeEndpointBase } from '../../appConfig';
 import { PostCodeRange } from './getAgencyPostCodeRange';
 
-/**
- * add new agency postcode range
- * @param agencyData
- * @return data
- */
 const updateAgencyPostCodeRange = (id: string, postCodesForm: PostCodeRange[], method: string) => {
     const postcodeRangeTmp = postCodesForm?.map((postCode) => `${postCode.from}-${postCode.until}`).join(';');
     const postcodeRange = `${postcodeRangeTmp || '00000-99999'};`;
-    // const postcodeRange = getPostCodeRangeRequestBodyFromForm(formData);
     if (method === 'POST') {
         return fetchData({
             url: `${agencyPostcodeRangeEndpointBase}/${id}`,

@@ -83,9 +83,6 @@ export const useUserRolesToPermission = () => {
     const { roles, isSuperAdmin, isTenantScopedAdmin } = useUserRoles();
     const { settings } = useAppConfigContext();
 
-    // console.log('🔍 useUserRolesToPermission: roles:', roles);
-    // console.log('🔍 useUserRolesToPermission: settings:', settings);
-
     const singleCanEditLegalText =
         !settings.multitenancyWithSingleDomainEnabled || settings.legalContentChangesBySingleTenantAdminsAllowed;
     const isMultiTenancyWithSingleDomain = settings.multitenancyWithSingleDomainEnabled;
@@ -164,11 +161,9 @@ export const useUserRolesToPermission = () => {
     };
 
     const filteredRoles = getEffectivePermissionRoles(roles);
-    // console.log('🔍 useUserRolesToPermission: filteredRoles:', filteredRoles);
 
     const mergedPermissions = mergeUserPermissions(...filteredRoles.map((role) => permissions[role]));
     const finalPermissions = enforceRestrictedAgencyAdminCeiling(mergedPermissions, filteredRoles);
-    // console.log('🔍 useUserRolesToPermission: finalPermissions:', finalPermissions);
 
     return finalPermissions;
 };

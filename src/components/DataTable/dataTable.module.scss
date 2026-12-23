@@ -88,7 +88,7 @@
     background: var(--m3-surface-container, #f0edee);
 }
 
-/* ── Loading skeleton ────────────────────────────────────────────────────── */
+/* Loading skeleton */
 .skeletonBar {
     display: block;
     width: 72%;
@@ -119,7 +119,7 @@
     }
 }
 
-/* ── Empty state slot ────────────────────────────────────────────────────── */
+/* Empty state slot */
 .empty {
     display: grid;
     padding: 48px 24px;
@@ -127,7 +127,7 @@
     text-align: center;
 }
 
-/* ── Footer slot (pagination) ────────────────────────────────────────────── */
+/* Footer slot (pagination) */
 .footer {
     border-top: 1px solid var(--admin-table-border, #eae7e8);
     background: var(--admin-table-footer-surface, var(--m3-surface-container-highest, #e4e2e2));

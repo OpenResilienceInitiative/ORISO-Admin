@@ -596,10 +596,8 @@ export const TraegerSeesNoTemplateAction: Story = {
     },
 };
 
-/* ------------------------------------------------------------------------------------ */
 /* Träger → Beratungsstellen: the same dialog one rung down (ORISO-AgencyService#303).   */
 /* In the app `TraegerLegalText` switches `offerTemplatesToAgencies` on (#1070).          */
-/* ------------------------------------------------------------------------------------ */
 
 const TRAEGER_ID = 7;
 const traegerDraft: TenantLegalDraft = { ...savedPlatformDraft, revision: '41:3' };

@@ -24,11 +24,6 @@ async function createTopic(topicDataRequestBody: string) {
     });
 }
 
-/**
- * add new topic
- * @param topicData
- * @return data
- */
 async function addTopicData(topicData: Record<string, any>) {
     const topicDataRequestBody = buildTopicDataRequestBody(topicData);
     return createTopic(topicDataRequestBody);

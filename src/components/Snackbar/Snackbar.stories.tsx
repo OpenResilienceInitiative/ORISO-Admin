@@ -263,7 +263,7 @@ const DarkFrame = () => {
 
 export const DarkScheme: Story = { render: () => <DarkFrame /> };
 
-/* ---------------------------------------------------------------- focus ring */
+/* focus ring */
 
 const TONES_WITH_CONTROLS = (['info', 'success', 'warning', 'error'] as const).map((severity) => (
     <Snackbar key={severity} message={`${severity}: keyboard focus`} severity={severity} action={action} dismissible />
@@ -322,7 +322,7 @@ export const FocusRing: Story = {
     },
 };
 
-/* ---------------------------------------------------------------- channel demo */
+/* channel demo */
 
 const ChannelButtons = ({ frameRef }: { frameRef: (element: HTMLDivElement | null) => void }) => {
     const { notify, error, success, clear } = useSnackbar();
