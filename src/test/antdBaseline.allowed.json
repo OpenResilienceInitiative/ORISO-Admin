@@ -68,8 +68,6 @@
     "src/components/GlobalSearch/GlobalSearchMenu.tsx",
     "src/components/GlobalSearch/SplitButton.stories.tsx",
     "src/components/GlobalSearch/SplitButton.tsx",
-    "src/components/GlobalSettings/AccountInactivitySettingsCard/AccountInactivitySettingsCard.test.tsx",
-    "src/components/GlobalSettings/AccountInactivitySettingsCard/index.tsx",
     "src/components/GlobalSettings/ChatMessageSettingsCard/ChatMessageSettingsCard.test.tsx",
     "src/components/GlobalSettings/ChatMessageSettingsCard/index.tsx",
     "src/components/GlobalSettings/ChatRecoverySettingsCard/index.tsx",

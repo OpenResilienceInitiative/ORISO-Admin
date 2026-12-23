@@ -28,8 +28,7 @@ import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
 import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRecoverySettingsCard';
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
-import { AccountInactivitySettingsCardContainer } from '../../components/GlobalSettings/AccountInactivitySettingsCard';
-import { SessionPolicySettingsCardContainer } from '../../components/GlobalSettings/SessionPolicySettingsCard';
+import { DeletionSettingsCardContainer } from '../../components/GlobalSettings/DeletionSettingsCard';
 import { OneTopicPerAgencySettingsCardContainer } from '../../components/GlobalSettings/OneTopicPerAgencySettingsCard';
 import { SupportEmailSettingsCardContainer } from '../../components/GlobalSettings/SupportEmailSettingsCard';
 import { CounsellorTutorialSettingsCardContainer } from '../../components/GlobalSettings/CounsellorTutorialSettingsCard';
@@ -95,13 +94,9 @@ export const GlobalLoginSettingsPage = () => {
                 <CardGrid.Item>
                     <TranslationApiKeysCardContainer />
                 </CardGrid.Item>
-                {isSuperAdmin && (
-                    <CardGrid.Item>
-                        <AccountInactivitySettingsCardContainer />
-                    </CardGrid.Item>
-                )}
-                {/* ORISO-Admin#1241: temporary guest accounts and their messages, next to the
-                    account-inactivity card. Platform admin only. */}
+                {/* ORISO-Admin#1241: temporary guest accounts and their messages. Platform admin only.
+                    It stays beside the "Löschen" card: the password field and the message choice
+                    are not deletion settings. */}
                 {isSuperAdmin && <TemporaryAccountSettingsCardsContainer />}
                 {isSuperAdmin && (
                     <CardGrid.Item>
@@ -116,11 +111,11 @@ export const GlobalLoginSettingsPage = () => {
                         />
                     </CardGrid.Item>
                 )}
-                {/* ORISO-Admin#1623: inactivity sign-out and "stay signed in" per user type, with
-                    the change log. Platform admin only; the TenantService enforces the same. */}
+                {/* ORISO-Admin#1367 (ADR-049 D8): one "Löschen" card for every deletion period, the
+                    account inactivity and the sign-in rules (formerly two cards of their own). */}
                 {isSuperAdmin && (
-                    <CardGrid.Item span={2}>
-                        <SessionPolicySettingsCardContainer />
+                    <CardGrid.Item span={3}>
+                        <DeletionSettingsCardContainer />
                     </CardGrid.Item>
                 )}
                 {/* OBP #93: global statistics settings with their change protocol. Platform

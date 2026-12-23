@@ -18,8 +18,6 @@ const defaults: TemporaryAccountSettings = {
     chatInactivityDays: 30,
     hidePasswordField: false,
     messageRetention: 'GUEST_DECIDES',
-    liveChatRetentionHours: 48,
-    liveChatEndAfterHours: 6,
     revision: 0,
 };
 const server = setupServer(http.get(ENDPOINT, () => HttpResponse.json(defaults)));
@@ -57,13 +55,6 @@ const guestCard = async () =>
 const messagesCard = async () =>
     within(
         (await screen.findByText('Nachrichten von temporären Konten')).closest(
-            '.ant-card, section, article, [data-admin-card-grid-item]',
-        ) as HTMLElement,
-    );
-
-const liveChatCard = async () =>
-    within(
-        (await screen.findByText('Live-Chats beenden und löschen')).closest(
             '.ant-card, section, article, [data-admin-card-grid-item]',
         ) as HTMLElement,
     );
@@ -128,62 +119,13 @@ it('saves the retention mode with the lifetimes the server confirmed', async () 
     });
 });
 
-it('saves both live chat periods and says they apply to running and ended chats', async () => {
-    let stored = { ...defaults, chatInactivityDays: 7, revision: 4 };
-    const payloads: unknown[] = [];
-    server.use(
-        http.get(ENDPOINT, () => HttpResponse.json(stored)),
-        http.put(ENDPOINT, async ({ request }) => {
-            const body = (await request.json()) as typeof stored;
-            payloads.push(body);
-            stored = { ...body, revision: stored.revision + 1 };
-            return HttpResponse.json(stored);
-        }),
-    );
-    showCards();
-    const card = await liveChatCard();
-    expect(card.getByText(/Gilt auch für laufende und schon beendete Live-Chats/)).toBeVisible();
-    await userEvent.click(card.getByRole('button', { name: 'Bearbeiten' }));
-    const hours = screen.getByLabelText(/Spätestens löschen nach \(Stunden nach dem Ende\)/);
-    expect(hours).toHaveValue(48);
-    const end = screen.getByLabelText(/Vergessene Chats beenden nach/);
-    expect(end).toHaveValue(6);
-    await userEvent.clear(end);
-    await userEvent.type(end, '3');
-    await userEvent.clear(hours);
-    await userEvent.type(hours, '24');
-    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(payloads).toHaveLength(1));
-    expect(payloads[0]).toEqual({
-        ...defaults,
-        chatInactivityDays: 7,
-        liveChatEndAfterHours: 3,
-        liveChatRetentionHours: 24,
-        revision: 4,
-    });
-});
-
-it('shows only the deletion period while the server does not know the end of forgotten chats', async () => {
-    server.use(http.get(ENDPOINT, () => HttpResponse.json({ ...defaults, liveChatEndAfterHours: undefined })));
-    showCards();
-    expect(await screen.findByLabelText(/Stunden nach dem Ende/)).toHaveValue(48);
-    expect(screen.queryByLabelText(/Vergessene Chats beenden nach/)).not.toBeInTheDocument();
-});
-
-it('leaves the live chat card out while the server does not know the setting', async () => {
-    server.use(http.get(ENDPOINT, () => HttpResponse.json({ ...defaults, liveChatRetentionHours: undefined })));
-    showCards();
-    expect(await screen.findByLabelText(/Löschen nach dem Auflegen/)).toHaveValue(15);
-    expect(screen.queryByText('Live-Chats beenden und löschen')).not.toBeInTheDocument();
-});
-
 it('marks the three lifetime fields as required, visibly and for assistive technology', async () => {
     showCards();
     const card = await guestCard();
     await userEvent.click(await card.findByRole('button', { name: 'Bearbeiten' }));
     const fields = [
         screen.getByLabelText(/Löschen nach dem Auflegen/),
-        screen.getByLabelText(/Spätestens löschen nach \(Stunden\)/),
+        screen.getByLabelText(/Spätestens löschen nach \(Stunden/),
         screen.getByLabelText(/Spätestens löschen nach \(Tage ohne Aktivität/),
     ];
     fields.forEach((field) => {
@@ -194,7 +136,7 @@ it('marks the three lifetime fields as required, visibly and for assistive techn
 
 it.each([
     ['Löschen nach dem Auflegen', '0', 'Geben Sie eine ganze Zahl von 1 bis 1440 ein.'],
-    [String.raw`Spätestens löschen nach \(Stunden\)`, '25', 'Geben Sie eine ganze Zahl von 1 bis 24 ein.'],
+    [String.raw`Spätestens löschen nach \(Stunden`, '25', 'Geben Sie eine ganze Zahl von 1 bis 24 ein.'],
     [String.raw`Spätestens löschen nach \(Tage ohne Aktivität`, '366', 'Geben Sie eine ganze Zahl von 1 bis 365 ein.'],
 ])('rejects %s = %s without sending it', async (label, value, errorMessage) => {
     let saved = false;
