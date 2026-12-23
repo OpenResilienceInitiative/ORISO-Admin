@@ -143,9 +143,9 @@ interface DeletionPresetValues {
 /**
  * ADR-049 D7: the two profiles, one click each. DSGVO column → GDPR defaults, KDG column → KDG
  * defaults. Durations as java.time.Duration writes them (12 months = 365 days). The values are
- * proposals awaiting legal review; the case handover period is the same in both, because the DSFA
- * sets it (12 months, UserService#1115). Where "stay signed in" is off, the maximum is not part of the
- * profile and keeps its stored value.
+ * proposals awaiting legal review; the case handover period is the same in both: the ADR sets
+ * 12 months, above the six-month minimum the DSFA names (UserService#1115). Where "stay signed in"
+ * is off, the maximum is not part of the profile and keeps its stored value.
  */
 export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues> = {
     KDG_DEFAULTS: {
