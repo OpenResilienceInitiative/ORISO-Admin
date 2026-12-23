@@ -11,6 +11,7 @@ import type {
     AccountInviteStatus,
     AccountInviteTargetRole,
 } from '../../../api/accountInvites/accountInvites';
+import type { DpaConfirmation } from '../../../api/accountInvites/dpaConfirmations';
 import { ReactComponent as EmptyStateIcon } from '../../../resources/img/svg/oriso/empty_state_96px.svg';
 import {
     DataTable,
@@ -35,6 +36,8 @@ import {
 } from '../inviteModel';
 import { RoleChip } from './RoleChip';
 import { RowChipMenu } from './RowChipMenu';
+import type { HeldDpaConfirmation } from '../DpaConfirmationDialog';
+import { DpaConfirmationChip } from './DpaConfirmationChip';
 import {
     countLifecyclePhases,
     derivePhases,
@@ -214,6 +217,10 @@ export interface InviteProgressBoardProps {
     onRoleChange?: (invite: AccountInviteDTO, role: InviteRole) => void;
     /** Adds a role to an existing account ("+ auch BST-Admin"). */
     onRoleAdd?: (invite: AccountInviteDTO, role: InviteRole) => void;
+    /** Contract confirmation mails by invite id (ORISO-Admin#1624); a self-signing Träger has none. */
+    dpaConfirmations?: Record<number, DpaConfirmation>;
+    /** Opens the actions of a held confirmation. */
+    onDpaConfirmationOpen?: (confirmation: HeldDpaConfirmation) => void;
     /** Invite ids whose role is being saved right now. */
     roleSavingIds?: number[];
     /** The server's tile counts over every page of the tab; without them the board counts its rows. */
@@ -366,6 +373,8 @@ export const InviteProgressBoard = ({
     onRoleChange,
     onRoleAdd,
     roleSavingIds = [],
+    dpaConfirmations,
+    onDpaConfirmationOpen,
     tileCounts,
     toolbarSearch,
     toolbarActions,
@@ -707,6 +716,14 @@ export const InviteProgressBoard = ({
                             {queueProblemCopy(invite, t).badge}
                         </span>
                     </M3Tooltip>
+                )}
+                {dpaConfirmations?.[invite.id] && (
+                    <DpaConfirmationChip
+                        confirmation={dpaConfirmations[invite.id]}
+                        displayName={displayName}
+                        formatDate={formatDate}
+                        onOpen={onDpaConfirmationOpen}
+                    />
                 )}
             </>
         );

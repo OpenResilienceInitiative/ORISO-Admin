@@ -32,6 +32,7 @@ const okHandlers = (settings: Record<string, unknown>) => [
 // The platform admin also loads the superadmin-only cards. `dpia` must precede TENANT_ADMIN,
 // whose `:id` would otherwise answer it with a tenant.
 const platformAdminHandlers = [
+    http.get('*/service/tenantadmin/platform-legal-note', () => HttpResponse.json({ imprint: {}, dataProtection: {} })),
     http.get('*/service/tenantadmin/dpia', () => HttpResponse.json({})),
     http.get('*/service/tenantadmin/translation/keys', () => HttpResponse.json({})),
     http.get('*/service/tenantadmin/controls/account-inactivity', () =>
