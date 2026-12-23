@@ -87,6 +87,48 @@ describe('useDeletionSettings saving', () => {
         expect(queryClient.getQueryData(SESSION_POLICY_SETTINGS_QUERY_KEY)).toEqual(policyAnswer);
     });
 
+    it('waits for each answer and stops at the store that fails', async () => {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        );
+        mocks.getDeletion.mockResolvedValue(dsgvo.deletion);
+        const { result } = renderHook(() => useDeletionSettings(), { wrapper });
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+        let answerDeletion: (value: unknown) => void = () => undefined;
+        mocks.updateDeletion.mockReturnValueOnce(
+            new Promise((resolve) => {
+                answerDeletion = resolve;
+            }),
+        );
+        mocks.updateInactivity.mockRejectedValueOnce(new Error(FETCH_ERRORS.CONFLICT));
+        const onError = vi.fn();
+        act(() =>
+            result.current.save(
+                {
+                    deletion: { changes: [], preset: 'KDG_DEFAULTS' },
+                    accountInactivity: kdg.accountInactivity,
+                    temporaryAccounts: kdg.temporaryAccounts,
+                    sessionPolicy: kdg.sessionPolicy,
+                },
+                { onError },
+            ),
+        );
+        await waitFor(() => expect(mocks.updateDeletion).toHaveBeenCalled());
+        expect(mocks.updateInactivity).not.toHaveBeenCalled();
+
+        // The reload after the failure reads the saved values.
+        mocks.getDeletion.mockResolvedValue(kdg.deletion);
+        await act(async () => answerDeletion(kdg.deletion));
+        await waitFor(() => expect(onError).toHaveBeenCalled());
+        const error: unknown = onError.mock.calls[0][0];
+        expect(error instanceof DeletionSaveError && error.partial).toBe(true);
+        expect(queryClient.getQueryData(DELETION_SETTINGS_QUERY_KEY)).toEqual(kdg.deletion);
+        expect(mocks.updateTemporary).not.toHaveBeenCalled();
+        expect(mocks.updateSessionPolicy).not.toHaveBeenCalled();
+    });
+
     it('leaves out a store that a reload refuses (403), but keeps the values when a reload only failed', async () => {
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const wrapper = ({ children }: { children: ReactNode }) => (

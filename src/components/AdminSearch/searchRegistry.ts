@@ -195,9 +195,10 @@ export const SEARCH_TILES: RegistryTile[] = [
     ),
     // ORISO-Admin#1367 (ADR-049 D8): one "Löschen" tile holds account inactivity and the sign-in rules.
     tile(
-        'global:deletion',
+        'deletion:rules',
         'globalSettings.deletion.title',
-        ['settings:global-config'],
+        // The platform admin has it on both pages, every other admin on the own route (ADR-049 D4).
+        ['settings:global-config', 'settings:deletion'],
         'src/components/GlobalSettings/DeletionSettingsCard/index.tsx',
         {
             fieldKeys: [

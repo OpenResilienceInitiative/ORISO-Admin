@@ -5730,7 +5730,7 @@
     "globalSettings.deletion.help.slide.scope.body": "For counsellors and admins a change applies at once. For advice seekers it applies only to what is new: new accounts, new conversations, new deletions. Whatever is running keeps its value. Periods for inactive accounts apply to newly created accounts only, for everyone. The sign-in rules are not applied yet.",
     "globalSettings.deletion.help.slide.log.title": "History in the log",
     "globalSettings.deletion.help.slide.since.title": "Since when a value applies",
-    "globalSettings.deletion.help.slide.since.body": "Under each value it says since when it applies and whom a change affects.",
+    "globalSettings.deletion.help.slide.since.body": "Under each value it says whom a change affects and, where known, since when it applies.",
     "globalSettings.deletion.help.slide.log.body": "Under each value it says since when it applies. A click on it opens the history in the configuration log.",
     "logs.filters.from": "From",
     "logs.filters.to": "To",

@@ -547,6 +547,7 @@ const SyncForm = ({
     submitted,
     onSync,
     onRebase,
+    onClosed,
     onEditingChange,
 }: {
     signature: string;
@@ -554,10 +555,16 @@ const SyncForm = ({
     submitted: { readonly current: string | undefined };
     onSync: () => void;
     onRebase: () => void;
+    onClosed: () => void;
     onEditingChange: (editing: boolean) => void;
 }) => {
     const shown = useRef<string | undefined>(undefined);
     useEffect(() => onEditingChange(editing), [editing, onEditingChange]);
+    const wasEditing = useRef(editing);
+    useEffect(() => {
+        if (wasEditing.current && !editing) onClosed();
+        wasEditing.current = editing;
+    });
     useEffect(() => {
         if (editing) {
             onRebase();
@@ -739,20 +746,26 @@ export const DeletionSettingsCard = ({
                                     // The card reopened with the draft after a failed save. What part of it
                                     // was saved is now confirmed: a retry sends only the rest.
                                     if (!rebaseAfterFailure.current) return;
-                                    // A readback that failed keeps the cached values. Then wait for a
-                                    // newer snapshot, so a retry carries the newest revision (the older
-                                    // stores) or the newest values (the deletion store, whose changes
-                                    // carry the value they expect).
+                                    // A readback can bring some stores and fail for others, which keep
+                                    // their cached values. So follow every newer snapshot while this draft
+                                    // is open: a retry carries the newest revision (the older stores) or
+                                    // the newest values (the deletion store, whose changes carry the value
+                                    // they expect).
                                     if (signature === JSON.stringify(synced.current)) return;
-                                    rebaseAfterFailure.current = false;
                                     const draft: FormValues = form.getFieldsValue(true);
                                     const oldBase = toFormValues(valuesOf(synced.current));
                                     const newBase = toFormValues(values);
-                                    setSwitchConflicts(staySignedInConflicts(draft, oldBase, newBase));
+                                    const conflicts = staySignedInConflicts(draft, oldBase, newBase);
+                                    // An undecided conflict stays when a later snapshot arrives.
+                                    setSwitchConflicts((open) => [...new Set([...open, ...conflicts])]);
                                     // Fields the user left alone take what another admin may have saved meanwhile.
                                     form.setFieldsValue(rebaseDraft(draft, oldBase, newBase));
                                     synced.current = data;
                                     setDraftBase(data);
+                                }}
+                                // Saved or cancelled: the next draft keeps its base until its own save fails.
+                                onClosed={() => {
+                                    rebaseAfterFailure.current = false;
                                 }}
                                 onEditingChange={setEditing}
                             />
