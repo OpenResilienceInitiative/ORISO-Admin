@@ -37,6 +37,7 @@ import { UserCardList } from './UserCardList';
 import { useUserTableLayout } from './useUserTableLayout';
 import { getVisibleColumns, USER_TABLE_CONFIGS } from './userTableConfigs';
 import {
+    canCancelDeletion,
     DATE_SORT_FIELD,
     displayName,
     displayUsername,
@@ -281,7 +282,7 @@ export const UserDataTable = ({
                                   },
                               ]
                             : []),
-                        ...(pending && onCancelDeletion
+                        ...(canCancelDeletion(row) && onCancelDeletion
                             ? [
                                   {
                                       key: 'cancelDeletion',
@@ -351,7 +352,7 @@ export const UserDataTable = ({
                                 />
                             </span>
                         )}
-                        {pending && onCancelDeletion && (
+                        {canCancelDeletion(row) && onCancelDeletion && (
                             <IconButton
                                 icon={<RestoreFromTrashOutlinedIcon />}
                                 ariaLabel={t('deletionWindow.cancel.action')}

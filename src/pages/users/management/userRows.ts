@@ -25,6 +25,9 @@ export const sortColumnOf = (sortBy?: string): UserSortColumn | undefined => {
 
 export const displayName = (row: CounselorData) => [row.firstname, row.lastname].filter(Boolean).join(' ');
 
+/** A deletion can be cancelled during its 48 hours; an account deleted at once has no way back. */
+export const canCancelDeletion = (row: CounselorData) => row.status === 'IN_DELETION' && !row.deletionImmediate;
+
 // Legacy rows may still hold the Base32 `enc.…` form; a broken one is shown raw.
 export const displayUsername = (username: string) => {
     try {

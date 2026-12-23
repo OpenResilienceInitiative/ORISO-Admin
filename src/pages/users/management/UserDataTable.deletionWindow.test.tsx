@@ -63,6 +63,24 @@ describe('UserDataTable deletion window actions', () => {
         expect(onPauseDeletion).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
     });
 
+    it('offers no way back for an account that was deleted at once', () => {
+        const atOnce = { ...person('1', 'IN_DELETION'), deletionImmediate: true };
+        const props = { rows: [atOnce], onCancelDeletion: vi.fn(), onPauseDeletion: vi.fn() };
+        const wide = renderTable(props);
+
+        expect(screen.queryByRole('button', { name: 'deletionWindow.cancel.action' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'deletionWindow.pause.action' })).toBeInTheDocument();
+        wide.unmount();
+
+        layout.value = 'tablet';
+        renderTable(props);
+        fireEvent.click(screen.getByRole('button', { name: 'userTable.rowMenu.label' }));
+        const menu = within(screen.getByRole('menu'));
+        expect(menu.queryByRole('menuitem', { name: 'deletionWindow.cancel.action' })).toBeNull();
+        expect(menu.getByRole('menuitem', { name: 'deletionWindow.pause.action' })).toBeInTheDocument();
+        layout.value = 'wide';
+    });
+
     it('offers nothing when the section or the caller does not allow it', () => {
         renderTable();
 
