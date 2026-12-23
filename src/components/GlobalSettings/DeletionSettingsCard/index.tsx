@@ -227,7 +227,7 @@ export const configurationLogHref = (settingKey: string, logPath = CONFIGURATION
 /**
  * ADR-049 D2 under each value: since when it applies and whom a change affects. It links to the
  * value's history in the configuration log once that tab exists. `since`: a date, null for the
- * default, undefined when the store does not report it.
+ * default, undefined when the store does not report it (then no date is shown).
  */
 const Validity = ({
     settingKey,
@@ -236,13 +236,15 @@ const Validity = ({
 }: {
     settingKey: string;
     since?: string | null;
-    appliesTo: DeletionAppliesTo;
+    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS';
 }) => {
     const { t, i18n } = useTranslation();
-    let start = t(`${PREFIX}.validity.unknown`);
+    let start: string | undefined;
     if (since === null) start = t(`${PREFIX}.validity.default`);
     else if (since) start = t(`${PREFIX}.validity.since`, { date: formatDate(since, i18n.language) });
-    const text = `${start} · ${t(`${PREFIX}.validity.${appliesTo}`)}`;
+    // The older stores report no date, and no log holds one, so only the reach of a change is named.
+    const reach = t(`${PREFIX}.validity.${appliesTo}`);
+    const text = start ? `${start} · ${reach}` : reach;
     const href = configurationLogHref(settingKey);
     if (!href) {
         return (
