@@ -5681,7 +5681,7 @@
     "globalSettings.deletion.temporary.description": "Guests from an invitation link get an account for a limited time. This is how long it stays.",
     "globalSettings.deletion.temporary.callDeleteAfterMinutes": "Delete after the call (minutes)",
     "globalSettings.deletion.temporary.callMaxLifetimeHours": "At most (hours)",
-    "globalSettings.deletion.temporary.chatInactivityDays": "Delete a chat without activity after (days)",
+    "globalSettings.deletion.temporary.chatInactivityDays": "Delete the guest account after (days without chat activity)",
     "globalSettings.deletion.chat.MAIL.title": "Mail counselling",
     "globalSettings.deletion.chat.MAIL.description": "If an advice seeker deletes this chat, counsellors can still read it and document it elsewhere.",
     "globalSettings.deletion.chat.LIVE_CHAT.title": "Live chat",
