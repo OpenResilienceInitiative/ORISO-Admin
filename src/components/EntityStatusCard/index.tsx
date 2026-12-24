@@ -30,12 +30,6 @@ const errorKey = (error: unknown, kind: EntityKind) => {
     if (error instanceof Response && error.status === 409) return 'entityStatus.error.restricted';
     return 'entityStatus.error.save';
 };
-/** ORISO-Admin#1799: only a centre with its own published legal texts can go active; a dialog says so. */
-const lacksLegalTexts = (error: unknown, kind: EntityKind) =>
-    kind === 'agency' &&
-    error instanceof Response &&
-    error.status === 400 &&
-    error.headers.get('X-Reason') === 'AGENCY_LEGAL_TEXTS_MISSING';
 
 interface LegalTextsProps {
     /** Which of the centre's own legal texts are not published yet, where known. */
@@ -81,7 +75,12 @@ export const EntityStatusCard = ({
     const [draft, setDraft] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<unknown>();
-    const legalTextsRefusal = lacksLegalTexts(saveError, entityKind);
+    // ORISO-Admin#1799: only a centre with its own published legal texts can go active; a dialog says so.
+    const legalTextsRefusal =
+        entityKind === 'agency' &&
+        saveError instanceof Response &&
+        saveError.status === 400 &&
+        saveError.headers.get('X-Reason') === 'AGENCY_LEGAL_TEXTS_MISSING';
     const stopEditing = () => {
         setEditing(false);
         setSaveError(undefined);
