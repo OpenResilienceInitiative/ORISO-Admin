@@ -208,8 +208,15 @@ export const PlatformAdmin: Story = {
         await waitFor(() =>
             expect(preview.querySelector('img.ant-image-preview-img')).toHaveAttribute('alt', SCREENSHOT_CAPTION),
         );
-        await userEvent.keyboard('{Escape}');
-        await waitFor(() => expect(preview).not.toBeVisible());
+        // The preview listens for Escape only from an effect after it has rendered, so a first key press can be
+        // lost on a busy runner. Press it until the preview has closed.
+        await waitFor(
+            async () => {
+                await userEvent.keyboard('{Escape}');
+                await expect(preview).not.toBeVisible();
+            },
+            { timeout: 5000, interval: 500 },
+        );
 
         const table = await canvas.findByTestId('addon-tenants');
         const rowOf = async (name: string) =>

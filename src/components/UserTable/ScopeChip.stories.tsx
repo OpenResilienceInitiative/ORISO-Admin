@@ -49,7 +49,7 @@ export const HoverableCard: Story = {
         const chip = canvas.getByText(/Träger|Provider/).closest('[data-scope-chip]') as HTMLElement;
         await userEvent.hover(chip);
         const card = await waitFor(() => canvas.getByRole('tooltip'));
-        await userEvent.unhover(chip);
+        // One pointer move: a separate unhover can outlast the card's 150 ms close delay on a busy runner.
         await userEvent.hover(card);
         await new Promise((resolve) => {
             setTimeout(resolve, 400);

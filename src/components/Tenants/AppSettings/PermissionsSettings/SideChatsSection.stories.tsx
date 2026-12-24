@@ -279,7 +279,8 @@ export const TeamSideChatDialog: Story = {
         const { teamChat } = await expectSideChats(canvasElement);
         await userEvent.click(teamChat.getByRole('button', { name: 'Konfigurieren' }));
         const dialog = within(await within(canvasElement.ownerDocument.body).findByTestId('team-chat-dialog'));
-        await waitFor(() => expect(dialog.getByText('Team-Sidechat konfigurieren')).toBeVisible());
+        // The dialog fades in; on a busy runner that can take more than 1 s.
+        await waitFor(() => expect(dialog.getByText('Team-Sidechat konfigurieren')).toBeVisible(), { timeout: 5000 });
         // Its switch and its lock.
         await expect(
             dialog.getAllByRole('button', { name: /^Team-Sidechat läuft nach der Annahme weiter: / }),

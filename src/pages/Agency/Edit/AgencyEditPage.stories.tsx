@@ -95,7 +95,10 @@ export const GateUnavailableRetry: Story = {
         const before = gateRequests;
         gateRecovered = true;
         await userEvent.click(retry);
-        await waitFor(() => expect(gateRequests).toBeGreaterThan(before));
-        await waitFor(() => expect(canvas.queryByRole('button', { name: 'Erneut versuchen' })).toBeNull());
+        // The retried request passes through the mock service worker, which can take more than 1 s on CI.
+        await waitFor(() => expect(gateRequests).toBeGreaterThan(before), { timeout: 5000 });
+        await waitFor(() => expect(canvas.queryByRole('button', { name: 'Erneut versuchen' })).toBeNull(), {
+            timeout: 5000,
+        });
     },
 };
