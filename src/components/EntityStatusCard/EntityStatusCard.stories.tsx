@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved
-import { expect, userEvent, within, waitFor } from 'storybook/test';
+import { expect, fn, screen, userEvent, within, waitFor } from 'storybook/test';
 import { http, HttpResponse, delay } from 'msw';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import i18n from '../../i18n';
@@ -797,10 +797,31 @@ export const ActivationNeedsTopic: Story = prerequisiteRefusal(
     'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.',
 );
 /** ORISO-Frontend#3068: the service refuses a centre without its own published legal texts. */
-export const ActivationNeedsLegalTexts: Story = prerequisiteRefusal(
-    'AGENCY_LEGAL_TEXTS_MISSING',
-    'Veröffentlichen Sie zuerst Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle.',
-);
+export const ActivationNeedsLegalTexts: Story = {
+    ...prerequisiteRefusal('AGENCY_LEGAL_TEXTS_MISSING', ''),
+    args: {
+        entityKind: 'agency',
+        entityId: '7',
+        entityName: 'Selected counselling centre',
+        targetTenantId: 1,
+        missingLegalTexts: ['CONSENT'],
+        onOpenLegalTexts: fn(),
+    },
+    play: async ({ args, canvasElement }) => {
+        const canvas = within(canvasElement);
+        await waitFor(() =>
+            expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
+        );
+        await userEvent.click(within(canvas.getByTestId('entity-status-edit')).getByRole('button'));
+        await userEvent.click(canvas.getByRole('switch'));
+        await userEvent.click(within(canvas.getByTestId('entity-status-save')).getByRole('button'));
+        const dialog = within(await screen.findByRole('dialog'));
+        await waitFor(() => expect(dialog.getByText('Es fehlen: Einwilligungstext.')).toBeVisible());
+        await userEvent.click(dialog.getByRole('button', { name: 'Rechtstexte öffnen' }));
+        await expect(args.onOpenLegalTexts).toHaveBeenCalledOnce();
+        await expect(canvas.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false');
+    },
+};
 export const ActivationNeedsPostcodeCoverageEnglish: Story = {
     ...prerequisiteRefusal('INVALID_OFFLINE_STATUS', 'Set the counselling centre’s postcode coverage first.'),
     beforeEach: async () => {

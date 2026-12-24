@@ -6,9 +6,11 @@ export const centreLegalBlockLocaleKeys = [
     'agency.legalBlock.partlyDescription',
     'agency.legalBlock.missing',
     'agency.legalBlock.openLegalTexts',
+    'agency.legalBlock.activation.title',
+    'agency.legalBlock.activation.description',
+    'agency.legalBlock.activation.close',
     'agency.legalBlock.text.PRIVACY',
     'agency.legalBlock.text.IMPRINT',
     'agency.legalBlock.text.CONSENT',
-    'entityStatus.error.legalTexts',
     'entityStatus.restrictions.legal_texts_missing',
 ] as const;

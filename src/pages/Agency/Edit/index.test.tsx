@@ -585,6 +585,25 @@ describe('AgencyPageEdit create flow', () => {
         );
     });
 
+    it('opens the legal texts dialog when a centre update is refused because they are not published', async () => {
+        mocks.routeId = '282';
+        mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [], missingLegalTexts: ['CONSENT'] };
+        renderWithClient(<AgencyPageEdit section="legal" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Save responsible card' }));
+
+        await act(async () => {
+            await mocks.mutate.mock.calls[0][1].onError(
+                new Response(null, { status: 400, headers: { 'X-Reason': 'AGENCY_LEGAL_TEXTS_MISSING' } }),
+            );
+        });
+
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog).toHaveTextContent('agency.legalBlock.activation.description');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'agency.legalBlock.openLegalTexts' }));
+        expect(mocks.navigate).toHaveBeenCalledWith(expect.stringMatching(/\/282\/legal-settings$/));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
     it('submits a legal card as a narrow patch so later saves cannot wipe sibling legal data', () => {
         mocks.routeId = '282';
         mocks.agencyData = {

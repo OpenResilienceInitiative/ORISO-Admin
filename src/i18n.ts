@@ -33,7 +33,6 @@ import sessionPolicyRu from './locales/ru/sessionPolicy.json';
 import sessionPolicyTr from './locales/tr/sessionPolicy.json';
 import sessionPolicyTi from './locales/ti/sessionPolicy.json';
 import { centreLegalBlockLocaleKeys } from './locales/centreLegalBlockKeys';
-import centreLegalBlockInformal from './locales/de@informal/centreLegalBlock.json';
 import centreLegalBlockFr from './locales/fr/centreLegalBlock.json';
 import centreLegalBlockRu from './locales/ru/centreLegalBlock.json';
 import centreLegalBlockTr from './locales/tr/centreLegalBlock.json';
@@ -78,7 +77,6 @@ i18n.use(initReactI18next).init({
                 ),
                 ...Object.fromEntries(centreLegalBlockLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
-                ...centreLegalBlockInformal,
                 ...directInviteInformal,
                 ...dpaConfirmationInformal,
                 ...permissionsIntroInformal,
