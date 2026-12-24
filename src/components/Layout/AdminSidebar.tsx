@@ -19,6 +19,11 @@ export interface AdminSidebarNavItem {
      * navigation does not know in advance (add-on apps in `admin.navigation`).
      */
     iconUrl?: string;
+    /**
+     * Set for add-on apps. Their texts come from the add-on, not from the translation files: the
+     * key holds `:`, which i18next reads as a namespace separator.
+     */
+    addon?: { description?: string; titles?: string[] };
     /** Forwarded to `NavLink` — exact-match only when true. */
     end?: boolean;
     /**

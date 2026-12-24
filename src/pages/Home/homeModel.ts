@@ -96,13 +96,17 @@ export interface HomeTileLink {
 }
 
 export interface HomeTile {
-    id: HomeTileId;
+    id: HomeTileId | `addon:${string}`;
     section: HomeSectionId;
     to: string;
     glyph: NavGlyphName;
     titleKey: string;
     textKey: string;
     links: HomeTileLink[];
+    /** Add-on apps bring their own texts and icon; they win over the keys and the glyph. */
+    title?: string;
+    text?: string;
+    iconUrl?: string;
 }
 
 /** Nav keys per tile; the first key the admin has decides the link. Order = order on Home. */
@@ -299,7 +303,28 @@ const dropEmptyOrganisation = (tiles: HomeTile[]) =>
         ? tiles.filter((tile) => tile.id !== 'organisation' || tile.links.length > 0)
         : tiles;
 
-export const buildHomeTiles = (context: HomeTileContext) => dropEmptyOrganisation(buildAllTiles(context));
+const isAddonNavItem = (item: AdminSidebarNavItem): item is AdminSidebarNavItem & { key: `addon:${string}` } =>
+    Boolean(item.addon) && item.key.startsWith('addon:');
+
+/** One tile per add-on app with an entry of its own, so Home offers what the navigation offers. */
+const addonTiles = ({ navItems }: HomeTileContext): HomeTile[] =>
+    navItems.filter(isAddonNavItem).map((item) => ({
+        id: item.key,
+        section: 'configure',
+        to: item.to,
+        glyph: 'addons',
+        titleKey: '',
+        textKey: '',
+        title: item.label,
+        text: item.addon?.description,
+        iconUrl: item.iconUrl,
+        links: [],
+    }));
+
+export const buildHomeTiles = (context: HomeTileContext): HomeTile[] => [
+    ...dropEmptyOrganisation(buildAllTiles(context)),
+    ...addonTiles(context),
+];
 
 /** The one thing each level does first; leads to the same place as its tile shortcut. */
 export interface HomeHeroAction {
