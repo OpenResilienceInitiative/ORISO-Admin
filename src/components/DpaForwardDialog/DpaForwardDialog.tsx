@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Form } from 'antd';
 import ForwardToInboxRounded from '@mui/icons-material/ForwardToInboxRounded';
 import LinkRounded from '@mui/icons-material/LinkRounded';
@@ -130,6 +130,7 @@ export const DpaForwardDialog = ({
     const supportsRecipientName = surface === 'public';
 
     const link = linkState.kind === 'ready' ? linkState.link : null;
+    const confirmHintId = useId();
 
     /**
      * The host flips into its forwarded state only through this confirm — a
@@ -206,6 +207,7 @@ export const DpaForwardDialog = ({
                 okLabelKey="dpaForward.dialog.confirm"
                 cancelLabelKey="cancel"
                 confirmDisabled={!link}
+                confirmDescribedBy={link ? undefined : confirmHintId}
                 onConfirm={completeForward}
                 onClose={requestClose}
                 className={styles.dialog}
@@ -214,6 +216,11 @@ export const DpaForwardDialog = ({
                 wrapperTestId="dpa-forward-dialog-modal"
             >
                 <div className={styles.body} data-testid="dpa-forward-dialog">
+                    {!link && (
+                        <p id={confirmHintId} className={styles.validityNote}>
+                            {t('dpaForward.dialog.confirmNeedsLink')}
+                        </p>
+                    )}
                     {/* The mail comes first: it is the worked example of what the
                     recipient receives. The link block below it is the
                     alternative for anyone who would rather share it themselves. */}

@@ -170,7 +170,11 @@ const readResponse = (response: Response, props: FetchDataProps, report: Transpo
                 ]) as string,
                 duration: 8,
             });
-            throw new Error(FETCH_ERRORS.CATCH_ALL);
+            // Status and reason stay with the code, so a caller can still tell the causes apart.
+            throw Object.assign(new Error(FETCH_ERRORS.CATCH_ALL), {
+                status,
+                reason: response.headers.get(FETCH_ERRORS.X_REASON) ?? undefined,
+            });
         }
     }
     throw new Error(`API call error: ${status} ${response.statusText}`);

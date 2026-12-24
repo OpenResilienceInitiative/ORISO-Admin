@@ -16,16 +16,18 @@ export const TranslationApiKeysCardContainer = () => {
     const { t } = useTranslation();
     const { isSuperAdmin } = useUserRoles();
     const { data: keys, isLoading } = useTranslationKeys(isSuperAdmin);
-    const { mutate, isPending, variables } = useSetTranslationKey();
+    const { mutateAsync, isPending, variables } = useSetTranslationKey();
 
-    const handleSave = (provider: TranslationProvider, apiKey: string) =>
-        mutate(
-            { provider, apiKey },
-            {
-                onSuccess: () => snackbar.success(t('legal.translation.settings.saved')),
-                onError: () => snackbar.error(t('legal.translation.settings.saveError')),
-            },
-        );
+    /** Rejects on failure, so the card keeps the typed key. */
+    const handleSave = async (provider: TranslationProvider, apiKey: string) => {
+        try {
+            await mutateAsync({ provider, apiKey });
+        } catch (error) {
+            snackbar.error(t('legal.translation.settings.saveError'));
+            throw error;
+        }
+        snackbar.success(t('legal.translation.settings.saved'));
+    };
 
     return (
         <TranslationApiKeysCard

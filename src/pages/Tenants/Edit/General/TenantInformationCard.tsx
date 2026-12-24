@@ -12,7 +12,7 @@ type Props = {
     isLoading: boolean;
     shouldShowSubdomainField: boolean;
     requiredRule: Rule;
-    onSave: (values: Record<string, any>) => void;
+    onSave: (values: Record<string, any>, options?: { onError?: () => void }) => void;
     /** Tile sections shown above the fields (the status card). */
     leading?: ReactNode;
 };

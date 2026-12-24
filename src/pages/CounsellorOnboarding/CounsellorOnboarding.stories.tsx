@@ -64,14 +64,14 @@ export const Wizard: Story = {
     name: 'Flat form',
     args: { client: createStubCounsellorOnboardingClient({ latencyMs: 0 }) },
     play: async ({ canvas, userEvent }) => {
-        // No cards, no step flow: every group is on screen at once and the
-        // single submit stays disabled until the required fields are filled.
+        // No cards, no step flow: every group is on screen at once, and the hint at the
+        // single submit names what is still open.
         await expect(await canvas.findByRole('heading', { name: 'Zugangsdaten' })).toBeVisible();
         await expect(canvas.getByRole('heading', { name: 'Angaben zu Ihrer Person' })).toBeVisible();
         await expect(canvas.getByRole('heading', { name: 'Avatar & Name' })).toBeVisible();
         await expect(canvas.getByRole('heading', { name: 'Themenfelder' })).toBeVisible();
         await expect(canvas.queryByRole('button', { name: 'Weiter' })).not.toBeInTheDocument();
-        await expect(canvas.getByRole('button', { name: 'Konto erstellen' })).toBeDisabled();
+        await expect(canvas.getByTestId('wizard-submit-hint')).toBeVisible();
         // Coverage preselected; one chip dropped, a further tenant topic added via "+".
         await userEvent.click(canvas.getByRole('button', { name: 'Schuldnerberatung entfernen' }));
         await userEvent.click(canvas.getByRole('button', { name: 'Thema hinzufügen' }));
@@ -196,19 +196,18 @@ export const NewAgencyChooseTopics: Story = {
     },
     play: async ({ canvas, userEvent }) => {
         await expect(await canvas.findByRole('heading', { name: 'Ihre Beratungsstelle' })).toBeVisible();
-        const submit = canvas.getByRole('button', { name: 'Konto erstellen' });
         await userEvent.type(canvas.getByLabelText('Benutzername'), 'lena_b');
         await userEvent.type(canvas.getByLabelText('Passwort'), 'SecurePassword1!');
         await userEvent.click(canvas.getByRole('button', { name: 'Thema hinzufügen' }));
         await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Suchtberatung' }));
         // Topics alone are not enough — the new agency needs its name.
-        await expect(submit).toBeDisabled();
+        await expect(canvas.getByTestId('wizard-submit-hint')).toBeVisible();
         await userEvent.type(canvas.getByLabelText('Name der Beratungsstelle'), 'Beratungsstelle Nord');
-        await expect(submit).toBeEnabled();
+        await expect(canvas.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
     },
 };
 
-/** Existing agency without any topic and no tenant topics: an explanation, not a dead submit. */
+/** Existing agency without any topic and no tenant topics: an explanation and the open item. */
 export const NoSelectableTopics: Story = {
     name: 'No selectable topics',
     args: {
@@ -223,7 +222,7 @@ export const NoSelectableTopics: Story = {
         await expect(none).toHaveTextContent('keine Themenfelder hinterlegt');
         await expect(none).not.toHaveAttribute('role', 'alert');
         await expect(within(canvasElement.ownerDocument.body).queryAllByTestId('snackbar')).toHaveLength(0);
-        await expect(canvas.getByRole('button', { name: 'Konto erstellen' })).toBeDisabled();
+        await expect(canvas.getByTestId('wizard-submit-hint')).toBeVisible();
     },
 };
 
@@ -421,11 +420,10 @@ export const AgencyAdminFoundingWithoutCounselling: Story = {
             expect(await alsoCounsellorSwitch(canvasElement)).toHaveAttribute('aria-checked', 'false'),
         );
         await expect(canvas.getByRole('heading', { name: /^(Themenfelder|Focus topics)$/ })).toBeInTheDocument();
-        const submit = canvas.getByRole('button', { name: 'Konto erstellen' });
-        await expect(submit).toBeDisabled();
+        await expect(canvas.getByTestId('wizard-submit-hint')).toBeVisible();
         await userEvent.click(canvas.getByRole('button', { name: 'Thema hinzufügen' }));
         await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Suchtberatung' }));
-        await expect(submit).toBeEnabled();
+        await expect(canvas.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
     },
 };
 
@@ -509,7 +507,7 @@ const NEW_CENTRE_INVITE = {
 /**
  * The platform allows one topic per new centre, but two were selected (P5): submitting raises ONE
  * error pop-up (not a box above the button) naming the rule; the selection stays so it can be
- * corrected, and the submit stays disabled until it is.
+ * corrected, and the hint at the submit stays until it is.
  */
 export const SubmitTopicPolicyError: Story = {
     name: 'Submit — topic policy error pop-up',
@@ -530,7 +528,7 @@ export const SubmitTopicPolicyError: Story = {
         await expect(popup).toHaveTextContent('Diese Plattform erlaubt nur ein Thema');
         // Not in the form: the pop-up lives in the screen-corner host.
         await expect(canvasElement.contains(popup)).toBe(false);
-        await expect(canvas.getByRole('button', { name: 'Konto erstellen' })).toBeDisabled();
+        await expect(canvas.getByTestId('wizard-submit-hint')).toBeVisible();
     },
 };
 

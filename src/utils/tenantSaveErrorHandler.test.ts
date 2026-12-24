@@ -65,12 +65,12 @@ describe('createTenantSaveErrorHandler', () => {
         expect(notifyError).toHaveBeenCalledWith('message.error.default');
     });
 
-    it('falls back to the generic message for a transport error, which carries no headers', () => {
+    it('names the cause for a transport error, which carries no headers', () => {
         const { handle, setFieldError, notifyError } = harness();
 
         handle(new Error('API call error: 500 Internal Server Error'));
 
         expect(setFieldError).not.toHaveBeenCalled();
-        expect(notifyError).toHaveBeenCalledWith('message.error.default');
+        expect(notifyError).toHaveBeenCalledWith('message.error.save.unreachable');
     });
 });

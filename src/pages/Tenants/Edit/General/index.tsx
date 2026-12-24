@@ -178,7 +178,7 @@ export const GeneralTenantSettings = () => {
         },
     });
 
-    const handleSave = (formData: Record<string, any>) => {
+    const handleSave = (formData: Record<string, any>, options?: { onError?: () => void }) => {
         // `topic` is frontend-only — strip it before it reaches the mutation.
         const { topic, ...rest } = formData;
         if (!isEditing) {
@@ -186,7 +186,8 @@ export const GeneralTenantSettings = () => {
             savingRef.current = true;
             setIsSaving(true);
         }
-        update(rest as unknown as TenantAdminData);
+        // The edit card passes `onError`, which reopens it with the typed values.
+        update(rest as unknown as TenantAdminData, { onError: () => options?.onError?.() });
     };
 
     const requiredRule = { required: true, message: t('form.errors.required') };
@@ -245,7 +246,12 @@ export const GeneralTenantSettings = () => {
     // CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form
     return (
         <OrisoMuiThemeProvider>
-            <Form form={form} onFinish={handleSave} onFinishFailed={onFinishFailed} layout="vertical">
+            <Form
+                form={form}
+                onFinish={(values) => handleSave(values)}
+                onFinishFailed={onFinishFailed}
+                layout="vertical"
+            >
                 <CardGrid raster>
                     <CardGrid.Item span={3}>
                         <Card

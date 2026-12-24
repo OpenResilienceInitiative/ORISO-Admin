@@ -1,5 +1,6 @@
+import i18next from 'i18next';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -412,6 +413,11 @@ vi.mock('../../../utils/parseUserAuthInfo', () => ({
     parseUserAuthInfo: () => ({ tenantId: mocks.authTenantId }),
 }));
 
+// `reportSaveFailure` translates outside React; without this `i18next.t` returns nothing.
+beforeAll(async () => {
+    if (!i18next.isInitialized) await i18next.init({ lng: 'de', resources: {} });
+});
+
 describe('AgencyPageEdit create flow', () => {
     beforeEach(() => {
         mocks.mutate.mockReset();
@@ -672,7 +678,29 @@ describe('AgencyPageEdit create flow', () => {
             }),
         );
 
-        expect(notificationSpy).toHaveBeenCalledWith({ message: 'message.error.default' });
+        await waitFor(() =>
+            expect(notificationSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'message.error.save.title' }),
+            ),
+        );
+        notificationSpy.mockRestore();
+    });
+
+    // #1476: no failed save ends in silence, whatever the cause.
+    it.each([
+        ['400', new Response(null, { status: 400 })],
+        ['500', new Error('API call error: 500 ')],
+        ['network', new TypeError('Failed to fetch')],
+    ])('reopens a card and says the save failed on %s', async (_name, rejection) => {
+        const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
+        mocks.routeId = '282';
+        mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [] };
+
+        renderWithClient(<AgencyPageEdit section="legal" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Save responsible card' }));
+        await mocks.mutate.mock.calls[0][1].onError(rejection);
+
+        expect(notificationSpy).toHaveBeenCalledWith(expect.objectContaining({ message: 'message.error.save.title' }));
         notificationSpy.mockRestore();
     });
 });
@@ -803,6 +831,30 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
         await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
         expect(await screen.findByText(NO_TOPIC)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+    });
+
+    it.each([
+        ['400', new Response(null, { status: 400 })],
+        ['500', new Error('API call error: 500 ')],
+        ['network', new TypeError('Failed to fetch')],
+    ])('keeps the entries and says the new centre was not saved on %s (#1476)', async (_name, rejection) => {
+        const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
+        const user = setupUser();
+        mocks.consultants = [CONSULTANT];
+        mocks.mutateAsync.mockRejectedValue(rejection);
+        renderWithClient(<AgencyPageEdit />);
+        await fillRequiredCreateFields(user);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+        await waitFor(() =>
+            expect(notificationSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'message.error.save.title' }),
+            ),
+        );
+        expect(screen.getByLabelText('Name')).toHaveValue('Neue Beratungsstelle');
+        expect(mocks.navigate).not.toHaveBeenCalled();
+        notificationSpy.mockRestore();
     });
 
     it('saves a new centre that goes live with a topic selected', async () => {

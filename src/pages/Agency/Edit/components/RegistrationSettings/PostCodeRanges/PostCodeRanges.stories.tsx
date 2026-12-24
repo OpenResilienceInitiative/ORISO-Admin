@@ -113,6 +113,20 @@ export const Empty: Story = {
     },
 };
 
+/** Defined areas chosen but none entered: saving says why and stores nothing. */
+export const EmptySave: Story = {
+    args: { postCodes: [] },
+    play: async ({ args, canvas, userEvent }) => {
+        await userEvent.click(await canvas.findByRole('button', { name: 'Speichern' }));
+        const message = await canvas.findByText(
+            'Fügen Sie mindestens einen Postleitzahlenbereich hinzu oder wählen Sie alle Postleitzahlen.',
+        );
+        // The line slides in; wait for the end of the animation.
+        await waitFor(() => expect(message).toBeVisible());
+        await expect(args.onSave).not.toHaveBeenCalled();
+    },
+};
+
 /** Add a row, fill it, remove the first one, save: the form stores the same shape as before. */
 export const AddAndRemove: Story = {
     args: { postCodes: [{ from: '10115', until: '10179' }] },

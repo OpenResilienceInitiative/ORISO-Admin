@@ -662,7 +662,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const editorOpen = editorTenantId === tenantId;
     const setEditorOpen = (open: boolean) => setEditorTenantId(open ? tenantId : null);
     const { settings } = useAppConfigContext();
-    const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
+    const { data, isLoading, mutate, isPending } = useTenantAppearanceFormData(tenantId);
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
     // Grautonwärme needs the raw stored value (null = follows the platform) and the platform's own
     // value; the current domain's tenant above may be another Träger.
@@ -733,6 +733,8 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
         setEditorOpen(true);
     };
     const onSubmit = (values) => {
+        // The dialog stays open until the save is confirmed, so a second press must not send again.
+        if (isPending) return;
         const submittedGreyWarmth = values.theming?.greyWarmth;
         // Only a moved slider or a reset is sent: an untouched inherited value sent back would count
         // as a change of a locked field, and an unset 0 would become a choice.
@@ -751,14 +753,15 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
             {
                 // A reset is stored as null ("follows the platform"), not as the number sent, which
                 // is what the cache now holds: read the stored value again.
+                // Only now: a failed save keeps the dialog and the draft on screen.
                 onSuccess: () => {
+                    setEditorOpen(false);
                     if (sendGreyWarmth) {
                         refetchOwn?.();
                     }
                 },
             },
         );
-        setEditorOpen(false);
     };
     const canEdit = !(locks.accentDark && locks.accentLight && locks.signal && locks.greyWarmth);
 

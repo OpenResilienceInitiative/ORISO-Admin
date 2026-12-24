@@ -76,6 +76,7 @@ import { isFieldMounted, parseAgencyFieldValidationError } from '../../../api/ag
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { describeAgencyValidationErrors, ValidationErrorField } from './agencyValidationFeedback';
 import { HintText } from '../../../components/HintText';
+import { reportSaveFailure } from '../../../utils/saveFailure';
 import { CentreLegalBlockNotice } from '../../../components/CentreLegalBlockNotice';
 
 function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
@@ -351,7 +352,9 @@ const AgencyPageEditForm = ({
                         error.headers.get('X-Reason') === AGENCY_CONTAINS_NO_TOPICS
                     ) {
                         showNoTopicError(form);
+                        return;
                     }
+                    reportSaveFailure(error);
                 },
             );
         },
@@ -462,11 +465,7 @@ const AgencyPageEditForm = ({
                         return;
                     }
 
-                    if (error instanceof Response && error.status === 400) {
-                        snackbar.error({
-                            message: t('message.error.default'),
-                        });
-                    }
+                    await reportSaveFailure(error);
                 },
                 onSuccess: (response) => {
                     snackbar.success({

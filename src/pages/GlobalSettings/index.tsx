@@ -27,6 +27,7 @@ import mailServerPicture from '../../resources/img/tile-help/mail-server.webp';
 import styles from './styles.module.scss';
 import { integerRangeRules, mailSenderRules } from '../../utils/formatRules';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
+import { reportSaveFailure } from '../../utils/saveFailure';
 import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRecoverySettingsCard';
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
@@ -220,7 +221,10 @@ export const GlobalSmtpSettingsPage = () => {
                     ...(globalSmtpPassword?.trim() ? { globalSmtpPassword } : {}),
                 },
                 {
-                    ...options,
+                    onError: (error) => {
+                        options?.onError?.();
+                        reportSaveFailure(error);
+                    },
                     onSuccess: async (responseData) => {
                         const response = responseData instanceof Response ? responseData : null;
                         const rawStatus = response?.headers.get('X-Smtp-Sync-Status');
@@ -262,11 +266,7 @@ export const GlobalSmtpSettingsPage = () => {
         const { recipientEmail } = validated;
         // Check the live form too, so async validation cannot test a newly changed draft.
         if (hasChangedSavedSettings(form.getFieldsValue(true))) return;
-        const cleanedRecipientEmail = (recipientEmail || '').trim();
-        if (!cleanedRecipientEmail) {
-            message.error(t('globalSettings.smtp.test.errorMissingRecipient'));
-            return;
-        }
+        const cleanedRecipientEmail = recipientEmail.trim();
         setIsTestSending(true);
         try {
             await sendGlobalSmtpTestEmail({ recipientEmail: cleanedRecipientEmail });
