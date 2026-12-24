@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { snackbar } from '../../../components/Snackbar';
 import { PasswordChange } from './index';
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
     isCounsellor: false,
     onSuccess: undefined as undefined | (() => void),
     success: vi.fn(),
+    failure: undefined as unknown,
 }));
 
 vi.mock('../../../hooks/useUserRoles.hook', () => ({
@@ -22,7 +23,12 @@ vi.mock('../../../hooks/useUserRoles.hook', () => ({
 vi.mock('../../../hooks/useUpdateUserPassword.hook', () => ({
     useUpdateUserPassword: (options: { onSuccess: () => void }) => {
         mocks.onSuccess = options.onSuccess;
-        return { mutate: vi.fn() };
+        return {
+            mutate: (_data: unknown, callbacks?: { onError: (error: unknown) => void }) => {
+                (options as { onError?: (error: unknown) => void }).onError?.(mocks.failure);
+                callbacks?.onError(mocks.failure);
+            },
+        };
     },
 }));
 
@@ -85,5 +91,36 @@ describe('PasswordChangeCounsellorNotice', () => {
         render(<PasswordChangeCounsellorNotice counsellingAppUrl={null} />);
         expect(screen.getByText('profile.passwordChange.counsellorNotice')).toBeInTheDocument();
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+});
+
+describe('PasswordChange failure causes', () => {
+    const save = async (failure: unknown) => {
+        mocks.failure = failure;
+        await openForm();
+        const user = userEvent.setup();
+        await user.type(document.getElementById('oldPassword')!, 'OldSecurePassword1!');
+        await user.type(document.getElementById('newPassword')!, 'NewSecurePassword1!');
+        await user.type(document.getElementById('passwordConfirmation')!, 'NewSecurePassword1!');
+        await user.click(screen.getByText('profile.passwordChange.save'));
+    };
+
+    it.each([
+        [400, 'oldPassword', 'profile.passwordChange.error'],
+        [409, 'newPassword', 'profile.passwordChange.error.sameAsCurrent'],
+    ])('puts a %i on the %s field', async (status, field, message) => {
+        const toast = vi.spyOn(snackbar, 'error').mockImplementation(vi.fn() as never);
+        await save(new Response(null, { status }));
+        await waitFor(() => expect(document.getElementById(field)).toHaveAttribute('aria-invalid', 'true'));
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(toast).not.toHaveBeenCalledWith({ message: 'profile.passwordChange.error' });
+    });
+
+    it('does not blame the current password for a server failure', async () => {
+        const toast = vi.spyOn(snackbar, 'error').mockImplementation(vi.fn() as never);
+        await save(new Response(null, { status: 500 }));
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith({ message: 'profile.passwordChange.error.unavailable' }),
+        );
     });
 });

@@ -487,3 +487,32 @@ describe('save and create another', () => {
         expect(screen.getByText('agency.form.registrationSettings.createConsultant.title')).toBeInTheDocument();
     });
 });
+
+describe('a refusal that names a field (Admin#1482)', () => {
+    it.each(['USERNAME_NOT_AVAILABLE', 'EMAIL_NOT_AVAILABLE'])(
+        'shows %s on its field and stays open',
+        async (reason) => {
+            mocks.addCounselorData.mockRejectedValue(
+                new Response(null, { status: 409, headers: { 'X-Reason': reason } }),
+            );
+            const user = userEvent.setup();
+            renderModal();
+            await openDialog(user);
+            // The visible labels carry the required mark.
+            const field = (name: string) => screen.getByLabelText(new RegExp(`^${name}( \\*)?$`));
+            Object.entries({
+                firstname: 'Ada',
+                lastname: 'Lovelace',
+                email: 'ada@example.org',
+                'counselor\\.username': 'ada',
+            }).forEach(([name, value]) => fireEvent.change(field(name), { target: { value } }));
+
+            await user.click(
+                screen.getByRole('button', { name: 'agency.form.registrationSettings.createConsultant.confirm' }),
+            );
+
+            expect(await screen.findByText(`message.error.${reason}`)).toBeInTheDocument();
+            expect(field('firstname')).toHaveValue('Ada');
+        },
+    );
+});

@@ -101,6 +101,7 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
         invite,
         data,
         submitError,
+        fieldError,
         passwordRejection,
         pictureError,
         busy,
@@ -334,8 +335,12 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
     // Field-specific inline errors appear while the field HAS content but
     // violates the policy; empty required fields are carried by the submit
     // hint instead of shouting at an untouched form.
-    const usernameInlineError = data.account.username.length > 0 && usernameErrKey ? t(usernameErrKey) : undefined;
-    const passwordInlineError = data.account.password.length > 0 && passwordErrKey ? t(passwordErrKey) : undefined;
+    // A refusal from the server wins: it is about exactly what is in the field now.
+    const serverError = (field: string) => (fieldError?.field === field ? t(fieldError.messageKey) : undefined);
+    const usernameInlineError =
+        serverError('username') ?? (data.account.username.length > 0 && usernameErrKey ? t(usernameErrKey) : undefined);
+    const passwordInlineError =
+        serverError('password') ?? (data.account.password.length > 0 && passwordErrKey ? t(passwordErrKey) : undefined);
 
     return (
         <form
@@ -644,6 +649,16 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
                         quietText={t('message.error.ONE_TOPIC_PER_AGENCY')}
                     >
                         {t('message.error.ONE_TOPIC_PER_AGENCY')}
+                    </Notify>
+                )}
+                {fieldError && (
+                    <Notify
+                        title={t('notify.title.onboarding')}
+                        testId="wizard-field-error"
+                        severity="error"
+                        quietText={t(fieldError.messageKey)}
+                    >
+                        {t(fieldError.messageKey)}
                     </Notify>
                 )}
                 {submitError === 'registration' && (

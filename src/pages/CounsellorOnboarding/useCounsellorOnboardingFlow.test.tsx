@@ -6,6 +6,7 @@ import {
     InviteLinkError,
     TwoFactorCodeInvalidError,
 } from '../../api/counsellorOnboarding/counsellorOnboarding';
+import { OnboardingFieldError } from '../../api/onboardingFieldError';
 import { useCounsellorOnboardingFlow } from './useCounsellorOnboardingFlow';
 
 const INVITE: CounsellorOnboardingInviteDTO = {
@@ -714,5 +715,31 @@ describe('second-factor requests across token changes', () => {
         });
         expect(result.current.busy).toBe(false);
         expect(result.current.state.phase).toBe('two-factor');
+    });
+});
+
+describe('useCounsellorOnboardingFlow field refusals', () => {
+    it('names the username field, keeps the input and forgets the error once it is edited', async () => {
+        const client = createClient({
+            registerCounsellor: vi.fn().mockRejectedValue(new OnboardingFieldError('USERNAME_NOT_AVAILABLE')),
+        });
+        const { result } = renderHook(() => useCounsellorOnboardingFlow('raw-token', client));
+        await waitFor(() => expect(result.current.state.phase).toBe('form'));
+        act(() => result.current.updateAccount({ username: 'lena_b', password: 'SecurePassword1!' }));
+
+        await act(async () => {
+            await result.current.submitRegistration();
+        });
+
+        expect(result.current.state.phase).toBe('form');
+        expect(result.current.fieldError).toEqual({
+            field: 'username',
+            messageKey: 'message.error.USERNAME_NOT_AVAILABLE',
+        });
+        expect(result.current.submitError).toBeNull();
+        expect(result.current.data.account.username).toBe('lena_b');
+
+        act(() => result.current.updateAccount({ username: 'lena_c' }));
+        expect(result.current.fieldError).toBeNull();
     });
 });

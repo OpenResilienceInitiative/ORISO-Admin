@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeLanguage } from '../../utils/language';
+import { OnboardingFieldError } from '../../api/onboardingFieldError';
+import { resolveUserSaveFieldError, type ServerFieldError } from '../../utils/userSaveErrorMessageKey';
 import { type CounsellorAvatarValue, normaliseAvatarValue } from '../../utils/counsellorAvatar';
 import {
     AccountSetupPasswordError,
@@ -147,6 +149,8 @@ export const useCounsellorOnboardingFlow = (
     const [submitError, setSubmitError] = useState<CounsellorOnboardingSubmitError>(null);
     // The server refused the chosen password (existing-account setup); the link stays usable.
     const [passwordRejection, setPasswordRejection] = useState<AccountSetupPasswordRejection | null>(null);
+    // The server refused one value: shown on that field until it is edited.
+    const [fieldError, setFieldError] = useState<ServerFieldError | null>(null);
     const [pictureError, setPictureError] = useState<CounsellorOnboardingPictureError>(null);
     const [busy, setBusy] = useState(false);
     // Bumping re-runs the resolve effect — the retry for transient load failures.
@@ -173,6 +177,7 @@ export const useCounsellorOnboardingFlow = (
         busyRef.current = false;
         setBusy(false);
         setSubmitError(null);
+        setFieldError(null);
         setPasswordRejection(null);
     }, [inviteToken]);
     // Submits read the freshest collected data through a ref — the callbacks
@@ -317,6 +322,7 @@ export const useCounsellorOnboardingFlow = (
     }, []);
 
     const updateAccount = useCallback((patch: Partial<CounsellorWizardData['account']>) => {
+        setFieldError((current) => (current && current.field in patch ? null : current));
         setData((current) => ({ ...current, account: { ...current.account, ...patch } }));
     }, []);
 
@@ -404,6 +410,7 @@ export const useCounsellorOnboardingFlow = (
         busyRef.current = true;
         setBusy(true);
         setSubmitError(null);
+        setFieldError(null);
         setPictureError(null);
         try {
             const { account, person, names, avatar, topicIds, agency, alsoCounsellor } = dataRef.current;
@@ -461,6 +468,8 @@ export const useCounsellorOnboardingFlow = (
             if (error instanceof Error && error.message === 'ONE_TOPIC_PER_AGENCY') {
                 setInvite((current) => (current ? { ...current, oneTopicPerAgencyEnabled: true } : current));
                 setSubmitError('topic-policy');
+            } else if (error instanceof OnboardingFieldError) {
+                setFieldError(resolveUserSaveFieldError(error.reason, { canReassignExistingEmail: true }));
             } else {
                 failFlow(error, 'registration');
             }
@@ -576,6 +585,7 @@ export const useCounsellorOnboardingFlow = (
         invite,
         data,
         submitError,
+        fieldError,
         passwordRejection,
         pictureError,
         busy,
