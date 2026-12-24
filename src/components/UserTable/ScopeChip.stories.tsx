@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect, fn, waitFor } from 'storybook/test';
+import { expect, fn, waitFor, fireEvent } from 'storybook/test';
 import { ScopeChip } from './ScopeChip';
 
 /**
@@ -49,8 +49,13 @@ export const HoverableCard: Story = {
         const chip = canvas.getByText(/Träger|Provider/).closest('[data-scope-chip]') as HTMLElement;
         await userEvent.hover(chip);
         const card = await waitFor(() => canvas.getByRole('tooltip'));
-        // One pointer move: a separate unhover can outlast the card's 150 ms close delay on a busy runner.
-        await userEvent.hover(card);
+        // Leave the chip, spend a moment in the gap, then reach the card. Fired directly: two userEvent steps can
+        // outlast the card's 150 ms close delay on a busy runner, while this 50 ms timer is always due before it.
+        fireEvent.mouseOut(chip, { relatedTarget: document.body });
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+        fireEvent.mouseOver(card, { relatedTarget: document.body });
         await new Promise((resolve) => {
             setTimeout(resolve, 400);
         });

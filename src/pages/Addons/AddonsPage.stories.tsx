@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- valid `storybook` package-exports subpath; the eslint resolver predates exports maps
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within, fireEvent } from 'storybook/test';
 import routePathNames from '../../appConfig';
 import { installAddonShared } from '../../addons/addonShared';
 import { UserRole } from '../../enums/UserRole';
@@ -208,15 +208,11 @@ export const PlatformAdmin: Story = {
         await waitFor(() =>
             expect(preview.querySelector('img.ant-image-preview-img')).toHaveAttribute('alt', SCREENSHOT_CAPTION),
         );
-        // The preview listens for Escape only from an effect after it has rendered, so a first key press can be
-        // lost on a busy runner. Press it until the preview has closed.
-        await waitFor(
-            async () => {
-                await userEvent.keyboard('{Escape}');
-                await expect(preview).not.toBeVisible();
-            },
-            { timeout: 5000, interval: 500 },
-        );
+        // Wait until it has faded in: at opacity 0 it counts as invisible before Escape has done anything.
+        await waitFor(() => expect(preview).toBeVisible(), { timeout: 5000 });
+        // The preview reads `keyCode`, which `userEvent.keyboard` leaves at 0.
+        fireEvent.keyDown(preview, { key: 'Escape', code: 'Escape', keyCode: 27 });
+        await waitFor(() => expect(preview).not.toBeVisible(), { timeout: 5000 });
 
         const table = await canvas.findByTestId('addon-tenants');
         const rowOf = async (name: string) =>
