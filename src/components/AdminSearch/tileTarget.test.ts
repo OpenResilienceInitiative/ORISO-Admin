@@ -88,6 +88,38 @@ describe('revealTile', () => {
         expect(element.hasAttribute(HIGHLIGHT_ATTRIBUTE)).toBe(false);
     });
 
+    it('measures against the scroll area, which is shorter than the window', () => {
+        document.body.innerHTML = '<main style="overflow-y: auto"><div data-search-tile="a.b"></div></main>';
+        const element = findTile(document, 'a.b') as HTMLElement;
+
+        Object.defineProperty(document.querySelector('main'), 'clientHeight', { value: window.innerHeight - 72 });
+        element.getBoundingClientRect = () => ({ height: window.innerHeight - 50 } as DOMRect);
+
+        revealTile('a.b');
+
+        expect(element.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    });
+
+    it('waits for a section that opens later before it scrolls there', () => {
+        document.body.innerHTML = `
+            <button aria-controls="late-body" aria-expanded="false"></button>
+            <div id="late-body" hidden><section data-search-tile="side.chat"></section></div>`;
+        const body = document.getElementById('late-body') as HTMLElement;
+
+        // Like React: the click is handled now, the section is shown afterwards.
+        document.querySelector('button')?.addEventListener('click', () => {
+            queueMicrotask(() => body.removeAttribute('hidden'));
+        });
+
+        revealTile('side.chat');
+
+        const element = findTile(document, 'side.chat') as HTMLElement;
+
+        expect(element.scrollIntoView).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(50);
+        expect(element.scrollIntoView).toHaveBeenCalled();
+    });
+
     it('opens the folded tile and section around a target before scrolling to it', () => {
         document.body.innerHTML = `
             <button aria-controls="tile-body" aria-expanded="false"></button>
