@@ -77,6 +77,7 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
     const ownServerSelected = Form.useWatch(['settings', 'smtpMode'], form) === 'OWN';
     const smtpPort = Form.useWatch(['settings', 'smtp', 'port'], form);
     const smtpSecure = Form.useWatch(['settings', 'smtp', 'secure'], form);
+    const smtpHost = Form.useWatch(['settings', 'smtp', 'host'], form);
     const prepareTenantSettings = useCallback(
         (formData) => ({
             ...formData,
@@ -94,6 +95,16 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
         [systemEmailsAllowed],
     );
     const tenantSmtpPasswordSet = useMemo(() => isSmtpPasswordStored(data?.settings?.smtp), [data]);
+    // The server keeps the stored password only for the host it was entered for (TenantService#452).
+    const passwordKeptFor = (host?: string) =>
+        tenantSmtpPasswordSet &&
+        (host ?? '').trim().toLowerCase() === (data?.settings?.smtp?.host ?? '').trim().toLowerCase();
+    const passwordHelpKey = (host?: string) => {
+        if (!tenantSmtpPasswordSet) return 'tenants.appSettings.smtp.passwordNotSet';
+        return passwordKeptFor(host)
+            ? 'tenants.appSettings.smtp.passwordStored'
+            : 'tenants.appSettings.smtp.passwordNewServer';
+    };
     // Same rule as Home's "own mail server set up" (src/utils/smtpCompleteness.ts).
     const canTestStoredOwnServer = data?.settings?.smtpMode === 'OWN' && isOwnSmtpServerComplete(data?.settings?.smtp);
     const sendTest = async () => {
@@ -183,7 +194,7 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
         validator: (_: unknown, value: string | number | undefined) =>
             form.getFieldValue(['settings', 'smtpMode']) !== 'OWN' ||
             (!isBlank(value) && (!port || (Number(value) >= 1 && Number(value) <= 65535))) ||
-            (acceptStoredPassword && tenantSmtpPasswordSet)
+            (acceptStoredPassword && passwordKeptFor(form.getFieldValue(['settings', 'smtp', 'host'])))
                 ? Promise.resolve()
                 : Promise.reject(new Error(t('tenants.appSettings.smtp.ownServerIncomplete'))),
     });
@@ -324,11 +335,7 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                 <MuiPasswordFormField
                                     label={t('tenants.appSettings.smtp.passwordNew')}
                                     name={['settings', 'smtp', 'password']}
-                                    helpText={t(
-                                        tenantSmtpPasswordSet
-                                            ? 'tenants.appSettings.smtp.passwordStored'
-                                            : 'tenants.appSettings.smtp.passwordNotSet',
-                                    )}
+                                    helpText={t(passwordHelpKey(smtpHost ?? data?.settings?.smtp?.host))}
                                     rules={[ownServerRule(true)]}
                                     autoComplete="new-password"
                                     disabled={!ownServerSelected}

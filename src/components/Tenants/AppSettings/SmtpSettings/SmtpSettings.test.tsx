@@ -129,6 +129,20 @@ describe('SmtpSettings (write-only password, #730)', () => {
         expect(sent.settings.smtp.host).toBe('smtp.tenant.org');
     });
 
+    it('asks for the password again when the mail server changes', async () => {
+        renderCard();
+
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        fireEvent.change(screen.getByLabelText('tenants.appSettings.smtp.host'), {
+            target: { value: 'other.example.org' },
+        });
+
+        expect(await screen.findByText('tenants.appSettings.smtp.passwordNewServer')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('card.edit.save'));
+        expect(await screen.findByText('tenants.appSettings.smtp.ownServerIncomplete')).toBeInTheDocument();
+        expect(mocks.mutate).not.toHaveBeenCalled();
+    });
+
     // The e-mail accent colour comes from the Träger's dark accent (Farben), never from a
     // second colour in the mail-server tile (Frank, 11 Dec; ORISO-Frontend#2926).
     it('has no own e-mail accent colour field', () => {
