@@ -38,6 +38,7 @@ import { FurtherCounsellingPostcodeSettingsCardContainer } from '../../component
 import { TopicDuplicateSettingsCardContainer } from '../../components/GlobalSettings/TopicDuplicateSettingsCard';
 import { LiveChatFreeChoiceSettingsCardContainer } from '../../components/GlobalSettings/LiveChatFreeChoiceSettingsCard';
 import { ChatMessageSettingsCardContainer } from '../../components/GlobalSettings/ChatMessageSettingsCard';
+import { CallKeyRotationSettingsCardContainer } from '../../components/GlobalSettings/CallKeyRotationSettingsCard';
 import { TemporaryAccountSettingsCardsContainer } from '../../components/GlobalSettings/TemporaryAccountSettingsCards';
 import { StatisticsSettingsCardContainer } from '../../components/GlobalSettings/StatisticsSettingsCard';
 import { Notify } from '../../components/Notify';
@@ -104,6 +105,12 @@ export const GlobalLoginSettingsPage = () => {
                 {/* ORISO-Admin#1241: temporary guest accounts and their messages, next to the
                     account-inactivity card. Platform admin only. */}
                 {isSuperAdmin && <TemporaryAccountSettingsCardsContainer />}
+                {/* ORISO-Frontend#3128: when calls change their keys. Platform admin only. */}
+                {isSuperAdmin && (
+                    <CardGrid.Item>
+                        <CallKeyRotationSettingsCardContainer />
+                    </CardGrid.Item>
+                )}
                 {isSuperAdmin && (
                     <CardGrid.Item>
                         <ChatRecoverySettingsCard

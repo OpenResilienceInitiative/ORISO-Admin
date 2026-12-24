@@ -117,3 +117,16 @@ AVOID: any text, letters, digits, logos, watermark, signature, user-interface sc
 | `service-notices/draft.webp`                  | One person writes with a pen on a sheet at a desk. A small tag is tied to a corner of the sheet. Only the tag is in the red accent.                                                                                                                                                                                                                                                                      |
 | `service-notices/preview.webp`                | One person holds up a fan of six small sheets in the hands and examines the front one. Only the front sheet is in the red accent.                                                                                                                                                                                                                                                                        |
 | `service-notices/send.webp`                   | One person holds a large envelope and looks at a group of five small figures standing together in the distance. A soft bracket spans the group. Only the bracket is in the red accent.                                                                                                                                                                                                                   |
+
+## Still to generate
+
+The "Keys in calls" tile (ORISO-Frontend#3128) shows stand-in drawings. Scenes to generate with
+the style block above, as `call-keys/<name>.webp`:
+
+| File                   | Scene                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `call-keys/keys.webp`  | Two people in a video call at two small tables with laptops; each holds up their own small old-fashioned key. Only the keys are in the red accent.      |
+| `call-keys/both.webp`  | A door through which one person arrives and another leaves; above each a small fresh key. Only the two keys are in the red accent.                      |
+| `call-keys/join.webp`  | One person steps through an open door to two seated people, one of whom holds out a fresh key. Only the key is in the red accent.                       |
+| `call-keys/leave.webp` | One person walks out through an open door; the two who stay exchange a fresh key at the table. Only the key is in the red accent.                       |
+| `call-keys/never.webp` | Three people talk around a table with one old key lying in the middle, unchanged, while one of them stands up to go. Only the key is in the red accent. |
