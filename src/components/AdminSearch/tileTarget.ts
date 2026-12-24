@@ -79,6 +79,22 @@ const focusTile = (element: HTMLElement): void => {
     (header ?? element).focus({ preventScroll: true });
 };
 
+/** Room between the page header and a tile aligned below it, so the highlight ring is not cut off. */
+const TOP_GAP_PX = 8;
+
+/**
+ * A tile that fits is centred. A taller one (a whole conversation type) would be centred on its middle
+ * with its name far above the screen, so it starts right below the sticky page header instead.
+ */
+const scrollToTile = (element: HTMLElement, root: ParentNode, behavior: ScrollBehavior): void => {
+    const header = root.querySelector<HTMLElement>('[data-admin-page-header]');
+    const offset = (header?.getBoundingClientRect().height ?? 0) + TOP_GAP_PX;
+    const fits = element.getBoundingClientRect().height <= window.innerHeight - 2 * offset;
+
+    element.style.setProperty('scroll-margin-top', fits ? '' : `${offset}px`);
+    element.scrollIntoView({ block: fits ? 'center' : 'start', behavior });
+};
+
 /**
  * Scrolls the tile into view and marks it for a moment. The page may still be
  * loading (lazy route, data), so this waits for the tile for up to `timeoutMs`.
@@ -109,7 +125,7 @@ export const revealTile = (
     const reveal = (element: HTMLElement) => {
         finish();
         openFoldedAncestors(element, root);
-        element.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+        scrollToTile(element, root, reducedMotion ? 'auto' : 'smooth');
 
         if (focus) {
             focusTile(element);

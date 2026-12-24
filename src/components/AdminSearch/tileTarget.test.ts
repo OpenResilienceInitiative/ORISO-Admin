@@ -57,6 +57,23 @@ describe('revealTile', () => {
         }
     });
 
+    it.each([
+        ['centres a tile that fits', 300, 'center', ''],
+        ['starts a tile taller than the screen below the page header', 2000, 'start', '116px'],
+    ])('%s', (_name, height, block, margin) => {
+        document.body.innerHTML = '<div data-admin-page-header></div><div data-search-tile="a.b"></div>';
+        const element = findTile(document, 'a.b') as HTMLElement;
+        const header = document.querySelector('[data-admin-page-header]') as HTMLElement;
+
+        header.getBoundingClientRect = () => ({ height: 108 } as DOMRect);
+        element.getBoundingClientRect = () => ({ height } as DOMRect);
+
+        revealTile('a.b');
+
+        expect(element.scrollIntoView).toHaveBeenCalledWith({ block, behavior: 'smooth' });
+        expect(element.style.scrollMarginTop).toBe(margin);
+    });
+
     it('highlights a tile that is already there and removes the mark again', () => {
         document.body.innerHTML = '<div data-search-tile="a.b"></div>';
         revealTile('a.b');
