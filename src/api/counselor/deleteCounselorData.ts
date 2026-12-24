@@ -1,12 +1,6 @@
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
 import { counselorEndpoint } from '../../appConfig';
 
-/**
- * delete counselor
- * @param counselorDataId
- * @param forceDelete
- * @return data
- */
 export const deleteCounselorData = (counselorDataId: string, forceDelete = false) =>
     fetchData({
         url: `${counselorEndpoint}/${counselorDataId}?forceDeleteSessions=${forceDelete ? 'true' : 'false'}`,
