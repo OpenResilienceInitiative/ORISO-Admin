@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- type only: these are antd Form rules
 import type { Rule } from 'antd/lib/form';
 
 /** `"   "` is not a value: a blank string counts as empty, other values pass through untouched. */

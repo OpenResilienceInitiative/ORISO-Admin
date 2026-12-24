@@ -338,7 +338,8 @@ export const MuiFormField = ({
     ...rest
 }: MuiFormFieldProps) => {
     const { t } = useTranslation();
-    const marked = typeof label === 'string' ? requiredLabel(label, required) : required ? <>{label} *</> : label;
+    const nodeLabel = required ? <>{label} *</> : label;
+    const marked = typeof label === 'string' ? requiredLabel(label, required) : nodeLabel;
 
     return (
         <Form.Item

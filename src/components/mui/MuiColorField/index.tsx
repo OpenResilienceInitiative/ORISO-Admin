@@ -19,7 +19,6 @@ interface MuiColorControlProps {
     disabled?: boolean;
     showContrast?: boolean;
     description?: string;
-    required?: boolean;
     /** Injected by antd `Form.Item`. */
     id?: string;
 }
@@ -33,7 +32,6 @@ const MuiColorControl = ({
     disabled,
     showContrast,
     description,
-    required,
     id,
 }: MuiColorControlProps) => {
     const { componentDisabled } = ConfigProvider.useConfig();
@@ -45,7 +43,7 @@ const MuiColorControl = ({
     const helperText = (isError && errors[0]) || helpText || undefined;
 
     return (
-        <div id={id} role="group" aria-label={label} aria-required={required || undefined}>
+        <div id={id} role="group" aria-label={label}>
             <ColorSelector
                 isLoading={isDisabled}
                 label={label}
@@ -104,7 +102,6 @@ export const MuiColorField = ({
                 <MuiColorControl
                     fieldName={name}
                     label={requiredLabel(t(labelKey), required)}
-                    required={required}
                     helpText={help ? t(help) : undefined}
                     disabled={disabled}
                     showContrast={showContrast}

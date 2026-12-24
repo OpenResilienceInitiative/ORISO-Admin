@@ -38,14 +38,15 @@ export const invalidFieldLabels = (errorFields: InvalidField[] = [], options: Fa
  * keyboard on the first one. Without it the only sign is a red outline, often outside the view.
  */
 export const reportFailedSubmit = (
-    errorFields: InvalidField[] = [],
+    errorFields: InvalidField[] | undefined,
     t: TFunction,
     options: FailedSubmitOptions = {},
 ) => {
-    const labels = invalidFieldLabels(errorFields, options);
+    const fields = errorFields ?? [];
+    const labels = invalidFieldLabels(fields, options);
     snackbar.error({
         message: String(t(options.messageKey ?? 'form.errors.notSaved')),
         description: labels.join(', ') || String(t('form.errors.required')),
     });
-    focusFirstInvalidField(errorFields, options.formName, options.root);
+    focusFirstInvalidField(fields, options.formName, options.root);
 };

@@ -52,7 +52,6 @@ import { CreateAgencyModal } from '../../../components/CreateAgencyModal';
 import { resolveAgencyTenantId } from '../../../api/agency/addAgencyData';
 import { isActiveDeleteDate } from '../../../utils/deleteDate';
 import { canGrantConsultantIdentity } from '../../../utils/canGrantConsultantIdentity';
-import { focusFirstInvalidField } from '../../../utils/formErrorNavigation';
 import { pictureWriteErrorKey, uploadConsultantPicture } from '../../../api/counselor/consultantPicture';
 import { ConsultantPictureControl } from './ConsultantPictureControl';
 import routePathNames, { appURL } from '../../../appConfig';
