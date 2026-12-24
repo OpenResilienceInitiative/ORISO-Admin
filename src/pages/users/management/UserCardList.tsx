@@ -4,7 +4,7 @@ import { LoadMoreFooter } from '../../../components/UserTable/LoadMoreFooter';
 import { UserCard } from '../../../components/UserTable/UserCard';
 import type { CounselorData } from '../../../types/counselor';
 import { resolveDisplayStatus } from '../../../types/userDisplayStatus';
-import { appendPage, canCancelDeletion, displayName, displayUsername } from './userRows';
+import { appendPage, hasDeletionWindow, displayName, displayUsername } from './userRows';
 import styles from './userDataTable.module.scss';
 
 export interface UserCardListProps {
@@ -77,9 +77,11 @@ export const UserCardList = ({
                         onEdit={onEdit && (() => onEdit(row))}
                         onDelete={onDelete && (() => onDelete(row))}
                         onCancelDeletion={
-                            onCancelDeletion && canCancelDeletion(row) ? () => onCancelDeletion(row) : undefined
+                            onCancelDeletion && hasDeletionWindow(row) ? () => onCancelDeletion(row) : undefined
                         }
-                        onPauseDeletion={pending && onPauseDeletion ? () => onPauseDeletion(row) : undefined}
+                        onPauseDeletion={
+                            hasDeletionWindow(row) && onPauseDeletion ? () => onPauseDeletion(row) : undefined
+                        }
                     >
                         {details(row)}
                     </UserCard>

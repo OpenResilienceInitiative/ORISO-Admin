@@ -84,7 +84,7 @@ export const UserManagementTable = ({ figmaTableHeader = false }: UserManagement
 
     // The admin search (⌘K) is the one place to type; it opens this list with ?q= (no second search field here).
     const { query: search, clear: clearSearch } = useListQuery();
-    const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
+    const [deleteUser, setDeleteUser] = useState<CounselorData | null>(null);
     const [deletionWindow, setDeletionWindow] = useState<{ mode: DeletionWindowMode; id: string } | null>(null);
     const [deleteTenantAdmin, setDeleteTenantAdmin] = useState<CounselorData | null>(null);
     const [deleteStatisticsReader, setDeleteStatisticsReader] = useState<CounselorData | null>(null);
@@ -206,7 +206,7 @@ export const UserManagementTable = ({ figmaTableHeader = false }: UserManagement
             } else if (isTenantAdmins || isPlatformAdmins) {
                 setDeleteTenantAdmin(record);
             } else {
-                setDeleteUserId(record.id);
+                setDeleteUser(record);
             }
         },
         [isTenantAdmins, isPlatformAdmins, isStatisticsReaders],
@@ -281,7 +281,7 @@ export const UserManagementTable = ({ figmaTableHeader = false }: UserManagement
         (isConsultants && canSeeLinksSection({ isSuperAdmin, hasRole })) || (isTenantAdmins && isSuperAdmin);
 
     const onCloseDelete = useCallback(() => {
-        setDeleteUserId(null);
+        setDeleteUser(null);
         setDeleteTenantAdmin(null);
         setDeleteStatisticsReader(null);
         refetch();
@@ -480,12 +480,13 @@ export const UserManagementTable = ({ figmaTableHeader = false }: UserManagement
                     />
                 )}
             </div>
-            {deleteUserId &&
+            {deleteUser &&
                 can(PermissionAction.Delete, config.updateResource) &&
                 !isTenantAdmins &&
                 !isStatisticsReaders && (
                     <DeleteUserModal
-                        deleteUserId={deleteUserId}
+                        deleteUserId={deleteUser.id}
+                        immediateDeletion={typeof deleteUser.deletionImmediate === 'boolean'}
                         onClose={onCloseDelete}
                         typeOfUser={sectionId === TypeOfUser.AgencyAdmins ? 'admins' : 'consultants'}
                     />

@@ -19,7 +19,8 @@ export const useDeleteConsultantNow = (consultantId: string) => {
     const queryClient = useQueryClient();
     return useMutation<Response, Error | Response, ConsultantDeletionRequest>({
         mutationFn: (request) => deleteConsultantNow(consultantId, request),
-        onSuccess: () => {
+        // Also after an error: without an answer the account may be gone all the same.
+        onSettled: () => {
             queryClient.invalidateQueries({ queryKey: [TypeOfUser.Consultants.toUpperCase()] });
             queryClient.invalidateQueries({ queryKey: [TypeOfUser.AgencyAdmins.toUpperCase()] });
         },

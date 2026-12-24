@@ -1,0 +1,16 @@
+{
+    "counselor.modal.text.delete.error.hasSessions": "Berater hat noch aktive Beratungen. Möchtest du das Löschen erzwingen?",
+    "message.error.CIRCLE_DECISION_REQUIRED": "Die Gesprächskreise, die Gruppenchats oder die Einstellung haben sich geändert. Bitte prüfe die Auswahl und lösche erneut.",
+    "message.error.CIRCLE_TAKEOVER_REQUIRED": "Gesprächskreise und Gruppenchats dürfen nicht mit dem Konto gelöscht werden. Bitte wähle überall eine neue Leitung.",
+    "message.error.CIRCLE_NEW_OWNER_NOT_ELIGIBLE": "Die gewählte Person kann den Gesprächskreis oder Gruppenchat nicht mehr übernehmen. Bitte wähle jemand anderen.",
+    "message.error.CIRCLE_TAKEOVER_FAILED": "Ein Gesprächskreis oder Gruppenchat konnte nicht übergeben werden. Das Konto wurde nicht gelöscht. Bitte versuche es noch einmal.",
+    "message.error.MATRIX_ROOM_NOT_CLOSED": "Ein Chatraum konnte nicht geschlossen werden. Bitte versuche es noch einmal.",
+    "message.error.default": "Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.",
+    "counselor.delete.now.archived": "Archivierte Gesprächskreise dieser Person mit festem Löschdatum: {{count}}. Bis spätestens {{date}} bleibt ihr gesperrtes Konto deshalb bestehen, danach werden Konto und Daten endgültig gelöscht.",
+    "counselor.delete.now.noAnswer": "Es kam keine Antwort. Das Konto kann trotzdem schon gelöscht sein. Bitte prüfe das in der Liste, bevor du es noch einmal versuchst.",
+    "counselor.delete.circles.TAKEOVER_REQUIRED": "Diese Person leitet noch Gesprächskreise oder Gruppenchats. Wähle überall, wer sie mit allen Terminen und Nachrichten übernimmt. Erst dann lässt sich das Konto löschen.",
+    "counselor.delete.circles.TAKEOVER_PROPOSED": "Diese Person leitet noch Gesprächskreise oder Gruppenchats. Wähle überall, wer sie mit allen Terminen und Nachrichten übernimmt, oder lösche sie mit dem Konto.",
+    "counselor.delete.circles.blocked": "Mindestens einen Gesprächskreis oder Gruppenchat kann gerade niemand übernehmen. Nimm zuerst eine beratende Person in die Beratungsstelle auf. Oder die Plattform-Administration ändert die Einstellung „Kontolöschung · Beratende“.",
+    "counselor.delete.circles.error.DPA_NEW_COUNSELLING_NOT_ALLOWED": "Übergabe nicht möglich: Der Beratungsstelle fehlt ein gültiger Auftragsverarbeitungsvertrag (AVV). Ohne ihn kann niemand neu eine Leitung übernehmen. Das Konto wurde nicht gelöscht. Lass zuerst den AVV unterschreiben oder wähle jemanden, der schon dabei ist.",
+    "counselor.delete.circles.error.DPA_POLICY_UNAVAILABLE": "Übergabe nicht möglich: Der Auftragsverarbeitungsvertrag (AVV) der Beratungsstelle konnte gerade nicht geprüft werden. Das Konto wurde nicht gelöscht. Bitte versuche es später noch einmal."
+}

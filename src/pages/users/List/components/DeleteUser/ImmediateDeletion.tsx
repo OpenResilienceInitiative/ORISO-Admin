@@ -24,6 +24,11 @@ const OUTDATED_REASONS: string[] = [
     X_REASON.CIRCLE_NEW_OWNER_NOT_ELIGIBLE,
 ];
 
+/** Too much to read in a passing message: these stay in the dialog until the admin acts. */
+const DPA_REASONS: string[] = [X_REASON.DPA_NEW_COUNSELLING_NOT_ALLOWED, X_REASON.DPA_POLICY_UNAVAILABLE];
+const DPA_KEY = 'counselor.delete.circles.error';
+const NO_ANSWER_KEY = 'counselor.delete.now.noAnswer';
+
 /** The UserService sends UTC without a zone. */
 const formatUtc = (value: string, language: string, timeStyle?: 'short') => {
     const date = new Date(/(?:Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`);
@@ -57,17 +62,23 @@ interface CircleRowProps {
 const CircleRow = ({ circle, rule, choice, disabled, onChoose }: CircleRowProps) => {
     const { t, i18n } = useTranslation();
     const headingId = useId();
+    const isTeamChat = circle.kind === 'TEAM_CHAT';
+    const deleteKey = `counselor.delete.circles.${isTeamChat ? 'deleteTeamChat' : 'delete'}`;
+    let date: string | undefined;
+    if (circle.nextDate) {
+        date = t('counselor.delete.circles.nextDate', { date: formatUtc(circle.nextDate, i18n.language, 'short') });
+    } else if (!isTeamChat) {
+        date = t('counselor.delete.circles.noDate');
+    }
     const options = [
         ...circle.newOwners.map((candidate) => ({
             value: candidate.id,
             label: `${candidate.firstName} ${candidate.lastName}`.trim(),
         })),
-        ...(rule === 'TAKEOVER_PROPOSED'
-            ? [{ value: DELETE_CIRCLE, label: t('counselor.delete.circles.delete') }]
-            : []),
+        ...(rule === 'TAKEOVER_PROPOSED' ? [{ value: DELETE_CIRCLE, label: t(deleteKey) }] : []),
     ];
     let effect: string | undefined;
-    if (choice === DELETE_CIRCLE) effect = t('counselor.delete.circles.deleteEffect');
+    if (choice === DELETE_CIRCLE) effect = t(`${deleteKey}Effect`);
     else if (choice) effect = t('counselor.delete.circles.takeOverEffect');
 
     return (
@@ -75,12 +86,9 @@ const CircleRow = ({ circle, rule, choice, disabled, onChoose }: CircleRowProps)
             <fieldset aria-labelledby={headingId} className={styles.circle}>
                 <strong id={headingId}>{circle.topic}</strong>
                 <span className={styles.date}>
-                    {circle.nextDate
-                        ? t('counselor.delete.circles.nextDate', {
-                              date: formatUtc(circle.nextDate, i18n.language, 'short'),
-                          })
-                        : t('counselor.delete.circles.noDate')}
+                    {t(`counselor.delete.circles.kind.${isTeamChat ? 'TEAM_CHAT' : 'CIRCLE'}`)}
                 </span>
+                {date && <span className={styles.date}>{date}</span>}
                 {rule !== 'ALWAYS_DELETE' && circle.newOwners.length === 0 && (
                     <HintText>{t('counselor.delete.circles.nobody')}</HintText>
                 )}
@@ -111,9 +119,9 @@ interface ImmediateDeletionProps {
 }
 
 /**
- * Deletes a counsellor at once (ORISO-Frontend#2974). Every self-help circle the person leads is
- * named with what happens to it: a colleague of the same counselling centre takes it over, or it
- * goes with the account. The platform setting decides which of the two is offered.
+ * Deletes a counsellor at once (ORISO-Frontend#2974). Every self-help circle and internal group chat
+ * the person leads is named with what happens to it: a colleague of the same counselling centre
+ * takes it over, or it goes with the account. The platform setting decides which of the two is offered.
  */
 export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, onClose }: ImmediateDeletionProps) => {
     const { t, i18n } = useTranslation();
@@ -122,6 +130,7 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
     const [hasSessions, setHasSessions] = useState(false);
     const [lastConsultantOfAgency, setLastConsultantOfAgency] = useState(false);
     const [force, setForce] = useState(false);
+    const [alertKey, setAlertKey] = useState<string>();
     // Synchronous single-flight: state alone lags a render behind a fast double click.
     const inFlight = useRef(false);
 
@@ -135,9 +144,10 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
     const onError = async (error: Error | Response) => {
         if (!(error instanceof Response)) {
             // An ended session was reported by fetchData already.
-            if (error.message !== FETCH_ERRORS.UNAUTHORIZED) {
-                snackbar.error({ content: t('message.error.default') });
-            }
+            if (error.message === FETCH_ERRORS.UNAUTHORIZED) return;
+            // Without an answer nobody knows whether the account is gone: say so and look again.
+            setAlertKey(NO_ANSWER_KEY);
+            onReload();
             return;
         }
         const reason = await extractApiErrorReason(error);
@@ -149,6 +159,10 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
         if (reason === X_REASON.CONSULTANT_IS_THE_LAST_OF_AGENCY_AND_AGENCY_IS_STILL_ACTIVE) {
             snackbar.error({ content: t('message.counselor.delete.error.lastConsultantOfAgency') });
             setLastConsultantOfAgency(true);
+            return;
+        }
+        if (reason && DPA_REASONS.includes(reason)) {
+            setAlertKey(`${DPA_KEY}.${reason}`);
             return;
         }
         snackbar.error({ content: t([`message.error.${reason}`, 'message.error.default']) });
@@ -164,6 +178,7 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
                 : [{ circleId: circle.id, action: 'TAKE_OVER', newOwnerId: choice }];
         });
         inFlight.current = true;
+        setAlertKey(undefined);
         mutate(
             { forceDeleteSessions: hasSessions && force, rule, circles: decisions },
             {
@@ -192,6 +207,8 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
             okLabelKey={lastConsultantOfAgency ? undefined : okLabelKey}
             confirmDisabled={!preview || undecided || isLoading || (hasSessions && !force)}
             confirmLoading={isPending}
+            // Closing would not stop the deletion, and its result would never be shown.
+            closeDisabled={isPending}
             onConfirm={submit}
             onClose={onClose}
         >
@@ -227,7 +244,10 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
                                         rule={rule}
                                         choice={choice}
                                         disabled={isPending || isLoading}
-                                        onChoose={(next) => setPicked((prev) => ({ ...prev, [circle.id]: next }))}
+                                        onChoose={(next) => {
+                                            setAlertKey(undefined);
+                                            setPicked((prev) => ({ ...prev, [circle.id]: next }));
+                                        }}
                                     />
                                 ))}
                             </ul>
@@ -235,6 +255,11 @@ export const ImmediateDeletion = ({ consultantId, preview, isLoading, onReload, 
                         </>
                     )}
                 </>
+            )}
+            {alertKey && (
+                <HintText role="alert" tone="error">
+                    {t(alertKey)}
+                </HintText>
             )}
             {hasSessions && !lastConsultantOfAgency && <ForceDeletion checked={force} onChange={setForce} />}
             {lastConsultantOfAgency && (

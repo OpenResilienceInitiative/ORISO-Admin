@@ -5,6 +5,11 @@ import { ImmediateDeletion } from './ImmediateDeletion';
 interface DeleteUserModalProps {
     typeOfUser: 'consultants' | 'admins';
     deleteUserId: string;
+    /**
+     * The user list came from a UserService with the immediate deletion: a refused preview then
+     * means that the account is gone or out of reach, never that the former deletion applies.
+     */
+    immediateDeletion?: boolean;
     onClose: () => void;
 }
 
@@ -12,10 +17,10 @@ interface DeleteUserModalProps {
 const isRouteMissing = (error: Error | Response | null) =>
     error instanceof Response && [403, 404, 405].includes(error.status);
 
-const ConsultantDeletion = ({ deleteUserId, onClose }: Omit<DeleteUserModalProps, 'typeOfUser'>) => {
+const ConsultantDeletion = ({ deleteUserId, immediateDeletion, onClose }: Omit<DeleteUserModalProps, 'typeOfUser'>) => {
     const { data, error, isFetching, refetch } = useConsultantDeletionPreview(deleteUserId);
 
-    if (isRouteMissing(error)) {
+    if (!immediateDeletion && isRouteMissing(error)) {
         return <DelayedDeletion typeOfUser="consultants" deleteUserId={deleteUserId} onClose={onClose} />;
     }
     return (
@@ -29,9 +34,9 @@ const ConsultantDeletion = ({ deleteUserId, onClose }: Omit<DeleteUserModalProps
     );
 };
 
-export const DeleteUserModal = ({ typeOfUser, deleteUserId, onClose }: DeleteUserModalProps) =>
+export const DeleteUserModal = ({ typeOfUser, deleteUserId, immediateDeletion, onClose }: DeleteUserModalProps) =>
     typeOfUser === 'consultants' ? (
-        <ConsultantDeletion deleteUserId={deleteUserId} onClose={onClose} />
+        <ConsultantDeletion deleteUserId={deleteUserId} immediateDeletion={immediateDeletion} onClose={onClose} />
     ) : (
         <DelayedDeletion typeOfUser={typeOfUser} deleteUserId={deleteUserId} onClose={onClose} />
     );

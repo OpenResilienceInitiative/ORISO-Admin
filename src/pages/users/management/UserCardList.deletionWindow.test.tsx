@@ -33,16 +33,17 @@ const renderCards = (row: CounselorData) => {
 
 describe('UserCardList deletion window actions', () => {
     // An older server sends no flag; every deletion there keeps its 48 hours.
-    it.each([undefined, false])('offers to cancel an ordinary deletion (flag %s)', (flag) => {
+    it.each([undefined, false])('offers to cancel or pause an ordinary deletion (flag %s)', (flag) => {
         renderCards(inDeletion(flag));
 
         expect(screen.getByRole('button', { name: 'deletionWindow.cancel.action' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'deletionWindow.pause.action' })).toBeInTheDocument();
     });
 
-    it('offers only the pause for an account that was deleted at once', () => {
+    it('offers neither cancel nor pause for an account that was deleted at once', () => {
         renderCards(inDeletion(true));
 
         expect(screen.queryByRole('button', { name: 'deletionWindow.cancel.action' })).toBeNull();
-        expect(screen.getByRole('button', { name: 'deletionWindow.pause.action' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'deletionWindow.pause.action' })).toBeNull();
     });
 });

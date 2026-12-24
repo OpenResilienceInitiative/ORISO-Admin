@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import i18n from 'i18next';
 import { delay, http, HttpResponse } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect, fn, screen, waitFor, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import type { ConsultantDeletionPreview } from '../../../../../types/ConsultantDeletion';
-import { deletionPreviewFixture, nobodyEligible } from './fixtures';
+import { deletionPreviewFixture, nobodyEligible, teamChatFixture } from './fixtures';
 import { DeleteUserModal } from '.';
 
 const PREVIEW = '*/service/useradmin/consultants/:id/deletion';
@@ -12,8 +12,8 @@ const serve = (preview: ConsultantDeletionPreview) => http.get(PREVIEW, () => Ht
 
 /**
  * ORISO-Frontend#2974: deletes a staff account. A counsellor goes at once, so the dialog first names
- * every self-help circle ("Gesprächskreis") the person leads and what happens to it. The platform
- * setting "Kontolöschung · Beratende" decides what can be chosen.
+ * every self-help circle ("Gesprächskreis") and internal group chat the person leads and what happens
+ * to it. The platform setting "Kontolöschung · Beratende" decides what can be chosen.
  */
 const meta = {
     component: DeleteUserModal,
@@ -42,6 +42,38 @@ export const TakeoverProposed: Story = {
         const dialog = await openDialog(/leitet noch Gesprächskreise/);
         await expect(dialog.getByText('Anna Beispiel')).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Löschen' })).toBeEnabled();
+    },
+};
+
+/** An internal group chat is named and handed over like a circle, but has no dates. */
+export const WithTeamChat: Story = {
+    beforeEach({ msw }) {
+        const { circles } = deletionPreviewFixture();
+        msw.use(serve(deletionPreviewFixture({ circles: [circles[0], teamChatFixture] })));
+    },
+    play: async () => {
+        const dialog = await openDialog(/leitet noch Gesprächskreise oder Gruppenchats/);
+        await expect(dialog.getByText('Interner Gruppenchat')).toBeVisible();
+        await expect(dialog.getByRole('button', { name: 'Löschen' })).toBeEnabled();
+    },
+};
+
+/** The counselling centre has no valid data processing agreement: nothing was deleted. */
+export const ContractMissing: Story = {
+    beforeEach({ msw }) {
+        msw.use(
+            http.post(PREVIEW, () =>
+                HttpResponse.json(
+                    { reason: 'DPA_NEW_COUNSELLING_NOT_ALLOWED' },
+                    { status: 403, headers: { 'X-Reason': 'DPA_NEW_COUNSELLING_NOT_ALLOWED' } },
+                ),
+            ),
+        );
+    },
+    play: async () => {
+        const dialog = await openDialog(/leitet noch Gesprächskreise/);
+        await userEvent.click(dialog.getByRole('button', { name: 'Löschen' }));
+        await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent('(AVV)'));
     },
 };
 
@@ -115,7 +147,7 @@ export const Loading: Story = {
         msw.use(http.get(PREVIEW, () => delay('infinite')));
     },
     play: async () => {
-        const dialog = await openDialog(/Gesprächskreise werden geprüft/);
+        const dialog = await openDialog(/Gesprächskreise und Gruppenchats werden geprüft/);
         await expect(dialog.getByRole('button', { name: 'Löschen' })).toBeDisabled();
     },
 };

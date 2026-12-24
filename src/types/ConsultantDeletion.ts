@@ -10,13 +10,20 @@ export interface CircleOwnerCandidate {
     lastName: string;
 }
 
+/** A self-help circle, or an internal team chat of the counsellors. */
+export type OwnedCircleKind = 'CIRCLE' | 'TEAM_CHAT';
+
 export interface OwnedCircle {
     id: number;
+    kind: OwnedCircleKind;
     topic: string;
     /** Start of the next date, UTC without a zone; null when the circle has none. */
     nextDate: string | null;
     proposedNewOwnerId: string | null;
-    /** Active counsellors of the circle's counselling centres. */
+    /**
+     * Active counsellors of the circle's counselling centres; for a private team chat, those who
+     * already take part in it.
+     */
     newOwners: CircleOwnerCandidate[];
 }
 

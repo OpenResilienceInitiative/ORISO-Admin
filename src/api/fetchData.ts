@@ -96,6 +96,9 @@ export const X_REASON = {
     // 502: the chat server refused; nothing was deleted, a retry helps.
     CIRCLE_TAKEOVER_FAILED: 'CIRCLE_TAKEOVER_FAILED',
     MATRIX_ROOM_NOT_CLOSED: 'MATRIX_ROOM_NOT_CLOSED',
+    // 403: the centre has no valid data processing agreement; 502: that could not be checked.
+    DPA_NEW_COUNSELLING_NOT_ALLOWED: 'DPA_NEW_COUNSELLING_NOT_ALLOWED',
+    DPA_POLICY_UNAVAILABLE: 'DPA_POLICY_UNAVAILABLE',
 };
 
 export const FETCH_SUCCESS = {

@@ -37,7 +37,7 @@ import { UserCardList } from './UserCardList';
 import { useUserTableLayout } from './useUserTableLayout';
 import { getVisibleColumns, USER_TABLE_CONFIGS } from './userTableConfigs';
 import {
-    canCancelDeletion,
+    hasDeletionWindow,
     DATE_SORT_FIELD,
     displayName,
     displayUsername,
@@ -282,7 +282,7 @@ export const UserDataTable = ({
                                   },
                               ]
                             : []),
-                        ...(canCancelDeletion(row) && onCancelDeletion
+                        ...(hasDeletionWindow(row) && onCancelDeletion
                             ? [
                                   {
                                       key: 'cancelDeletion',
@@ -292,7 +292,7 @@ export const UserDataTable = ({
                                   },
                               ]
                             : []),
-                        ...(pending && onPauseDeletion
+                        ...(hasDeletionWindow(row) && onPauseDeletion
                             ? [
                                   {
                                       key: 'pauseDeletion',
@@ -352,14 +352,14 @@ export const UserDataTable = ({
                                 />
                             </span>
                         )}
-                        {canCancelDeletion(row) && onCancelDeletion && (
+                        {hasDeletionWindow(row) && onCancelDeletion && (
                             <IconButton
                                 icon={<RestoreFromTrashOutlinedIcon />}
                                 ariaLabel={t('deletionWindow.cancel.action')}
                                 onClick={() => onCancelDeletion(row)}
                             />
                         )}
-                        {pending && onPauseDeletion && (
+                        {hasDeletionWindow(row) && onPauseDeletion && (
                             <IconButton
                                 icon={<PauseCircleOutlineOutlinedIcon />}
                                 ariaLabel={t('deletionWindow.pause.action')}

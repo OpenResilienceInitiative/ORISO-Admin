@@ -25,8 +25,11 @@ export const sortColumnOf = (sortBy?: string): UserSortColumn | undefined => {
 
 export const displayName = (row: CounselorData) => [row.firstname, row.lastname].filter(Boolean).join(' ');
 
-/** A deletion can be cancelled during its 48 hours; an account deleted at once has no way back. */
-export const canCancelDeletion = (row: CounselorData) => row.status === 'IN_DELETION' && !row.deletionImmediate;
+/**
+ * A deletion can be cancelled or paused during its 48 hours. An account deleted at once has no such
+ * window (ADR-049 D10), even while an archived circle still keeps the locked account.
+ */
+export const hasDeletionWindow = (row: CounselorData) => row.status === 'IN_DELETION' && !row.deletionImmediate;
 
 // Legacy rows may still hold the Base32 `enc.…` form; a broken one is shown raw.
 export const displayUsername = (username: string) => {

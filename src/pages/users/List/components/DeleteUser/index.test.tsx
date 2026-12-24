@@ -9,7 +9,7 @@ import { clearSessionTokens, setSessionTokens } from '../../../../../api/auth/to
 import { SnackbarHost } from '../../../../../components/Snackbar';
 import i18n from '../../../../../i18n';
 import type { ConsultantDeletionPreview, ConsultantDeletionRequest } from '../../../../../types/ConsultantDeletion';
-import { deletionPreviewFixture, nobodyEligible } from './fixtures';
+import { deletionPreviewFixture, nobodyEligible, teamChatFixture } from './fixtures';
 import { DeleteUserModal } from './index';
 
 const NOW = '*/service/useradmin/consultants/:id/deletion';
@@ -52,12 +52,17 @@ beforeEach(async () => {
     await i18n.changeLanguage('de');
 });
 
-const open = (typeOfUser: 'consultants' | 'admins' = 'consultants') => {
+const open = (typeOfUser: 'consultants' | 'admins' = 'consultants', immediateDeletion?: boolean) => {
     const onClose = vi.fn();
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <SnackbarHost />
-            <DeleteUserModal typeOfUser={typeOfUser} deleteUserId="consultant-1" onClose={onClose} />
+            <DeleteUserModal
+                typeOfUser={typeOfUser}
+                deleteUserId="consultant-1"
+                immediateDeletion={immediateDeletion}
+                onClose={onClose}
+            />
         </QueryClientProvider>,
     );
     return { onClose, user: userEvent.setup() };
@@ -73,6 +78,7 @@ const choose = async (topic: string, option: string) => {
 
 const GRIEF = 'Trauergruppe am Montag';
 const RELATIVES = 'Angehörige psychisch Erkrankter';
+const TEAM = teamChatFixture.topic;
 
 describe('deleting a counsellor at once', () => {
     it('says that the deletion is immediate and final, without asking about circles there are none of', async () => {
@@ -134,7 +140,7 @@ describe('deleting a counsellor at once', () => {
     it('deletes no circle by default when nobody can take it over', async () => {
         serve(nobodyEligible(deletionPreviewFixture()));
         const { user } = open();
-        expect((await circle(GRIEF)).getByText(/niemand übernehmen/)).toBeVisible();
+        expect((await circle(GRIEF)).getByText(/kann ihn niemand aus der Beratungsstelle übernehmen/)).toBeVisible();
         expect(button('Löschen')).toBeDisabled();
 
         await choose(GRIEF, 'Niemand – Kreis mit dem Konto löschen');
@@ -186,6 +192,69 @@ describe('deleting a counsellor at once', () => {
                 ],
             }),
         );
+    });
+
+    it('names an internal group chat and hands it to the chosen colleague', async () => {
+        serve(deletionPreviewFixture({ circles: [teamChatFixture] }));
+        const { onClose, user } = open();
+        const chat = await circle(TEAM);
+        expect(chat.getByText('Interner Gruppenchat')).toBeVisible();
+        expect(chat.queryByText(/Termin/)).toBeNull();
+        expect(chat.getByText('Ben Muster')).toBeVisible();
+
+        await user.click(button('Löschen'));
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(immediate).toHaveBeenCalledWith({
+            forceDeleteSessions: false,
+            rule: 'TAKEOVER_PROPOSED',
+            circles: [{ circleId: 13, action: 'TAKE_OVER', newOwnerId: 'ben' }],
+        });
+    });
+
+    it('says that an internal group chat deleted deliberately is gone for everyone', async () => {
+        serve(deletionPreviewFixture({ circles: [teamChatFixture] }));
+        const { user } = open();
+        await choose(TEAM, 'Niemand – Gruppenchat mit dem Konto löschen');
+        expect((await circle(TEAM)).getByText(/für alle endgültig gelöscht/)).toBeVisible();
+
+        await user.click(button('Löschen'));
+        await waitFor(() =>
+            expect(immediate).toHaveBeenCalledWith({
+                forceDeleteSessions: false,
+                rule: 'TAKEOVER_PROPOSED',
+                circles: [{ circleId: 13, action: 'DELETE' }],
+            }),
+        );
+    });
+
+    it.each([
+        ['de', /fehlt ein gültiger Auftragsverarbeitungsvertrag \(AVV\)/, 'Löschen'],
+        ['de@informal', /Lass zuerst den AVV unterschreiben/, 'Löschen'],
+        ['en', /has no valid data processing agreement \(DPA\)/, 'Delete'],
+        ['fr', /n’a pas de contrat de sous-traitance des données \(DPA\) valide/, 'Supprimer'],
+        ['ru', /нет действующего договора об обработке данных \(DPA\)/, 'Удалить'],
+        ['tr', /geçerli bir veri işleme sözleşmesi \(DPA\) yok/, 'Sil'],
+        ['ti', /ቅኑዕ ውዕል ምስራሕ ዳታ \(DPA\) የብሉን/, 'ደምስስ'],
+    ])('explains in %s that a centre without a valid contract cannot take over', async (language, text, label) => {
+        await i18n.changeLanguage(language);
+        serve(deletionPreviewFixture(), () => refuse(X_REASON.DPA_NEW_COUNSELLING_NOT_ALLOWED, 403));
+        const { onClose, user } = open();
+        await circle(GRIEF);
+        await user.click(button(label));
+        expect(await screen.findByText(text)).toBeVisible();
+        expect(onClose).not.toHaveBeenCalled();
+        await waitFor(() => expect(button(label)).toBeEnabled());
+    });
+
+    it('drops the contract message once somebody else is chosen', async () => {
+        serve(deletionPreviewFixture(), () => refuse(X_REASON.DPA_NEW_COUNSELLING_NOT_ALLOWED, 403));
+        const { user } = open();
+        await circle(GRIEF);
+        await user.click(button('Löschen'));
+        await screen.findByText(/\(AVV\)/);
+        await waitFor(() => expect(button('Löschen')).toBeEnabled());
+        await choose(GRIEF, 'Ben Muster');
+        expect(screen.queryByText(/\(AVV\)/)).toBeNull();
     });
 
     it('says how long the locked account stays because of archived circles', async () => {
@@ -250,7 +319,7 @@ describe('deleting a counsellor at once', () => {
             circles: [{ ...grief, proposedNewOwnerId: 'ben', newOwners: grief.newOwners.slice(1) }, relatives],
         };
         await user.click(button('Löschen'));
-        expect(await screen.findByText(/kann den Gesprächskreis nicht mehr übernehmen/)).toBeVisible();
+        expect(await screen.findByText(/kann den Gesprächskreis oder Gruppenchat nicht mehr übernehmen/)).toBeVisible();
         expect(await (await circle(GRIEF)).findByText('Ben Muster')).toBeVisible();
         expect(onClose).not.toHaveBeenCalled();
 
@@ -309,6 +378,60 @@ describe('deleting a counsellor at once', () => {
         await waitFor(() => expect(button('Löschen')).toBeEnabled());
     });
 
+    it('cannot be closed while the deletion runs, because closing would not stop it', async () => {
+        const answer = Promise.withResolvers<void>();
+        serve(deletionPreviewFixture({ circles: [] }));
+        server.use(
+            http.post(NOW, async () => {
+                await answer.promise;
+                return new HttpResponse(null, { status: 204 });
+            }),
+        );
+        const { onClose, user } = open();
+        await screen.findByText(/Das Konto wird sofort gelöscht/);
+        await user.click(button('Löschen'));
+
+        await waitFor(() => expect(button('ABBRECHEN')).toBeDisabled());
+        await user.click(button('ABBRECHEN'));
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape', keyCode: 27 });
+        fireEvent.click(document.querySelector('.ant-modal-wrap') as Element);
+        expect(onClose).not.toHaveBeenCalled();
+
+        answer.resolve();
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText('Berater wurde gelöscht.')).toBeVisible();
+    });
+
+    it('says that the account may be gone when no answer comes back, and looks again', async () => {
+        const read = vi.fn();
+        server.use(
+            http.get(NOW, () => {
+                read();
+                return HttpResponse.json(deletionPreviewFixture({ circles: [] }));
+            }),
+            http.post(NOW, () => HttpResponse.error()),
+        );
+        const { onClose, user } = open();
+        await screen.findByText(/Das Konto wird sofort gelöscht/);
+        await user.click(button('Löschen'));
+
+        expect(await screen.findByText(/Das Konto kann trotzdem schon gelöscht sein/)).toBeVisible();
+        await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+        expect(button('ABBRECHEN')).toBeEnabled();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it.each([403, 404])(
+        'never promises 48 hours when a server with the deletion at once answers %s',
+        async (status) => {
+            server.use(http.get(NOW, () => new HttpResponse(null, { status })));
+            open('consultants', true);
+            expect(await screen.findByRole('button', { name: 'Erneut laden' })).toBeVisible();
+            expect(screen.queryByText(/48 Stunden/)).toBeNull();
+            expect(button('Löschen')).toBeDisabled();
+        },
+    );
+
     it('sends one request for a double click', async () => {
         serve(deletionPreviewFixture({ circles: [] }));
         const { onClose, user } = open();
@@ -323,7 +446,7 @@ describe('before the circles are known', () => {
     it('deletes nothing while they load', async () => {
         server.use(http.get(NOW, () => delay('infinite')));
         open();
-        expect(await screen.findByText(/Gesprächskreise werden geprüft/)).toBeVisible();
+        expect(await screen.findByText(/Gesprächskreise und Gruppenchats werden geprüft/)).toBeVisible();
         expect(button('Löschen')).toBeDisabled();
     });
 
