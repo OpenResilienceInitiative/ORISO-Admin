@@ -21,9 +21,9 @@ export interface DpiaTextEditorProps {
     /** Publication status per section id; absent means DRAFT. */
     statusBySection?: Record<string, DpiaPublicationStatus>;
     /**
-     * Persist the edited texts: publish=true finalises, publish=false stores a draft.
-     * Always receives the COMPLETE map (loaded texts + every edit made in this session), so
-     * switching chapters and saving once never drops the chapters edited earlier.
+     * Persist texts. publish=false stores a draft of the COMPLETE map (loaded texts + every edit
+     * made in this session). publish=true makes only the open chapter public, so it receives just
+     * that one: saved drafts of other chapters must not go out with it.
      */
     onSave: (texts: DpiaTextMap, publish: boolean) => void;
     saving?: boolean;
@@ -187,7 +187,7 @@ export const DpiaTextEditor = ({
                         <EditorHelpText text={section ? t(section.helpKey) : ''} />
                     </>
                 }
-                onPublish={readOnly ? undefined : () => onSave(texts, true)}
+                onPublish={readOnly ? undefined : () => onSave({ [sectionId]: currentContent }, true)}
                 onSaveDraft={readOnly ? undefined : () => onSave(texts, false)}
                 belowSlot={
                     !readOnly && (

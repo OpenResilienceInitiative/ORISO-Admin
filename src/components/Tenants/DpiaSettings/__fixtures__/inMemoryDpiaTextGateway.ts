@@ -15,8 +15,7 @@ export const createInMemoryDpiaTextGateway = (seed: Partial<DpiaTextDocument> = 
             const statusBySection: DpiaTextDocument['statusBySection'] = { ...previous.statusBySection };
             Object.entries(texts).forEach(([id, html]) => {
                 if (publish) {
-                    // Publish is a whole-document action: every section that currently carries
-                    // text is finalised, whether or not it was touched in THIS save.
+                    // Every section sent to publish is finalised; the others keep their status.
                     if (hasDpiaText(html)) {
                         statusBySection[id] = 'PUBLISHED';
                     } else if (html !== previous.texts[id]) {
