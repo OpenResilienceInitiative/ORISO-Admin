@@ -11,6 +11,7 @@ export const DELETION_SETTING_KEYS = [
     'deletion.chatType.GROUP_CHAT.retention',
     'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
     'deletion.deletedAdviceSeekerNotice',
+    'deletion.caseHandover.retention',
 ] as const;
 export type DeletionSettingKey = (typeof DELETION_SETTING_KEYS)[number];
 
@@ -20,7 +21,10 @@ export type DeletionAppliesTo = (typeof DELETION_APPLIES_TO)[number];
 
 export interface DeletionSetting {
     key: DeletionSettingKey;
-    /** ISO-8601 duration in days, hours or minutes only (java.time.Duration), e.g. `P14D` or `PT48H`. */
+    /**
+     * ISO-8601 duration in days, hours, minutes or seconds (java.time.Duration), e.g. `P14D` or `PT30S`;
+     * `PT0S` means immediately, `OFF` means nothing is deleted automatically.
+     */
     value: string;
     defaultValue: string;
     /** Null while the default applies. */
@@ -31,6 +35,8 @@ export interface DeletionSetting {
     /** Smallest and largest allowed value, ISO-8601 durations. */
     min: string;
     max: string;
+    /** Whether `OFF` is allowed; missing from a UserService that does not know it yet. */
+    offAllowed?: boolean;
 }
 
 export interface DeletionSettings {
