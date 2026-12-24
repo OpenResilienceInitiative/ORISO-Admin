@@ -1,7 +1,7 @@
 import { useEffect, type ReactElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- Storybook subpath export.
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { delay, http, HttpResponse } from 'msw';
 import { getSessionAccessToken, getSessionRefreshToken, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import i18n from '../../../i18n';
@@ -143,6 +143,51 @@ export const Individuell: Story = {
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: Individuell')).toBeVisible();
         await expect(canvas.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeEnabled();
+    },
+};
+
+/** Half a minute, "immediately" and "off": the last two need no amount (UserService#1115). */
+export const SecondsImmediatelyAndOff: Story = {
+    name: 'Sekunden, sofort und aus',
+    beforeEach({ msw }) {
+        const values = new Map([
+            ['deletion.chatType.MAIL.readWindow', 'PT30S'],
+            ['deletion.chatType.LIVE_CHAT.retention', 'PT0S'],
+            ['deletion.caseHandover.retention', 'OFF'],
+        ]);
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        msw.use(
+            ...serve({
+                ...data,
+                deletion: data.deletion && {
+                    settings: data.deletion.settings.map((setting) => ({
+                        ...setting,
+                        value: values.get(setting.key) ?? setting.value,
+                    })),
+                },
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('group', { name: 'Fallübergaben' })).toBeVisible();
+        await expect(canvas.getByDisplayValue('Sekunden')).toBeVisible();
+        await expect(canvas.getByLabelText(/Löschfrist nach dem Ende/)).toHaveValue('sofort');
+        await expect(canvas.getByLabelText(/Übergaben löschen nach/)).toHaveValue('aus (nie automatisch löschen)');
+    },
+};
+
+/** Both live chat periods sit in one panel; a forgotten chat ends after at most 24 hours (ORISO-Admin#1366). */
+export const LiveChatPeriods: Story = {
+    name: 'Live Chat beenden und löschen',
+    play: async ({ canvas, userEvent }) => {
+        const liveChat = within(await canvas.findByRole('group', { name: 'Live Chat' }));
+        await expect(liveChat.getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
+        await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
+        const end = liveChat.getByLabelText('Beenden nach');
+        await userEvent.clear(end);
+        await userEvent.type(end, '25');
+        await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
+        await expect(await liveChat.findByText('Erlaubt: 1 Stunde bis 1 Tag.')).toBeVisible();
     },
 };
 

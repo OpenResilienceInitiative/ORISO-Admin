@@ -203,7 +203,7 @@ describe('useDeletionSettings saving', () => {
             const { result } = await render();
             const newer = {
                 settings: dsgvo.deletion!.settings.map((setting) =>
-                    setting.key === 'deletion.chatType.LIVE_CHAT.retention' ? { ...setting, value: 'P3D' } : setting,
+                    setting.key === 'deletion.chatType.LIVE_CHAT.retention' ? { ...setting, value: 'P1D' } : setting,
                 ),
             };
             mocks.getDeletion.mockResolvedValue(newer);
