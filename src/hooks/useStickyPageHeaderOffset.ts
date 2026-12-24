@@ -3,7 +3,7 @@ import { useEffect, useState, type RefObject } from 'react';
 const PAGE_HEADER = '[data-admin-page-header]';
 
 /** The page header of the page section that holds `element`: a direct child of one of its ancestors. */
-const findPageHeader = (element: HTMLElement): HTMLElement | null => {
+export const findPageHeader = (element: HTMLElement): HTMLElement | null => {
     for (let parent = element.parentElement; parent; parent = parent.parentElement) {
         const header = Array.from(parent.children).find(
             (child): child is HTMLElement => child instanceof HTMLElement && child.matches(PAGE_HEADER),

@@ -5,6 +5,7 @@
  * the search. Cards carry `data-search-tile="<titleKey>"` (see `Card`).
  */
 // The glow belongs to revealTile, so every caller (search, Funktionszugriff overview) gets it.
+import { findPageHeader } from '../../hooks/useStickyPageHeaderOffset';
 import './tileHighlight.module.scss';
 
 const PREFIX = '#tile=';
@@ -79,6 +80,34 @@ const focusTile = (element: HTMLElement): void => {
     (header ?? element).focus({ preventScroll: true });
 };
 
+/** The height a tile has to fit into: its scroll area, which on desktop is shorter than the window. */
+const visibleHeight = (element: HTMLElement): number => {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (/auto|scroll/.test(window.getComputedStyle(node).overflowY) && node.clientHeight > 0) {
+            return node.clientHeight;
+        }
+    }
+
+    return window.innerHeight;
+};
+
+/** Room between the page header and a tile aligned below it, so the highlight ring is not cut off. */
+const TOP_GAP_PX = 8;
+
+/**
+ * A tile that fits is centred. A taller one (a whole conversation type) would be centred on its middle
+ * with its name far above the screen, so it starts right below the sticky page header instead.
+ */
+const scrollToTile = (element: HTMLElement, root: ParentNode, behavior: ScrollBehavior): void => {
+    // The header of the tile's own page; the first in the document only when the tile is not inside one.
+    const header = findPageHeader(element) ?? root.querySelector<HTMLElement>('[data-admin-page-header]');
+    const offset = (header?.getBoundingClientRect().height ?? 0) + TOP_GAP_PX;
+    const fits = element.getBoundingClientRect().height <= visibleHeight(element) - 2 * offset;
+
+    element.style.setProperty('scroll-margin-top', fits ? '' : `${offset}px`);
+    element.scrollIntoView({ block: fits ? 'center' : 'start', behavior });
+};
+
 /**
  * Scrolls the tile into view and marks it for a moment. The page may still be
  * loading (lazy route, data), so this waits for the tile for up to `timeoutMs`.
@@ -99,6 +128,7 @@ export const revealTile = (
     let clearTimer: number | undefined;
     let observer: MutationObserver | undefined;
     let giveUp: number | undefined;
+    let frame: number | undefined;
 
     const finish = () => {
         done = true;
@@ -109,10 +139,20 @@ export const revealTile = (
     const reveal = (element: HTMLElement) => {
         finish();
         openFoldedAncestors(element, root);
-        element.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
 
-        if (focus) {
-            focusTile(element);
+        const moveThere = () => {
+            scrollToTile(element, root, reducedMotion ? 'auto' : 'smooth');
+
+            if (focus) {
+                focusTile(element);
+            }
+        };
+
+        // React shows an opened section only after this task; a hidden tile cannot be measured or scrolled to.
+        if (element.closest('[hidden]')) {
+            frame = window.requestAnimationFrame(moveThere);
+        } else {
+            moveThere();
         }
 
         element.setAttribute(HIGHLIGHT_ATTRIBUTE, 'true');
@@ -138,6 +178,11 @@ export const revealTile = (
     return () => {
         finish();
         window.clearTimeout(clearTimer);
+
+        if (frame !== undefined) {
+            window.cancelAnimationFrame(frame);
+        }
+
         findTile(root, tileKey)?.removeAttribute(HIGHLIGHT_ATTRIBUTE);
     };
 };

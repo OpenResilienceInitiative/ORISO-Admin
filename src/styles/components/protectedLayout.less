@@ -185,7 +185,9 @@
                 min-height: 0;
                 flex: 0 1 auto;
                 overflow-y: auto;
-                gap: 4px;
+                // 4px at 100 % (16px root), none at 200 %: large text needs the height, and each
+                // entry keeps its own padding (ORISO-Admin#1742).
+                gap: ~'clamp(0px, calc(8px - 0.25rem), 4px)';
             }
 
             .lowerSidebar {

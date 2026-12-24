@@ -57,6 +57,23 @@ describe('revealTile', () => {
         }
     });
 
+    it.each([
+        ['centres a tile that fits', 300, 'center', ''],
+        ['starts a tile taller than the screen below the page header', 2000, 'start', '116px'],
+    ])('%s', (_name, height, block, margin) => {
+        document.body.innerHTML = '<div data-admin-page-header></div><div data-search-tile="a.b"></div>';
+        const element = findTile(document, 'a.b') as HTMLElement;
+        const header = document.querySelector('[data-admin-page-header]') as HTMLElement;
+
+        header.getBoundingClientRect = () => ({ height: 108 } as DOMRect);
+        element.getBoundingClientRect = () => ({ height } as DOMRect);
+
+        revealTile('a.b');
+
+        expect(element.scrollIntoView).toHaveBeenCalledWith({ block, behavior: 'smooth' });
+        expect(element.style.scrollMarginTop).toBe(margin);
+    });
+
     it('highlights a tile that is already there and removes the mark again', () => {
         document.body.innerHTML = '<div data-search-tile="a.b"></div>';
         revealTile('a.b');
@@ -69,6 +86,58 @@ describe('revealTile', () => {
         vi.advanceTimersByTime(3000);
 
         expect(element.hasAttribute(HIGHLIGHT_ATTRIBUTE)).toBe(false);
+    });
+
+    it('measures against the scroll area, which is shorter than the window', () => {
+        document.body.innerHTML = '<main style="overflow-y: auto"><div data-search-tile="a.b"></div></main>';
+        const element = findTile(document, 'a.b') as HTMLElement;
+
+        Object.defineProperty(document.querySelector('main'), 'clientHeight', { value: window.innerHeight - 72 });
+        element.getBoundingClientRect = () => ({ height: window.innerHeight - 50 } as DOMRect);
+
+        revealTile('a.b');
+
+        expect(element.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    });
+
+    it('waits for a section that opens later before it scrolls there', async () => {
+        document.body.innerHTML = `
+            <button aria-controls="late-body" aria-expanded="false"></button>
+            <div id="late-body" hidden><section data-search-tile="side.chat"></section></div>`;
+        const body = document.getElementById('late-body') as HTMLElement;
+
+        // Like React: the click is handled now, the section is shown afterwards.
+        document.querySelector('button')?.addEventListener('click', () => {
+            queueMicrotask(() => body.removeAttribute('hidden'));
+        });
+
+        const shownWhenScrolled: boolean[] = [];
+
+        Element.prototype.scrollIntoView = vi.fn(() => shownWhenScrolled.push(!body.hidden));
+
+        revealTile('side.chat');
+
+        expect(shownWhenScrolled).toEqual([]);
+        await vi.advanceTimersByTimeAsync(50);
+        expect(shownWhenScrolled).toEqual([true]);
+    });
+
+    it('takes the header of the tile own page, not an earlier one', () => {
+        document.body.innerHTML = `
+            <div><div data-admin-page-header class="other"></div></div>
+            <div><div data-admin-page-header class="own"></div><div data-search-tile="a.b"></div></div>`;
+        const element = findTile(document, 'a.b') as HTMLElement;
+        const heightOf = (selector: string, height: number) => {
+            (document.querySelector(selector) as HTMLElement).getBoundingClientRect = () => ({ height } as DOMRect);
+        };
+
+        heightOf('.other', 300);
+        heightOf('.own', 108);
+        element.getBoundingClientRect = () => ({ height: 2000 } as DOMRect);
+
+        revealTile('a.b');
+
+        expect(element.style.scrollMarginTop).toBe('116px');
     });
 
     it('opens the folded tile and section around a target before scrolling to it', () => {
