@@ -322,3 +322,51 @@ export const Phone390Text200: Story = {
         await expect(caption.top).toBeGreaterThanOrEqual(text.bottom);
     },
 };
+
+/** An add-on with an entry of its own in the navigation (`admin.navigation`) gets a tile too. */
+export const AddonTool: Story = {
+    parameters: {
+        msw: {
+            handlers: [
+                http.get('*/service/addons/registry', () =>
+                    HttpResponse.json({
+                        contract: 'oriso-addon/v1',
+                        addons: [
+                            {
+                                name: 'befragungen',
+                                version: '1.0.0',
+                                entry: '/service/addons/befragungen/ui/entry.js',
+                                apiBase: '/service/addons/befragungen/api',
+                                apps: [
+                                    {
+                                        id: 'editor',
+                                        title: { de: 'Befragungen', en: 'Surveys' },
+                                        description: { de: 'Fragebögen bauen', en: 'Build questionnaires' },
+                                        slots: ['admin.navigation'],
+                                    },
+                                ],
+                            },
+                        ],
+                    }),
+                ),
+                ...BASE_HANDLERS,
+                ...ownTenant('platform'),
+                ...contactCoverageHandlers([]),
+            ],
+        },
+    },
+    decorators: [
+        (Story) => {
+            setStoryAuth([UserRole.TenantAdmin, UserRole.AgencyAdmin], 0);
+            return withSeededAdminProviders(
+                Story,
+                seedFacts(0, { tenants: 1, agencies: 1, consultants: 1, 'invites-tenant': {}, 'invites-unit': {} }),
+            );
+        },
+    ],
+    play: async ({ canvas }) => {
+        const title = await visible(() => canvas.getByRole('heading', { name: /^(Befragungen|Surveys)$/ }));
+        await expect(title.closest('a')).toHaveAttribute('href', '/admin/addon-apps/befragungen/editor');
+        await expect(canvas.getByText(/^(Fragebögen bauen|Build questionnaires)$/)).toBeVisible();
+    },
+};

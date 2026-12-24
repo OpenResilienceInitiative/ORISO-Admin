@@ -25,6 +25,7 @@ const PAGE_GLYPHS: Record<string, NavGlyphName> = {
 };
 
 const PREFIX_GLYPHS: Record<string, NavGlyphName> = {
+    addon: 'addons',
     settings: 'displaySettings',
     users: 'users',
     links: 'links',
