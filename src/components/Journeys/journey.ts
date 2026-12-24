@@ -2,10 +2,13 @@ import {
     CONVERSATION_TYPES,
     MODULE_LANGUAGES,
     MODULE_SOURCE_LANGUAGE,
+    type AnswerUse,
     type ConversationType,
     type LangMap,
     type Question,
 } from '../ConversationModules/conversationModule';
+
+export type { AnswerUse } from '../ConversationModules/conversationModule';
 
 /**
  * Journeys (Frank, 2026-11-18; amends ADR-036 part C).
@@ -23,6 +26,11 @@ import {
  */
 
 export const JOURNEY_PHASES = ['departure', 'flight', 'arrival'] as const;
+
+/** Phases the Frontend does not run yet: what is set up there is kept, but advice seekers see none of it. */
+export const COMING_SOON_PHASES: readonly JourneyPhase[] = ['flight', 'arrival'];
+
+export const isComingSoon = (phase: JourneyPhase) => COMING_SOON_PHASES.includes(phase);
 export type JourneyPhase = (typeof JOURNEY_PHASES)[number];
 
 /** Groups have no departure: nobody registers into a group through a journey. */
@@ -61,7 +69,7 @@ export const CORE_ELEMENTS = [
 export type CoreElementId = (typeof CORE_ELEMENTS)[number];
 
 /** Add-ons are programmed building blocks with their own fixed logic, added per installation. */
-export const ADDONS = ['age', 'state', 'accountCompletion'] as const;
+export const ADDONS = ['age', 'gender', 'topics', 'language', 'state', 'accountCompletion'] as const;
 export type AddonId = (typeof ADDONS)[number];
 
 interface ElementRule {
@@ -71,6 +79,8 @@ interface ElementRule {
     must?: boolean;
     /** Cannot be removed, but may move within its phase. */
     keep?: boolean;
+    /** Always the first step of its phase: it does not move and nothing goes above it. */
+    first?: boolean;
 }
 
 const COUNSELLING: readonly ConversationType[] = ['AGENCY_COUNSELLING', 'LIVE_CHAT'];
@@ -78,11 +88,9 @@ const MAIL: readonly ConversationType[] = ['AGENCY_COUNSELLING'];
 const ALL: readonly ConversationType[] = CONVERSATION_TYPES;
 
 const CORE_RULES: Record<CoreElementId, ElementRule> = {
-    // Always first: in the registration the topic picks the journey (Frank, 2026-11-18).
-    topic: { phases: ['departure'], types: COUNSELLING, must: true },
+    topic: { phases: ['departure'], types: COUNSELLING, keep: true, first: true },
     postcode: { phases: ['departure'], types: MAIL },
-    // The postcode often finds several centres: the centre is fixed only by this step, or before it
-    // by a link or subdomain of its own (Frank, 2026-11-18).
+    // Matching offers the centres whose criteria fit; a link or subdomain may fix one beforehand.
     agency: { phases: ['departure'], types: MAIL, keep: true },
     username: { phases: ['departure'], types: MAIL, must: true },
     consent: { phases: ['departure'], types: COUNSELLING, must: true },
@@ -122,6 +130,9 @@ export const editablePhases = (level: JourneyLevel): readonly JourneyPhase[] =>
 
 const ADDON_RULES: Record<AddonId, ElementRule> = {
     age: { phases: ['departure'], types: MAIL },
+    gender: { phases: ['departure'], types: MAIL },
+    topics: { phases: ['departure'], types: MAIL },
+    language: { phases: ['departure'], types: MAIL },
     state: { phases: ['departure'], types: MAIL },
     accountCompletion: { phases: ['flight'], types: MAIL },
 };
@@ -239,6 +250,22 @@ export const keywordCoverage = (profile: BlockProfile | undefined) => {
     return { covered, total: MODULE_LANGUAGES.length, complete: covered.length === MODULE_LANGUAGES.length };
 };
 
+/** One test on something asked in an earlier check-in step (ADR-040 decision 2). */
+export type ConditionRule =
+    | { kind: 'topic'; topicIds: number[] }
+    | { kind: 'topics'; topicIds: number[] }
+    | { kind: 'answer'; stepId: string; questionId: string; optionIds: string[] };
+
+/** A step shows when all or any of its rules hold; without a condition it always does. */
+export interface StepCondition {
+    match: 'all' | 'any';
+    rules: ConditionRule[];
+}
+
+export const DEFAULT_ANSWER_USE: AnswerUse = { counsellor: true, statistics: false };
+
+export const answerUseOf = (item: { use?: AnswerUse }): AnswerUse => item.use ?? DEFAULT_ANSWER_USE;
+
 export interface JourneyStep {
     id: string;
     kind: StepKind;
@@ -264,6 +291,12 @@ export interface JourneyStep {
     profile?: BlockProfile;
     /** "Choose a topic" only: the topic is already set by the link, the screen is skipped. */
     preselected?: boolean;
+    /** Check-in only: the step shows only while this holds. */
+    when?: StepCondition;
+    /** Add-ons that ask something and the postcode: what the answer is used for. */
+    use?: AnswerUse;
+    /** Check-in only: shown on the same screen as the step right before it (see {@link isLinkable}). */
+    withPrevious?: boolean;
 }
 
 /** A link of its own. Its name is the label an enquiry carries in the inbox. */
@@ -274,6 +307,8 @@ export interface JourneyLink {
     slug?: string;
     topicIds: number[];
     /** Preselected Beratungsstelle; without one the person is matched as in the registration. */
+    agencyId?: number;
+    /** The name of `agencyId`, for display. */
     agencyName?: string;
 }
 
@@ -293,11 +328,53 @@ export interface Journey {
     /** Whether the answers of the arrival are stored without the conversation. */
     survey: { anonymous: boolean };
     routes: JourneyRoutes;
+    /** Mailberatung: the screen after the account is created; absent (or null) shows the platform's. */
+    handover?: JourneyHandover | null;
 }
+
+/** The pictures a card after the registration may show, as the Frontend's artwork catalogue names them (H2). */
+export const HANDOVER_ARTWORKS = [
+    'process.write',
+    'process.counsellor',
+    'process.reply',
+    'liveChat.wait',
+    'liveChat.consent',
+    'liveChat.anonymous',
+    'selfHelp.format',
+    'selfHelp.alias',
+    'selfHelp.dates',
+    'whyLocal.localHelp',
+    'whyLocal.stateLaw',
+    'whyLocal.anonymous',
+    'whyLocal.inPerson',
+] as const;
+export type HandoverArtwork = (typeof HANDOVER_ARTWORKS)[number];
+
+/** One card of the carousel after the registration; with neither `artwork` nor `image` it has no picture. */
+export interface HandoverCard {
+    id: string;
+    title: LangMap;
+    text?: LangMap;
+    artwork?: HandoverArtwork;
+    /** The id of an uploaded journey image; never together with `artwork`. */
+    image?: string;
+}
+
+/** "Nach der Registrierung" (ADR-040 C). A field left out shows the platform's text or cards. */
+export interface JourneyHandover {
+    headline?: LangMap;
+    subline?: LangMap;
+    cta?: LangMap;
+    cards?: HandoverCard[];
+}
+
+/** H1 and H3: how many cards, and how long any of its texts may be. */
+export const HANDOVER_LIMITS = { cards: 6, text: 500 } as const;
 
 export interface JourneyTopic {
     id: number;
     name: string;
+    active?: boolean;
 }
 
 // ---- shipped texts ----------------------------------------------------------------------------
@@ -373,6 +450,24 @@ const ADDON_TEXTS: Record<AddonId, { title: LangMap; description: LangMap }> = {
     age: {
         title: l('Alter', 'Age'),
         description: l('Wie alt sind Sie?', 'How old are you?'),
+    },
+    gender: {
+        title: l('Geschlecht', 'Gender'),
+        description: l('Welchem Geschlecht fühlen Sie sich zugehörig?', 'Which gender do you identify with?'),
+    },
+    topics: {
+        title: l('Weitere Themen', 'Further topics'),
+        description: l(
+            'Was trifft auf Sie zu? Kreuzen Sie alles an, was passt.',
+            'What applies to you? Tick everything that fits.',
+        ),
+    },
+    language: {
+        title: l('Sprache', 'Language'),
+        description: l(
+            'In welcher Sprache möchten Sie beraten werden?',
+            'In which language would you like to be counselled?',
+        ),
     },
     state: {
         title: l('Bundesland', 'Federal state'),
@@ -554,6 +649,86 @@ export const shippedJourneys = (topics: JourneyTopic[]): Journey[] =>
         routes: { registration: hasRegistrationRoute(type) ? topics.map((topic) => topic.id) : [], links: [] },
     }));
 
+// ---- after the registration (ADR-040 C) -------------------------------------------------------
+
+/** What the Frontend shows after the registration while a journey sets nothing of its own. */
+export const DEFAULT_HANDOVER: Required<JourneyHandover> = {
+    headline: l('Geschafft.', 'All done.'),
+    subline: l('So geht es weiter:', 'Here is what happens next:'),
+    cta: l('Anfrage schreiben', 'Write your enquiry'),
+    cards: [
+        {
+            id: 'write',
+            title: l('Sie schreiben, was los ist', 'You write what is going on'),
+            text: l(
+                'Was ist passiert, wo, seit wann? Ein paar Sätze genügen.',
+                'What happened, where, since when? A few sentences are enough.',
+            ),
+            artwork: 'process.write',
+        },
+        {
+            id: 'counsellor',
+            title: l('Wir finden Ihre Beratung', 'We find your counsellor'),
+            text: l('Fachlich passend und mit Zeit für Sie.', 'The right expertise, and time for you.'),
+            artwork: 'process.counsellor',
+        },
+        {
+            id: 'reply',
+            title: l('Antwort innerhalb von 2 Werktagen', 'An answer within 2 working days'),
+            text: l(
+                'Auf Ihre Anfrage wird persönlich und professionell geantwortet.',
+                'Your enquiry is answered personally and professionally.',
+            ),
+            artwork: 'process.reply',
+        },
+    ],
+};
+
+/** Only Mailberatung shows a screen after the registration (H4). */
+export const hasHandover = (type: ConversationType) => type === 'AGENCY_COUNSELLING';
+
+export const canHaveHandover = (journey: Journey) => hasHandover(journey.conversationType);
+
+const withoutBlanks = (text: LangMap | undefined): LangMap | undefined => {
+    if (!text) return undefined;
+    const kept = Object.fromEntries(Object.entries(text).filter(([, value]) => !!value && value.trim() !== ''));
+    return Object.keys(kept).length > 0 ? kept : undefined;
+};
+
+/**
+ * Sets the screen after the registration. Empty texts are left out, so they show the platform's;
+ * with nothing of its own left (or `undefined`) the journey shows the platform's screen again.
+ */
+export const setHandover = (journey: Journey, handover: JourneyHandover | undefined): Journey => {
+    const rest = { ...journey };
+    delete rest.handover;
+    if (!handover) return rest;
+    const next: JourneyHandover = {};
+    (['headline', 'subline', 'cta'] as const).forEach((key) => {
+        const text = withoutBlanks(handover[key]);
+        if (text) next[key] = text;
+    });
+    if (handover.cards) {
+        next.cards = handover.cards.map(({ id, title, text, artwork, image }) => {
+            const card: HandoverCard = { id, title: withoutBlanks(title) ?? {} };
+            const own = withoutBlanks(text);
+            if (own) card.text = own;
+            if (artwork) card.artwork = artwork;
+            if (image) card.image = image;
+            return card;
+        });
+    }
+    return Object.keys(next).length > 0 ? { ...rest, handover: next } : rest;
+};
+
+let cardCounter = 0;
+
+/** A new card's id: letters, digits and "-" only, as H1 asks; the server keeps it as it is. */
+export const nextCardId = () => {
+    cardCounter += 1;
+    return `card-${Date.now().toString(36)}-${cardCounter}`;
+};
+
 // ---- steps ------------------------------------------------------------------------------------
 
 const ruleOf = (step: JourneyStep): ElementRule | undefined => {
@@ -564,123 +739,210 @@ const ruleOf = (step: JourneyStep): ElementRule | undefined => {
 
 /** Must steps carry the red mark: they stay where they are. */
 export const isMustStep = (step: JourneyStep) => ruleOf(step)?.must === true;
-export const canMoveStep = (step: JourneyStep) => !isMustStep(step);
+/** Steps that always open their phase: the topic is the first check-in step (T1). */
+export const isFirstStep = (step: JourneyStep) => ruleOf(step)?.first === true;
+export const canMoveStep = (step: JourneyStep) => !isMustStep(step) && !isFirstStep(step);
 export const canRemoveStep = (step: JourneyStep) => {
     const rule = ruleOf(step);
     return !rule?.must && !rule?.keep;
 };
+
+/** The core steps a check-in can never do without, so they cannot carry a condition (ADR-040 decision 2). */
+const ALWAYS_SHOWN: readonly CoreElementId[] = ['topic', 'agency', 'username', 'consent'];
+
+export const canHaveCondition = (step: JourneyStep, phase: JourneyPhase) =>
+    phase === 'departure' && !(step.kind === 'core' && step.core !== undefined && ALWAYS_SHOWN.includes(step.core));
+
+const ADDONS_WITH_ANSWER: readonly AddonId[] = ['age', 'gender', 'topics', 'language', 'state'];
+
+/** An add-on that asks something, or the postcode: the step itself says what its answer is used for. */
+export const asksForAnswerUse = (step: JourneyStep) =>
+    (step.kind === 'addon' && step.addon !== undefined && ADDONS_WITH_ANSWER.includes(step.addon)) ||
+    (step.kind === 'core' && step.core === 'postcode');
+
+/** Free text never goes into the statistics (ADR-040 decision 7). */
+export const allowsStatistics = (question: Question) => question.type !== 'text' && question.type !== 'hint';
 
 const withPhase = (journey: Journey, phase: JourneyPhase, steps: JourneyStep[]): Journey => ({
     ...journey,
     phases: { ...journey.phases, [phase]: steps },
 });
 
-/** Nothing goes before "choose a topic": in the registration the topic picks the journey. */
-export const firstFreeIndex = (steps: JourneyStep[]) => (steps[0]?.core === 'topic' ? 1 : 0);
+// ---- screens of the check-in (ADR-040) -------------------------------------------------------
 
-/**
- * The order the registration depends on: the topic first, and the postcode before the
- * Beratungsstelle, because the postcode finds the centres to choose from.
- */
-export const hasValidOrder = (steps: JourneyStep[]) => {
-    const topic = steps.findIndex((step) => step.core === 'topic');
-    const postcode = steps.findIndex((step) => step.core === 'postcode');
-    const agency = steps.findIndex((step) => step.core === 'agency');
-    if (topic > 0) return false;
-    return postcode < 0 || agency < 0 || postcode < agency;
+const LINKABLE_ADDONS: readonly AddonId[] = ['age', 'gender', 'language', 'state', 'topics'];
+
+/** Whether a step may share a screen with its neighbour. Topic, centre and the account page never do. */
+export const isLinkable = (step: JourneyStep) =>
+    step.kind === 'question' ||
+    (step.kind === 'addon' && step.addon !== undefined && LINKABLE_ADDONS.includes(step.addon)) ||
+    (step.kind === 'core' && step.core === 'postcode');
+
+/** Whether the step at `index` of the check-in may go on the screen of the step before it. */
+export const mayShareScreen = (steps: readonly JourneyStep[], index: number) =>
+    index > 0 && index < steps.length && isLinkable(steps[index]) && isLinkable(steps[index - 1]);
+
+const isLinked = (step: JourneyStep | undefined) => step?.withPrevious === true;
+
+const withoutLink = (step: JourneyStep): JourneyStep => {
+    const rest = { ...step };
+    delete rest.withPrevious;
+    return rest;
 };
 
-/** Why a step cannot go where it was moved; `edge` is a move that changes nothing. */
-export type MoveRefusal = 'mustStep' | 'topicFirst' | 'pairTogether' | 'edge';
+const linkedOnly = (steps: JourneyStep[], phase: JourneyPhase): JourneyStep[] => {
+    let changes = false;
+    const next = steps.map((step, index) => {
+        if (step.withPrevious === undefined) return step;
+        const valid =
+            step.withPrevious === false ||
+            (step.withPrevious === true && phase === 'departure' && mayShareScreen(steps, index));
+        if (valid) return step;
+        changes = true;
+        return withoutLink(step);
+    });
+    return changes ? next : steps;
+};
+
+/**
+ * Drops every link to the step before that the save rules would refuse, so no edit can leave an
+ * invalid journey behind. An unchanged journey comes back as the same object.
+ */
+export const withValidScreenLinks = (journey: Journey): Journey => {
+    let next = journey;
+    JOURNEY_PHASES.forEach((phase) => {
+        const steps = linkedOnly(next.phases[phase], phase);
+        if (steps !== next.phases[phase]) next = withPhase(next, phase, steps);
+    });
+    return next;
+};
+
+// ---- the order of the check-in: topic first, account page last (ADR-040 T1, A1) ---------------
+
+const ACCOUNT_CORES: readonly CoreElementId[] = ['username', 'consent', 'email'];
+
+/** User name, consent and e-mail: the Frontend shows them together on the last check-in page. */
+export const isAccountCore = (step: JourneyStep) =>
+    step.kind === 'core' && step.core !== undefined && ACCOUNT_CORES.includes(step.core);
+
+/** The first step of the check-in that comes after an account core without being one (A1). */
+export const stepAfterAccount = (steps: readonly JourneyStep[]): JourneyStep | undefined => {
+    const first = steps.findIndex(isAccountCore);
+    return first < 0 ? undefined : steps.slice(first).find((step) => !isAccountCore(step));
+};
+
+const accountLast = (steps: JourneyStep[]): JourneyStep[] =>
+    stepAfterAccount(steps) ? [...steps.filter((step) => !isAccountCore(step)), ...steps.filter(isAccountCore)] : steps;
+
+/** The topic step of the check-in when another step comes before it (T1). */
+export const topicNotFirst = (steps: readonly JourneyStep[]): JourneyStep | undefined => {
+    const at = steps.findIndex(isFirstStep);
+    return at > 0 ? steps[at] : undefined;
+};
+
+const topicFirst = (steps: JourneyStep[]): JourneyStep[] =>
+    topicNotFirst(steps) ? [...steps.filter(isFirstStep), ...steps.filter((step) => !isFirstStep(step))] : steps;
+
+/**
+ * Moves the topic to the start of the check-in and the account cores to its end, keeping every
+ * other order as it is, so no load or edit leaves a journey the save rules refuse. An unchanged
+ * journey comes back as the same object.
+ */
+export const withCheckInOrder = (journey: Journey): Journey => {
+    const departure = accountLast(topicFirst(journey.phases.departure));
+    return departure === journey.phases.departure
+        ? journey
+        : withValidScreenLinks(withPhase(journey, 'departure', departure));
+};
+
+/** Whether the step at `index` of the check-in is on the screen of the step before it. */
+export const sharesScreenWithPrevious = (steps: readonly JourneyStep[], index: number) =>
+    index > 0 &&
+    index < steps.length &&
+    (isLinked(steps[index]) || (isAccountCore(steps[index]) && isAccountCore(steps[index - 1])));
+
+/** The screen number of each step of the check-in: steps on one screen share its number. */
+export const screenNumbers = (steps: readonly JourneyStep[]): number[] => {
+    let screen = 0;
+    return steps.map((_, index) => {
+        if (!sharesScreenWithPrevious(steps, index)) screen += 1;
+        return screen;
+    });
+};
+
+/** Puts a step on the screen of the step before it, or on a screen of its own. */
+export const setSameScreen = (journey: Journey, phase: JourneyPhase, stepId: string, linked: boolean): Journey => {
+    const steps = journey.phases[phase];
+    const index = steps.findIndex((step) => step.id === stepId);
+    if (index < 0 || isLinked(steps[index]) === linked) return journey;
+    if (linked && (phase !== 'departure' || !mayShareScreen(steps, index))) return journey;
+    return withPhase(
+        journey,
+        phase,
+        steps.map((step) => {
+            if (step.id !== stepId) return step;
+            return linked ? { ...step, withPrevious: true } : withoutLink(step);
+        }),
+    );
+};
+
+/**
+ * Takes the step at `from` out of the list. When it started a screen that goes on below it, the
+ * next step starts that screen now instead of joining the screen above.
+ */
+const takeOut = (steps: JourneyStep[], from: number): JourneyStep[] => {
+    const rest = [...steps];
+    const [leaving] = rest.splice(from, 1);
+    if (!isLinked(leaving) && isLinked(rest[from])) rest[from] = withoutLink(rest[from]);
+    return rest;
+};
+
+/** Puts a step in at `at`: inside a screen it joins that screen, elsewhere it gets a screen of its own. */
+const putIn = (steps: JourneyStep[], at: number, step: JourneyStep): JourneyStep[] => {
+    const next = [...steps];
+    next.splice(at, 0, isLinked(steps[at]) ? { ...step, withPrevious: true } : withoutLink(step));
+    return next;
+};
+
+/**
+ * Why a step cannot go where it was moved; `edge` is a move that changes nothing, `topicFirst` one
+ * that would take a step above the topic or the topic itself, `accountLast` one that would take a
+ * step below the account page or an account core above another step.
+ */
+export type MoveRefusal = 'mustStep' | 'edge' | 'topicFirst' | 'accountLast';
 
 type MovePlan = { ok: true; steps: JourneyStep[] } | { ok: false; reason: MoveRefusal };
 
-const isPairPart = (step: JourneyStep) => step.core === 'postcode' || step.core === 'agency';
-
-/** Postcode and Beratungsstelle, when the phase has both: they move as one block (Frank, 2026-11-24). */
-const pairOf = (steps: JourneyStep[]) => {
-    const postcode = steps.find((step) => step.core === 'postcode');
-    const agency = steps.find((step) => step.core === 'agency');
-    return postcode && agency ? { postcode, agency } : undefined;
+/** Two neighbours on one screen trade places; the screen stays as it is. */
+const swapWithinScreen = (steps: JourneyStep[], upper: number): JourneyStep[] => {
+    const next = [...steps];
+    const first = steps[upper];
+    const second = steps[upper + 1];
+    next[upper] = isLinked(first) ? { ...second, withPrevious: true } : withoutLink(second);
+    next[upper + 1] = { ...first, withPrevious: true };
+    return next;
 };
 
-/** True when `stepId` sits between the postcode and the Beratungsstelle, where nothing belongs. */
-const isBetweenPair = (steps: JourneyStep[], stepId: string) => {
-    const postcode = steps.findIndex((step) => step.core === 'postcode');
-    const agency = steps.findIndex((step) => step.core === 'agency');
-    const at = steps.findIndex((step) => step.id === stepId);
-    return postcode >= 0 && agency > postcode && at > postcode && at < agency;
-};
-
-/** The ids that move when `stepId` moves: the pair together, every other step alone. */
-export const movesWith = (steps: JourneyStep[], stepId: string): string[] => {
-    const step = steps.find((candidate) => candidate.id === stepId);
-    const pair = pairOf(steps);
-    return step && pair && isPairPart(step) ? [pair.postcode.id, pair.agency.id] : [stepId];
-};
-
-const sameOrder = (a: JourneyStep[], b: JourneyStep[]) => a.every((step, index) => step.id === b[index]?.id);
-
-/**
- * Moves postcode and Beratungsstelle together. `toIndex` is read like a single move: going up, the
- * pair lands before the step now at `toIndex`; going down, after it. A target inside the pair
- * itself (the arrow of the lower card going up) means the step next to the pair.
- */
-const planPairMove = (
-    steps: JourneyStep[],
-    from: number,
-    toIndex: number,
-    pair: { postcode: JourneyStep; agency: JourneyStep },
-): MovePlan => {
-    const up = toIndex < from;
-    const blockStart = Math.min(steps.indexOf(pair.postcode), steps.indexOf(pair.agency));
-    const blockEnd = Math.max(steps.indexOf(pair.postcode), steps.indexOf(pair.agency));
-    let anchorIndex = toIndex;
-    if (steps[anchorIndex] && isPairPart(steps[anchorIndex])) anchorIndex = up ? blockStart - 1 : blockEnd + 1;
-    const rest = steps.filter((step) => !isPairPart(step));
-    const anchor = steps[anchorIndex];
-    let insertAt: number;
-    if (anchorIndex < 0) insertAt = 0;
-    else if (!anchor) insertAt = rest.length;
-    else insertAt = rest.indexOf(anchor) + (up ? 0 : 1);
-    const firstFree = firstFreeIndex(rest);
-    const wantedBeforeTopic = insertAt < firstFree;
-    const next = [...rest];
-    next.splice(Math.max(firstFree, insertAt), 0, pair.postcode, pair.agency);
-    if (sameOrder(next, steps)) return { ok: false, reason: wantedBeforeTopic ? 'topicFirst' : 'edge' };
-    return { ok: true, steps: next };
-};
+const unmovable = (step: JourneyStep): MovePlan => ({
+    ok: false,
+    reason: isFirstStep(step) ? 'topicFirst' : 'mustStep',
+});
 
 const planIndexMove = (steps: JourneyStep[], stepId: string, toIndex: number): MovePlan => {
     const from = steps.findIndex((step) => step.id === stepId);
     if (from < 0 || toIndex === from) return { ok: false, reason: 'edge' };
-    if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
-    const pair = pairOf(steps);
-    if (pair && isPairPart(steps[from])) return planPairMove(steps, from, toIndex, pair);
-    const firstFree = firstFreeIndex(steps);
-    const target = Math.max(firstFree, Math.min(steps.length - 1, toIndex));
-    if (target === from) return { ok: false, reason: toIndex < firstFree ? 'topicFirst' : 'edge' };
-    const next = [...steps];
-    const [moved] = next.splice(from, 1);
-    next.splice(target, 0, moved);
-    if (!hasValidOrder(next)) return { ok: false, reason: 'topicFirst' };
-    // Nothing goes between the postcode and the Beratungsstelle it finds, adjacent or not (a journey
-    // stored before this rule may still have a gap; a step already in it may leave). One place up or
-    // down (the arrows) hops over the pair; any other move into the gap is refused.
-    if (isBetweenPair(next, moved.id) && !isBetweenPair(steps, moved.id)) {
-        if (Math.abs(toIndex - from) !== 1) return { ok: false, reason: 'pairTogether' };
-        const hopped = next.filter((step) => step.id !== moved.id);
-        const postcodeAt = hopped.findIndex((step) => step.core === 'postcode');
-        const agencyAt = hopped.findIndex((step) => step.core === 'agency');
-        hopped.splice(toIndex < from ? postcodeAt : agencyAt + 1, 0, moved);
-        return { ok: true, steps: hopped };
+    if (!canMoveStep(steps[from])) return unmovable(steps[from]);
+    const target = Math.max(0, Math.min(steps.length - 1, toIndex));
+    if (target === from) return { ok: false, reason: 'edge' };
+    if (Math.abs(target - from) === 1 && isLinked(steps[Math.max(from, target)])) {
+        return { ok: true, steps: swapWithinScreen(steps, Math.min(from, target)) };
     }
-    return { ok: true, steps: next };
+    return { ok: true, steps: putIn(takeOut(steps, from), target, steps[from]) };
 };
 
 /**
- * A drag and drop: the dragged step (with its partner, for the pair) goes right before or after the
- * card the drop line was shown at. Unlike an index move, this is never read as "one step past".
+ * A drag and drop: the dragged step goes right before or after the card the drop line was shown
+ * at. Unlike an index move, this is never read as "one step past".
  */
 export interface StepDrop {
     targetId: string;
@@ -689,39 +951,39 @@ export interface StepDrop {
 
 const planDrop = (steps: JourneyStep[], stepId: string, drop: StepDrop): MovePlan => {
     const from = steps.findIndex((step) => step.id === stepId);
-    if (from < 0 || !steps.some((step) => step.id === drop.targetId)) return { ok: false, reason: 'edge' };
-    if (!canMoveStep(steps[from])) return { ok: false, reason: 'mustStep' };
-    const moving = movesWith(steps, stepId);
-    if (moving.includes(drop.targetId)) return { ok: false, reason: 'edge' };
-    const block = steps.filter((step) => moving.includes(step.id));
-    const rest = steps.filter((step) => !moving.includes(step.id));
-    const insertAt = rest.findIndex((step) => step.id === drop.targetId) + (drop.side === 'after' ? 1 : 0);
-    if (insertAt < firstFreeIndex(rest)) return { ok: false, reason: 'topicFirst' };
-    const next = [...rest];
-    next.splice(insertAt, 0, ...block);
-    if (sameOrder(next, steps)) return { ok: false, reason: 'edge' };
-    if (!hasValidOrder(next)) return { ok: false, reason: 'topicFirst' };
-    if (moving.length === 1 && isBetweenPair(next, stepId) && !isBetweenPair(steps, stepId)) {
-        return { ok: false, reason: 'pairTogether' };
+    if (from < 0 || stepId === drop.targetId || !steps.some((step) => step.id === drop.targetId)) {
+        return { ok: false, reason: 'edge' };
     }
-    return { ok: true, steps: next };
+    if (!canMoveStep(steps[from])) return unmovable(steps[from]);
+    const rest = takeOut(steps, from);
+    const insertAt = rest.findIndex((step) => step.id === drop.targetId) + (drop.side === 'after' ? 1 : 0);
+    if (insertAt === from) return { ok: false, reason: 'edge' };
+    return { ok: true, steps: putIn(rest, insertAt, steps[from]) };
 };
 
 /** An index (the arrows: one place up or down) or a drop at a card. */
 export type MoveTarget = number | StepDrop;
 
-const planMove = (steps: JourneyStep[], stepId: string, to: MoveTarget): MovePlan =>
-    typeof to === 'number' ? planIndexMove(steps, stepId, to) : planDrop(steps, stepId, to);
+const planMove = (steps: JourneyStep[], phase: JourneyPhase, stepId: string, to: MoveTarget): MovePlan => {
+    const plan = typeof to === 'number' ? planIndexMove(steps, stepId, to) : planDrop(steps, stepId, to);
+    if (!plan.ok || phase !== 'departure') return plan;
+    // A drop above the topic lands right below it, one below the account page right above it.
+    const belowTopic = topicFirst(plan.steps);
+    const clamped = accountLast(belowTopic);
+    if (clamped.every((step, index) => step.id === steps[index].id)) {
+        return { ok: false, reason: clamped === belowTopic ? 'topicFirst' : 'accountLast' };
+    }
+    return { ok: true, steps: clamped };
+};
 
 /**
  * Puts a step at index `to` of its phase, or right before/after the card it was dropped at. Must
  * steps do not move, and because only the other steps move, the must steps always keep their order
- * among themselves. Postcode and Beratungsstelle move together; a refused move returns the journey
- * unchanged ({@link moveRefusal} says why).
+ * among themselves. A refused move returns the journey unchanged ({@link moveRefusal} says why).
  */
 export const moveStep = (journey: Journey, phase: JourneyPhase, stepId: string, to: MoveTarget): Journey => {
-    const plan = planMove(journey.phases[phase], stepId, to);
-    return plan.ok ? withPhase(journey, phase, plan.steps) : journey;
+    const plan = planMove(journey.phases[phase], phase, stepId, to);
+    return plan.ok ? withValidScreenLinks(withPhase(journey, phase, plan.steps)) : journey;
 };
 
 /** Why {@link moveStep} would refuse this move, or `undefined` when it goes through. */
@@ -731,7 +993,7 @@ export const moveRefusal = (
     stepId: string,
     to: MoveTarget,
 ): MoveRefusal | undefined => {
-    const plan = planMove(journey.phases[phase], stepId, to);
+    const plan = planMove(journey.phases[phase], phase, stepId, to);
     return plan.ok === false ? plan.reason : undefined;
 };
 
@@ -744,11 +1006,8 @@ export const canMoveBy = (journey: Journey, phase: JourneyPhase, stepId: string,
 export const removeStep = (journey: Journey, phase: JourneyPhase, stepId: string): Journey => {
     const step = journey.phases[phase].find((candidate) => candidate.id === stepId);
     if (!step || !canRemoveStep(step)) return journey;
-    return withPhase(
-        journey,
-        phase,
-        journey.phases[phase].filter((candidate) => candidate.id !== stepId),
-    );
+    const steps = journey.phases[phase];
+    return withValidScreenLinks(withPhase(journey, phase, takeOut(steps, steps.indexOf(step))));
 };
 
 export const updateStep = (
@@ -808,7 +1067,7 @@ export const isSkipped = (step: JourneyStep, blocked: readonly string[]) =>
     (step.core !== undefined && blocked.includes(step.core)) ||
     (step.addon !== undefined && blocked.includes(step.addon));
 
-/** `afterStepId` for a new step at the start of a phase (after "choose a topic", if there is one). */
+/** `afterStepId` for a new step at the start of a phase. */
 export const START_OF_PHASE = '^start';
 
 export type NewStep =
@@ -820,8 +1079,17 @@ const blankStep = (draft: NewStep, phase: JourneyPhase, id: string): JourneyStep
     switch (draft.kind) {
         case 'core':
             return { ...coreStep(id, draft.core), id };
-        case 'addon':
-            return { id, kind: 'addon', addon: draft.addon, ...structuredClone(ADDON_TEXTS[draft.addon]) };
+        case 'addon': {
+            const step: JourneyStep = {
+                id,
+                kind: 'addon',
+                addon: draft.addon,
+                ...structuredClone(ADDON_TEXTS[draft.addon]),
+            };
+            // The language only finds centres whose counsellors speak it; nothing of it is kept.
+            if (draft.addon === 'language') step.use = { counsellor: false, statistics: false };
+            return step;
+        }
         case 'question':
             return {
                 id,
@@ -907,21 +1175,28 @@ export const addStep = (
     }
     const steps = [...journey.phases[phase]];
     let at = steps.length;
-    if (afterStepId === START_OF_PHASE) at = firstFreeIndex(steps);
+    if (afterStepId === START_OF_PHASE) at = 0;
     else if (afterStepId) {
         const after = steps.findIndex((step) => step.id === afterStepId);
         if (after >= 0) at = after + 1;
     }
-    // A postcode added back goes before the Beratungsstelle it finds, wherever it was asked for.
-    const agency = steps.findIndex((step) => step.core === 'agency');
-    if (draft.kind === 'core' && draft.core === 'postcode' && agency >= 0 && at > agency) at = agency;
-    // Anything else asked for right below the postcode (or elsewhere inside the pair) goes below the
-    // Beratungsstelle: nothing is ever added between the two (CodeRabbit on ORISO-Admin#1654).
-    const postcode = steps.findIndex((step) => step.core === 'postcode');
-    const isPostcode = draft.kind === 'core' && draft.core === 'postcode';
-    if (!isPostcode && postcode >= 0 && agency > postcode && at > postcode && at <= agency) at = agency + 1;
-    steps.splice(at, 0, blankStep(draft, phase, id));
-    return withPhase(journey, phase, steps);
+    return withValidScreenLinks(withPhase(journey, phase, putIn(steps, at, blankStep(draft, phase, id))));
+};
+
+const reCondition = (when: StepCondition | undefined, reRule: (rule: ConditionRule) => ConditionRule) =>
+    when && { ...when, rules: when.rules.map(reRule) };
+
+/** The step with every rule of its condition and of its questions' conditions passed through `reRule`. */
+const withRules = (step: JourneyStep, reRule: (rule: ConditionRule) => ConditionRule): JourneyStep => {
+    if (!step.when && !step.questions?.some((question) => question.when)) return step;
+    const next = { ...step };
+    if (step.when) next.when = reCondition(step.when, reRule);
+    if (step.questions) {
+        next.questions = step.questions.map((question) =>
+            question.when ? { ...question, when: reCondition(question.when, reRule) } : question,
+        );
+    }
+    return next;
 };
 
 /**
@@ -946,7 +1221,18 @@ export const splitQuestionStep = (
         description: position === 0 ? structuredClone(step.description) : {},
         questions: [structuredClone(question)],
     }));
-    return withPhase(journey, phase, [...steps.slice(0, index), ...parts, ...steps.slice(index + 1)]);
+    const ownScreens = parts.map((part, position) => (position === 0 ? part : withoutLink(part)));
+    // A rule on a question of the split step now names the step that holds that question.
+    const stepOfQuestion = new Map(parts.map((part) => [part.questions?.[0]?.id, part.id]));
+    const reRule = (rule: ConditionRule): ConditionRule =>
+        rule.kind === 'answer' && rule.stepId === stepId
+            ? { ...rule, stepId: stepOfQuestion.get(rule.questionId) ?? rule.stepId }
+            : rule;
+    return withPhase(
+        journey,
+        phase,
+        [...steps.slice(0, index), ...ownScreens, ...steps.slice(index + 1)].map((other) => withRules(other, reRule)),
+    );
 };
 
 /** Without a postcode step the person picks the Beratungsstelle from the topic's list. */
@@ -1148,7 +1434,7 @@ export const topicsWithoutRoute = <T extends JourneyTopic>(
     journeys: Journey[],
     type: ConversationType,
     topics: T[],
-): T[] => topics.filter((topic) => topicReach(journeys, type, topic.id) === 'none');
+): T[] => topics.filter((topic) => topic.active !== false && topicReach(journeys, type, topic.id) === 'none');
 
 /** The journey whose registration shows this topic, if any. */
 export const registrationJourneyOf = (journeys: Journey[], type: ConversationType, topicId: number) =>
@@ -1349,27 +1635,44 @@ export const duplicateJourney = (journeys: Journey[], sourceId: string, id: stri
         count += 1;
         return `${id}:${kind}${count}`;
     };
-    const copyStep = (step: JourneyStep): JourneyStep => ({
-        ...structuredClone(step),
-        id: reId('s'),
-        questions: step.questions?.map((question) => ({
-            ...structuredClone(question),
-            id: reId('q'),
-            version: 1,
-        })),
-        ratings: step.ratings?.map((rating) => ({ ...structuredClone(rating), id: reId('r'), version: 1 })),
-        aspects: step.aspects?.map((aspect) => ({ ...structuredClone(aspect), id: reId('a') })),
-    });
+    const stepIds = new Map<string, string>();
+    const questionIds = new Map<string, string>();
+    const copyStep = (step: JourneyStep): JourneyStep => {
+        const stepId = reId('s');
+        stepIds.set(step.id, stepId);
+        return {
+            ...structuredClone(step),
+            id: stepId,
+            questions: step.questions?.map((question) => {
+                const questionId = reId('q');
+                questionIds.set(`${step.id}/${question.id}`, questionId);
+                return { ...structuredClone(question), id: questionId, version: 1 };
+            }),
+            ratings: step.ratings?.map((rating) => ({ ...structuredClone(rating), id: reId('r'), version: 1 })),
+            aspects: step.aspects?.map((aspect) => ({ ...structuredClone(aspect), id: reId('a') })),
+        };
+    };
+    const copied = {
+        departure: source.phases.departure.map(copyStep),
+        flight: source.phases.flight.map(copyStep),
+        arrival: source.phases.arrival.map(copyStep),
+    };
+    // A condition of the copy reads the copied steps, not the ones of the original.
+    const reRule = (rule: ConditionRule): ConditionRule =>
+        rule.kind === 'answer'
+            ? {
+                  ...rule,
+                  stepId: stepIds.get(rule.stepId) ?? rule.stepId,
+                  questionId: questionIds.get(`${rule.stepId}/${rule.questionId}`) ?? rule.questionId,
+              }
+            : rule;
+    const departure = copied.departure.map((step) => withRules(step, reRule));
     return {
         ...structuredClone(source),
         id,
         name,
         number: nextNumber(journeys, source.conversationType),
-        phases: {
-            departure: source.phases.departure.map(copyStep),
-            flight: source.phases.flight.map(copyStep),
-            arrival: source.phases.arrival.map(copyStep),
-        },
+        phases: { ...copied, departure },
         routes: { registration: [], links: [] },
     };
 };
@@ -1401,6 +1704,7 @@ const questionMeaning = (question: Question) =>
         question.options.map((option) => [option.id, source(option.label)]),
         question.required,
         question.other ?? false,
+        answerUseOf(question),
     ]);
 
 /** Stars show no labels, so only a range's labels belong to its meaning. */
@@ -1418,7 +1722,7 @@ const ratingMeaning = (rating: RatingItem) =>
  * Raises the version of every question and rating whose meaning differs from the stored journey,
  * so stored answers keep the meaning they were given under (ADR-018 amendment). Items are found by
  * their own id anywhere in the stored journey, so a question moved into another step by splitting
- * keeps its history. A new translation never raises a version.
+ * keeps its history. A new translation never raises a version; a new use does (ADR-040 decision 5).
  */
 export const prepareJourneyForPublish = (edited: Journey, stored: Journey): Journey => {
     const storedSteps = JOURNEY_PHASES.flatMap((phase) => stored.phases[phase]);
@@ -1452,3 +1756,73 @@ export const prepareJourneyForPublish = (edited: Journey, stored: Journey): Jour
         },
     };
 };
+
+/**
+ * How Mailberatung registration asks for topics, for the whole platform (ADR-040): one topic, or
+ * several topics first and then the most important of them. The texts are the questions of the
+ * two screens.
+ */
+export const TOPIC_SELECTIONS = ['single', 'multiple'] as const;
+export type TopicSelection = (typeof TOPIC_SELECTIONS)[number];
+
+export const TOPIC_ICONS = ['show', 'hide'] as const;
+export type TopicIcons = (typeof TOPIC_ICONS)[number];
+
+export const ENTRY_TEXTS = ['topicsTitle', 'topicsDescription', 'mainTitle', 'mainDescription'] as const;
+export type EntryText = (typeof ENTRY_TEXTS)[number];
+
+export type RegistrationEntry = { topicSelection: TopicSelection; topicIcons?: TopicIcons } & Partial<
+    Record<EntryText, LangMap>
+>;
+
+export const DEFAULT_REGISTRATION_ENTRY: RegistrationEntry = { topicSelection: 'single' };
+
+export type EntryProblemCode = 'unknownKey' | 'topicSelection' | 'topicIcons' | 'unknownLanguage' | 'tooLong';
+
+export interface EntryProblem {
+    code: EntryProblemCode;
+    field: string;
+}
+
+/** What UserService accepts. The editor warns from the much shorter step limits on (`TEXT_LIMITS`). */
+const ENTRY_TEXT_MAX: Record<EntryText, number> = {
+    topicsTitle: 500,
+    topicsDescription: 2000,
+    mainTitle: 500,
+    mainDescription: 2000,
+};
+
+const isEntryText = (key: string): key is EntryText => ENTRY_TEXTS.some((text) => text === key);
+
+const isModuleLanguage = (language: string) => MODULE_LANGUAGES.some((known) => known === language);
+
+const entryTextProblems = (field: EntryText, texts: LangMap): EntryProblem[] =>
+    Object.entries(texts).flatMap(([language, text]): EntryProblem[] => {
+        const at = `${field}.${language}`;
+        if (!isModuleLanguage(language)) return [{ code: 'unknownLanguage', field: at }];
+        return (text?.length ?? 0) > ENTRY_TEXT_MAX[field] ? [{ code: 'tooLong', field: at }] : [];
+    });
+
+/** What UserService refuses in a registration entry (400, naming the field). */
+export const registrationEntryProblems = (entry: RegistrationEntry): EntryProblem[] => [
+    ...(TOPIC_SELECTIONS.some((selection) => selection === entry.topicSelection)
+        ? []
+        : [{ code: 'topicSelection' as const, field: 'topicSelection' }]),
+    ...Object.keys(entry).flatMap((key): EntryProblem[] => {
+        if (key === 'topicSelection') return [];
+        if (key === 'topicIcons') {
+            return TOPIC_ICONS.some((icons) => icons === entry.topicIcons)
+                ? []
+                : [{ code: 'topicIcons', field: 'topicIcons' }];
+        }
+        return isEntryText(key) ? entryTextProblems(key, entry[key] ?? {}) : [{ code: 'unknownKey', field: key }];
+    }),
+];
+
+export const asksSeveralTopics = (entry: RegistrationEntry | undefined) => entry?.topicSelection === 'multiple';
+
+export const showsTopicIcons = (entry: RegistrationEntry | undefined) => entry?.topicIcons !== 'hide';
+
+/** With several topics asked up front, a "Weitere Themen" step in the check-in is not shown. */
+export const isTopicsAddonSkipped = (step: JourneyStep, entry: RegistrationEntry | undefined) =>
+    step.kind === 'addon' && step.addon === 'topics' && asksSeveralTopics(entry);

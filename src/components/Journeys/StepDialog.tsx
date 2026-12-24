@@ -14,8 +14,12 @@ import {
     FIXED_TRIGGERS,
     RATING_TYPES,
     SCALES,
+    answerUseOf,
+    asksForAnswerUse,
     isMustStep,
+    isTopicsAddonSkipped,
     markChecked,
+    registrationEntryProblems,
     NORMAL_LABEL,
     textEntries,
     scaleOf,
@@ -29,7 +33,14 @@ import {
     type JourneyTrigger,
     type RatingType,
     type ScaleId,
+    type JourneyTopic,
+    type RegistrationEntry,
 } from './journey';
+import { useRegistrationEntry } from './RegistrationEntryContext';
+import { TopicSelectionSection } from './TopicSelectionSection';
+import { AnswerUseSwitches } from './AnswerUseSwitches';
+import { ConditionSection } from './ConditionRulesEditor';
+import { isConditionComplete, type ConditionSource } from './stepConditions';
 import { KIND_ICONS } from './AddStepDialog';
 import { useGreetingTexts } from './GreetingTexts';
 import { BlockProfileCard } from './BlockProfileCard';
@@ -77,6 +88,11 @@ interface StepDialogProps {
     /** Applies the step and splits it into one step per question. */
     onSplit?: (step: JourneyStep) => void;
     onClose: () => void;
+    /**
+     * A check-in step that may carry a condition: what the steps before it ask, and the topics. Its
+     * questions read the same, and the questions above them.
+     */
+    condition?: { sources: ConditionSource[]; topics: JourneyTopic[] };
 }
 
 const popupContainer = (node: HTMLElement) => node.parentElement ?? document.body;
@@ -103,10 +119,15 @@ export const StepDialog = ({
     onApply,
     onSplit,
     onClose,
+    condition,
 }: StepDialogProps) => {
     const { t } = useTranslation();
     const [draft, setDraft] = useState<JourneyStep>(step);
-    const guard = useDiscardGuard(draft, step, onClose);
+    const entryEditing = useRegistrationEntry();
+    const editsEntry = Boolean(entryEditing) && phase === 'departure' && step.kind === 'core' && step.core === 'topic';
+    const [entryDraft, setEntryDraft] = useState<RegistrationEntry | undefined>(entryEditing?.entry);
+    const [opened] = useState(() => ({ step, entry: entryDraft }));
+    const guard = useDiscardGuard({ step: draft, entry: entryDraft }, opened, onClose);
     const [language, setLanguage] = useState<string>(initialLanguage);
     const [translationError, setTranslationError] = useState<string>();
     const [translating, setTranslating] = useState(false);
@@ -154,6 +175,16 @@ export const StepDialog = ({
           }
         : undefined;
 
+    const entryChanged = editsEntry && JSON.stringify(entryDraft) !== JSON.stringify(entryEditing?.entry);
+    const entryBroken = entryChanged && entryDraft !== undefined && registrationEntryProblems(entryDraft).length > 0;
+    const apply = () => {
+        if (entryChanged && entryDraft) entryEditing?.onChange(entryDraft);
+        onApply(draft);
+    };
+
+    const conditionComplete =
+        isConditionComplete(draft.when) &&
+        (draft.questions ?? []).every((question) => isConditionComplete(question.when));
     const isMachine = (draft.machine ?? []).includes(language);
     const fromPlatform = draft.kind === 'core' || draft.kind === 'addon';
     const asksSomething = draft.kind === 'question' || draft.kind === 'rating';
@@ -222,7 +253,11 @@ export const StepDialog = ({
                         <M3Button variant="text" onClick={onClose}>
                             {t('journeys.action.cancel')}
                         </M3Button>
-                        <M3Button variant="filled" disabled={translating} onClick={() => onApply(draft)}>
+                        <M3Button
+                            variant="filled"
+                            disabled={translating || !conditionComplete || entryBroken}
+                            onClick={apply}
+                        >
                             {t('journeys.action.apply')}
                         </M3Button>
                     </div>
@@ -242,6 +277,11 @@ export const StepDialog = ({
                     >
                         {fromPlatform && <p>{t('journeys.stepDialog.fromPlatform')}</p>}
                         {isMustStep(draft) && <p>{t('journeys.stepDialog.must')}</p>}
+                        {isTopicsAddonSkipped(draft, entryEditing?.entry) && (
+                            <p data-testid="journey-topics-addon-skipped">
+                                {t('journeys.topicSelection.addonSkipped')}
+                            </p>
+                        )}
                         {draft.kind === 'question' && (
                             <p>
                                 {t(
@@ -280,6 +320,16 @@ export const StepDialog = ({
                     {field('title', t('journeys.stepDialog.title'))}
                     {field('description', t('journeys.stepDialog.descriptionForSeekers'))}
 
+                    {editsEntry && entryDraft && (
+                        <TopicSelectionSection
+                            entry={entryDraft}
+                            language={language}
+                            translator={translator}
+                            onChange={(update) => setEntryDraft((current) => current && update(current))}
+                            onTranslationError={setTranslationError}
+                        />
+                    )}
+
                     {isGreeting && greetingTexts && (
                         <section
                             className={styles.greetingTexts}
@@ -315,6 +365,32 @@ export const StepDialog = ({
                         />
                     )}
 
+                    {condition && (
+                        <ConditionSection
+                            of="step"
+                            condition={draft.when}
+                            sources={condition.sources}
+                            topics={condition.topics}
+                            language={language}
+                            onChange={(when) => change({ when })}
+                            id="journey-step-condition"
+                            testId="journey-step-condition"
+                        />
+                    )}
+
+                    {phase === 'departure' && asksForAnswerUse(draft) && (
+                        <section
+                            className={styles.block}
+                            aria-labelledby="journey-step-use-title"
+                            data-testid="journey-step-use"
+                        >
+                            <h3 className={styles.blockTitle} id="journey-step-use-title">
+                                {t('journeys.answerUse.title')}
+                            </h3>
+                            <AnswerUseSwitches use={answerUseOf(draft)} onChange={(use) => change({ use })} />
+                        </section>
+                    )}
+
                     {draft.kind === 'question' && (
                         <JourneyQuestionsEditor
                             questions={draft.questions ?? []}
@@ -322,6 +398,12 @@ export const StepDialog = ({
                             machine={draft.machine ?? []}
                             translateAt={translateAt}
                             onChange={(questions, how) => change({ questions }, how)}
+                            askUse={phase === 'departure'}
+                            conditions={
+                                phase === 'departure' && condition
+                                    ? { stepId: draft.id, before: condition.sources, topics: condition.topics }
+                                    : undefined
+                            }
                         />
                     )}
 

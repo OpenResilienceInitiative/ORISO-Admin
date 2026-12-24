@@ -104,6 +104,8 @@ export const agencyEditHandlers = [
             restrictions: [],
         }),
     ),
+    http.get('*/service/agencyadmin/agencies/:id/matching', () => HttpResponse.json({ match: 'all', rules: [] })),
+    http.get('*/service/useradmin/journeys/platform', () => HttpResponse.json([])),
     http.get('*/service/agencyadmin/agencies/:id', () => HttpResponse.json({ _embedded: storyAgency })),
     http.put('*/service/agencyadmin/agencies/:id', () => HttpResponse.json({ _embedded: storyAgency })),
     http.get('*/service/agencyadmin/postcoderanges/:id', () =>

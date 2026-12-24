@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { standardJourney, type JourneyStep } from './journey';
 import { memoryJourneyStore, type JourneyStore } from './journeyStore';
 import { useJourneyWorkspace, type JourneyScope } from './useJourneyWorkspace';
@@ -159,5 +159,63 @@ describe('the journeys of one level against the store (#1571)', () => {
         await ready(result);
         expect(result.current.prunedTopicsOf('AGENCY_COUNSELLING')).toBe(1);
         expect(result.current.prunedTopicsOf('LIVE_CHAT')).toBe(0);
+    });
+});
+
+describe('the registration entry with the platform journeys (ADR-040)', () => {
+    const multiple = { topicSelection: 'multiple' as const, topicsTitle: { de: 'Welche Probleme?' } };
+
+    it('loads the entry on the platform and saves it with the journeys only when it changed', async () => {
+        const store = memoryJourneyStore([mail('a')]);
+        const saveEntry = vi.spyOn(store, 'saveEntry');
+        const { result } = mount(store, { level: 'platform' });
+        await ready(result);
+        expect(result.current.base.entry).toEqual({ version: 0, entry: { topicSelection: 'single' } });
+
+        await act(async () => {
+            await result.current.save(result.current.journeys, result.current.base, { topicSelection: 'single' });
+        });
+        expect(saveEntry).not.toHaveBeenCalled();
+
+        let saved: unknown;
+        await act(async () => {
+            saved = await result.current.save(result.current.journeys, result.current.base, multiple);
+        });
+        expect(saveEntry).toHaveBeenCalledWith(multiple, 0);
+        expect(saved).toMatchObject({ ok: true, entry: multiple });
+        await waitFor(() => expect(result.current.base.entry).toEqual({ version: 1, entry: multiple }));
+    });
+
+    it('says "conflict" when someone changed the entry after this admin loaded', async () => {
+        const store = memoryJourneyStore([mail('a')]);
+        const { result } = mount(store, { level: 'platform' });
+        await ready(result);
+        await store.saveEntry({ topicSelection: 'single', mainTitle: { de: 'Theirs' } }, 0);
+        await act(async () => {
+            await result.current.save(result.current.journeys, result.current.base, multiple);
+        });
+        expect(result.current.failure).toBe('conflict');
+        expect((await store.loadEntry()).entry.mainTitle).toEqual({ de: 'Theirs' });
+    });
+
+    it('is neither loaded nor saved below the platform', async () => {
+        const store = memoryJourneyStore([mail('a')]);
+        const loadEntry = vi.spyOn(store, 'loadEntry');
+        const saveEntry = vi.spyOn(store, 'saveEntry');
+        const { result } = mount(store, { level: 'tenant', tenantId: 't1' });
+        await ready(result);
+        expect(result.current.base.entry).toBeUndefined();
+        await act(async () => {
+            await result.current.save(result.current.journeys, result.current.base, multiple);
+        });
+        expect(loadEntry).not.toHaveBeenCalled();
+        expect(saveEntry).not.toHaveBeenCalled();
+    });
+
+    it('still shows the journeys when the entry cannot be loaded, without offering it', async () => {
+        const store = { ...memoryJourneyStore([mail('a')]), loadEntry: () => Promise.reject(new Error('down')) };
+        const { result } = mount(store, { level: 'platform' });
+        await ready(result);
+        expect(result.current.base.entry).toBeUndefined();
     });
 });
