@@ -4,6 +4,7 @@ import { CardEditable } from '../../../components/CardEditable';
 import { FormInputField } from '../../../components/FormInputField';
 import { useUpdateUserData } from '../../../hooks/useUpdateUserData.hook';
 import { useUserData } from '../../../hooks/useUserData.hook';
+import { emailRules } from '../../../utils/formatRules';
 import { TilePicture } from '../../../components/TileFill';
 import masterDataPicture from '../../../resources/img/tile-help/master-data.webp';
 import { ReactComponent as PersonIcon } from '../../../resources/img/svg/person.svg';
@@ -28,7 +29,13 @@ export const PrivateData = () => {
         >
             <FormInputField name="firstname" labelKey="firstname" placeholderKey="placeholder.firstname" required />
             <FormInputField name="lastname" labelKey="lastname" placeholderKey="placeholder.lastname" required />
-            <FormInputField name="email" labelKey="email" placeholderKey="placeholder.email" required />
+            <FormInputField
+                name="email"
+                labelKey="email"
+                placeholderKey="placeholder.email"
+                required
+                rules={emailRules(t)}
+            />
         </CardEditable>
     );
 };

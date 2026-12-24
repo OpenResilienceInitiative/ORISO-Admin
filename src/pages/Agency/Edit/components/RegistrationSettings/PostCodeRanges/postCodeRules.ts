@@ -1,5 +1,6 @@
-/** A German postcode: exactly five digits. */
-export const isFiveDigitPostcode = (value: unknown): boolean => typeof value === 'string' && /^\d{5}$/.test(value);
+import { isFiveDigitPostcode } from '../../../../../../utils/formatRules';
+
+export { isFiveDigitPostcode };
 
 /**
  * "Von" must not come after "Bis". Only judged once both are valid postcodes;

@@ -23,6 +23,7 @@ import {
 } from '../../../api/serviceNotices/serviceNotices';
 import { Notify } from '../../../components/Notify';
 import { HintText } from '../../../components/HintText';
+import { endAfterStartRule, httpsUrlRules, notInPastRule } from '../../../utils/formatRules';
 
 type DraftForm = ServiceNoticeDraftInput & { campaignKey: string };
 
@@ -128,7 +129,7 @@ export const ServiceNoticesPage = () => {
                             name="maintenanceDate"
                             type="date"
                             label={t('serviceNotices.date')}
-                            rules={[{ required: true, message: t('serviceNotices.required') }]}
+                            rules={[{ required: true, message: t('serviceNotices.required') }, notInPastRule(t)]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
@@ -151,8 +152,12 @@ export const ServiceNoticesPage = () => {
                                     name="maintenanceEnd"
                                     id="service-notice-end"
                                     type="time"
+                                    dependencies={['maintenanceStart']}
                                     inputProps={{ step: 60 }}
-                                    rules={[{ required: true, message: t('serviceNotices.required') }]}
+                                    rules={[
+                                        { required: true, message: t('serviceNotices.required') },
+                                        endAfterStartRule(t, 'maintenanceStart'),
+                                    ]}
                                 />
                             </Stack>
                         </Stack>
@@ -160,10 +165,7 @@ export const ServiceNoticesPage = () => {
                             name="statusUrl"
                             type="url"
                             label={t('serviceNotices.statusUrl')}
-                            rules={[
-                                { required: true, message: t('serviceNotices.required') },
-                                { pattern: /^https:\/\//, message: t('serviceNotices.httpsRequired') },
-                            ]}
+                            rules={[{ required: true, message: t('serviceNotices.required') }, ...httpsUrlRules(t)]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                             <M3Button type="submit" variant="filled" disabled={busy} loading={save.isPending}>

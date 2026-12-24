@@ -29,6 +29,7 @@ import { WizardDpaForwardState } from './useTenantAdminOnboardingFlow';
 import styles from './styles.module.scss';
 import { Notify } from '../../components/Notify';
 import { HintText } from '../../components/HintText';
+import { maxLengthRules, SUBDOMAIN_MAX_LENGTH, TENANT_NAME_MAX_LENGTH } from '../../utils/formatRules';
 
 interface OrganisationDpaStepProps {
     invite: TenantAdminOnboardingInviteDTO;
@@ -231,7 +232,10 @@ export const OrganisationDpaStep = ({
                 <MuiFormField
                     name="name"
                     label={t('tenantOnboarding.organisation.name')}
-                    rules={[{ required: true, whitespace: true, message: t('tenantOnboarding.validation.required') }]}
+                    rules={[
+                        { required: true, whitespace: true, message: t('tenantOnboarding.validation.required') },
+                        ...maxLengthRules(t, TENANT_NAME_MAX_LENGTH),
+                    ]}
                 />
                 {SUBDOMAINS_TECHNICALLY_FINISHED && (
                     <MuiFormField
@@ -245,6 +249,7 @@ export const OrganisationDpaStep = ({
                                         ? Promise.resolve()
                                         : Promise.reject(new Error(t('tenantOnboarding.validation.subdomain'))),
                             },
+                            ...maxLengthRules(t, SUBDOMAIN_MAX_LENGTH),
                         ]}
                     />
                 )}

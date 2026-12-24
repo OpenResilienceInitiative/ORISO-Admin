@@ -6,6 +6,7 @@ import { Card } from '../../../../../components/Card';
 import { FieldGrid } from '../../../../../components/FieldGrid';
 import { AddressFields, fieldIcon } from '../../../../../components/AddressFields';
 import { OpeningHoursFormField } from '../../../../../components/OpeningHoursInput';
+import { emailRules } from '../../../../../utils/formatRules';
 
 interface AgencyGeneralInformationProps {
     asFields?: boolean;
@@ -56,6 +57,7 @@ export const AgencyGeneralInformation = ({ asFields, minColumnWidth }: AgencyGen
                 label={t('agency.edit.general.address.email')}
                 placeholder={t('agency.edit.general.address.email')}
                 inputProps={{ maxLength: 255 }}
+                rules={emailRules(t)}
             />
             <FieldGrid.Wide>
                 <OpeningHoursFormField name="openingHours" label={t('agency.edit.general.address.opening_hours')} />

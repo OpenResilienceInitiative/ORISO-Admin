@@ -14,6 +14,7 @@ import { useAddOrUpdateTopicAdmin } from '../../../hooks/useAddOrUpdateTopicAdmi
 import { FormSwitchField } from '../../../components/FormSwitchField';
 import { TranslatableFormField } from '../../../components/TranslatableFormField';
 import { useTopicAdmin } from '../../../hooks/useTopicAdmin';
+import { maxLengthRules } from '../../../utils/formatRules';
 
 export const TopicEditOrAdd = () => {
     const navigate = useNavigate();
@@ -77,7 +78,7 @@ export const TopicEditOrAdd = () => {
                                 labelKey="topic.name"
                                 placeholderKey="placeholder.topic.name"
                                 required
-                                rules={[{ max: 100 }]}
+                                rules={maxLengthRules(t, 100)}
                             />
                         </TranslatableFormField>
 
@@ -86,7 +87,7 @@ export const TopicEditOrAdd = () => {
                                 labelKey="topic.description"
                                 placeholderKey="placeholder.topic.description"
                                 required
-                                rules={[{ max: 200 }]}
+                                rules={maxLengthRules(t, 200)}
                             />
                         </TranslatableFormField>
                     </CardEditable>
@@ -117,7 +118,7 @@ export const TopicEditOrAdd = () => {
                             labelKey="topic.internalIdentifier"
                             placeholderKey="placeholder.topic.internalIdentifier"
                             required
-                            rules={[{ max: 50 }]}
+                            rules={maxLengthRules(t, 50)}
                         />
 
                         <FormSwitchField

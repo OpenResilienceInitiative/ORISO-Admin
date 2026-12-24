@@ -12,6 +12,7 @@ import { AgencyData } from '../../types/agency';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
 import styles from './styles.module.scss';
 import { HintText } from '../HintText';
+import { postcodeRules } from '../../utils/formatRules';
 
 interface CreateAgencyModalProps {
     /**
@@ -131,7 +132,7 @@ export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgenc
                             placeholderKey="agency.edit.general.address.postcode"
                             required
                             maxLength={5}
-                            rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                            rules={postcodeRules(t)}
                         />
                         <FormInputField
                             name="city"

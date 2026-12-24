@@ -443,6 +443,8 @@ export interface MuiFormListRow {
 export interface MuiFormListProps<Item> {
     /** Name of the array field the rows are stored in. */
     name: FieldName;
+    /** Rules for the whole list, e.g. "at least one row"; the message shows below the rows. */
+    rules?: React.ComponentProps<typeof Form.List>['rules'];
     children: (
         rows: MuiFormListRow[],
         actions: { add: (item: Item) => void; remove: (index: number) => void },
@@ -453,13 +455,16 @@ export interface MuiFormListProps<Item> {
  * A repeatable group of `MuiFormField`s stored as one array value (e.g. postcode ranges).
  * Field names inside a row are relative: `[row.name, 'from']`.
  */
-export const MuiFormList = <Item,>({ name, children }: MuiFormListProps<Item>) => (
-    <Form.List name={name as any}>
-        {(fields, { add, remove }) =>
-            children(
-                fields.map(({ key, name: index }) => ({ key, name: index })),
-                { add: (item: Item) => add(item), remove: (index: number) => remove(index) },
-            )
-        }
+export const MuiFormList = <Item,>({ name, rules, children }: MuiFormListProps<Item>) => (
+    <Form.List name={name as any} rules={rules}>
+        {(fields, { add, remove }, { errors }) => (
+            <>
+                {children(
+                    fields.map(({ key, name: index }) => ({ key, name: index })),
+                    { add: (item: Item) => add(item), remove: (index: number) => remove(index) },
+                )}
+                <Form.ErrorList errors={errors} />
+            </>
+        )}
     </Form.List>
 );

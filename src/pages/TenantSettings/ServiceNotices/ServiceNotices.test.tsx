@@ -43,7 +43,7 @@ const findNotice = async (text: string, severity: 'error' | 'success' = 'error')
 const draft: ServiceNoticeDraft = {
     campaignKey: 'planned-window',
     status: 'DRAFT',
-    maintenanceDate: '2026-12-01',
+    maintenanceDate: '2099-12-01',
     maintenanceStart: '09:00:00',
     maintenanceEnd: '10:00:00',
     statusUrl: 'https://status.example.org',
@@ -147,7 +147,7 @@ describe('service-notice saved drafts', () => {
     it('retains every changed input and the last saved preview on a 409 conflict', async () => {
         renderPage();
         await openDraft();
-        setField('serviceNotices.start', '11:00');
+        setField('serviceNotices.start', '09:30');
         mocks.fetchData.mockImplementation(({ method, url }: { method: string; url: string }) =>
             method === 'PUT'
                 ? Promise.reject(new Response(null, { status: 409 }))
@@ -155,7 +155,7 @@ describe('service-notice saved drafts', () => {
         );
         await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.save' }));
         expect(await findNotice('serviceNotices.errors.conflict')).toBeInTheDocument();
-        expect(screen.getByLabelText('serviceNotices.start')).toHaveValue('11:00');
+        expect(screen.getByLabelText('serviceNotices.start')).toHaveValue('09:30');
         expect(screen.getByLabelText('serviceNotices.reference')).toHaveValue(draft.campaignKey);
         expect(screen.getByLabelText('serviceNotices.statusUrl')).toHaveValue(draft.statusUrl);
         expect(screen.getByText('Actual subject de-sie')).toBeInTheDocument();
