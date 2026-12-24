@@ -8,7 +8,7 @@ import { convertToOptions } from '../../../../../utils/convertToOptions';
 import { Option, MuiSelectField } from '../../../../../components/mui/MuiSelectField';
 import { Card } from '../../../../../components/Card';
 import { MuiSliderField } from '../../../../../components/mui/MuiSliderField';
-import { useTenantTopics } from '../../../../../hooks/useTenantTopics';
+import { useAgencyTopics } from '../../../../../hooks/useAgencyTopics';
 import styles from './styles.module.scss';
 import { CounsellingRelation } from '../../../../../enums/CounsellingRelation';
 import { ReleaseToggle } from '../../../../../enums/ReleaseToggle';
@@ -40,7 +40,15 @@ export const AgencySettings = ({ isEditMode, asFields }: AgencySettingsProps) =>
     const { isEnabled: isReleaseToggleEnabled } = useReleasesToggle();
     const [tenantsData, setTenantsData] = useState([]);
     const [tenantsFailed, setTenantsFailed] = useState(false);
-    const { data: topics, isLoading: isLoadingTopics } = useTenantTopics(true);
+    const form = Form.useFormInstance();
+    const selectedTenantId = Form.useWatch('tenantId');
+    const {
+        perTraeger,
+        data: topics,
+        isLoading: isLoadingTopics,
+        isError: topicsFailed,
+        refetch: reloadTopics,
+    } = useAgencyTopics(selectedTenantId);
     // ADR-014 amendment 2026-09-25: with the global switch on, the picker is single-select. An agency
     // that already holds several topics keeps showing them and may shed some, but cannot gain one.
     const { settings } = useAppConfigContext();
@@ -54,6 +62,17 @@ export const AgencySettings = ({ isEditMode, asFields }: AgencySettingsProps) =>
     const counsellingRelationsForList = Object.values(CounsellingRelation).filter(
         (relation) => !counsellingRelations.find(({ value }) => value === `${relation}`),
     );
+
+    // ORISO-Admin#1496: a new centre must not keep topics of the Träger chosen before.
+    useEffect(() => {
+        if (isEditMode || !perTraeger || !topics) return;
+        const offered = new Set(topics.map(({ id }) => String(id)));
+        const current: unknown[] = form.getFieldValue('topicIds') ?? [];
+        const kept = current.filter((entry) => normalizeTopicIds([entry]).every((id) => offered.has(String(id))));
+        if (kept.length !== current.length) {
+            form.setFieldValue('topicIds', kept);
+        }
+    }, [form, isEditMode, perTraeger, topics]);
 
     const loadTenants = useCallback(() => {
         setTenantsFailed(false);
@@ -92,6 +111,19 @@ export const AgencySettings = ({ isEditMode, asFields }: AgencySettingsProps) =>
                     actions={[{ label: t('agency.edit.general.more_settings.tenant.retry'), onClick: loadTenants }]}
                 >
                     {t('agency.edit.general.more_settings.tenant.loadError')}
+                </Notify>
+            )}
+
+            {topicsFailed && (
+                <Notify
+                    quietText={t('notify.tile.notLoaded')}
+                    title={t('notify.title.agency')}
+                    severity="error"
+                    actions={[
+                        { label: t('agency.edit.general.more_settings.tenant.retry'), onClick: () => reloadTopics() },
+                    ]}
+                >
+                    {t('agency.edit.settings.departments.loadError')}
                 </Notify>
             )}
 

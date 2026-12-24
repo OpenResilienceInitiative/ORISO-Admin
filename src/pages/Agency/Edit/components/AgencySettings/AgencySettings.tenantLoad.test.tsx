@@ -17,6 +17,7 @@ vi.mock('../../../../../hooks/useReleasesToggle.hook', () => ({
     useReleasesToggle: () => ({ isEnabled: () => false }),
 }));
 vi.mock('../../../../../hooks/useUserRoles.hook', () => ({ useUserRoles: () => ({ isSuperAdmin: true }) }));
+vi.mock('../../../../../hooks/useTopicCatalogue', () => ({ useTopicCatalogue: () => ({ isLoading: false }) }));
 vi.mock('../../../../../hooks/useTenantTopics', () => ({ useTenantTopics: () => ({ data: [], isLoading: false }) }));
 vi.mock('../../../../../api/tenant/searchTenantData', () => ({ searchTenantData: mocks.searchTenantData }));
 
