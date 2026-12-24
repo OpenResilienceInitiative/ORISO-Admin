@@ -4,10 +4,12 @@
     "agency.legalBlock.partlyTitle": "ገሊኦም ኣርእስትታት ተዓጽዮም",
     "agency.legalBlock.partlyDescription": "ብምኽንያት ምሕዳስ ሕጋውን ናይ ዳታ ምክልኻልን ጉዳያት፡ ናይ ገዛእ ርእሶም ሕጋዊ ጽሑፋት ዘይብሎም ኣርእስትታት ናይዚ ማእከል ንምኽሪ ዝደልዩ ኣይረኣዩን።",
     "agency.legalBlock.missing": "ዝጎድል፦ {{texts}}።",
+    "agency.legalBlock.activation.title": "እቲ ማእከል ምኽሪ ገና ንጡፍ ክኸውን ኣይክእልን",
+    "agency.legalBlock.activation.description": "ሕጋዊ ጽሑፋት ናይዚ ማእከል ኣይተሓትሙን። ንጡፍ ክኸውን ዝኽእል ፖሊሲ ውልቃዊ ሓበሬታ፡ ኣሰርን ጽሑፍ ስምምዕን ምስ ተሓትሙ ጥራይ እዩ።",
+    "agency.legalBlock.activation.close": "ዕጸው",
     "agency.legalBlock.openLegalTexts": "ሕጋዊ ጽሑፋት ክፈት",
     "agency.legalBlock.text.PRIVACY": "ፖሊሲ ውልቃዊ ሓበሬታ",
     "agency.legalBlock.text.IMPRINT": "ኣሰር",
     "agency.legalBlock.text.CONSENT": "ጽሑፍ ስምምዕ",
-    "entityStatus.error.legalTexts": "ቅድም ፖሊሲ ውልቃዊ ሓበሬታ፡ ኣሰርን ጽሑፍ ስምምዕን ናይቲ ማእከል ምኽሪ ኣሕትሙ።",
     "entityStatus.restrictions.legal_texts_missing": "ብምኽንያት ምሕዳስ ሕጋውን ናይ ዳታ ምክልኻልን ጉዳያት ተዓጽዩ፦ ናይቲ ማእከል ናይ ገዛእ ርእሱ ሕጋዊ ጽሑፋት ይጎድሉ።"
 }

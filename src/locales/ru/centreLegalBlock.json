@@ -4,10 +4,12 @@
     "agency.legalBlock.partlyTitle": "Отдельные темы заблокированы",
     "agency.legalBlock.partlyDescription": "Из-за обновления правовых документов и правил защиты данных темы этого центра без собственных правовых текстов не видны обратившимся за консультацией.",
     "agency.legalBlock.missing": "Не хватает: {{texts}}.",
+    "agency.legalBlock.activation.title": "Консультационный центр пока нельзя сделать активным",
+    "agency.legalBlock.activation.description": "Правовые тексты этого центра не опубликованы. Его можно сделать активным только после публикации политики конфиденциальности, выходных данных и текста согласия.",
+    "agency.legalBlock.activation.close": "Закрыть",
     "agency.legalBlock.openLegalTexts": "Открыть правовые тексты",
     "agency.legalBlock.text.PRIVACY": "политика конфиденциальности",
     "agency.legalBlock.text.IMPRINT": "выходные данные",
     "agency.legalBlock.text.CONSENT": "текст согласия",
-    "entityStatus.error.legalTexts": "Сначала опубликуйте политику конфиденциальности, выходные данные и текст согласия консультационного центра.",
     "entityStatus.restrictions.legal_texts_missing": "Заблокировано из-за обновления правовых документов и правил защиты данных: нет собственных правовых текстов центра."
 }

@@ -11,6 +11,8 @@ import {
     type EntityStatusData,
 } from '../../api/entityStatus/entityStatus';
 import { TypeOfUser } from '../../enums/TypeOfUser';
+import { CentreLegalTextsDialog } from '../CentreLegalTextsDialog';
+import type { AgencyData } from '../../types/agency';
 import styles from './styles.module.scss';
 import { statusValue as state, statusLabel } from './presentation';
 import { useStatusPermission } from './useStatusPermission';
@@ -23,14 +25,19 @@ const errorKey = (error: unknown, kind: EntityKind) => {
         if (reason === 'INVALID_OFFLINE_STATUS') return 'entityStatus.error.postcodeCoverage';
         // ORISO-Frontend#2926: the same words the status block uses before it lets a topicless centre go active.
         if (reason === 'AGENCY_CONTAINS_NO_TOPICS') return 'entityStatus.activationNoTopic';
-        // ORISO-Frontend#3068: only a centre with its own published legal texts can go active.
-        if (reason === 'AGENCY_LEGAL_TEXTS_MISSING') return 'entityStatus.error.legalTexts';
     }
     if (error instanceof Response && error.status === 403) return 'entityStatus.error.forbidden';
     if (error instanceof Response && error.status === 409) return 'entityStatus.error.restricted';
     return 'entityStatus.error.save';
 };
-interface Props {
+
+interface LegalTextsProps {
+    /** Which of the centre's own legal texts are not published yet, where known. */
+    missingLegalTexts?: AgencyData['missingLegalTexts'];
+    /** Way to the centre's legal texts, offered when the activation is refused because of them. */
+    onOpenLegalTexts?: () => void;
+}
+interface Props extends LegalTextsProps {
     entityKind: EntityKind;
     entityName?: string;
     entityId: string;
@@ -58,6 +65,8 @@ export const EntityStatusCard = ({
     activationBlockedReason,
     onSave,
     onReload,
+    missingLegalTexts,
+    onOpenLegalTexts,
     embedded = false,
 }: Props) => {
     const { t, i18n } = useTranslation();
@@ -66,6 +75,16 @@ export const EntityStatusCard = ({
     const [draft, setDraft] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<unknown>();
+    // ORISO-Admin#1799: only a centre with its own published legal texts can go active; a dialog says so.
+    const legalTextsRefusal =
+        entityKind === 'agency' &&
+        saveError instanceof Response &&
+        saveError.status === 400 &&
+        saveError.headers.get('X-Reason') === 'AGENCY_LEGAL_TEXTS_MISSING';
+    const stopEditing = () => {
+        setEditing(false);
+        setSaveError(undefined);
+    };
     const known = !loadError && typeof data?.ownActive === 'boolean' && typeof data?.active === 'boolean';
     const canEdit = known && canManage && !isLoading && !saving;
     const activationBlocked = editing && draft && data?.ownActive === false ? activationBlockedReason : undefined;
@@ -105,15 +124,7 @@ export const EntityStatusCard = ({
     const actions = editing && (
         <div className={styles.actions} data-testid="entity-status-actions">
             <span data-testid="entity-status-cancel">
-                <M3Button
-                    block
-                    variant="outlined"
-                    disabled={saving}
-                    onClick={() => {
-                        setEditing(false);
-                        setSaveError(undefined);
-                    }}
-                >
+                <M3Button block variant="outlined" disabled={saving} onClick={stopEditing}>
                     {t(isAccount ? 'entityStatus.account.cancel' : 'btn.cancel')}
                 </M3Button>
             </span>
@@ -172,7 +183,7 @@ export const EntityStatusCard = ({
                         {t('entityStatus.saving')}
                     </p>
                 )}
-                {(loadError || saveError) && (
+                {(loadError || (saveError && !legalTextsRefusal)) && (
                     <div className={styles.error} role="alert" data-testid="entity-status-error">
                         <p>{t(loadError ? 'entityStatus.error.load' : errorKey(saveError, entityKind))}</p>
                         {loadError && (
@@ -270,10 +281,16 @@ export const EntityStatusCard = ({
                     {content}
                 </Card>
             )}
+            <CentreLegalTextsDialog
+                open={legalTextsRefusal}
+                missingLegalTexts={missingLegalTexts}
+                onOpenLegalTexts={onOpenLegalTexts}
+                onClose={stopEditing}
+            />
         </section>
     );
 };
-interface ManagedProps {
+interface ManagedProps extends LegalTextsProps {
     entityKind: EntityKind;
     entityName?: string;
     entityId: string;
@@ -292,6 +309,8 @@ export const ManagedEntityStatus = ({
     activationBlockedReason,
     targetTenantId,
     onBeforeChange,
+    missingLegalTexts,
+    onOpenLegalTexts,
     embedded,
 }: ManagedProps) => {
     const scopeAllowed = useStatusPermission(entityKind, entityId, targetTenantId);
@@ -338,6 +357,8 @@ export const ManagedEntityStatus = ({
             activationBlockedReason={activationBlockedReason}
             onSave={save}
             onReload={() => query.refetch()}
+            missingLegalTexts={missingLegalTexts}
+            onOpenLegalTexts={onOpenLegalTexts}
             embedded={embedded}
         />
     );
