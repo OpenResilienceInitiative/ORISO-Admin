@@ -24,7 +24,7 @@ export const useBrandingInheritance = (tenantId: string) => {
     const own = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
     const platform = usePublicPlatformBranding();
 
-    const ownTheming: OwnTheming | undefined = own.data ? own.data.theming ?? ({} as OwnTheming) : undefined;
+    const ownTheming: OwnTheming | undefined = own.data ? own.data.theming ?? {} : undefined;
     const platformTheming: TenantData['theming'] | undefined = platform.data?.theming ?? undefined;
     const { multitenancyWithSingleDomainEnabled: singleDomain } = settings;
     const mainSubdomain = settings.mainTenantSubdomainForSingleDomainMultitenancy;
