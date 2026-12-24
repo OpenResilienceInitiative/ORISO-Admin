@@ -53,7 +53,7 @@ const AssignedAgencySetup = ({
 }) => {
     const { data, isLoading, error, refetch } = useAgencyData({ id });
     const { mutateAsync, isPending } = useAgencyUpdate(id);
-    const [saveFailed, setSaveFailed] = useState(false);
+    const [saveErrorKey, setSaveErrorKey] = useState<string | null>(null);
     const { t } = useTranslation();
     const navigate = useNavigate();
     if (isLoading) return <Initialization />;
@@ -68,15 +68,20 @@ const AssignedAgencySetup = ({
         );
 
     const save = async (values: Partial<AgencyData>) => {
-        setSaveFailed(false);
+        setSaveErrorKey(null);
         try {
             // The invite already reserved this ID. The shared mutation merges the narrow
             // information patch into the confirmed snapshot, preserving topics/legal/settings.
             await mutateAsync(values);
             navigate(`${routePathNames.agency}/${id}/general`);
-        } catch {
+        } catch (failure) {
             // The parent retains edits even when denied access temporarily hides this Form.
-            setSaveFailed(true);
+            // A 400 means the values were refused; trying again unchanged would not help.
+            setSaveErrorKey(
+                failure instanceof Response && failure.status === 400
+                    ? 'agency.setup.saveError.rejected'
+                    : 'agency.setup.saveError',
+            );
         }
     };
 
@@ -104,9 +109,9 @@ const AssignedAgencySetup = ({
                         }
                     >
                         <AgencyGeneralInformation asFields />
-                        {saveFailed && (
+                        {saveErrorKey && (
                             <Notify title={t('notify.title.agency')} severity="error">
-                                {t('agency.setup.saveError')}
+                                {t(saveErrorKey)}
                             </Notify>
                         )}
                     </Card>

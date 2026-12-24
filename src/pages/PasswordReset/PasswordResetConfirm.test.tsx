@@ -112,3 +112,31 @@ describe('PasswordResetConfirmForm', () => {
         expect(screen.getAllByRole('listitem')).toHaveLength(5);
     });
 });
+
+describe('PasswordResetConfirmForm failure causes', () => {
+    const submitAgainst = async (failure: unknown) => {
+        vi.mocked(confirmAdminPasswordReset).mockReset();
+        vi.mocked(confirmAdminPasswordReset).mockRejectedValue(failure);
+        const user = userEvent.setup();
+        render(
+            <MemoryRouter initialEntries={['/admin/password-reset/confirm?token=one-time-token']}>
+                <PasswordResetConfirmForm />
+            </MemoryRouter>,
+        );
+        await user.type(screen.getByLabelText('passwordReset.newPassword'), 'SecurePassword1!');
+        await user.type(screen.getByLabelText('passwordReset.repeatPassword'), 'SecurePassword1!');
+        await user.click(screen.getByRole('button', { name: 'passwordReset.setPassword' }));
+    };
+
+    it('puts a refused password on the password field', async () => {
+        await submitAgainst(new Response(null, { status: 400, headers: { 'X-Reason': 'PASSWORD_NOT_VALID' } }));
+        expect(await screen.findByText('message.error.PASSWORD_NOT_VALID')).toBeInTheDocument();
+        expect(screen.queryByText('passwordReset.confirmError')).not.toBeInTheDocument();
+    });
+
+    it('says that the link no longer works on a bare 400', async () => {
+        await submitAgainst(new Response(null, { status: 400 }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('passwordReset.linkRejected');
+        expect(screen.getByRole('link', { name: 'passwordReset.requestNewLink' })).toBeInTheDocument();
+    });
+});

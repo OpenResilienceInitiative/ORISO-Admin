@@ -22,7 +22,8 @@ import { getDomain } from '../../../utils/getDomain';
 import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
-import { extractApiErrorMessage } from '../../../utils/extractApiErrorMessage';
+import { createUserSaveErrorHandler } from '../../../utils/userSaveErrorHandler';
+import { showServerFieldError } from '../../../utils/showServerFieldError';
 import { GrantConsultantIdentityModal } from '../../../components/GrantConsultantIdentityModal';
 import { canGrantConsultantIdentity } from '../../../utils/canGrantConsultantIdentity';
 import { CounselorData } from '../../../types/counselor';
@@ -93,12 +94,12 @@ const TenantAdminEditor = () => {
                 message: t(`${labelScope}.message.${isEditing ? 'update' : 'add'}`),
             });
         },
-        onError: async (error) => {
-            const content = await extractApiErrorMessage(error);
-            snackbar.error({
-                message: content,
-            });
-        },
+        onError: createUserSaveErrorHandler({
+            t,
+            notifyError: (message) => snackbar.error({ message }),
+            canReassignExistingEmail: true,
+            showFieldError: (field, message) => showServerFieldError(form, field, message, t),
+        }),
     });
 
     const onSave = useCallback(

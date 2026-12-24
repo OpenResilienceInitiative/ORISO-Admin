@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Form } from 'antd';
 import classNames from 'classnames';
 import type { ValidateErrorEntity } from 'rc-field-form/lib/interface';
@@ -43,6 +43,8 @@ interface OrganisationDpaStepProps {
     inviteToken: string;
     forwardClient: DpaForwardClient;
     onForwarded: (forward: WizardDpaForwardState) => void;
+    /** Why the server refused the subdomain on registration; shown on that field. */
+    subdomainError?: string;
     onSubmit: (organisation: OrganisationData, dpa: DpaAcceptanceData | null) => void;
 }
 
@@ -118,6 +120,7 @@ export const OrganisationDpaStep = ({
     forwardClient,
     onForwarded,
     onSubmit,
+    subdomainError,
 }: OrganisationDpaStepProps) => {
     const { t, i18n } = useTranslation();
     const [form] = Form.useForm<OrganisationDpaFormValues>();
@@ -129,6 +132,13 @@ export const OrganisationDpaStep = ({
     // Subdomains are not finished: the Träger never sees the field. TenantService still needs a
     // subdomain to create the Träger, so a technical one is built from the organisation name on submit.
     const [subdomainSuffix] = useState(newInternalSubdomainSuffix);
+
+    useEffect(() => {
+        if (!subdomainError) return;
+        const errors = [subdomainError];
+        form.setFields([{ name: 'subdomain', errors }]);
+        focusFirstInvalidField([{ name: ['subdomain'], errors }], FORM_NAME);
+    }, [subdomainError, form]);
 
     const dpaHtml = useMemo(
         () => DOMPurify.sanitize(pickLegalContentLanguage(invite.dpaContent, i18n.language)),

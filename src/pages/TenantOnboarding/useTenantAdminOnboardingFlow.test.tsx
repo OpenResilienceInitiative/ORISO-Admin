@@ -6,7 +6,15 @@ import {
     TenantAdminOnboardingInviteDTO,
     TwoFactorCodeInvalidError,
 } from '../../api/tenantOnboarding/tenantOnboarding';
+import { OnboardingFieldError } from '../../api/onboardingFieldError';
 import { useTenantAdminOnboardingFlow } from './useTenantAdminOnboardingFlow';
+
+const subdomainFeature = vi.hoisted(() => ({ finished: true }));
+vi.mock('../../config/subdomainFeature', () => ({
+    get SUBDOMAINS_TECHNICALLY_FINISHED() {
+        return subdomainFeature.finished;
+    },
+}));
 
 const INVITE: TenantAdminOnboardingInviteDTO = {
     recipientEmail: 'admin@tenant.example',
@@ -659,5 +667,44 @@ describe('second-factor requests across token changes', () => {
         });
         expect(result.current.busy).toBe(false);
         expect(result.current.state.phase).toBe('two-factor');
+    });
+});
+
+describe('useTenantAdminOnboardingFlow field refusals', () => {
+    const submitWith = async (reason: string) => {
+        const client = createClient({
+            registerTenantAdmin: vi.fn().mockRejectedValue(new OnboardingFieldError(reason)),
+        });
+        const { result } = renderHook(() => useTenantAdminOnboardingFlow('raw-token', client));
+        await waitFor(() => expect(result.current.state.phase).toBe('organisation'));
+        act(() => result.current.submitOrganisationDpa(ORGANISATION, DPA));
+        await act(async () => {
+            await result.current.submitAccount('SecurePassword1!');
+        });
+        return result;
+    };
+
+    it.each(['SUBDOMAIN_NOT_UNIQUE', 'SUBDOMAIN_INVALID'])(
+        'returns to the organisation step on %s and keeps what was entered',
+        async (reason) => {
+            const result = await submitWith(reason);
+            expect(result.current.state.phase).toBe('organisation');
+            expect(result.current.fieldError?.field).toBe('subdomain');
+            expect(result.current.organisation).toEqual(ORGANISATION);
+        },
+    );
+
+    it('stays on the account step for a refused password', async () => {
+        const result = await submitWith('PASSWORD_NOT_VALID');
+        expect(result.current.state.phase).toBe('account');
+        expect(result.current.fieldError?.field).toBe('password');
+    });
+
+    it('does not send the person to a hidden subdomain field', async () => {
+        subdomainFeature.finished = false;
+        const result = await submitWith('SUBDOMAIN_NOT_UNIQUE');
+        expect(result.current.state.phase).toBe('account');
+        expect(result.current.submitError).toBe('registration');
+        subdomainFeature.finished = true;
     });
 });

@@ -42,6 +42,7 @@ import { ADMIN_REMARKS_ROLES } from '../../../utils/adminRemarksRoles';
 import { parseUserAuthInfo } from '../../../utils/parseUserAuthInfo';
 import { searchTenantData } from '../../../api/tenant/searchTenantData';
 import { getSingleTenantData } from '../../../api/tenant/getSingleTenantData';
+import { showServerFieldError } from '../../../utils/showServerFieldError';
 import { createUserSaveErrorHandler } from '../../../utils/userSaveErrorHandler';
 import { CounselorData } from '../../../types/counselor';
 import { useTenantTopics } from '../../../hooks/useTenantTopics';
@@ -607,6 +608,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
         onError: createUserSaveErrorHandler({
             t,
             notifyError: (content) => message.error({ content }),
+            showFieldError: (field, content) => showServerFieldError(form, field, content, t, { formName: FORM_NAME }),
             canReassignExistingEmail:
                 can(PermissionAction.Delete, Resource.Consultant) && typeOfUsers === TypeOfUser.Consultants,
             onAccountCreatedWithoutMail: (content) => {

@@ -20,7 +20,9 @@ import styles from './styles.module.scss';
 import { passwordFormRules } from '../../../../utils/consultantCredentialRules';
 import { TenantAdminData } from '../../../../types/TenantAdminData';
 import { createTenantSaveErrorHandler } from '../../../../utils/tenantSaveErrorHandler';
-import { extractApiErrorMessage } from '../../../../utils/extractApiErrorMessage';
+import { createUserSaveErrorHandler } from '../../../../utils/userSaveErrorHandler';
+import { showServerFieldError } from '../../../../utils/showServerFieldError';
+import type { ServerErrorField } from '../../../../utils/userSaveErrorMessageKey';
 import { M3Button } from '../../../../components/M3Button';
 import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import { MuiFormField, MuiPasswordFormField } from '../../../../components/mui/MuiFormField';
@@ -39,6 +41,13 @@ import { TraegerContactPersonTile } from './TraegerContactPersonTile';
  * operator fills in what they have in one step; afterwards both are edited in the tab "Weitere".
  */
 const CREATE_SECTIONS = ['general', 'sender', 'description', 'topic'] as const;
+
+/** The create form's names for the first admin's fields. */
+const ADMIN_FIELDS: Partial<Record<ServerErrorField, string>> = {
+    username: 'tenantAdminUsername',
+    email: 'tenantAdminEmail',
+    password: 'tenantAdminPassword',
+};
 
 export const GeneralTenantSettings = () => {
     const { id } = useParams<{ id: string }>();
@@ -106,6 +115,29 @@ export const GeneralTenantSettings = () => {
         canShowSubdomainError: isEditing ? shouldShowSubdomainField : shouldShowSubdomainOnCreate,
     });
 
+    /**
+     * The first admin was refused: remove the half-made Träger and keep the form, so the admin
+     * corrects the named field and saves again.
+     */
+    const rollBackTenant = async (tenantId: number, error: unknown) => {
+        try {
+            await deleteTenantData(tenantId);
+        } catch {
+            // The Träger exists without an admin: saving again would create a second one.
+            finishSaving();
+            snackbar.error({ message: t('tenants.message.adminRollbackFailed') });
+            navigate(routePathNames.tenants);
+            return;
+        }
+        finishSaving();
+        await createUserSaveErrorHandler({
+            t,
+            notifyError: (message) => snackbar.error({ message }),
+            canReassignExistingEmail: true,
+            showFieldError: (field, message) => showServerFieldError(form, ADMIN_FIELDS[field] ?? field, message, t),
+        })(error as Error | Response);
+    };
+
     const { mutate: update } = useAddOrUpdateTenant({
         id: isEditing ? id : null,
         onSuccess: (rData, submittedFormData) => {
@@ -121,22 +153,9 @@ export const GeneralTenantSettings = () => {
                         snackbar.success({ message: t('tenants.created.modal.title') });
                         navigate(routePathNames.tenants);
                     };
-                    const rollbackAndExit = async (error?: unknown) => {
-                        const conflictMessage = error
-                            ? await extractApiErrorMessage(error)
-                            : t('message.error.default');
-                        deleteTenantData(rData.id)
-                            .catch(() => undefined)
-                            .finally(() => {
-                                finishSaving();
-                                snackbar.error({ message: conflictMessage });
-                                navigate(routePathNames.tenants);
-                            });
-                    };
-
                     createTenantAdmin(payload, {
                         onSuccess: completeSuccess,
-                        onError: rollbackAndExit,
+                        onError: (error) => rollBackTenant(rData.id, error),
                     });
                 } else {
                     finishSaving();

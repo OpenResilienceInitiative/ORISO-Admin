@@ -12,6 +12,9 @@ import {
     TenantAdminOnboardingClient,
     TenantAdminOnboardingInviteDTO,
 } from '../../api/tenantOnboarding/tenantOnboarding';
+import { OnboardingFieldError } from '../../api/onboardingFieldError';
+import { resolveUserSaveFieldError, type ServerFieldError } from '../../utils/userSaveErrorMessageKey';
+import { SUBDOMAINS_TECHNICALLY_FINISHED } from '../../config/subdomainFeature';
 import { TwoFactorCodeInvalidError } from '../../api/tenantOnboarding/TwoFactorCodeInvalidError';
 
 /**
@@ -96,6 +99,8 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
     // The representative already confirmed (server-side `dpaSignedAt`, #1065).
     const [dpaConfirmed, setDpaConfirmed] = useState(false);
     const [submitError, setSubmitError] = useState<TenantAdminOnboardingSubmitError>(null);
+    // The server refused one value: shown on the step that owns the field.
+    const [fieldError, setFieldError] = useState<ServerFieldError | null>(null);
     // The server refused the chosen password (existing-account setup); the link stays usable.
     const [passwordRejection, setPasswordRejection] = useState<AccountSetupPasswordRejection | null>(null);
     const [busy, setBusy] = useState(false);
@@ -123,6 +128,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
         busyRef.current = false;
         setBusy(false);
         setSubmitError(null);
+        setFieldError(null);
         setPasswordRejection(null);
     }, [inviteToken]);
 
@@ -229,6 +235,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
                 return;
             }
             setOrganisation(organisationData);
+            setFieldError(null);
             setDpa(dpaData);
             setSubmitError(null);
             setState({ phase: 'account' });
@@ -246,6 +253,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
             return;
         }
         setSubmitError(null);
+        setFieldError(null);
         setState({ phase: 'organisation' });
     }, [invite]);
 
@@ -270,6 +278,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
             busyRef.current = true;
             setBusy(true);
             setSubmitError(null);
+            setFieldError(null);
             setPasswordRejection(null);
             try {
                 if (existingAccount) {
@@ -307,6 +316,17 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
                 if (error instanceof AccountSetupPasswordError) {
                     if (inviteTokenRef.current === inviteToken) {
                         setPasswordRejection(error.rejection);
+                    }
+                } else if (error instanceof OnboardingFieldError) {
+                    const refused = resolveUserSaveFieldError(error.reason, { canReassignExistingEmail: true });
+                    // The subdomain sits on step 1, and only when it is shown at all.
+                    if (refused?.field !== 'subdomain') {
+                        setFieldError(refused);
+                    } else if (SUBDOMAINS_TECHNICALLY_FINISHED) {
+                        setFieldError(refused);
+                        setState({ phase: 'organisation' });
+                    } else {
+                        setSubmitError('registration');
                     }
                 } else if (!existingAccount || inviteTokenRef.current === inviteToken) {
                     failFlow(error, 'registration');
@@ -395,6 +415,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
         dpaForward,
         dpaConfirmed,
         submitError,
+        fieldError,
         passwordRejection,
         busy,
         retryLoad,

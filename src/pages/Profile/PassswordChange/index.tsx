@@ -1,4 +1,4 @@
-import { Col, Row } from 'antd';
+import { Col, FormInstance, Row } from 'antd';
 import { RuleRender } from 'antd/es/form';
 import { useTranslation } from 'react-i18next';
 import { snackbar } from '../../../components/Snackbar';
@@ -23,10 +23,19 @@ export const PasswordChange = () => {
                 description: isCounsellor ? t('profile.passwordChange.success.counsellor') : undefined,
             });
         },
-        onError: () => {
-            snackbar.error({ message: t('profile.passwordChange.error') });
-        },
     });
+
+    /** 400 = the current password is wrong (the new one is checked here first), 409 = nothing changed. */
+    const showFailure = (error: unknown, form?: FormInstance) => {
+        const status = error instanceof Response ? error.status : undefined;
+        if (status === 400) {
+            form?.setFields([{ name: 'oldPassword', errors: [t('profile.passwordChange.error')] }]);
+        } else if (status === 409) {
+            form?.setFields([{ name: 'newPassword', errors: [t('profile.passwordChange.error.sameAsCurrent')] }]);
+        } else {
+            snackbar.error({ message: t('profile.passwordChange.error.unavailable') });
+        }
+    };
 
     const requiredPasswordChars: RuleRender = () => ({
         validator(_, value) {
@@ -53,7 +62,16 @@ export const PasswordChange = () => {
             picture={<TilePicture src={recoveryPicture} />}
             subTitleKey="profile.passwordChange.info"
             saveKey="profile.passwordChange.save"
-            onSave={(data, opts) => updateData(data as any, opts)}
+            onSave={(data, opts) =>
+                updateData(data as any, {
+                    onError: (error) => {
+                        // Reopen the tile first, then mark the field in it.
+                        opts?.onError?.(error);
+                        // The reopened fields have to be mounted before they can hold an error.
+                        setTimeout(() => showFailure(error, opts?.form));
+                    },
+                })
+            }
             editButton={<span className={styles.editButton}>{t('profile.passwordChange.editButton')}</span>}
             // The visible word is the button's name too, so a screen reader and a voice user say the same.
             editLabelKey="profile.passwordChange.editButton"
