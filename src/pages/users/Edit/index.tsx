@@ -418,7 +418,9 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                         : [],
                 })),
             );
-            return Object.keys(missing).length > 0;
+            const blocked = centreIds.filter((centreId) => missing[centreId]);
+            if (blocked.length > 0) form.scrollToField(['topicsByAgency', blocked[0]], { focus: true });
+            return blocked.length > 0;
         },
         [isConsultantForm, serverStoresTopicsPerCentre, isEditing, filteredAgencies, form, t],
     );
@@ -818,6 +820,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                         errors: [t('counselor.topicsAtAgency.notOfferedBlocksChange')],
                     })),
                 );
+                form.scrollToField(['topicsByAgency', blocking[0]], { focus: true });
                 return;
             }
             if (refuseFlatListMismatch(centreIds, byCentre)) {

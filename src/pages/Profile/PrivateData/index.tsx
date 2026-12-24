@@ -4,6 +4,7 @@ import { CardEditable } from '../../../components/CardEditable';
 import { FormInputField } from '../../../components/FormInputField';
 import { useUpdateUserData } from '../../../hooks/useUpdateUserData.hook';
 import { useUserData } from '../../../hooks/useUserData.hook';
+import { reportSaveFailure } from '../../../utils/saveFailure';
 import { TilePicture } from '../../../components/TileFill';
 import masterDataPicture from '../../../resources/img/tile-help/master-data.webp';
 import { ReactComponent as PersonIcon } from '../../../resources/img/svg/person.svg';
@@ -15,6 +16,13 @@ export const PrivateData = () => {
         onSuccess: () => {
             snackbar.success({ message: t('profile.privateData.success') });
         },
+        // `CardEditable` reopens the card with the typed values; this says why. The only value
+        // on this card that can collide with another account is the e-mail address.
+        onError: (error) =>
+            reportSaveFailure(
+                error,
+                error instanceof Response && error.status === 409 ? 'message.error.EMAIL_NOT_AVAILABLE' : undefined,
+            ),
     });
 
     return (

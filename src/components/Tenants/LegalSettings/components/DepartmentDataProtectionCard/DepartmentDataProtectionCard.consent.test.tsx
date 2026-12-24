@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DepartmentDataProtectionCard } from './index';
 import { LegalTextVersion } from '../../../../../types/legalVersion';
@@ -209,6 +209,26 @@ describe('DepartmentDataProtectionCard — consent field', () => {
         await userEvent.click(screen.getByRole('button', { name: 'publish' }));
         expect(onSave).not.toHaveBeenCalled();
         expect(await screen.findByTestId('snackbar')).toHaveTextContent(/legal.consent.publishBlocked.description.*DE/);
+    });
+
+    it('says why again when publish is pressed after the notice was closed (#1477)', async () => {
+        const onSave = vi.fn();
+        render(
+            <DepartmentDataProtectionCard
+                consentByLanguage={{ de: 'Ich stimme zu.' }}
+                initialContentByLanguage={{ de: '<p>x</p>' }}
+                languages={['de']}
+                onSave={onSave}
+            />,
+        );
+        const notice = await screen.findByTestId('snackbar');
+        await userEvent.click(within(notice).getByRole('button', { name: /close/i }));
+        await waitFor(() => expect(screen.queryByTestId('snackbar')).not.toBeInTheDocument());
+
+        await userEvent.click(screen.getByRole('button', { name: 'publish' }));
+
+        expect(await screen.findByTestId('snackbar')).toHaveTextContent(/legal\.consent\.publishBlocked\.description/);
+        expect(onSave).not.toHaveBeenCalled();
     });
 
     it('marks the consent action invalid and raises the reason as a pop-up', async () => {

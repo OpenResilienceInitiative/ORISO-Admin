@@ -14,6 +14,7 @@ import { useAddOrUpdateTopicAdmin } from '../../../hooks/useAddOrUpdateTopicAdmi
 import { FormSwitchField } from '../../../components/FormSwitchField';
 import { TranslatableFormField } from '../../../components/TranslatableFormField';
 import { useTopicAdmin } from '../../../hooks/useTopicAdmin';
+import { reportSaveFailure } from '../../../utils/saveFailure';
 
 export const TopicEditOrAdd = () => {
     const navigate = useNavigate();
@@ -36,11 +37,16 @@ export const TopicEditOrAdd = () => {
         onError: (error) => {
             if (error instanceof Error && error.message === FETCH_ERRORS.CONFLICT) {
                 snackbar.error({ content: t('topicDialog.nameTaken') });
+                return;
             }
+            reportSaveFailure(error);
         },
     });
 
-    const onSave = useCallback((data) => mutate(data), []);
+    const onSave = useCallback(
+        (data, options?: { onError?: () => void }) => mutate(data, { onError: () => options?.onError?.() }),
+        [mutate],
+    );
     const onCancel = useCallback(() => navigate(`/admin/topics`), []);
 
     return (

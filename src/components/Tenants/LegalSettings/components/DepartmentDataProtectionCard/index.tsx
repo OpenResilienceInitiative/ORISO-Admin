@@ -367,6 +367,9 @@ export const DepartmentDataProtectionCard = ({
 
     const handlePublish = () => {
         if (blockedLanguages.length > 0) {
+            // Say why again, even after the notice was closed, and go to a language that is at fault.
+            setConsentBlockedClosed(false);
+            if (!blockedLanguages.includes(activeLanguage)) setActiveLanguage(blockedLanguages[0]);
             return;
         }
         requestPublish();

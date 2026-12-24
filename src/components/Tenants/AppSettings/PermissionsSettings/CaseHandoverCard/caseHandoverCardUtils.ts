@@ -172,13 +172,18 @@ export const applyExplanationLevel = (
     explanationLevel: CaseHandoverExplanationLevel,
 ) => policies.map((policy) => (policy.code === code ? { ...policy, explanationLevel } : policy));
 
+/** The shortest case-handover access the service accepts. */
+export const MIN_ACCESS_DURATION_MINUTES = 15;
+
 export const applyMaxAccessDuration = (
     policies: CaseHandoverReasonPolicy[],
     code: string,
     maxAccessDurationMinutes: number,
 ) =>
     policies.map((policy) =>
-        policy.code === code ? { ...policy, maxAccessDurationMinutes: Math.max(15, maxAccessDurationMinutes) } : policy,
+        policy.code === code
+            ? { ...policy, maxAccessDurationMinutes: Math.max(MIN_ACCESS_DURATION_MINUTES, maxAccessDurationMinutes) }
+            : policy,
     );
 
 /** Effective template: only backend-stored copy is rendered in production. */

@@ -595,6 +595,9 @@ export const LegalText = ({
         // `{{legal_links}}` is rejected server-side (ADR-021 decision 2), and the
         // admin should learn that from the editor, not from a failed publish.
         if (blockedLanguages.length > 0) {
+            // Say why again, even after the notice was closed, and go to a language that is at fault.
+            setConsentBlockedClosed(undefined);
+            if (!blockedLanguages.includes(activeLanguage)) setActiveLanguage(blockedLanguages[0]);
             return;
         }
         if (showConfirmationModal) {
@@ -602,7 +605,7 @@ export const LegalText = ({
             return;
         }
         publishNow();
-    }, [blockedLanguages, publishNow, showConfirmationModal]);
+    }, [activeLanguage, blockedLanguages, publishNow, showConfirmationModal]);
 
     const answerConfirmation = useCallback(
         (confirmPrivacy: boolean) => {

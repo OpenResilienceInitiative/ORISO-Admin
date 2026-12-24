@@ -39,7 +39,17 @@ export const PostCodeRanges = () => {
             <p id={labelId} className={styles.label}>
                 {t('agency.form.registrationSettings.newPostCodeLabel')}
             </p>
-            <MuiFormList<PostCodeRange> name={LIST_NAME}>
+            <MuiFormList<PostCodeRange>
+                name={LIST_NAME}
+                rules={[
+                    {
+                        validator: (_rule: unknown, value: unknown[] | undefined) =>
+                            value?.length
+                                ? Promise.resolve()
+                                : Promise.reject(new Error(t('agency.postcode.rangeRequired'))),
+                    },
+                ]}
+            >
                 {(rows, { add, remove }) => (
                     <>
                         {rows.map((row) => (

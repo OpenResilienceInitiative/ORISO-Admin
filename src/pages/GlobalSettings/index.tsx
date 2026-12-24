@@ -26,6 +26,7 @@ import { TileSections } from '../../components/TileSections';
 import mailServerPicture from '../../resources/img/tile-help/mail-server.webp';
 import styles from './styles.module.scss';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
+import { reportSaveFailure } from '../../utils/saveFailure';
 import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRecoverySettingsCard';
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
@@ -216,7 +217,10 @@ export const GlobalSmtpSettingsPage = () => {
                     ...(globalSmtpPassword?.trim() ? { globalSmtpPassword } : {}),
                 },
                 {
-                    ...options,
+                    onError: (error) => {
+                        options?.onError?.();
+                        reportSaveFailure(error);
+                    },
                     onSuccess: async (responseData) => {
                         const response = responseData instanceof Response ? responseData : null;
                         const rawStatus = response?.headers.get('X-Smtp-Sync-Status');
@@ -253,14 +257,17 @@ export const GlobalSmtpSettingsPage = () => {
     );
     const handleSendTestEmail = useCallback(async () => {
         if (isTestBlocked) return;
-        const { recipientEmail } = await testForm.validateFields();
-        // Check the live form too, so async validation cannot test a newly changed draft.
-        if (hasChangedSavedSettings(form.getFieldsValue(true))) return;
-        const cleanedRecipientEmail = (recipientEmail || '').trim();
-        if (!cleanedRecipientEmail) {
-            message.error(t('globalSettings.smtp.test.errorMissingRecipient'));
+        let recipientEmail: string;
+        try {
+            ({ recipientEmail } = await testForm.validateFields());
+        } catch {
+            // The field itself says what is wrong.
+            testForm.scrollToField('recipientEmail', { focus: true });
             return;
         }
+        // Check the live form too, so async validation cannot test a newly changed draft.
+        if (hasChangedSavedSettings(form.getFieldsValue(true))) return;
+        const cleanedRecipientEmail = recipientEmail.trim();
         setIsTestSending(true);
         try {
             await sendGlobalSmtpTestEmail({ recipientEmail: cleanedRecipientEmail });
