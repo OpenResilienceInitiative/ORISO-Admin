@@ -1204,7 +1204,7 @@
     "counselor.delete.circles.deleteEffect": "Kreis, Termine und Nachrichten werden endgültig gelöscht.",
     "counselor.delete.circles.takeOverEffect": "Ältere verschlüsselte Nachrichten kann die neue Leitung möglicherweise nicht lesen.",
     "counselor.delete.circles.nobody": "Gerade kann ihn niemand aus der Beratungsstelle übernehmen.",
-    "counselor.delete.circles.blocked": "Mindestens einen Gesprächskreis oder Gruppenchat kann gerade niemand übernehmen. Nehmen Sie zuerst eine beratende Person in die Beratungsstelle auf. Oder die Plattform-Administration ändert die Einstellung „Kontolöschung · Beratende“.",
+    "counselor.delete.circles.blocked": "Mindestens einen Gesprächskreis oder Gruppenchat kann gerade niemand übernehmen. Nehmen Sie zuerst eine beratende Person in die Beratungsstelle auf. Einen privaten Gruppenchat kann nur übernehmen, wer schon daran teilnimmt. Oder die Plattform-Administration ändert die Einstellung „Kontolöschung · Beratende“.",
     "counselor.delete.circles.kind.CIRCLE": "Gesprächskreis",
     "counselor.delete.circles.kind.TEAM_CHAT": "Interner Gruppenchat",
     "counselor.delete.circles.deleteTeamChat": "Niemand – Gruppenchat mit dem Konto löschen",

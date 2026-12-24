@@ -37,7 +37,7 @@
     "counselor.delete.circles.deleteTeamChatEffect": "Grup sohbeti ve mesajları herkes için kalıcı olarak silinir.",
     "counselor.delete.circles.takeOverEffect": "Yeni sorumlu, eski şifreli mesajları okuyamayabilir.",
     "counselor.delete.circles.nobody": "Şu anda danışmanlık merkezinden hiç kimse devralamıyor.",
-    "counselor.delete.circles.blocked": "En az bir sohbet çemberini veya grup sohbetini şu anda kimse devralamıyor. Önce danışmanlık merkezine bir danışman ekleyin. Ya da platform yönetimi “Hesap silme · Danışmanlar” ayarını değiştirir.",
+    "counselor.delete.circles.blocked": "En az bir sohbet çemberini veya grup sohbetini şu anda kimse devralamıyor. Önce danışmanlık merkezine bir danışman ekleyin. Özel bir grup sohbetini yalnızca zaten katılan biri devralabilir. Ya da platform yönetimi “Hesap silme · Danışmanlar” ayarını değiştirir.",
     "counselor.delete.circles.error.DPA_NEW_COUNSELLING_NOT_ALLOWED": "Devir mümkün değil: Danışmanlık merkezinin geçerli bir veri işleme sözleşmesi (DPA) yok. Bu sözleşme olmadan kimse yeni sorumlu olarak katılamaz. Hesap silinmedi. Önce sözleşmenin imzalanmasını sağlayın veya zaten katılan birini seçin.",
     "counselor.delete.circles.error.DPA_POLICY_UNAVAILABLE": "Devir mümkün değil: Danışmanlık merkezinin veri işleme sözleşmesi (DPA) şu anda kontrol edilemedi. Hesap silinmedi. Lütfen daha sonra yeniden deneyin.",
     "globalSettings.deletion.key.deletion.staffAccount.circles": "Silinen kişinin sohbet çemberleri ve grup sohbetleri",

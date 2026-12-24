@@ -37,7 +37,7 @@
     "counselor.delete.circles.deleteTeamChatEffect": "እቲ ቻት ጉጅለን መልእኽትታቱን ንኹሉ ሰብ ንሓዋሩ ይድምሰስ።",
     "counselor.delete.circles.takeOverEffect": "እቲ ሓድሽ መራሒ ንዝጸንሑ ዝተመስጠሩ መልእኽትታት ከንብቦም ኣይክእልን ይኸውን።",
     "counselor.delete.circles.nobody": "ሕጂ ካብቲ ማእከል ምኽሪ ክርከቦ ዝኽእል ሰብ የለን።",
-    "counselor.delete.circles.blocked": "ንሓደ ወይ ልዕሊኡ ክቢ ዝርርብ ወይ ቻት ጉጅለ ሕጂ ክርከቦ ዝኽእል ሰብ የለን። ቅድም ናብቲ ማእከል ምኽሪ ሓደ ኣማኻሪ ወስኹ። ወይ ምሕደራ መድረኽ ነቲ «ምድምሳስ ሕሳብ · ኣማኸርቲ» ዝብል ምድላው ይቕይሮ።",
+    "counselor.delete.circles.blocked": "ንሓደ ወይ ልዕሊኡ ክቢ ዝርርብ ወይ ቻት ጉጅለ ሕጂ ክርከቦ ዝኽእል ሰብ የለን። ቅድም ናብቲ ማእከል ምኽሪ ሓደ ኣማኻሪ ወስኹ። ውልቃዊ ቻት ጉጅለ ግን ድሮ ዝሳተፍ ሰብ ጥራይ ክርከቦ ይኽእል። ወይ ምሕደራ መድረኽ ነቲ «ምድምሳስ ሕሳብ · ኣማኸርቲ» ዝብል ምድላው ይቕይሮ።",
     "counselor.delete.circles.error.DPA_NEW_COUNSELLING_NOT_ALLOWED": "ምርካብ ኣይከኣልን፦ እቲ ማእከል ምኽሪ ቅኑዕ ውዕል ምስራሕ ዳታ (DPA) የብሉን። ብዘይ እዚ ውዕል ዋላ ሓደ ከም ሓድሽ መራሒ ክጽምበር ኣይክእልን። እቲ ሕሳብ ኣይተደምሰሰን። ቅድም እቲ ውዕል ከም ዝፍረም ግበሩ ወይ ድሮ ዝሳተፍ ሰብ ምረጹ።",
     "counselor.delete.circles.error.DPA_POLICY_UNAVAILABLE": "ምርካብ ኣይከኣልን፦ ውዕል ምስራሕ ዳታ (DPA) ናይቲ ማእከል ምኽሪ ሕጂ ክረጋገጽ ኣይከኣለን። እቲ ሕሳብ ኣይተደምሰሰን። በጃኹም ጸኒሕኩም ደጊምኩም ፈትኑ።",
     "globalSettings.deletion.key.deletion.staffAccount.circles": "ክብታት ዝርርብን ቻታት ጉጅለን ናይቲ ዝተደምሰሰ ሰብ",

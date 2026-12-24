@@ -1282,7 +1282,7 @@
     "counselor.delete.circles.deleteEffect": "The circle, its dates and messages are deleted for good.",
     "counselor.delete.circles.takeOverEffect": "The new lead may not be able to read older encrypted messages.",
     "counselor.delete.circles.nobody": "Nobody in the counselling centre can take it over right now.",
-    "counselor.delete.circles.blocked": "At least one discussion circle or group chat cannot be taken over by anyone right now. First add a counsellor to the counselling centre. Or the platform administration changes the setting “Account deletion · Counsellors”.",
+    "counselor.delete.circles.blocked": "At least one discussion circle or group chat cannot be taken over by anyone right now. First add a counsellor to the counselling centre. A private group chat can only be taken over by somebody who already takes part in it. Or the platform administration changes the setting “Account deletion · Counsellors”.",
     "counselor.delete.circles.kind.CIRCLE": "Discussion circle",
     "counselor.delete.circles.kind.TEAM_CHAT": "Internal group chat",
     "counselor.delete.circles.deleteTeamChat": "Nobody – delete the group chat with the account",
