@@ -23,6 +23,7 @@ import {
 } from '../../../api/serviceNotices/serviceNotices';
 import { Notify } from '../../../components/Notify';
 import { HintText } from '../../../components/HintText';
+import { useFailedSubmit } from '../../../hooks/useFailedSubmit';
 
 type DraftForm = ServiceNoticeDraftInput & { campaignKey: string };
 
@@ -31,6 +32,7 @@ export const ServiceNoticesPage = () => {
     const { isSuperAdmin, isTechnicalAccount, tokenUnreadable } = useUserRoles();
     const allowed = isSuperAdmin && !isTechnicalAccount && !tokenUnreadable;
     const [form] = Form.useForm<DraftForm>();
+    const onFinishFailed = useFailedSubmit();
     const [draft, setDraft] = useState<ServiceNoticeDraft | null>(null);
     // The reference that was just saved. Opening an existing draft loads it too, but nothing was saved then.
     const [savedReference, setSavedReference] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export const ServiceNoticesPage = () => {
                         form={form}
                         layout="vertical"
                         onFinish={onSave}
+                        onFinishFailed={onFinishFailed}
                         disabled={busy}
                         initialValues={{ statusUrl: '', campaignKey: '' }}
                     >

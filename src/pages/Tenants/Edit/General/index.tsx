@@ -32,6 +32,7 @@ import { TraegerApproval } from '../../../../components/Tenants/TraegerApproval'
 import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
 import { TenantUnitAdmins } from './TenantUnitAdmins';
 import { TraegerContactPersonTile } from './TraegerContactPersonTile';
+import { useFailedSubmit } from '../../../../hooks/useFailedSubmit';
 
 /**
  * Which parts the create dialog shows (the edit tile lives in `TenantInformationCard`): with the topic, and
@@ -45,6 +46,7 @@ export const GeneralTenantSettings = () => {
     const isEditing = id !== 'add';
     const navigate = useNavigate();
     const [form] = useForm();
+    const onFinishFailed = useFailedSubmit();
     const { settings } = useAppConfigContext();
     const { t } = useTranslation();
     const { data, isLoading, refetch } = useSingleTenantData({ id, enabled: isEditing });
@@ -223,7 +225,7 @@ export const GeneralTenantSettings = () => {
     // CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form
     return (
         <OrisoMuiThemeProvider>
-            <Form form={form} onFinish={handleSave} layout="vertical">
+            <Form form={form} onFinish={handleSave} onFinishFailed={onFinishFailed} layout="vertical">
                 <CardGrid raster>
                     <CardGrid.Item span={3}>
                         <Card

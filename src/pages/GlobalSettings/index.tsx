@@ -41,6 +41,7 @@ import { TemporaryAccountSettingsCardsContainer } from '../../components/GlobalS
 import { StatisticsSettingsCardContainer } from '../../components/GlobalSettings/StatisticsSettingsCard';
 import { Notify } from '../../components/Notify';
 import { LegalManagementCard } from '../../components/Tenants/LegalSettings/components/LegalManagementCard';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const smtpSyncMessageKeys: Record<SmtpSyncStatus, string> = {
     UNKNOWN: 'globalSettings.smtp.sync.unknown',
@@ -145,6 +146,7 @@ export const GlobalSmtpSettingsPage = () => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
     const [testForm] = Form.useForm();
+    const onTestValidationFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
     const { settings } = useAppConfigContext();
     const { data: userData } = useUserData();
     const { mutate, isPending } = useSettingsAdminMutation(undefined, { silentSuccess: true });
@@ -253,7 +255,9 @@ export const GlobalSmtpSettingsPage = () => {
     );
     const handleSendTestEmail = useCallback(async () => {
         if (isTestBlocked) return;
-        const { recipientEmail } = await testForm.validateFields();
+        const validated = await testForm.validateFields().catch(onTestValidationFailed);
+        if (!validated) return;
+        const { recipientEmail } = validated;
         // Check the live form too, so async validation cannot test a newly changed draft.
         if (hasChangedSavedSettings(form.getFieldsValue(true))) return;
         const cleanedRecipientEmail = (recipientEmail || '').trim();
@@ -271,7 +275,7 @@ export const GlobalSmtpSettingsPage = () => {
         } finally {
             setIsTestSending(false);
         }
-    }, [form, hasChangedSavedSettings, isTestBlocked, t, testForm]);
+    }, [form, hasChangedSavedSettings, isTestBlocked, onTestValidationFailed, t, testForm]);
     const renderSwitchLabel = useCallback(
         (titleKey: string, descriptionKey: string) => (
             <span className={styles.switchCopy}>

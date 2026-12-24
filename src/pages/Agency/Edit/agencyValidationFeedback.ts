@@ -21,6 +21,7 @@ export const AGENCY_FIELD_LABEL_KEYS: Record<string, string> = {
     city: 'agency.edit.general.address.city',
     tenantId: 'agency.edit.general.more_settings.tenant.title',
     topicIds: 'agency.edit.settings.departments',
+    online: 'agency.online',
     'demographics.genders': 'agency.gender',
     counsellingRelations: 'agency.relation',
 };

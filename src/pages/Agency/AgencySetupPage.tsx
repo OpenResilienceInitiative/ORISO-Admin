@@ -20,6 +20,7 @@ import { ReactComponent as CounsellingCentreIcon } from '../../resources/img/svg
 import styles from './agencySetup.module.scss';
 import { Notify } from '../../components/Notify';
 import { HintText } from '../../components/HintText';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const Recovery = ({ retry }: { retry: () => void }) => {
     const { t } = useTranslation();
@@ -56,6 +57,7 @@ const AssignedAgencySetup = ({
     const [saveFailed, setSaveFailed] = useState(false);
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const onFinishFailed = useFailedSubmit();
     if (isLoading) return <Initialization />;
     if (error instanceof AgencyAccessError || !data || validAgencySetupId(data.id) !== id)
         return (
@@ -88,7 +90,7 @@ const AssignedAgencySetup = ({
                     initialValues={{ ...data, ...draft }}
                     onValuesChange={onDraftChange}
                     onFinish={save}
-                    scrollToFirstError
+                    onFinishFailed={onFinishFailed}
                 >
                     <Card
                         autoHeight

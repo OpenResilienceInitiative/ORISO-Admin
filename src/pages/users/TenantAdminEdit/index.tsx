@@ -29,6 +29,7 @@ import { CounselorData } from '../../../types/counselor';
 import { TypeOfUser } from '../../../enums/TypeOfUser';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { AdminContactEmailField } from '../AdminContact';
+import { useFailedSubmit } from '../../../hooks/useFailedSubmit';
 
 const TenantAdminEditor = () => {
     const { search, pathname } = useLocation();
@@ -48,6 +49,7 @@ const TenantAdminEditor = () => {
     const { can } = useUserPermissions();
     const navigate = useNavigate();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit();
     const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const isEditing = id !== 'add';
@@ -171,6 +173,7 @@ const TenantAdminEditor = () => {
                     layout="vertical"
                     form={form}
                     onFinish={onSave}
+                    onFinishFailed={onFinishFailed}
                     initialValues={{ tenantId, ...data }}
                 >
                     <Row gutter={[24, 24]} data-tour-target="user-form">

@@ -7,6 +7,7 @@ import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlin
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { GdprIcon, ImprintIcon } from '../../../components/CustomIcons/LegalIcons';
+import { focusFirstInvalidField, type InvalidField } from '../../../utils/formErrorNavigation';
 import { snackbar } from '../../../components/Snackbar';
 import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { AgencyAccessError } from '../../../api/agency/getAgencyById';
@@ -382,6 +383,7 @@ const AgencyPageEditForm = ({
                 message: t('agency.edit.form.validationFailed'),
                 description: fields || t('form.errors.required'),
             });
+            focusFirstInvalidField((errorFields ?? []) as InvalidField[]);
         },
         [t],
     );

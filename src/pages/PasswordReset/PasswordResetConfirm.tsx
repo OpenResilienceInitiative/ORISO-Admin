@@ -13,12 +13,14 @@ import { confirmAdminPasswordReset } from '../../api/passwordReset/passwordReset
 import { validatePasswordCriteria } from '../../utils/validateInputValue';
 import routePathNames from '../../appConfig';
 import { Notify } from '../../components/Notify';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 export const PasswordResetConfirmForm = ({ tokenOverride }: { tokenOverride?: string }) => {
     const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const token = tokenOverride === undefined ? searchParams.get('token')?.trim() || '' : tokenOverride.trim();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
     const watchedPassword = Form.useWatch('newPassword', form) ?? '';
     const [loading, setLoading] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -73,7 +75,14 @@ export const PasswordResetConfirmForm = ({ tokenOverride }: { tokenOverride?: st
 
     return (
         <div className="loginForm">
-            <Form className="passwordResetForm" form={form} onFinish={onFinish} layout="vertical" requiredMark={false}>
+            <Form
+                className="passwordResetForm"
+                form={form}
+                onFinish={onFinish}
+                onFinishFailed={onFinishFailed}
+                layout="vertical"
+                requiredMark={false}
+            >
                 <OnboardingPageHeader
                     lead={<OnboardingLeadArt variant="refresh" />}
                     title={t('passwordReset.confirmTitle')}

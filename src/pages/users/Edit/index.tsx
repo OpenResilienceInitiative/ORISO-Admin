@@ -88,6 +88,7 @@ import {
     TopicsLostByMove,
 } from './topicsByCentre';
 import { HintText } from '../../../components/HintText';
+import { reportFailedSubmit } from '../../../utils/failedSubmitFeedback';
 
 /**
  * antd prefixes every bound control id with the form name, and
@@ -923,10 +924,13 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
         form.setFieldValue('topicsByAgency', {});
     };
 
-    const onFinishFailed = useCallback(({ errorFields }: ValidateErrorEntity) => {
-        // Keep values; jump to the field that blocked save (#717 / #594.6).
-        focusFirstInvalidField(errorFields, FORM_NAME);
-    }, []);
+    const onFinishFailed = useCallback(
+        ({ errorFields }: ValidateErrorEntity) => {
+            // Keep values; name what is missing and jump to it (#717 / #594.6 / #1475).
+            reportFailedSubmit(errorFields, t, { formName: FORM_NAME });
+        },
+        [t],
+    );
     const onCancel = useCallback(() => navigate(`/admin/users/${typeOfUsers}`), []);
     // This screen and the quick-create dialog render ONE field set. What this surface does not
     // offer is stated here rather than left out.

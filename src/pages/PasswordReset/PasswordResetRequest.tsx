@@ -9,6 +9,7 @@ import { MuiFormField } from '../../components/mui/MuiFormField';
 import { requestAdminPasswordReset } from '../../api/passwordReset/passwordReset';
 import routePathNames from '../../appConfig';
 import { Notify } from '../../components/Notify';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 export const PasswordResetRequestForm = () => {
     const { t, i18n } = useTranslation();
@@ -16,6 +17,7 @@ export const PasswordResetRequestForm = () => {
     const [loading, setLoading] = useState(false);
     const [failed, setFailed] = useState(false);
 
+    const onFinishFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
     const onFinish = async ({ username }: { username: string }) => {
         setLoading(true);
         setFailed(false);
@@ -46,7 +48,13 @@ export const PasswordResetRequestForm = () => {
 
     return (
         <div className="loginForm">
-            <Form className="passwordResetForm" onFinish={onFinish} layout="vertical" requiredMark={false}>
+            <Form
+                className="passwordResetForm"
+                onFinish={onFinish}
+                onFinishFailed={onFinishFailed}
+                layout="vertical"
+                requiredMark={false}
+            >
                 <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 2 }}>
                     {t('passwordReset.requestTitle')}
                 </Typography>

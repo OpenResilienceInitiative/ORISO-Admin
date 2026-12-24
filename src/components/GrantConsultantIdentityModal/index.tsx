@@ -13,6 +13,8 @@ import { isActiveDeleteDate } from '../../utils/deleteDate';
 import { topicOptionsForAgencies } from './topicOptionsForAgencies';
 import styles from './styles.module.scss';
 import { HintText } from '../HintText';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
+import type { InvalidField } from '../../utils/formErrorNavigation';
 
 interface GrantConsultantIdentityModalProps {
     adminId: string;
@@ -88,6 +90,7 @@ export const GrantConsultantIdentityModal = ({
         form.resetFields();
     };
 
+    const onValidationFailed = useFailedSubmit();
     const onConfirm = async () => {
         try {
             const values = await form.validateFields();
@@ -108,6 +111,7 @@ export const GrantConsultantIdentityModal = ({
             // Form validation errors carry an errorFields array — those are surfaced inline by antd,
             // so only show the API error toast for real request failures.
             if (error && typeof error === 'object' && 'errorFields' in error) {
+                onValidationFailed(error as { errorFields: InvalidField[] });
                 return;
             }
             message.error({ content: t('message.grantConsultantIdentity.error') });

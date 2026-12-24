@@ -13,6 +13,7 @@ import {
     uneditableStoredValues,
 } from './settingsSchema';
 import styles from './addons.module.scss';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 interface AddonSettingsFormProps {
     formId: string;
@@ -92,6 +93,7 @@ const renderControl = (field: SettingsField, id: string) => {
 export const AddonSettingsForm = ({ formId, schema, values, inherited, saving, onSubmit }: AddonSettingsFormProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit();
     const rulesFor = useFieldRules();
     const fields = useMemo(() => settingsFields(schema), [schema]);
     const storedExplicit = useMemo(() => explicitSettingNames(fields, values), [fields, values]);
@@ -165,6 +167,7 @@ export const AddonSettingsForm = ({ formId, schema, values, inherited, saving, o
                 setExplicit((current) => new Set([...current, ...Object.keys(changed)]))
             }
             onFinish={submit}
+            onFinishFailed={onFinishFailed}
         >
             {fields.map((field) => {
                 const id = `${formId}-${field.name}`;

@@ -16,6 +16,7 @@ import { ADMIN_REMARKS_ROLES } from '../../utils/adminRemarksRoles';
 import { CounselorData } from '../../types/counselor';
 import { extractApiErrorMessage, extractSmtpSendFailure } from '../../utils/extractApiErrorMessage';
 import styles from './styles.module.scss';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 interface CreateConsultantModalProps {
     /**
@@ -91,6 +92,7 @@ export const CreateConsultantModal = ({
 }: CreateConsultantModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: 'createConsultant' });
     // Same gate as the page form, from the same list (AuthenticatedUser#hasTenantLevelAdminRole).
     const { hasRole } = useUserRoles();
     const canManageAdminRemarks = hasRole(ADMIN_REMARKS_ROLES);
@@ -206,7 +208,7 @@ export const CreateConsultantModal = ({
         }
         form.validateFields().then(
             (values) => startSaving(values as Record<string, unknown>, createAnother),
-            () => undefined,
+            onFinishFailed,
         );
     };
 
@@ -271,6 +273,8 @@ export const CreateConsultantModal = ({
                     <OrisoMuiThemeProvider>
                         {/* disabled={false} keeps the outer (read-only) form context from disabling these fields */}
                         <Form
+                            name="createConsultant"
+                            onFinishFailed={onFinishFailed}
                             form={form}
                             layout="vertical"
                             disabled={false}

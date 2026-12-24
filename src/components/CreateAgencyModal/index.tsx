@@ -12,6 +12,7 @@ import { AgencyData } from '../../types/agency';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
 import styles from './styles.module.scss';
 import { HintText } from '../HintText';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 interface CreateAgencyModalProps {
     /**
@@ -26,6 +27,7 @@ interface CreateAgencyModalProps {
 export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgencyModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: 'createAgency' });
     const [open, setOpen] = useState(false);
     const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
     const { mutate, isPending } = useAgencyUpdate('add');
@@ -115,7 +117,15 @@ export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgenc
                 >
                     {/* disabled={false} keeps the outer (read-only) form context from disabling these fields */}
                     {/* onFinish also fires on Enter inside a field, not only via the OK button */}
-                    <Form form={form} layout="vertical" size="large" disabled={false} onFinish={onFinish}>
+                    <Form
+                        name="createAgency"
+                        form={form}
+                        layout="vertical"
+                        size="large"
+                        disabled={false}
+                        onFinish={onFinish}
+                        onFinishFailed={onFinishFailed}
+                    >
                         <HintText>{t('counselor.form.createAgency.offlineHint')}</HintText>
                         <br />
                         <FormInputField
