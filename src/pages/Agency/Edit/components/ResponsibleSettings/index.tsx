@@ -5,6 +5,7 @@ import { Card } from '../../../../../components/Card';
 import { FormInputField } from '../../../../../components/FormInputField';
 import { CardEditable } from '../../../../../components/CardEditable';
 import { HintText } from '../../../../../components/HintText';
+import { emailRules, postcodeRules } from '../../../../../utils/formatRules';
 import styles from './styles.module.scss';
 
 interface ResponsibleSettingsProps {
@@ -34,7 +35,7 @@ const ResponsibleSettingsFields = () => {
                         placeholderKey="agency.edit.settings.legal.responsible.postcode"
                         required
                         maxLength={5}
-                        rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                        rules={postcodeRules(t)}
                     />
                 </Col>
                 <Col xs={10}>
@@ -62,6 +63,7 @@ const ResponsibleSettingsFields = () => {
                         placeholderKey="agency.edit.settings.legal.responsible.email"
                         required
                         maxLength={100}
+                        rules={emailRules(t)}
                     />
                 </Col>
             </Row>

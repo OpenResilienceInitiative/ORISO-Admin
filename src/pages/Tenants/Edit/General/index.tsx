@@ -35,6 +35,7 @@ import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
 import { TenantUnitAdmins } from './TenantUnitAdmins';
 import { TraegerContactPersonTile } from './TraegerContactPersonTile';
 import { useFailedSubmit } from '../../../../hooks/useFailedSubmit';
+import { maxLengthRules, SUBDOMAIN_MAX_LENGTH } from '../../../../utils/formatRules';
 
 /**
  * Which parts the create dialog shows (the edit tile lives in `TenantInformationCard`): with the topic, and
@@ -268,7 +269,7 @@ export const GeneralTenantSettings = () => {
                                 subdomain={{
                                     visible: shouldShowSubdomainOnCreate,
                                     editable: true,
-                                    rules: [subdomainFormatRule],
+                                    rules: [subdomainFormatRule, ...maxLengthRules(t, SUBDOMAIN_MAX_LENGTH)],
                                 }}
                                 requiredRule={requiredRule}
                                 sections={CREATE_SECTIONS}

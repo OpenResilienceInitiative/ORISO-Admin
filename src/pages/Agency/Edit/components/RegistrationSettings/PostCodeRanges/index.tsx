@@ -12,6 +12,7 @@ import { MuiRadioGroupField } from '../../../../../../components/mui/MuiRadioGro
 import { M3Button } from '../../../../../../components/M3Button';
 import { IconButton } from '../../../../../../components/IconButton';
 import { isFiveDigitPostcode, isOrderedRange } from './postCodeRules';
+import { postcodeRangeListRules } from '../../../../../../utils/formatRules';
 import styles from './styles.module.scss';
 
 interface PostCodeRange {
@@ -39,7 +40,7 @@ export const PostCodeRanges = () => {
             <p id={labelId} className={styles.label}>
                 {t('agency.form.registrationSettings.newPostCodeLabel')}
             </p>
-            <MuiFormList<PostCodeRange> name={LIST_NAME}>
+            <MuiFormList<PostCodeRange> name={LIST_NAME} rules={postcodeRangeListRules(t)}>
                 {(rows, { add, remove }) => (
                     <>
                         {rows.map((row) => (

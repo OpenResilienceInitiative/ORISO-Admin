@@ -14,6 +14,7 @@ import {
 } from './settingsSchema';
 import styles from './addons.module.scss';
 import { useFailedSubmit } from '../../hooks/useFailedSubmit';
+import { requiredRule } from '../../utils/formRules';
 
 interface AddonSettingsFormProps {
     formId: string;
@@ -33,7 +34,7 @@ const useFieldRules = () => {
     return (field: SettingsField, inheriting: boolean): Rule[] => {
         const rules: Rule[] = [];
         if (field.required && field.kind !== 'switch' && !inheriting) {
-            rules.push({ required: true, message: String(t('addons.validation.required')) });
+            rules.push(requiredRule(String(t('addons.validation.required'))));
         }
         if ((field.kind === 'integer' || field.kind === 'number') && field.minimum !== undefined) {
             rules.push({

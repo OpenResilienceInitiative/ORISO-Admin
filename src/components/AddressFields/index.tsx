@@ -10,6 +10,7 @@ import SignpostOutlinedIcon from '@mui/icons-material/SignpostOutlined';
 import InputAdornment from '@mui/material/InputAdornment';
 import { MuiFormField } from '../mui/MuiFormField';
 import styles from './styles.module.scss';
+import { postcodeRules } from '../../utils/formatRules';
 
 /** Leading icon for a field; shared look for the address block and the department fields. */
 export const fieldIcon = (icon: ReactNode) => (
@@ -61,7 +62,7 @@ export const AddressFields = () => {
                         required
                         startAdornment={fieldIcon(<MarkunreadMailboxOutlinedIcon fontSize="small" />)}
                         inputProps={{ maxLength: 5 }}
-                        rules={[requiredRule, { min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                        rules={[requiredRule, ...postcodeRules(t)]}
                     />
                 </div>
                 <div className={styles.city}>

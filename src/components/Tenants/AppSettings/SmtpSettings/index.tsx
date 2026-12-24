@@ -22,6 +22,7 @@ import { TilePicture } from '../../../TileFill';
 import { TileSections } from '../../../TileSections';
 import mailServerPicture from '../../../../resources/img/tile-help/mail-server.webp';
 import styles from './styles.module.scss';
+import { integerRangeRules, mailSenderRules } from '../../../../utils/formatRules';
 import { HintText } from '../../../HintText';
 import { isOwnSmtpServerComplete, isSmtpPasswordStored } from '../../../../utils/smtpCompleteness';
 
@@ -281,12 +282,11 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                         ownServerSelected
                                             ? [
                                                   ownServerRule(false, true),
-                                                  {
-                                                      type: 'number',
+                                                  ...integerRangeRules(t, {
                                                       min: 1,
                                                       max: 65535,
                                                       message: t('tenants.appSettings.smtp.port.invalid'),
-                                                  },
+                                                  }),
                                               ]
                                             : []
                                     }
@@ -296,7 +296,7 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                     label={t('tenants.appSettings.smtp.from')}
                                     name={['settings', 'smtp', 'from']}
                                     helpText={t('tenants.appSettings.smtp.from.helpText')}
-                                    rules={[ownServerRule()]}
+                                    rules={[ownServerRule(), ...(ownServerSelected ? mailSenderRules(t) : [])]}
                                     disabled={!ownServerSelected}
                                 />
                                 <MuiSwitchField

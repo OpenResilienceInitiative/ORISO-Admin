@@ -83,7 +83,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
     it('shows saved values and offers editable SMTP and empty write-only credential fields', async () => {
         renderPage();
         expect(await screen.findByText(savedSummary.host)).toBeInTheDocument();
-        expect(screen.getByLabelText('globalSettings.smtp.host')).toHaveValue(savedSummary.host);
+        expect(screen.getByLabelText(/^globalSettings\.smtp\.host/)).toHaveValue(savedSummary.host);
         expect(screen.getByLabelText('globalSettings.smtp.username')).toHaveValue('');
         expect(screen.getByLabelText('globalSettings.smtp.password')).toHaveValue('');
     });
@@ -413,7 +413,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         renderPage();
         await screen.findByText(savedSummary.host);
         await user.click(screen.getByRole('button', { name: 'edit' }));
-        const host = screen.getByLabelText('globalSettings.smtp.host');
+        const host = screen.getByLabelText(/^globalSettings\.smtp\.host/);
         await user.clear(host);
         await user.type(host, 'smtp.changed.example');
         const test = screen.getByRole('button', { name: 'globalSettings.smtp.test.button' });
@@ -445,7 +445,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         renderPage();
         await screen.findByText(savedSummary.host);
         await user.click(screen.getByRole('button', { name: 'edit' }));
-        const host = screen.getByLabelText('globalSettings.smtp.host');
+        const host = screen.getByLabelText(/^globalSettings\.smtp\.host/);
         await user.clear(host);
         await user.type(host, 'smtp.changed.example');
         await user.click(screen.getByRole('button', { name: 'card.edit.save' }));
@@ -505,16 +505,18 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
                 </QueryClientProvider>,
             );
         rerender();
-        await waitFor(() => expect(screen.getByLabelText('globalSettings.smtp.host')).toHaveValue(savedSummary.host));
+        await waitFor(() =>
+            expect(screen.getByLabelText(/^globalSettings\.smtp\.host/)).toHaveValue(savedSummary.host),
+        );
         await user.click(screen.getByRole('button', { name: 'edit' }));
-        await user.clear(screen.getByLabelText('globalSettings.smtp.host'));
-        await user.type(screen.getByLabelText('globalSettings.smtp.host'), 'smtp.draft.example');
+        await user.clear(screen.getByLabelText(/^globalSettings\.smtp\.host/));
+        await user.type(screen.getByLabelText(/^globalSettings\.smtp\.host/), 'smtp.draft.example');
         mocks.useAppConfigContext.mockReturnValue({
             ...context,
             settings: { ...context.settings, globalSmtpHost: 'smtp.external.example' },
         });
         rerender();
-        expect(screen.getByLabelText('globalSettings.smtp.host')).toHaveValue('smtp.draft.example');
+        expect(screen.getByLabelText(/^globalSettings\.smtp\.host/)).toHaveValue('smtp.draft.example');
         expect(screen.getByRole('button', { name: 'globalSettings.smtp.test.button' })).toBeDisabled();
     });
 
@@ -555,7 +557,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         renderPage();
         await screen.findByText(savedSummary.host);
         await user.click(screen.getByRole('button', { name: 'edit' }));
-        const port = screen.getByRole('spinbutton', { name: 'globalSettings.smtp.port' });
+        const port = screen.getByRole('spinbutton', { name: /^globalSettings\.smtp\.port/ });
         await user.clear(port);
         await user.type(port, '587');
         const test = screen.getByRole('button', { name: 'globalSettings.smtp.test.button' });
@@ -572,7 +574,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         renderPage();
         await screen.findByText(savedSummary.host);
         await user.click(screen.getByRole('button', { name: 'edit' }));
-        const port = screen.getByRole('spinbutton', { name: 'globalSettings.smtp.port' });
+        const port = screen.getByRole('spinbutton', { name: /^globalSettings\.smtp\.port/ });
         const test = screen.getByRole('button', { name: 'globalSettings.smtp.test.button' });
         await user.clear(port);
         expect(test).toBeDisabled();

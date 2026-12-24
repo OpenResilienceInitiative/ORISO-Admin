@@ -37,11 +37,11 @@ const expectImageRows = async (canvasElement: HTMLElement) => {
     await waitFor(() => expect(canvas.getAllByText('512 × 512 px')[0]).toBeVisible());
     await expect(
         canvas.getByText(
-            /^(Anmelde- und Registrierungsseite · JPG oder PNG bis 500 KB|Login and registration screens · JPG or PNG up to 500 KB)$/,
+            /^(Anmelde- und Registrierungsseite · JPG oder PNG bis 512 KB|Login and registration screens · JPG or PNG up to 512 KB)$/,
         ),
     ).toBeVisible();
     await expect(
-        canvas.getByText(/^(Browser-Tab · JPG, PNG oder ICO bis 500 KB|Browser tab · JPG, PNG or ICO up to 500 KB)$/),
+        canvas.getByText(/^(Browser-Tab · JPG, PNG oder ICO bis 512 KB|Browser tab · JPG, PNG or ICO up to 512 KB)$/),
     ).toBeVisible();
     await expect(canvas.getByText(/^(Ersetzt das Logo|Replaces the logo)/)).toBeVisible();
     await expect(canvas.getByText('32 × 32 px')).toBeVisible();

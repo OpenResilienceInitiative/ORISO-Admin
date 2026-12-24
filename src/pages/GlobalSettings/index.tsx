@@ -25,6 +25,7 @@ import { TilePicture } from '../../components/TileFill';
 import { TileSections } from '../../components/TileSections';
 import mailServerPicture from '../../resources/img/tile-help/mail-server.webp';
 import styles from './styles.module.scss';
+import { integerRangeRules, mailSenderRules } from '../../utils/formatRules';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
 import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRecoverySettingsCard';
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
@@ -197,6 +198,7 @@ export const GlobalSmtpSettingsPage = () => {
             }),
         [savedValues],
     );
+    const smtpEnabled = currentValues?.globalSmtpEnabled === true;
     const hasUnsavedChanges = currentValues !== undefined && hasChangedSavedSettings(currentValues);
     const isSummaryLoading = isLoading || isFetching;
     const isTestBlocked = hasUnsavedChanges || isPending || isSummaryLoading || isError || !platformSmtp;
@@ -331,12 +333,26 @@ export const GlobalSmtpSettingsPage = () => {
                             </TileSections.Section>
                             <TileSections.Section id="smtp-server" title={t('tileHelp.mailPanels.server')}>
                                 <div className={styles.fieldGrid}>
-                                    <MuiFormField label={t('globalSettings.smtp.host')} name={['globalSmtpHost']} />
+                                    <MuiFormField
+                                        label={t('globalSettings.smtp.host')}
+                                        name={['globalSmtpHost']}
+                                        required={smtpEnabled}
+                                    />
                                     <MuiNumberFormField
                                         label={t('globalSettings.smtp.port')}
                                         name={['globalSmtpPort']}
+                                        required={smtpEnabled}
+                                        rules={integerRangeRules(t, {
+                                            min: 1,
+                                            max: 65535,
+                                            message: t('tenants.appSettings.smtp.port.invalid'),
+                                        })}
                                     />
-                                    <MuiFormField label={t('globalSettings.smtp.from')} name={['globalSmtpFrom']} />
+                                    <MuiFormField
+                                        label={t('globalSettings.smtp.from')}
+                                        name={['globalSmtpFrom']}
+                                        rules={mailSenderRules(t)}
+                                    />
                                     <MuiSwitchField
                                         className={styles.smtpSwitch}
                                         label={renderSwitchLabel(
