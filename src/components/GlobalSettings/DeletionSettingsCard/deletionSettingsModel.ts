@@ -1,60 +1,95 @@
 import type { AccountInactivitySettings } from '../../../types/AccountInactivitySettings';
 import {
     DELETION_SETTING_KEYS,
+    STAFF_CIRCLE_RULES,
+    STAFF_CIRCLES_KEY,
     type DeletionAppliesTo,
     type DeletionPreset,
     type DeletionSetting,
     type DeletionSettingKey,
     type DeletionSettings,
     type DeletionSettingsUpdate,
+    type StaffCircleRule,
+    type StaffCirclesSetting,
 } from '../../../types/DeletionSettings';
 import type { SessionPolicy, SessionPolicySettings } from '../../../types/SessionPolicySettings';
 import type { TemporaryAccountSettings } from '../../../types/TemporaryAccountSettings';
 
-/* ------------------------------------------------------------------ durations */
+/* ------------------------------------------------------------------ periods */
 
-const MINUTES = { minutes: 1, hours: 60, days: 1440 } as const;
-export type DurationUnit = keyof typeof MINUTES;
-export const DURATION_UNITS = ['minutes', 'hours', 'days'] as const satisfies readonly DurationUnit[];
+const SECONDS = { seconds: 1, minutes: 60, hours: 3600, days: 86_400 } as const;
+type TimeUnit = keyof typeof SECONDS;
+/** What the unit field offers: a unit for the amount next to it, or a choice that needs no amount. */
+export const DURATION_UNITS = ['immediately', 'seconds', 'minutes', 'hours', 'days', 'off'] as const;
+export type DurationUnit = (typeof DURATION_UNITS)[number];
+
+/** ADR-049 D7: a period in seconds (0 = immediately), or `OFF` for "never delete automatically". */
+export type DeletionPeriod = number | 'OFF';
 
 const ISO_DURATION = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 
 /**
- * Minutes of an ISO-8601 duration in days, hours, minutes (and whole minutes of seconds), the
- * shapes java.time.Duration writes. Undefined for anything else, e.g. `P12M`.
+ * The seconds of an ISO-8601 duration in days, hours, minutes and seconds, the shapes
+ * java.time.Duration writes. Undefined for anything else, e.g. `P12M`.
  */
-export const isoToMinutes = (iso: string | null | undefined): number | undefined => {
+const isoToSeconds = (iso: string | null | undefined): number | undefined => {
     if (!iso) return undefined;
     const match = ISO_DURATION.exec(iso);
     if (!match || iso === 'P' || iso.endsWith('T')) return undefined;
     const [, days = '0', hours = '0', minutes = '0', seconds = '0'] = match;
-    return Number(days) * MINUTES.days + Number(hours) * MINUTES.hours + Number(minutes) + Number(seconds) / 60;
+    return (
+        Number(days) * SECONDS.days +
+        Number(hours) * SECONDS.hours +
+        Number(minutes) * SECONDS.minutes +
+        Number(seconds)
+    );
 };
 
-/** `P14D`, `PT48H` or `PT90M`: the largest unit that divides the value. */
-export const minutesToIso = (minutes: number): string => {
-    if (minutes > 0 && minutes % MINUTES.days === 0) return `P${minutes / MINUTES.days}D`;
-    if (minutes > 0 && minutes % MINUTES.hours === 0) return `PT${minutes / MINUTES.hours}H`;
-    return `PT${minutes}M`;
+/** The period a stored value stands for: `OFF` or an ISO-8601 duration. */
+export const isoToPeriod = (iso: string | null | undefined): DeletionPeriod | undefined =>
+    iso === 'OFF' ? 'OFF' : isoToSeconds(iso);
+
+/** The amount and unit a period field shows: the largest unit that divides the value. */
+export type PeriodParts = { amount: number; unit: TimeUnit } | { amount?: undefined; unit: 'immediately' | 'off' };
+
+export const splitPeriod = (period: DeletionPeriod): PeriodParts => {
+    if (period === 'OFF') return { unit: 'off' };
+    if (period === 0) return { unit: 'immediately' };
+    const unit = (['days', 'hours', 'minutes'] as const).find((candidate) => period % SECONDS[candidate] === 0);
+    return { amount: period / SECONDS[unit ?? 'seconds'], unit: unit ?? 'seconds' };
 };
 
-/** The amount and unit a duration field shows: the largest unit that divides the value. */
-export interface DurationParts {
-    amount: number;
-    unit: DurationUnit;
-}
-
-export const splitMinutes = (minutes: number): DurationParts => {
-    if (minutes > 0 && minutes % MINUTES.days === 0) return { amount: minutes / MINUTES.days, unit: 'days' };
-    if (minutes > 0 && minutes % MINUTES.hours === 0) return { amount: minutes / MINUTES.hours, unit: 'hours' };
-    return { amount: minutes, unit: 'minutes' };
+/** `P14D`, `PT36H`, `PT90M` or `PT30S`: the largest unit that divides the value; `PT0S` or `OFF` without one. */
+export const periodToIso = (period: DeletionPeriod): string => {
+    const parts = splitPeriod(period);
+    if (parts.unit === 'off') return 'OFF';
+    if (parts.unit === 'immediately') return 'PT0S';
+    if (parts.unit === 'days') return `P${parts.amount}D`;
+    return `PT${parts.amount}${parts.unit.charAt(0).toUpperCase()}`;
 };
 
 /** The unit a form field holds, or minutes when it holds none. */
 export const durationUnitOf = (value: string | number | boolean | undefined): DurationUnit =>
     DURATION_UNITS.find((unit) => unit === value) ?? 'minutes';
 
-export const toMinutes = (amount: number, unit: DurationUnit) => amount * MINUTES[unit];
+export const hasAmount = (unit: DurationUnit): unit is TimeUnit => unit !== 'immediately' && unit !== 'off';
+
+export const toPeriod = (amount: number, unit: DurationUnit): DeletionPeriod => {
+    if (unit === 'off') return 'OFF';
+    return hasAmount(unit) ? amount * SECONDS[unit] : 0;
+};
+
+/** The range the UserService sent for a value, in seconds. */
+export const rangeOf = (setting: DeletionSetting) => ({
+    min: isoToSeconds(setting.min) ?? 0,
+    max: isoToSeconds(setting.max) ?? Number.MAX_SAFE_INTEGER,
+});
+
+export const isAllowed = (setting: DeletionSetting, period: DeletionPeriod) => {
+    if (period === 'OFF') return setting.offAllowed === true;
+    const { min, max } = rangeOf(setting);
+    return period >= min && period <= max;
+};
 
 /* ------------------------------------------------------------------ data */
 
@@ -92,11 +127,13 @@ export interface DeletionCardData {
     sessionPolicy?: SessionPolicyWithAdmin;
 }
 
-/** The values of every store in one shape; durations of the deletion settings in minutes. */
+/** The values of every store in one shape; periods of the deletion settings as DeletionPeriod. */
 export interface DeletionCardValues {
     accountInactivity?: AccountInactivityValues;
     temporaryAccounts?: TemporaryAccountValues;
-    deletion?: Partial<Record<DeletionSettingKey, number>>;
+    deletion?: Partial<Record<DeletionSettingKey, DeletionPeriod>>;
+    /** Missing while the UserService does not know the setting. No profile holds a value for it. */
+    staffCircles?: StaffCircleRule;
     sessionPolicy?: Partial<Record<SessionGroup, SessionPolicy>>;
 }
 
@@ -112,8 +149,11 @@ interface DeletionPresetValues {
 /**
  * ADR-049 D7: the two profiles, one click each. DSGVO column → GDPR defaults, KDG column → KDG
  * defaults. Durations as java.time.Duration writes them (12 months = 365 days). The values are
- * proposals awaiting legal review. Where "stay signed in" is off, the maximum is not part of the
- * profile and keeps its stored value.
+ * proposals awaiting legal review; the case handover period is the same in both: the ADR sets
+ * 12 months, above the six-month minimum the DSFA names (UserService#1115). The read window after
+ * an account deletion is the same too: only its default, 48 hours, is decided
+ * (ORISO-Frontend#2974). Where "stay signed in"
+ * is off, the maximum is not part of the profile and keeps its stored value.
  */
 export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues> = {
     KDG_DEFAULTS: {
@@ -126,7 +166,9 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
             'deletion.chatType.GROUP_CHAT.readWindow': 'P7D',
             'deletion.chatType.GROUP_CHAT.retention': 'P14D',
             'deletion.chatType.INTERNAL_GROUP_CHAT.retention': 'P30D',
+            'deletion.adviceSeekerAccount.readWindow': 'PT48H',
             'deletion.deletedAdviceSeekerNotice': 'P14D',
+            'deletion.caseHandover.retention': 'P365D',
         },
         sessionPolicy: {
             asker: { inactivityMinutes: 15, staySignedInEnabled: true, staySignedInMaxDays: 7 },
@@ -144,7 +186,9 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
             'deletion.chatType.GROUP_CHAT.readWindow': 'P14D',
             'deletion.chatType.GROUP_CHAT.retention': 'P30D',
             'deletion.chatType.INTERNAL_GROUP_CHAT.retention': 'P90D',
+            'deletion.adviceSeekerAccount.readWindow': 'PT48H',
             'deletion.deletedAdviceSeekerNotice': 'P30D',
+            'deletion.caseHandover.retention': 'P365D',
         },
         sessionPolicy: {
             asker: { inactivityMinutes: 30, staySignedInEnabled: true, staySignedInMaxDays: 30 },
@@ -157,17 +201,24 @@ export const DELETION_PRESET_VALUES: Record<DeletionPreset, DeletionPresetValues
 const isDeletionKey = (key: string): key is DeletionSettingKey => DELETION_SETTING_KEYS.some((known) => known === key);
 
 export const deletionSettingOf = (data: DeletionSettings | undefined, key: DeletionSettingKey) =>
-    data?.settings.find((setting) => setting.key === key);
+    data?.settings.find((setting): setting is DeletionSetting => setting.key === key);
+
+export const staffCirclesSettingOf = (data: DeletionSettings | undefined) =>
+    data?.settings.find((setting): setting is StaffCirclesSetting => setting.key === STAFF_CIRCLES_KEY);
+
+/** The rule a stored or selected value stands for; undefined for one this Admin does not know. */
+export const staffCircleRuleOf = (value?: string | number | boolean): StaffCircleRule | undefined =>
+    STAFF_CIRCLE_RULES.find((rule) => rule === value);
 
 export const sessionGroupsOf = (policy: SessionPolicyWithAdmin | undefined): SessionGroup[] =>
     policy ? SESSION_GROUPS.filter((group) => policy[group] !== undefined) : [];
 
 /** The loaded data in the shape of the presets. */
 export const valuesOf = (data: DeletionCardData): DeletionCardValues => {
-    const deletion: Partial<Record<DeletionSettingKey, number>> = {};
+    const deletion: Partial<Record<DeletionSettingKey, DeletionPeriod>> = {};
     data.deletion?.settings.forEach((setting) => {
-        const minutes = isoToMinutes(setting.value);
-        if (isDeletionKey(setting.key) && minutes !== undefined) deletion[setting.key] = minutes;
+        const period = isoToPeriod(setting.value);
+        if (isDeletionKey(setting.key) && period !== undefined) deletion[setting.key] = period;
     });
     const policy = data.sessionPolicy;
     return {
@@ -182,6 +233,7 @@ export const valuesOf = (data: DeletionCardData): DeletionCardValues => {
             chatInactivityDays: data.temporaryAccounts.chatInactivityDays,
         },
         deletion: data.deletion ? deletion : undefined,
+        staffCircles: staffCircleRuleOf(staffCirclesSettingOf(data.deletion)?.value),
         sessionPolicy: policy && Object.fromEntries(sessionGroupsOf(policy).map((group) => [group, policy[group]])),
     };
 };
@@ -206,7 +258,7 @@ export const matchesPreset = (values: DeletionCardValues, preset: DeletionPreset
     if (
         deletion &&
         DELETION_SETTING_KEYS.some(
-            (key) => deletion[key] !== undefined && deletion[key] !== isoToMinutes(target.deletion[key]),
+            (key) => deletion[key] !== undefined && deletion[key] !== isoToPeriod(target.deletion[key]),
         )
     )
         return false;
@@ -243,9 +295,11 @@ export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset)
             Object.fromEntries(
                 DELETION_SETTING_KEYS.filter((key) => deletion[key] !== undefined).map((key) => [
                     key,
-                    isoToMinutes(target.deletion[key]),
+                    isoToPeriod(target.deletion[key]),
                 ]),
             ),
+        // Whether a circle outlives its owner is no retention period: a preset leaves the choice alone.
+        staffCircles: values.staffCircles,
         sessionPolicy:
             sessionPolicy &&
             Object.fromEntries(
@@ -271,12 +325,10 @@ export const presetTarget = (values: DeletionCardValues, preset: DeletionPreset)
  * A preset is checked against it before any store is written, as a manual edit is.
  */
 export const firstOutOfRange = (data: DeletionCardData, target: DeletionCardValues): DeletionSetting | undefined =>
-    data.deletion?.settings.find((setting) => {
-        const minutes = target.deletion?.[setting.key];
-        if (minutes === undefined) return false;
-        const min = isoToMinutes(setting.min) ?? 1;
-        const max = isoToMinutes(setting.max) ?? Number.MAX_SAFE_INTEGER;
-        return minutes < min || minutes > max;
+    data.deletion?.settings.find((setting): setting is DeletionSetting => {
+        if (setting.key === STAFF_CIRCLES_KEY) return false;
+        const period = target.deletion?.[setting.key];
+        return period !== undefined && !isAllowed(setting, period);
     });
 
 /* ------------------------------------------------------------------ save plan */
@@ -297,9 +349,12 @@ export interface DeletionSavePlan {
 
 /** Whether two answers of the deletion store hold the same values (durations compared by length). */
 export const sameDeletionValues = (a: DeletionSettings, b: DeletionSettings) => {
-    const left = valuesOf({ deletion: a }).deletion;
-    const right = valuesOf({ deletion: b }).deletion;
-    return DELETION_SETTING_KEYS.every((key) => left[key] === right[key]);
+    const left = valuesOf({ deletion: a });
+    const right = valuesOf({ deletion: b });
+    return (
+        left.staffCircles === right.staffCircles &&
+        DELETION_SETTING_KEYS.every((key) => left.deletion?.[key] === right.deletion?.[key])
+    );
 };
 
 /**
@@ -358,13 +413,20 @@ export const planSave = (
 
     if (base.deletion && target.deletion) {
         const nextDeletion = target.deletion;
-        const changes = DELETION_SETTING_KEYS.flatMap((key) => {
+        const changes: DeletionSettingsUpdate['changes'] = DELETION_SETTING_KEYS.flatMap((key) => {
             const after = nextDeletion[key];
             const before = current.deletion?.[key];
             return after !== undefined && before !== undefined && before !== after
-                ? [{ key, value: minutesToIso(after), expectedValue: minutesToIso(before) }]
+                ? [{ key, value: periodToIso(after), expectedValue: periodToIso(before) }]
                 : [];
         });
+        if (current.staffCircles && target.staffCircles && current.staffCircles !== target.staffCircles) {
+            changes.push({
+                key: STAFF_CIRCLES_KEY,
+                value: target.staffCircles,
+                expectedValue: current.staffCircles,
+            });
+        }
         // The UserService refuses an empty list of changes; the preset is logged with the values it sets.
         if (changes.length > 0) {
             plan.deletion = { changes, preset };

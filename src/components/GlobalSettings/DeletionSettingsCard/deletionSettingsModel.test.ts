@@ -1,48 +1,65 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { DELETION_SETTING_KEYS, type DeletionSetting } from '../../../types/DeletionSettings';
+import {
+    DELETION_SETTING_KEYS,
+    STAFF_CIRCLES_KEY,
+    type DeletionSetting,
+    type StaffCircleRule,
+} from '../../../types/DeletionSettings';
 import {
     DELETION_PRESET_VALUES,
     configurationLogKey,
     detectProfile,
     firstOutOfRange,
-    isoToMinutes,
-    minutesToIso,
+    isAllowed,
+    isoToPeriod,
+    periodToIso,
     planSave,
     isEmptyPlan,
     presetTarget,
-    splitMinutes,
+    sameDeletionValues,
+    splitPeriod,
+    toPeriod,
     valuesOf,
     type DeletionCardData,
 } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
 
+const DAY = 86_400;
+
 describe('ISO-8601 durations (java.time.Duration shapes)', () => {
     it.each([
-        ['P14D', 14 * 1440],
-        ['P365D', 365 * 1440],
-        ['PT48H', 48 * 60],
-        ['PT1M', 1],
-        ['P1DT2H3M', 1440 + 120 + 3],
-    ])('reads %s', (iso, minutes) => {
-        expect(isoToMinutes(iso)).toBe(minutes);
+        ['P14D', 14 * DAY],
+        ['PT48H', 2 * DAY],
+        ['PT1M', 60],
+        ['PT30S', 30],
+        ['PT0S', 0],
+        ['OFF', 'OFF'],
+        ['P1DT2H3M4S', DAY + 2 * 3600 + 3 * 60 + 4],
+    ])('reads %s', (iso, period) => {
+        expect(isoToPeriod(iso)).toBe(period);
     });
 
-    it.each(['P12M', 'P', 'PT', '', 'garbage'])('rejects %s', (iso) => {
-        expect(isoToMinutes(iso)).toBeUndefined();
+    it.each(['P12M', 'P', 'PT', '', 'garbage', 'off'])('rejects %s', (iso) => {
+        expect(isoToPeriod(iso)).toBeUndefined();
     });
 
-    it('writes the largest unit that divides the value', () => {
-        expect(minutesToIso(7 * 1440)).toBe('P7D');
-        expect(minutesToIso(48 * 60)).toBe('P2D');
-        expect(minutesToIso(36 * 60)).toBe('PT36H');
-        expect(minutesToIso(90)).toBe('PT90M');
-        expect(splitMinutes(36 * 60)).toEqual({ amount: 36, unit: 'hours' });
-        expect(splitMinutes(14 * 1440)).toEqual({ amount: 14, unit: 'days' });
+    it.each([
+        ['P7D', { amount: 7, unit: 'days' }],
+        ['PT36H', { amount: 36, unit: 'hours' }],
+        ['PT90M', { amount: 90, unit: 'minutes' }],
+        ['PT90S', { amount: 90, unit: 'seconds' }],
+        ['PT0S', { unit: 'immediately' }],
+        ['OFF', { unit: 'off' }],
+    ] as const)('shows and writes %s in the largest unit that divides it', (iso, parts) => {
+        const period = isoToPeriod(iso)!;
+        expect(splitPeriod(period)).toEqual(parts);
+        expect(periodToIso(period)).toBe(iso);
+        expect(toPeriod('amount' in parts ? parts.amount : 0, parts.unit)).toBe(period);
     });
 
     it('encodes every preset duration without months', () => {
         Object.values(DELETION_PRESET_VALUES).forEach((preset) =>
-            DELETION_SETTING_KEYS.forEach((key) => expect(isoToMinutes(preset.deletion[key])).toBeGreaterThan(0)),
+            DELETION_SETTING_KEYS.forEach((key) => expect(isoToPeriod(preset.deletion[key])).toBeGreaterThan(0)),
         );
     });
 });
@@ -122,7 +139,7 @@ describe('save plan', () => {
     it('keeps the deletion values the plan was made from, to compare before writing', () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         const target = valuesOf(base);
-        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
+        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * DAY };
         expect(planSave(base, target, null).deletionBase).toBe(base.deletion);
         expect(planSave(base, valuesOf(base), null).deletionBase).toBeUndefined();
     });
@@ -131,16 +148,16 @@ describe('save plan', () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         const target = valuesOf(base);
         const shown = valuesOf(base).deletion['deletion.chatType.MAIL.readWindow'];
-        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
+        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * DAY };
         expect(planSave(base, target, null).deletion?.changes).toEqual([
-            { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: minutesToIso(shown) },
+            { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: periodToIso(shown) },
         ]);
     });
 
     it('sends changed durations as ISO-8601 without a preset', () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         const target = valuesOf(base);
-        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * 1440 };
+        target.deletion = { ...target.deletion, 'deletion.chatType.MAIL.readWindow': 7 * DAY };
         expect(planSave(base, target, null).deletion).toEqual({
             changes: [{ key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' }],
             preset: null,
@@ -198,6 +215,17 @@ describe('save plan', () => {
 });
 
 describe('preset limits', () => {
+    it('allows "off" only where the server says so, and "immediately" only from a minimum of zero', () => {
+        const { settings } = deletionFixture('DSGVO_DEFAULTS').deletion!;
+        const readWindow = settings.find((setting) => setting.key === 'deletion.chatType.MAIL.readWindow')!;
+        const handover = settings.find((setting) => setting.key === 'deletion.caseHandover.retention')!;
+        expect(isAllowed(readWindow, 'OFF')).toBe(false);
+        expect(isAllowed(readWindow, 0)).toBe(true);
+        expect(isAllowed({ ...readWindow, min: 'PT1M' }, 0)).toBe(false);
+        expect(isAllowed(handover, 'OFF')).toBe(true);
+        expect(isAllowed({ ...handover, offAllowed: undefined }, 'OFF')).toBe(false);
+    });
+
     it('names the first value a preset would set outside the range the server sent', () => {
         const base = deletionFixture('DSGVO_DEFAULTS');
         base.deletion!.settings = base.deletion!.settings.map((setting) =>
@@ -216,5 +244,39 @@ describe('configuration log keys', () => {
         expect(configurationLogKey.deletion('deletion.chatType.MAIL.readWindow')).toBe(
             'deletion.chatType.MAIL.readWindow',
         );
+    });
+});
+
+describe('the circles of a deleted counsellor (ORISO-Frontend#2974)', () => {
+    const withRule = (value: string): DeletionCardData => {
+        const data = deletionFixture('KDG_DEFAULTS');
+        return {
+            ...data,
+            deletion: {
+                settings: data.deletion!.settings.map((setting) =>
+                    setting.key === STAFF_CIRCLES_KEY ? { ...setting, value: value as StaffCircleRule } : setting,
+                ),
+            },
+        };
+    };
+
+    it('belongs to no profile, and no preset changes it', () => {
+        const data = withRule('ALWAYS_DELETE');
+        expect(detectProfile(valuesOf(data))).toBe('KDG_DEFAULTS');
+        const plan = planSave(data, presetTarget(valuesOf(data), 'DSGVO_DEFAULTS'), 'DSGVO_DEFAULTS');
+        expect(plan.deletion?.changes.map((change) => change.key)).not.toContain(STAFF_CIRCLES_KEY);
+    });
+
+    it('counts as a change another admin made', () => {
+        expect(sameDeletionValues(withRule('ALWAYS_DELETE').deletion!, withRule('ALWAYS_DELETE').deletion!)).toBe(true);
+        expect(sameDeletionValues(withRule('ALWAYS_DELETE').deletion!, withRule('TAKEOVER_REQUIRED').deletion!)).toBe(
+            false,
+        );
+    });
+
+    it('sends nothing for a rule this Admin does not know', () => {
+        const data = withRule('SOMETHING_NEW');
+        expect(valuesOf(data).staffCircles).toBeUndefined();
+        expect(planSave(data, { ...valuesOf(data), staffCircles: 'ALWAYS_DELETE' }, null).deletion).toBeUndefined();
     });
 });

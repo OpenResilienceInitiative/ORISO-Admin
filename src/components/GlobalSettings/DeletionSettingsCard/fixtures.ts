@@ -1,14 +1,30 @@
-import { DELETION_SETTING_KEYS, type DeletionPreset, type DeletionSetting } from '../../../types/DeletionSettings';
+import {
+    DELETION_SETTING_KEYS,
+    STAFF_CIRCLE_RULES,
+    STAFF_CIRCLES_KEY,
+    type DeletionPreset,
+    type DeletionSettings,
+} from '../../../types/DeletionSettings';
 import { DELETION_PRESET_VALUES, type DeletionCardData } from './deletionSettingsModel';
 
-/** Stored, logged, but no deletion job reads it yet: today only the Mail read window works (ORISO-Admin#1367). */
-const IN_EFFECT = new Set<string>(['deletion.chatType.MAIL.readWindow']);
-const STAFF = new Set<string>(['deletion.chatType.INTERNAL_GROUP_CHAT.retention']);
-/** Read windows: one minute to 30 days (ADR-049 D2). */
-const READ_WINDOW_LIMITS = { min: 'PT1M', max: 'P30D' };
+/** The values a deletion job reads today; the others are stored and logged only (ORISO-Admin#1367). */
+const IN_EFFECT = new Set<string>([
+    'deletion.chatType.MAIL.readWindow',
+    'deletion.chatType.GROUP_CHAT.readWindow',
+    'deletion.adviceSeekerAccount.readWindow',
+    'deletion.caseHandover.retention',
+]);
+const STAFF = new Set<string>([
+    'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
+    'deletion.deletedAdviceSeekerNotice',
+    'deletion.caseHandover.retention',
+]);
+/** Read windows: at most 30 days and never off (ADR-049 D1). */
+const READ_WINDOW_LIMITS = { max: 'P30D', offAllowed: false };
 const LIMITS = new Map([
     ['deletion.chatType.MAIL.readWindow', READ_WINDOW_LIMITS],
     ['deletion.chatType.GROUP_CHAT.readWindow', READ_WINDOW_LIMITS],
+    ['deletion.adviceSeekerAccount.readWindow', READ_WINDOW_LIMITS],
 ]);
 
 /**
@@ -17,7 +33,7 @@ const LIMITS = new Map([
  */
 export const deletionFixture = (preset: DeletionPreset, validSince: string | null = '2026-12-11T12:00:00Z') => {
     const values = DELETION_PRESET_VALUES[preset];
-    const settings: DeletionSetting[] = DELETION_SETTING_KEYS.map((key) => ({
+    const settings: DeletionSettings['settings'] = DELETION_SETTING_KEYS.map((key) => ({
         key,
         value: values.deletion[key],
         defaultValue: DELETION_PRESET_VALUES.DSGVO_DEFAULTS.deletion[key],
@@ -29,9 +45,19 @@ export const deletionFixture = (preset: DeletionPreset, validSince: string | nul
                 : validSince,
         appliesTo: STAFF.has(key) ? 'STAFF_IMMEDIATELY' : 'NEW_ADVICE_SEEKERS',
         inEffect: IN_EFFECT.has(key),
-        min: LIMITS.get(key)?.min ?? 'PT1M',
-        max: LIMITS.get(key)?.max ?? 'P730D',
+        min: 'PT0S',
+        max: LIMITS.get(key)?.max ?? 'P3650D',
+        offAllowed: LIMITS.get(key)?.offAllowed ?? true,
     }));
+    settings.push({
+        key: STAFF_CIRCLES_KEY,
+        value: 'TAKEOVER_PROPOSED',
+        defaultValue: 'TAKEOVER_PROPOSED',
+        validSince,
+        appliesTo: 'STAFF_IMMEDIATELY',
+        inEffect: true,
+        allowedValues: [...STAFF_CIRCLE_RULES],
+    });
     const data: DeletionCardData = {
         deletion: { settings },
         accountInactivity: { ...values.accountInactivity, revision: 3 },

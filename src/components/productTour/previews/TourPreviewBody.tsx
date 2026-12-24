@@ -344,7 +344,7 @@ const SendAudience = () => {
 /** The delete confirmation with an invented account; nothing is deleted. */
 const AccountDelete = () => {
     const { t } = useTranslation();
-    const [stage, setStage] = useState<'ask' | 'pending' | 'restored'>('ask');
+    const [stage, setStage] = useState<'ask' | 'done'>('ask');
     return (
         <div className={styles.stack}>
             <div className={styles.consent}>
@@ -354,16 +354,11 @@ const AccountDelete = () => {
             <p className={styles.note}>{t(`productTour.preview.delete.stage.${stage}`)}</p>
             <div className={styles.actions}>
                 {stage === 'ask' && (
-                    <M3Button variant="filled" onClick={() => setStage('pending')}>
+                    <M3Button variant="filled" onClick={() => setStage('done')}>
                         {t('productTour.preview.delete.confirm')}
                     </M3Button>
                 )}
-                {stage === 'pending' && (
-                    <M3Button variant="outlined" onClick={() => setStage('restored')}>
-                        {t('productTour.preview.delete.restore')}
-                    </M3Button>
-                )}
-                {stage === 'restored' && (
+                {stage === 'done' && (
                     <M3Button variant="text" onClick={() => setStage('ask')}>
                         {t('productTour.preview.delete.again')}
                     </M3Button>

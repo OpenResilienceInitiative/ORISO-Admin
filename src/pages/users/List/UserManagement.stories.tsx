@@ -89,6 +89,10 @@ const DEFAULT_HANDLERS = [
     http.put(`${PREFERENCES_ENDPOINT}/sorts/:tab`, () => new HttpResponse(null, { status: 204 })),
     http.get(TENANTS_ENDPOINT, () => halList(TENANTS)),
     http.get(AGENCIES_ENDPOINT, () => halList(AGENCIES)),
+    // The delete dialog asks which circles the counsellor leads (ORISO-Frontend#2974).
+    http.get('*/service/useradmin/consultants/:id/deletion', () =>
+        HttpResponse.json({ rule: 'TAKEOVER_PROPOSED', circles: [], archivedCircles: 0, archivedUntil: null }),
+    ),
 ];
 const withDefaults = (handlers: RequestHandler[]) => [...handlers, ...DEFAULT_HANDLERS];
 
@@ -1029,7 +1033,7 @@ export const ConsultantsTabAt390: Story = {
     },
 };
 
-// Server state for the delete story: the person is gone after DELETE.
+// Server state for the delete story: the person is gone after the immediate deletion.
 let pagedPeople: CounselorData[] = [];
 const PAGE_SIZE_2 = 2;
 const deletablePaged = [
@@ -1040,9 +1044,9 @@ const deletablePaged = [
             _embedded: pagedPeople.slice((page - 1) * PAGE_SIZE_2, page * PAGE_SIZE_2),
         });
     }),
-    http.delete('*/service/useradmin/consultants/:id', ({ params }) => {
+    http.post('*/service/useradmin/consultants/:id/deletion', ({ params }) => {
         pagedPeople = pagedPeople.filter((person) => person.id !== params.id);
-        return new HttpResponse(null, { status: 200 });
+        return new HttpResponse(null, { status: 204 });
     }),
 ];
 
@@ -1062,7 +1066,9 @@ export const ConsultantsTabAt390DeleteAfterLoadMore: Story = {
 
         await user.click(canvas.getByRole('button', { name: 'Clara Dritte löschen' }));
         const dialog = await body.findByRole('dialog');
-        await user.click(within(dialog).getByRole('button', { name: /Löschen/i }));
+        // Enabled once the circles the person leads are known.
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Löschen' })).toBeEnabled());
+        await user.click(within(dialog).getByRole('button', { name: 'Löschen' }));
 
         await waitFor(() => expect(canvas.queryByRole('article', { name: 'Clara Dritte' })).toBeNull());
         await expect(canvas.getAllByRole('article')).toHaveLength(2);
