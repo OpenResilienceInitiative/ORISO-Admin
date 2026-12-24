@@ -119,15 +119,15 @@ describe('consultant form validation (#717)', () => {
         render(<UserEditOrAdd />);
 
         await waitFor(() => expect(screen.getByLabelText('tenantAdmins.form.tenantAssignment')).toHaveValue('84'));
-        await user.type(screen.getByLabelText('First name'), 'Lisa');
-        await user.type(screen.getByLabelText('Last name'), 'Simpson');
+        await user.type(screen.getByLabelText('First name *'), 'Lisa');
+        await user.type(screen.getByLabelText('Last name *'), 'Simpson');
         await user.type(screen.getByLabelText('Email'), 'lisa@example.org');
         await user.type(screen.getByLabelText('Username'), 'lisa.simpson');
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         expect(await screen.findByText('Username contains invalid characters')).toBeVisible();
         expect(mocks.mutate).not.toHaveBeenCalled();
-        expect(screen.getByLabelText('First name')).toHaveValue('Lisa');
+        expect(screen.getByLabelText('First name *')).toHaveValue('Lisa');
         expect(screen.getByLabelText('Username')).toHaveValue('lisa.simpson');
         expect(screen.getByLabelText('Username')).toHaveFocus();
     });

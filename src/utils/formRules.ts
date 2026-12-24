@@ -1,5 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- type only: these are antd Form rules
-import type { Rule } from 'antd/lib/form';
+import type { Rule } from './consultantCredentialRules';
 
 /** `"   "` is not a value: a blank string counts as empty, other values pass through untouched. */
 export const trimBlank = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? '' : value);

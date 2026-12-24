@@ -1,9 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-// eslint-disable-next-line no-restricted-imports -- the rules are antd Form rules
-import { Form, type FormInstance } from 'antd';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { CardEditable } from '../components/CardEditable';
 import { CreateAgencyModal } from '../components/CreateAgencyModal';
 import { ContactSettings } from '../pages/Agency/Edit/components/ContactSettings';
 import { AgencyGeneralInformation } from '../pages/Agency/Edit/components/GeneralInformation';
@@ -22,17 +21,17 @@ vi.mock('react-i18next', async (importOriginal) => {
 const mutate = vi.fn();
 vi.mock('../hooks/useAgencyUpdate', () => ({ useAgencyUpdate: () => ({ mutate, isPending: false }) }));
 
-let form!: FormInstance;
-const InForm = ({ children, initialValues }: { children: ReactNode; initialValues?: object }) => {
-    [form] = Form.useForm();
-    return (
-        <QueryClientProvider client={new QueryClient()}>
-            <Form form={form} initialValues={initialValues}>
-                {children}
-            </Form>
-        </QueryClientProvider>
-    );
-};
+let form!: NonNullable<ComponentProps<typeof CardEditable>['formProp']>;
+const InForm = ({ children, initialValues }: { children: ReactElement; initialValues?: Record<string, unknown> }) => (
+    <QueryClientProvider client={new QueryClient()}>
+        <CardEditable titleKey="title" initialValues={initialValues} editMode>
+            {({ form: cardForm }) => {
+                form = cardForm;
+                return children;
+            }}
+        </CardEditable>
+    </QueryClientProvider>
+);
 
 const errorsAfter = async (name: (string | number)[], value: string) => {
     form.setFieldValue(name, value);
@@ -40,7 +39,7 @@ const errorsAfter = async (name: (string | number)[], value: string) => {
     return form.getFieldError(name);
 };
 
-const paths: Array<[string, ReactNode, (string | number)[], object?]> = [
+const paths: Array<[string, ReactElement, (string | number)[], object?]> = [
     ['general information and setup page', <AgencyGeneralInformation asFields />, ['postcode']],
     [
         'responsible contact',

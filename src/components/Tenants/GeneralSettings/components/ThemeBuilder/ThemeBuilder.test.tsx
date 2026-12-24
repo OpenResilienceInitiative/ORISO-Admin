@@ -80,9 +80,9 @@ describe('ThemeBuilder', () => {
             return modal as HTMLElement;
         });
 
-        expect(within(dialog).getByLabelText('theme.builder.accentDarkColor')).toBeInTheDocument();
-        expect(within(dialog).getByLabelText('theme.builder.accentLightColor')).toBeInTheDocument();
-        expect(within(dialog).getByLabelText('theme.builder.signalColor')).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'theme.builder.accentDarkColor *' })).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'theme.builder.accentLightColor' })).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'theme.builder.signalColor' })).toBeInTheDocument();
         expect(within(dialog).queryByText('theme.builder.summary.alertLabel')).not.toBeInTheDocument();
     });
 
@@ -341,7 +341,7 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
     it('still saves with Enter in a colour field', async () => {
         const user = userEvent.setup();
         const { onSubmit } = renderStandard();
-        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor *' }));
         const field = screen.getByRole('textbox', { name: 'colorSelector.hexInput' });
         await user.click(field);
         await user.keyboard('{Enter}');
@@ -396,7 +396,7 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
 
         expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
         // The colour field still holds the draft …
-        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor *' }));
         expect(screen.getByRole('textbox', { name: 'colorSelector.hexInput' })).toHaveValue('#00639b');
         const [currentMock, draftMock] = screen.getAllByTestId('theme-preview-mock');
         // … the draft phone stays blue, and the current phone shows the refetched green.

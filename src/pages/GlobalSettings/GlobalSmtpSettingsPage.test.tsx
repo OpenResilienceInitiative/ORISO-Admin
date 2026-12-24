@@ -2,6 +2,7 @@ import '@ant-design/v5-patch-for-react-19';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
@@ -363,7 +364,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
     it('prefills the recipient when account data arrives after the form mounts', async () => {
         mocks.useUserData.mockReturnValue({ data: undefined });
         const page = renderPage();
-        expect(screen.getByRole('textbox', { name: 'globalSettings.smtp.test.recipientEmail' })).toHaveValue('');
+        expect(screen.getByRole('textbox', { name: 'globalSettings.smtp.test.recipientEmail *' })).toHaveValue('');
 
         mocks.useUserData.mockReturnValue({ data: { email: 'admin@example.org' } });
         page.rerender(
@@ -373,7 +374,7 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         );
 
         await waitFor(() =>
-            expect(screen.getByRole('textbox', { name: 'globalSettings.smtp.test.recipientEmail' })).toHaveValue(
+            expect(screen.getByRole('textbox', { name: 'globalSettings.smtp.test.recipientEmail *' })).toHaveValue(
                 'admin@example.org',
             ),
         );
@@ -387,7 +388,9 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         expect(screen.getByRole('button', { name: 'globalSettings.smtp.test.button' })).toBeDisabled();
     });
 
-    it('shows the server configuration error from a failed test send', async () => {
+    it('shows our own message, never the server text, after a failed test send', async () => {
+        // The fallback text is looked up in the global i18next instance; `cimode` answers with the key.
+        await i18next.init({ lng: 'cimode', resources: {} });
         mocks.sendGlobalSmtpTestEmail.mockRejectedValue(
             new Response(JSON.stringify({ message: 'SMTP_HOST is missing' }), {
                 status: 400,
@@ -400,7 +403,8 @@ describe('GlobalSmtpSettingsPage (saved Admin SMTP)', () => {
         await screen.findByText(savedSummary.host);
         await user.click(screen.getByRole('button', { name: 'globalSettings.smtp.test.button' }));
 
-        expect(await screen.findByText('SMTP_HOST is missing')).toBeInTheDocument();
+        expect(await screen.findByText('globalSettings.smtp.test.error')).toBeInTheDocument();
+        expect(screen.queryByText(/SMTP_HOST/)).not.toBeInTheDocument();
     });
 
     it('blocks dirty fields and preserves them when a save fails', async () => {

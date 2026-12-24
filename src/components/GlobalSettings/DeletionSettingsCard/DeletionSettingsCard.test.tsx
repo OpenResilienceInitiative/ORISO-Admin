@@ -277,8 +277,8 @@ describe('each value', () => {
     it('shows a duration in its largest whole unit', async () => {
         showCard();
         await screen.findByTestId('deletion-profile');
-        expect(panel('Live Chat').getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
-        expect(panel('Mail Beratung').getByLabelText('Archivierte Beratung löschen nach')).toHaveValue(365);
+        expect(panel('Live Chat').getByLabelText('Löschfrist nach dem Ende *')).toHaveValue(2);
+        expect(panel('Mail Beratung').getByLabelText('Archivierte Beratung löschen nach *')).toHaveValue(365);
     });
 
     it('shows the admins row only when the sign-in settings carry it', async () => {
@@ -320,7 +320,7 @@ describe('read only (ADR-049 D4)', () => {
         showCard();
         expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
         expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *')).toBeDisabled();
         expect(screen.getAllByText('Diese Werte sieht nur der Plattform-Admin.').length).toBeGreaterThan(0);
         expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
     });
@@ -347,7 +347,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *');
         await userEvent.clear(field);
         await userEvent.type(field, '7');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -360,8 +360,8 @@ describe('saving', () => {
         expect(others).toEqual([]);
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
         // The closed card shows what the server confirmed.
-        await waitFor(() => expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled());
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        await waitFor(() => expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *')).toBeDisabled());
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *')).toHaveValue(7);
         expect(await profile()).toBe('Aktuell: Individuell');
     });
 
@@ -370,7 +370,7 @@ describe('saving', () => {
         let sent = false;
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *');
         await userEvent.clear(field);
         await userEvent.type(field, '7');
         const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
@@ -409,7 +409,7 @@ describe('saving', () => {
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
         const consultant = panel('Beratende');
-        const maxDays = consultant.getByLabelText('Höchstens (Tage)');
+        const maxDays = consultant.getByLabelText('Höchstens (Tage) *');
         await userEvent.clear(maxDays);
         await userEvent.type(maxDays, '10');
         await userEvent.click(consultant.getByRole('switch', { name: '„Angemeldet bleiben“ anbieten' }));
@@ -431,7 +431,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *');
         await userEvent.clear(field);
         await userEvent.type(field, '31');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -556,8 +556,10 @@ describe('saving', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\. Jemand hat/)).toBeVisible();
         await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(12);
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *')).toHaveValue(7);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *')).toHaveValue(
+            12,
+        );
     });
 
     it('keeps the unsaved part of a draft after a partial save and sends only that on retry', async () => {
@@ -583,10 +585,10 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *');
         await userEvent.clear(readWindow);
         await userEvent.type(readWindow, '7');
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -594,8 +596,8 @@ describe('saving', () => {
 
         // The card reopens with the draft; the unsaved value is still there.
         expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *')).toHaveValue(9);
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *')).toHaveValue(7);
 
         inactivityAnswer = 200;
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -627,10 +629,10 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *');
         await userEvent.clear(readWindow);
         await userEvent.type(readWindow, '7');
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
@@ -638,9 +640,9 @@ describe('saving', () => {
             await userEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
             await waitFor(() => expect(failures).toBe(attempt));
             await screen.findByRole('button', { name: 'Speichern' });
-            expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(
-                9,
-            );
+            expect(
+                panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *'),
+            ).toHaveValue(9);
         };
         await failAndCheckDraft(1);
         await failAndCheckDraft(2);
@@ -662,7 +664,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -670,9 +672,11 @@ describe('saving', () => {
 
         expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
         await waitFor(() =>
-            expect(panel('Inaktive Konten · Beratende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(6),
+            expect(panel('Inaktive Konten · Beratende').getByLabelText('Frist ohne Aktivität (Monate) *')).toHaveValue(
+                6,
+            ),
         );
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *')).toHaveValue(9);
 
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
@@ -696,7 +700,7 @@ describe('save base', () => {
         rerender(card(after));
 
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten) *');
         await userEvent.clear(field);
         await userEvent.type(field, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -721,13 +725,13 @@ describe('draft base', () => {
         const full = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card({ ...full, deletion: undefined }, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
         // The deletion settings arrive while the draft is open.
         rerender(card(full, onSave));
-        expect(screen.queryAllByLabelText('Lesefrist nach Löschung')).toHaveLength(0);
+        expect(screen.queryAllByLabelText('Lesefrist nach Löschung *')).toHaveLength(0);
         expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
 
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -744,7 +748,7 @@ describe('draft base', () => {
         });
         const { rerender } = render(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         const after = deletionFixture('DSGVO_DEFAULTS');
@@ -757,7 +761,7 @@ describe('draft base', () => {
         act(() => fail!());
 
         await screen.findByRole('button', { name: 'Speichern' });
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *')).toHaveValue(9);
     });
 
     it('retries against a newer snapshot that arrives after a failed save whose readback brought nothing', async () => {
@@ -770,7 +774,7 @@ describe('draft base', () => {
         const before = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card(before, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten) *');
         await userEvent.clear(field);
         await userEvent.type(field, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -803,10 +807,10 @@ describe('draft base', () => {
         const before = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card(before, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
-        const call = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        const call = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten) *');
         await userEvent.clear(call);
         await userEvent.type(call, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -833,7 +837,7 @@ describe('draft base', () => {
         const before = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card(before, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const maxDays = panel('Beratende').getByLabelText('Höchstens (Tage)');
+        const maxDays = panel('Beratende').getByLabelText('Höchstens (Tage) *');
         await userEvent.clear(maxDays);
         await userEvent.type(maxDays, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -877,7 +881,7 @@ describe('draft base', () => {
         await switchedOffMeanwhile(onSave);
         const consultant = panel('Beratende');
         await userEvent.click(await consultant.findByRole('switch', { name: '„Angemeldet bleiben“ anbieten' }));
-        expect(consultant.getByLabelText('Höchstens (Tage)')).toHaveValue(10);
+        expect(consultant.getByLabelText('Höchstens (Tage) *')).toHaveValue(10);
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
         expect(onSave.mock.calls[1][0].sessionPolicy).toMatchObject({
@@ -903,7 +907,7 @@ describe('draft base', () => {
         const onSave = failFirst();
         await switchedOffMeanwhile(onSave);
         await userEvent.click(await panel('Beratende').findByRole('button', { name: 'Änderung verwerfen' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung *');
         await userEvent.clear(field);
         await userEvent.type(field, '7');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -921,7 +925,7 @@ describe('draft base', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
         rerender(card(full));
         await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-        expect(await panel('Mail Beratung').findByLabelText('Lesefrist nach Löschung')).toHaveValue(14);
+        expect(await panel('Mail Beratung').findByLabelText('Lesefrist nach Löschung *')).toHaveValue(14);
     });
 });
 
@@ -970,10 +974,10 @@ describe('loading', () => {
         expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
         expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
         expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
-        expect(panel('Beratende').getByLabelText('Höchstens (Tage)')).toHaveValue(30);
+        expect(panel('Beratende').getByLabelText('Höchstens (Tage) *')).toHaveValue(30);
 
         await userEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate) *');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));

@@ -504,9 +504,9 @@ describe('AgencyPageEdit create flow', () => {
     it('does not submit a new agency without a selected tenant', async () => {
         renderWithClient(<AgencyPageEdit />);
 
-        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Neue Beratungsstelle' } });
-        fireEvent.change(screen.getByLabelText('PLZ'), { target: { value: '86161' } });
-        fireEvent.change(screen.getByLabelText('Stadt'), { target: { value: 'Augsburg' } });
+        fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Neue Beratungsstelle' } });
+        fireEvent.change(screen.getByLabelText('PLZ *'), { target: { value: '86161' } });
+        fireEvent.change(screen.getByLabelText('Stadt *'), { target: { value: 'Augsburg' } });
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
         // Generous timeout: the error surfaces via antd async validation plus a
@@ -523,9 +523,9 @@ describe('AgencyPageEdit create flow', () => {
         const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
         renderWithClient(<AgencyPageEdit />);
 
-        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Neue Beratungsstelle' } });
-        fireEvent.change(screen.getByLabelText('PLZ'), { target: { value: '86161' } });
-        fireEvent.change(screen.getByLabelText('Stadt'), { target: { value: 'Augsburg' } });
+        fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Neue Beratungsstelle' } });
+        fireEvent.change(screen.getByLabelText('PLZ *'), { target: { value: '86161' } });
+        fireEvent.change(screen.getByLabelText('Stadt *'), { target: { value: 'Augsburg' } });
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
         // Without this the only feedback is the inline marker on a field that sits
@@ -723,9 +723,9 @@ const CONSULTANT_LABEL = 'Erika Beispiel erika@example.org';
 const setupUser = () => userEvent.setup({ delay: null, pointerEventsCheck: PointerEventsCheckLevel.Never });
 
 const fillRequiredCreateFields = async (user: ReturnType<typeof userEvent.setup>) => {
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Neue Beratungsstelle' } });
-    fireEvent.change(screen.getByLabelText('PLZ'), { target: { value: '86161' } });
-    fireEvent.change(screen.getByLabelText('Stadt'), { target: { value: 'Augsburg' } });
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Neue Beratungsstelle' } });
+    fireEvent.change(screen.getByLabelText('PLZ *'), { target: { value: '86161' } });
+    fireEvent.change(screen.getByLabelText('Stadt *'), { target: { value: 'Augsburg' } });
 
     await user.click(screen.getByRole('combobox', { name: /Trägerzuordnung/ }));
     await user.click(await screen.findByRole('option', { name: 'Caritas Augsburg' }));
@@ -790,7 +790,7 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(mocks.mutate).not.toHaveBeenCalled();
         expect(mocks.mutateAsync).not.toHaveBeenCalled();
-        expect(screen.getByLabelText('Name')).toHaveValue('Neue Beratungsstelle');
+        expect(screen.getByLabelText('Name *')).toHaveValue('Neue Beratungsstelle');
         expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
     });
 
@@ -852,7 +852,7 @@ describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
                 expect.objectContaining({ message: 'message.error.save.title' }),
             ),
         );
-        expect(screen.getByLabelText('Name')).toHaveValue('Neue Beratungsstelle');
+        expect(screen.getByLabelText('Name *')).toHaveValue('Neue Beratungsstelle');
         expect(mocks.navigate).not.toHaveBeenCalled();
         notificationSpy.mockRestore();
     });

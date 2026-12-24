@@ -66,8 +66,8 @@ const Harness = ({
 
 /** The label key each declared field renders under. */
 const LABEL: Record<ConsultantFieldName, string> = {
-    firstname: 'firstname',
-    lastname: 'lastname',
+    firstname: 'firstname *',
+    lastname: 'lastname *',
     displayName: 'counselor.displayName',
     internalDisplayName: 'counselor.internalDisplayName',
     avatar: 'counselor.avatar',
@@ -77,12 +77,12 @@ const LABEL: Record<ConsultantFieldName, string> = {
     adminRemarks: 'counselor.adminRemarks',
     email: 'email',
     username: 'counselor.username',
-    password: 'counselor.password',
+    password: 'counselor.password *',
     formalLanguage: 'counselor.formalLanguage.title',
     isSupervisor: 'counselor.isSupervisor',
     isGroupchatConsultant: 'counselor.isGroupChatConsultant',
     absent: 'counselor.absent',
-    absenceMessage: 'counselor.absenceMessage',
+    absenceMessage: 'counselor.absenceMessage *',
 };
 
 /** MUI outlined fields print their label twice (label + fieldset legend). */
@@ -148,7 +148,7 @@ describe('the shared consultant field set', () => {
         render(<Harness exclude={['adminRemarks', 'password']} />);
 
         expect(isRendered('counselor.adminRemarks')).toBe(false);
-        expect(isRendered('counselor.password')).toBe(false);
+        expect(isRendered(LABEL.password)).toBe(false);
         // Everything it did NOT exclude is still there.
         expect(isRendered('counselor.username')).toBe(true);
     });
@@ -164,11 +164,11 @@ describe('the shared consultant field set', () => {
         const user = userEvent.setup();
         render(<Harness />);
 
-        expect(isRendered('counselor.absenceMessage')).toBe(false);
+        expect(isRendered(LABEL.absenceMessage)).toBe(false);
 
         await user.click(screen.getByRole('switch', { name: 'counselor.absent' }));
 
-        await waitFor(() => expect(isRendered('counselor.absenceMessage')).toBe(true));
+        await waitFor(() => expect(isRendered(LABEL.absenceMessage)).toBe(true));
     });
 
     it('shows a stored absence note even where the absent switch itself is excluded', () => {
@@ -176,7 +176,7 @@ describe('the shared consultant field set', () => {
         render(<Harness settingsExclude={['absent']} initialValues={{ absent: true }} />);
 
         expect(screen.queryByRole('switch', { name: 'counselor.absent' })).not.toBeInTheDocument();
-        expect(isRendered('counselor.absenceMessage')).toBe(true);
+        expect(isRendered(LABEL.absenceMessage)).toBe(true);
     });
 
     it('round-trips the absence flag on a surface that hides its switch', async () => {

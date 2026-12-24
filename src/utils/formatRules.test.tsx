@@ -1,8 +1,5 @@
 import { render } from '@testing-library/react';
-// eslint-disable-next-line no-restricted-imports -- the rules are antd Form rules
-import { Form, type FormInstance } from 'antd';
-// eslint-disable-next-line no-restricted-imports -- type only: these are antd Form rules
-import type { Rule } from 'antd/lib/form';
+import type { ComponentProps } from 'react';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     emailRules,
@@ -15,22 +12,25 @@ import {
     postcodeRangeListRules,
     postcodeRules,
 } from './formatRules';
+import type { Rule } from './consultantCredentialRules';
+import { CardEditable } from '../components/CardEditable';
+import { MuiFormField } from '../components/mui/MuiFormField';
+
+type FormInstance = NonNullable<ComponentProps<typeof CardEditable>['formProp']>;
 
 const t = (key: string) => key;
 
-/** Runs the rules through a real antd form and returns the messages shown for `value`. */
+/** Runs the rules through the product's own card form and returns the messages shown for `value`. */
 const errorsFor = async (rules: Rule[], value: unknown): Promise<string[]> => {
     let form!: FormInstance;
-    const Host = () => {
-        [form] = Form.useForm();
-        return (
-            <Form form={form}>
-                <Form.Item name="value" rules={rules}>
-                    <input />
-                </Form.Item>
-            </Form>
-        );
-    };
+    const Host = () => (
+        <CardEditable titleKey="title" editMode>
+            {({ form: cardForm }) => {
+                form = cardForm;
+                return <MuiFormField name="value" rules={rules} />;
+            }}
+        </CardEditable>
+    );
     const view = render(<Host />);
     form.setFieldValue('value', value);
     await form.validateFields().catch(() => undefined);
