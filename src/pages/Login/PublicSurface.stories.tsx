@@ -1,4 +1,5 @@
 import type { StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { PHONE_390 } from '../../components/DpaLegalForm/dpaStoryText';
 import { LoginSurface } from './Login';
 
@@ -25,6 +26,20 @@ export default meta;
 
 /** Desktop: 40vw dark panel, form column centred in the remaining 60vw. */
 export const Desktop: StoryObj = {};
+
+// A mark in the default brand red, i.e. the colour of the stage itself.
+const BRAND_RED_LOGO = `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"><circle cx="60" cy="60" r="44" fill="#a5000a"/><rect x="124" y="46" width="100" height="28" rx="6" fill="#a5000a"/></svg>',
+)}`;
+
+/** A logo in the platform colour stays readable, because it sits on a white plate. */
+export const LogoInBrandColour: StoryObj = {
+    render: () => <LoginSurface logo={BRAND_RED_LOGO} />,
+    play: async ({ canvas }) => {
+        const plate = canvas.getByRole('img', { name: 'Logo' }).parentElement as HTMLElement;
+        await expect(getComputedStyle(plate).backgroundColor).toBe('rgb(255, 255, 255)');
+    },
+};
 
 /** 390x844: the stage settles off-canvas, the footer menu returns in flow. */
 export const Mobile: StoryObj = {

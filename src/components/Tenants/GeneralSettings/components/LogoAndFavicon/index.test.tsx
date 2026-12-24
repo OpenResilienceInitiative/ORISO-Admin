@@ -9,7 +9,7 @@ const OWN_LOGO = 'data:image/png;base64,T1dO';
 
 const state = vi.hoisted(() => ({
     mutate: vi.fn(),
-    own: {} as Record<string, unknown>,
+    own: {} as Record<string, unknown> | undefined,
     platform: null as { theming: Record<string, unknown> } | null,
 }));
 
@@ -20,19 +20,18 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
     useTenantAppearanceFormData: () => ({
-        data: { id: 5, subdomain: 'traeger-b', theming: state.own },
+        data: state.own && { id: 5, subdomain: 'traeger-b', theming: state.own },
         isLoading: false,
         mutate: state.mutate,
         refetch: vi.fn(),
     }),
 }));
-vi.mock('../../../../../hooks/usePublicTenantData.hook', () => ({
-    usePublicTenantData: () => ({ data: { id: 77, theming: { logo: 'data:image/png;base64,QU5ERVJF' } } }),
-}));
 vi.mock('../../../../../hooks/usePlatformBranding.hook', () => ({
     usePublicPlatformBranding: () => ({ data: state.platform, isLoading: false }),
 }));
-vi.mock('../../../../../context/useAppConfig', () => ({ useAppConfigContext: () => ({ settings: {} }) }));
+vi.mock('../../../../../context/useAppConfig', () => ({
+    useAppConfigContext: () => ({ settings: { multitenancyWithSingleDomainEnabled: false } }),
+}));
 
 const RESET = 'settings.images.reset.label organisation.logo';
 const edit = () => {
@@ -67,6 +66,29 @@ describe('LogoAndFavicon follows the platform', () => {
         expect(screen.getByRole('img', { name: 'organisation.logo' })).toHaveAttribute('src', OWN_LOGO);
         fireEvent.click(screen.getByRole('button', { name: RESET }));
         expect(screen.getByRole('img', { name: 'organisation.logo' })).toHaveAttribute('src', PLATFORM_LOGO);
-        expect(await save()).toMatchObject({ logo: null, favicon: null });
+        expect(screen.getByText('settings.images.inherited')).toHaveAttribute('aria-live', 'polite');
+        expect(screen.getByRole('button', { name: 'settings.images.replace organisation.logo' })).toHaveFocus();
+        expect(await save()).toEqual({ logo: null });
+    });
+
+    it('stores nothing for an untouched inherited logo', async () => {
+        state.platform = { theming: { logo: PLATFORM_LOGO } };
+        edit();
+        expect(await save()).toEqual({});
+    });
+
+    it('offers no editing while the own images are unknown', () => {
+        state.own = undefined;
+        state.platform = { theming: { logo: PLATFORM_LOGO } };
+        render(<LogoAndFavicon tenantId="5" />);
+        expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
+    });
+
+    it('drops an open draft when the page moves to another Träger', () => {
+        state.own = { logo: OWN_LOGO };
+        const { rerender } = render(<LogoAndFavicon tenantId="5" />);
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        rerender(<LogoAndFavicon tenantId="6" />);
+        expect(screen.queryByRole('button', { name: 'card.edit.save' })).not.toBeInTheDocument();
     });
 });

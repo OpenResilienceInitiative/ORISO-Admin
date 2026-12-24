@@ -1,9 +1,11 @@
+import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-extraneous-dependencies -- story-only mock
 import { http, HttpResponse } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- Storybook 10 subpath export.
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { baseTenantPublicEndpoint } from '../../../../../appConfig';
+import { UseAppConfigProvider, useAppConfigContext } from '../../../../../context/useAppConfig';
 import { LogoAndFavicon } from './index';
 import {
     appearanceHandlers,
@@ -146,9 +148,31 @@ export const LogoFollowsPlatform: Story = {
     },
 };
 
+/** Sets the platform settings before the card mounts: one shared domain, another Träger is the main one. */
+const SingleDomainSettings = ({ children }: { children: ReactNode }): ReactNode => {
+    const { setManualSettings } = useAppConfigContext();
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        setManualSettings({
+            multitenancyWithSingleDomainEnabled: true,
+            mainTenantSubdomainForSingleDomainMultitenancy: 'main-traeger',
+        });
+        setReady(true);
+    }, [setManualSettings]);
+    return ready ? children : null;
+};
+const onSingleDomain = (Story: () => ReactElement) => (
+    <UseAppConfigProvider>
+        <SingleDomainSettings>
+            <Story />
+        </SingleDomainSettings>
+    </UseAppConfigProvider>
+);
+
 /** An own logo can be given up again; the row then shows the platform's. */
 export const OwnLogoResetToPlatform: Story = {
     ...withImages,
+    decorators: [onSingleDomain, ...withImages.decorators],
     parameters: { msw: { handlers: [platformHandler, ...appearanceHandlersFor(brandedTenant)] } },
     play: async ({ canvasElement }) => {
         await startEditing(canvasElement);

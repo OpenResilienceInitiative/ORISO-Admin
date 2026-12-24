@@ -3,7 +3,6 @@ import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import { CardEditable } from '../../../../CardEditable';
 import { FormFileUploaderField } from '../../../../FormFileUploaderField';
 import { TileSections } from '../../../../TileSections';
-import { usePublicTenantData } from '../../../../../hooks/usePublicTenantData.hook';
 import { useBrandingInheritance } from '../../../../../hooks/useBrandingInheritance';
 import { useTenantAppearanceFormData } from '../../../../../hooks/useTenantAppearanceFormData';
 import { useAppConfigContext } from '../../../../../context/useAppConfig';
@@ -13,7 +12,6 @@ import styles from './styles.module.scss';
 export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: string; readOnly?: boolean }) => {
     const { t } = useTranslation();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
-    const { data: inheritedData } = usePublicTenantData();
     const {
         ownTheming,
         platformTheming,
@@ -47,32 +45,29 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
             'tenantAssociationLogo',
             'brandingAssociationLogo',
         ]);
-    // The form holds only the Träger's own images: saving an inherited one would store it as its own,
-    // and a later change of the platform's image would no longer reach this Träger.
-    const inherited = canFollowPlatform ? platformTheming : undefined;
-    const images = inherited
-        ? {
-              logo: ownTheming?.logo || null,
-              favicon: ownTheming?.favicon || null,
-              associationLogo: ownTheming?.associationLogo || null,
-          }
-        : {
-              logo: data?.theming?.logo || inheritedData?.theming?.logo,
-              favicon: data?.theming?.favicon || inheritedData?.theming?.favicon,
-              associationLogo: data?.theming?.associationLogo || inheritedData?.theming?.associationLogo,
-          };
-    const initialValues = { ...data, theming: { ...(data?.theming ?? {}), ...images } };
+    // The form holds only the Träger's own images; an empty one shows the platform's. If the own values
+    // could not be read there is nothing safe to edit: a save could overwrite what is stored.
+    const own = {
+        logo: ownTheming?.logo || null,
+        favicon: ownTheming?.favicon || null,
+        associationLogo: ownTheming?.associationLogo || null,
+    };
+    const initialValues = { ...data, theming: { ...(data?.theming ?? {}), ...own } };
+    const saveChangedImages: typeof mutate = (formData, options) => {
+        const changed = Object.entries(formData.theming ?? {}).filter(([key, value]) => (value || null) !== own[key]);
+        return mutate({ ...formData, theming: Object.fromEntries(changed) }, options);
+    };
 
     return (
         <CardEditable
-            key={`branding-images-${initialValues.theming.logo}-${initialValues.theming.favicon}-${logoReadOnly}-${faviconReadOnly}-${associationLogoReadOnly}`}
-            allowEdit={!logoReadOnly || !faviconReadOnly || !associationLogoReadOnly}
+            key={`branding-images-${tenantId}-${own.logo}-${own.favicon}-${own.associationLogo}-${logoReadOnly}-${faviconReadOnly}-${associationLogoReadOnly}`}
+            allowEdit={ownTheming !== undefined && (!logoReadOnly || !faviconReadOnly || !associationLogoReadOnly)}
             readOnlyAccess={readOnly}
             isLoading={isLoading || inheritanceLoading}
             initialValues={initialValues}
             titleKey="settings.images.title"
             subTitle={t<string>('settings.images.howto')}
-            onSave={mutate}
+            onSave={saveChangedImages}
             variant="dialog"
             editButtonPlacement="footer"
             headerIcon={<ImageOutlinedIcon />}
@@ -85,7 +80,8 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
                         row={{
                             inSection: true,
                             title: t('organisation.logo'),
-                            inheritedValue: inherited?.logo,
+                            inheritedValue: platformTheming?.logo,
+                            canReset: canFollowPlatform,
                             description: `${t('settings.images.purpose.logo')} · ${t('settings.images.formats.photo')}`,
                         }}
                     />
@@ -98,7 +94,8 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
                         row={{
                             inSection: true,
                             title: t('organisation.favicon'),
-                            inheritedValue: inherited?.favicon,
+                            inheritedValue: platformTheming?.favicon,
+                            canReset: canFollowPlatform,
                             description: `${t('settings.images.purpose.favicon')} · ${t(
                                 'settings.images.formats.icon',
                             )}`,
@@ -118,7 +115,8 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
                             row={{
                                 inSection: true,
                                 title: t('organisation.associationLogo'),
-                                inheritedValue: inherited?.associationLogo,
+                                inheritedValue: platformTheming?.associationLogo,
+                                canReset: canFollowPlatform,
                                 description: `${t('settings.images.purpose.associationLogo')} · ${t(
                                     'settings.images.formats.photo',
                                 )}`,

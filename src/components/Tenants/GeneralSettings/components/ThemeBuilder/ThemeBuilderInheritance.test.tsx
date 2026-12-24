@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
     own: {} as Record<string, unknown>,
     subdomain: 'traeger-b' as string | undefined,
     platform: null as { theming: Record<string, unknown> } | null,
-    settings: {} as Record<string, unknown>,
+    settings: { multitenancyWithSingleDomainEnabled: false } as Record<string, unknown>,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -60,7 +60,7 @@ afterEach(() => {
     state.own = {};
     state.subdomain = 'traeger-b';
     state.platform = null;
-    state.settings = {};
+    state.settings = { multitenancyWithSingleDomainEnabled: false };
 });
 
 describe('ThemeBuilder colours follow the platform', () => {
@@ -72,13 +72,13 @@ describe('ThemeBuilder colours follow the platform', () => {
         expect(await save()).toEqual({});
     });
 
-    it('gives one own colour back to the platform and keeps the others', async () => {
+    it('gives one own colour back to the platform and leaves the others alone', async () => {
         state.own = OWN;
         state.platform = { theming: PLATFORM };
         openDialog();
         fireEvent.click(screen.getByRole('button', { name: RESET }));
         expect(await screen.findByText(FOLLOWS)).toBeInTheDocument();
-        expect(await save()).toEqual({ primaryColor: null, accent: OWN.accent, signal: OWN.signal });
+        expect(await save()).toEqual({ primaryColor: null });
     });
 
     it('also frees a colour that was stored although it equals the platform’s', async () => {
@@ -97,7 +97,8 @@ describe('ThemeBuilder colours follow the platform', () => {
     });
 
     it.each([
-        ['the platform itself', '0', {}, 'traeger-b'],
+        ['the platform itself', '0', { multitenancyWithSingleDomainEnabled: false }, 'traeger-b'],
+        ['a Träger while the settings are unknown', '5', {}, 'traeger-b'],
         [
             'the main Träger the platform takes its colours from',
             '5',
@@ -112,5 +113,37 @@ describe('ThemeBuilder colours follow the platform', () => {
         state.subdomain = subdomain;
         openDialog(tenantId);
         expect(screen.queryByRole('button', { name: RESET })).not.toBeInTheDocument();
+    });
+
+    // TenantService blanks the subdomain of every Träger but the main one on a single domain.
+    it.each(['', undefined])('offers the reset to a single-domain Träger with subdomain %j', (subdomain) => {
+        state.own = OWN;
+        state.platform = { theming: PLATFORM };
+        state.settings = {
+            multitenancyWithSingleDomainEnabled: true,
+            mainTenantSubdomainForSingleDomainMultitenancy: 'traeger-a',
+        };
+        state.subdomain = subdomain;
+        openDialog();
+        expect(screen.getByRole('button', { name: RESET })).toBeInTheDocument();
+    });
+
+    it('lets a Träger save other colours while it follows a platform colour that is too dark', async () => {
+        state.own = { signal: OWN.signal };
+        state.platform = { theming: { ...PLATFORM, primaryColor: '#000000' } };
+        openDialog();
+        fireEvent.click(screen.getByRole('button', { name: 'settings.colors.reset.label theme.builder.signalColor' }));
+        expect(await save()).toEqual({ signal: null });
+    });
+
+    it('stores a reset even if the platform colour changes before the save', async () => {
+        state.own = OWN;
+        state.platform = { theming: PLATFORM };
+        const { rerender } = render(<ThemeBuilder tenantId="5" />);
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        fireEvent.click(screen.getByRole('button', { name: RESET }));
+        state.platform = { theming: { ...PLATFORM, primaryColor: '#00639b' } };
+        rerender(<ThemeBuilder tenantId="5" />);
+        expect(await save()).toEqual({ primaryColor: null });
     });
 });
