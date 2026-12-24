@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { createMockDpiaTextGateway, type DpiaTextGateway } from '../../api/dpiaTextGateway';
+import { createInMemoryDpiaTextGateway } from '../../__fixtures__/inMemoryDpiaTextGateway';
+import type { DpiaTextGateway } from '../../api/dpiaTextGateway';
 import { DpiaTextEditorContainer } from './index';
 
 /**
@@ -12,7 +13,6 @@ const meta = {
     title: 'Organisms/Dpia/DpiaTextEditorContainer',
     component: DpiaTextEditorContainer,
     parameters: { layout: 'padded' },
-    args: { tenantId: 7 },
 } satisfies Meta<typeof DpiaTextEditorContainer>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -23,19 +23,19 @@ type Outage = { loadDown: boolean; saveDown: boolean; loads: number; saves: numb
 let outage: Outage;
 let gateway: DpiaTextGateway;
 
-/** A gateway over the in-memory mock whose load and save fail while the matching flag is set. */
+/** A gateway over the in-memory fixture whose load and save fail while the matching flag is set. */
 const flakyGateway = (): DpiaTextGateway => {
-    const inner = createMockDpiaTextGateway();
+    const inner = createInMemoryDpiaTextGateway();
     return {
-        load: async (tenantId) => {
+        load: async () => {
             outage.loads += 1;
             if (outage.loadDown) throw new Error('DSFA store unavailable');
-            return inner.load(tenantId);
+            return inner.load();
         },
-        save: async (tenantId, texts, publish) => {
+        save: async (texts, publish) => {
             outage.saves += 1;
             if (outage.saveDown) throw new Error('DSFA store unavailable');
-            return inner.save(tenantId, texts, publish);
+            return inner.save(texts, publish);
         },
     };
 };
