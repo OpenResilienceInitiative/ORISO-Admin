@@ -82,6 +82,7 @@ describe('LogoAndFavicon follows the platform', () => {
         state.platform = { theming: { logo: PLATFORM_LOGO } };
         render(<LogoAndFavicon tenantId="5" />);
         expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
+        expect(screen.queryByText('settings.images.inherited')).not.toBeInTheDocument();
     });
 
     it('drops an open draft when the page moves to another Träger', () => {

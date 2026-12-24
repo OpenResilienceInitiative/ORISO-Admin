@@ -52,6 +52,8 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
         favicon: ownTheming?.favicon || null,
         associationLogo: ownTheming?.associationLogo || null,
     };
+    // Without the own images nothing can be called inherited.
+    const inherited = ownTheming && platformTheming;
     const initialValues = { ...data, theming: { ...(data?.theming ?? {}), ...own } };
     const saveChangedImages: typeof mutate = (formData, options) => {
         const changed = Object.entries(formData.theming ?? {}).filter(([key, value]) => (value || null) !== own[key]);
@@ -80,7 +82,7 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
                         row={{
                             inSection: true,
                             title: t('organisation.logo'),
-                            inheritedValue: platformTheming?.logo,
+                            inheritedValue: inherited?.logo,
                             canReset: canFollowPlatform,
                             description: `${t('settings.images.purpose.logo')} · ${t('settings.images.formats.photo')}`,
                         }}
@@ -94,7 +96,7 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
                         row={{
                             inSection: true,
                             title: t('organisation.favicon'),
-                            inheritedValue: platformTheming?.favicon,
+                            inheritedValue: inherited?.favicon,
                             canReset: canFollowPlatform,
                             description: `${t('settings.images.purpose.favicon')} · ${t(
                                 'settings.images.formats.icon',
@@ -115,7 +117,7 @@ export const LogoAndFavicon = ({ tenantId, readOnly = false }: { tenantId: strin
                             row={{
                                 inSection: true,
                                 title: t('organisation.associationLogo'),
-                                inheritedValue: platformTheming?.associationLogo,
+                                inheritedValue: inherited?.associationLogo,
                                 canReset: canFollowPlatform,
                                 description: `${t('settings.images.purpose.associationLogo')} · ${t(
                                     'settings.images.formats.photo',

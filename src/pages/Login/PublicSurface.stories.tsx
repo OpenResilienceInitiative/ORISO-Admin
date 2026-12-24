@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { PHONE_390 } from '../../components/DpaLegalForm/dpaStoryText';
 import { LoginSurface } from './Login';
 
@@ -38,6 +38,10 @@ export const LogoInBrandColour: StoryObj = {
     play: async ({ canvas }) => {
         const plate = canvas.getByRole('img', { name: 'Logo' }).parentElement as HTMLElement;
         await expect(getComputedStyle(plate).backgroundColor).toBe('rgb(255, 255, 255)');
+        // The plate closes around the mark: 12px of white above and below it.
+        const mark = canvas.getByRole('img', { name: 'Logo' });
+        await waitFor(() => expect(mark.getBoundingClientRect().height).toBeGreaterThan(0));
+        await expect(plate.offsetHeight - mark.getBoundingClientRect().height).toBe(24);
     },
 };
 

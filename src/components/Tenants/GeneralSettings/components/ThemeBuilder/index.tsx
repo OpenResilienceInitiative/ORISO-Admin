@@ -839,7 +839,8 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
         greyWarmth: readOnly || isReadOnlySetting(settings.serverSettingsMeta, ['greyWarmth', 'theming.greyWarmth']),
     };
     const storedSeeds = readSeeds(data?.theming);
-    const inheritedSeeds = readSeeds(platformTheming ?? inheritedData?.theming);
+    // The platform (tenant 0) inherits from nobody, least of all from the Träger of this domain.
+    const inheritedSeeds = readSeeds(tenantId === '0' ? undefined : platformTheming ?? inheritedData?.theming);
     const ownSeeds = ownTheming ? readSeeds(ownTheming) : storedSeeds;
     const effectiveAccentDark = getAccentDark(ownSeeds) || getAccentDark(inheritedSeeds);
     const effectiveAccentLight = getAccentLight(ownSeeds) || getAccentLight(inheritedSeeds);

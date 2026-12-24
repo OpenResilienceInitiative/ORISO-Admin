@@ -128,6 +128,12 @@ describe('ThemeBuilder colours follow the platform', () => {
         expect(screen.getByRole('button', { name: RESET })).toBeInTheDocument();
     });
 
+    it('never shows the colours of this domain’s Träger as the platform’s own', () => {
+        state.platform = { theming: PLATFORM };
+        render(<ThemeBuilder tenantId="0" />);
+        expect(screen.queryByText('#7A1FA2')).not.toBeInTheDocument();
+    });
+
     it('lets a Träger save other colours while it follows a platform colour that is too dark', async () => {
         state.own = { signal: OWN.signal };
         state.platform = { theming: { ...PLATFORM, primaryColor: '#000000' } };

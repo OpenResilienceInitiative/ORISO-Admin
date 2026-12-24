@@ -39,7 +39,7 @@
         box-sizing: border-box;
         width: auto;
         max-width: 260px;
-        height: 140px;
+        max-height: 140px;
 
         /* Logos are drawn for a light ground: a red logo vanishes on a red stage. The plate stays
            white in dark mode as well, like the logo plate on the app's own sign-in stage. */
@@ -48,8 +48,10 @@
         background-color: @white;
 
         img {
-            max-width: 100%;
-            max-height: 100%;
+            /* The plate minus its padding, so it closes around a flat wordmark as well. */
+            display: block;
+            max-width: 228px;
+            max-height: 116px;
             object-fit: contain;
         }
     }
