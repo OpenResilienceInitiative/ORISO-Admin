@@ -75,15 +75,17 @@ export const CallKeyRotationSettingsCard = ({
                     </MuiRadioGroupField.Radio>
                 ))}
             </MuiRadioGroupField>
-            <MuiNumberFormField
-                name="callKeyRotationJoinLimit"
-                label={t('globalSettings.callKeyRotation.joinLimit.label')}
-                helpText={t('globalSettings.callKeyRotation.joinLimit.help')}
-                disabled={disabled}
-                min={0}
-                inputProps={{ max: MAX_JOIN_LIMIT }}
-                rules={[{ required: true, type: 'integer', min: 0, max: MAX_JOIN_LIMIT }]}
-            />
+            <div className={styles.joinLimit}>
+                <MuiNumberFormField
+                    name="callKeyRotationJoinLimit"
+                    label={t('globalSettings.callKeyRotation.joinLimit.label')}
+                    helpText={t('globalSettings.callKeyRotation.joinLimit.help')}
+                    disabled={disabled}
+                    min={0}
+                    inputProps={{ max: MAX_JOIN_LIMIT }}
+                    rules={[{ required: true, type: 'integer', min: 0, max: MAX_JOIN_LIMIT }]}
+                />
+            </div>
         </CardEditable>
     );
 };

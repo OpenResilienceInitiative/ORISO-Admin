@@ -5,3 +5,8 @@
 .options :global(.MuiRadioGroup-root) {
     row-gap: 8px;
 }
+
+/* The group-size field's floating label needs room below the radio help text. */
+.joinLimit {
+    margin-top: 16px;
+}
