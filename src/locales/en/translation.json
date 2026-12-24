@@ -1352,6 +1352,7 @@
     "errorPages.accessDenied.description": "Unfortunately, you are not authorized to view this page. For more information please contact your admin.",
     "errorPages.accessDenied.title": "Too bad!",
     "form.errors.fillAllLanguages": "Please fill out information in all languages.",
+    "form.errors.notSaved": "Not saved. Please check these fields:",
     "form.errors.required": "Please fill out the marked field.",
     "logs.supervisors.subTitle": "Supervisors",
     "logs.supervisors.action.ADDED": "Added",

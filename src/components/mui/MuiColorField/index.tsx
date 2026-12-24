@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import ColorSelector from '../../ColorSelector/ColorSelector';
 import styles from './styles.module.scss';
+import { requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 type FieldName = string | Array<string | number>;
 
@@ -18,6 +19,9 @@ interface MuiColorControlProps {
     disabled?: boolean;
     showContrast?: boolean;
     description?: string;
+    required?: boolean;
+    /** Injected by antd `Form.Item`. */
+    id?: string;
 }
 
 const MuiColorControl = ({
@@ -29,6 +33,8 @@ const MuiColorControl = ({
     disabled,
     showContrast,
     description,
+    required,
+    id,
 }: MuiColorControlProps) => {
     const { componentDisabled } = ConfigProvider.useConfig();
     const isDisabled = componentDisabled || disabled;
@@ -39,7 +45,7 @@ const MuiColorControl = ({
     const helperText = (isError && errors[0]) || helpText || undefined;
 
     return (
-        <>
+        <div id={id} role="group" aria-label={label} aria-required={required || undefined}>
             <ColorSelector
                 isLoading={isDisabled}
                 label={label}
@@ -50,7 +56,7 @@ const MuiColorControl = ({
                 description={description}
             />
             {helperText ? <FormHelperText error={isError}>{helperText}</FormHelperText> : null}
-        </>
+        </div>
     );
 };
 
@@ -94,14 +100,11 @@ export const MuiColorField = ({
 
     return (
         <div className={classNames(styles.root, className)}>
-            <Form.Item
-                name={name as any}
-                rules={[...rules, ...(required ? [{ required: true, message: t('form.errors.required') }] : [])]}
-                noStyle
-            >
+            <Form.Item name={name as any} rules={withRequiredRule(rules, required, t('form.errors.required'))} noStyle>
                 <MuiColorControl
                     fieldName={name}
-                    label={t(labelKey)}
+                    label={requiredLabel(t(labelKey), required)}
+                    required={required}
                     helpText={help ? t(help) : undefined}
                     disabled={disabled}
                     showContrast={showContrast}

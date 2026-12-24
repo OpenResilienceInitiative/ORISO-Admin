@@ -7,6 +7,8 @@ import InputAdornment from '@mui/material/InputAdornment';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import { useTranslation } from 'react-i18next';
+import { requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 type FieldName = string | Array<string | number>;
 
@@ -325,18 +327,36 @@ export interface MuiFormFieldProps {
  * antd `Form.Item` (noStyle) wrapping a Material UI `TextField`.
  * Default variant is `outlined`; bind/validation via antd, presentation via MUI.
  */
-export const MuiFormField = ({ name, label, rules, required, dependencies, normalize, ...rest }: MuiFormFieldProps) => (
-    <Form.Item
-        name={name as any}
-        rules={rules}
-        required={required}
-        dependencies={dependencies as any}
-        normalize={normalize}
-        noStyle
-    >
-        <MuiControl label={label} {...rest} />
-    </Form.Item>
-);
+export const MuiFormField = ({
+    name,
+    label,
+    rules,
+    required,
+    dependencies,
+    normalize,
+    inputProps,
+    ...rest
+}: MuiFormFieldProps) => {
+    const { t } = useTranslation();
+    const marked = typeof label === 'string' ? requiredLabel(label, required) : required ? <>{label} *</> : label;
+
+    return (
+        <Form.Item
+            name={name as any}
+            rules={withRequiredRule(rules, required, t('form.errors.required'))}
+            required={required}
+            dependencies={dependencies as any}
+            normalize={normalize}
+            noStyle
+        >
+            <MuiControl
+                label={marked}
+                inputProps={required ? { 'aria-required': true, ...inputProps } : inputProps}
+                {...rest}
+            />
+        </Form.Item>
+    );
+};
 
 /**
  * Number variant. Coerces the submitted value to a `Number` via `normalize`

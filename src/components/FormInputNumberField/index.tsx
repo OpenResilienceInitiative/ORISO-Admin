@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FormBaseInputFieldProps } from '../FormBaseInputField';
 import { M3NumberField } from '../M3NumberField';
 import styles from './styles.module.scss';
+import { requiredLabel, withRequiredRule } from '../../utils/formRules';
 
 const toNumber = (candidate: string | number | undefined): number | undefined =>
     candidate === undefined ? undefined : Number(candidate);
@@ -33,12 +34,12 @@ export const FormInputNumberField = ({
         <Form.Item
             className={classNames(className, styles.item)}
             name={name}
-            rules={[{ required, message: t('form.errors.required') }, ...(rules || [])]}
+            rules={withRequiredRule(rules, required, t('form.errors.required'))}
             dependencies={dependencies}
         >
             <M3NumberField
                 variant="outlined"
-                label={required ? `${label} *` : label}
+                label={requiredLabel(label, required)}
                 min={toNumber(min)}
                 max={toNumber(max)}
                 step={toNumber(step)}
