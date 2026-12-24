@@ -161,6 +161,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'globalSettings.callKeyRotation.title',
         ['settings:global-config'],
         'src/components/GlobalSettings/CallKeyRotationSettingsCard/index.tsx',
+        { gate: 'platform' },
     ),
     tile(
         'global:topic-duplicate',
