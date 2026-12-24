@@ -303,22 +303,23 @@ const dropEmptyOrganisation = (tiles: HomeTile[]) =>
         ? tiles.filter((tile) => tile.id !== 'organisation' || tile.links.length > 0)
         : tiles;
 
+const isAddonNavItem = (item: AdminSidebarNavItem): item is AdminSidebarNavItem & { key: `addon:${string}` } =>
+    Boolean(item.addon) && item.key.startsWith('addon:');
+
 /** One tile per add-on app with an entry of its own, so Home offers what the navigation offers. */
 const addonTiles = ({ navItems }: HomeTileContext): HomeTile[] =>
-    navItems
-        .filter((item) => item.addon)
-        .map((item) => ({
-            id: item.key as `addon:${string}`,
-            section: 'configure',
-            to: item.to,
-            glyph: 'addons',
-            titleKey: '',
-            textKey: '',
-            title: item.label,
-            text: item.addon?.description,
-            iconUrl: item.iconUrl,
-            links: [],
-        }));
+    navItems.filter(isAddonNavItem).map((item) => ({
+        id: item.key,
+        section: 'configure',
+        to: item.to,
+        glyph: 'addons',
+        titleKey: '',
+        textKey: '',
+        title: item.label,
+        text: item.addon?.description,
+        iconUrl: item.iconUrl,
+        links: [],
+    }));
 
 export const buildHomeTiles = (context: HomeTileContext): HomeTile[] => [
     ...dropEmptyOrganisation(buildAllTiles(context)),
