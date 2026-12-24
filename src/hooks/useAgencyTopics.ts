@@ -13,7 +13,7 @@ import { useUserRoles } from './useUserRoles.hook';
  * across Träger, reads the chosen Träger's topics from the catalogue. Everywhere else (a Träger or
  * centre admin, or one shared domain with one shared topic list) the caller's own list is correct.
  */
-export const useAgencyTopics = (tenantId: unknown) => {
+export const useAgencyTopics = (tenantId: string | number | null | undefined) => {
     const { settings } = useAppConfigContext();
     const { isSuperAdmin } = useUserRoles();
     const { i18n } = useTranslation();
@@ -34,17 +34,17 @@ export const useAgencyTopics = (tenantId: unknown) => {
     // A ConsultingTypeService that does not say who owns a topic yet: report it instead of an empty picker.
     const ownersUnknown =
         !!catalogue.data?.topics.length && catalogue.data.topics.every((topic) => topic.tenantId == null);
-    const data =
+    const data: TopicData[] | undefined =
         catalogue.data && !ownersUnknown && traeger > 0
             ? catalogue.data.topics
                   .filter((topic) => Number(topic.tenantId) === traeger && topic.status === 'ACTIVE')
-                  .map(
-                      (topic) =>
-                          ({
-                              id: topic.id,
-                              name: topic.name?.[language] || topic.name?.de || Object.values(topic.name ?? {})[0],
-                          } as unknown as TopicData),
-                  )
+                  .map((topic) => ({
+                      id: topic.id,
+                      name: topic.name?.[language] || topic.name?.de || Object.values(topic.name ?? {})[0],
+                      description: topic.description?.[language] || topic.description?.de || '',
+                      internalIdentifier: topic.internalIdentifier ?? null,
+                      status: topic.status,
+                  }))
             : undefined;
 
     return {
