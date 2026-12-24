@@ -486,7 +486,7 @@ export const UserManagementTable = ({ figmaTableHeader = false }: UserManagement
                 !isStatisticsReaders && (
                     <DeleteUserModal
                         deleteUserId={deleteUser.id}
-                        immediateDeletion={typeof deleteUser.deletionImmediate === 'boolean'}
+                        immediateDeletion={deleteUser.deletionImmediate != null}
                         onClose={onCloseDelete}
                         typeOfUser={sectionId === TypeOfUser.AgencyAdmins ? 'admins' : 'consultants'}
                     />
