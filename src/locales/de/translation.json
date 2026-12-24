@@ -1904,6 +1904,7 @@
     "tenants.appSettings.smtp.passwordNew": "Neues SMTP-Passwort",
     "tenants.appSettings.smtp.passwordStored": "Ein SMTP-Passwort ist hinterlegt. Feld leer lassen, um es unverändert zu behalten.",
     "tenants.appSettings.smtp.passwordNotSet": "Es ist noch kein SMTP-Passwort hinterlegt.",
+    "tenants.appSettings.smtp.passwordNewServer": "Neuer Mailserver: Bitte das SMTP-Passwort erneut eingeben.",
     "tenants.appSettings.smtp.from": "Absender E-Mail",
     "tenants.appSettings.smtp.secure": "Verschlüsselung ab Verbindungsbeginn (TLS/SSL)",
     "tenants.appSettings.smtp.host.helpText": "Adresse Ihres Mailservers, z. B. smtp.example.org.",
