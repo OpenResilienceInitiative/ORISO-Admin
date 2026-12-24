@@ -39,7 +39,7 @@
     "globalSettings.sessionPolicy.saveSuccess": "ቅጥዕታት ምውጻእ ተዓቂቦም።",
     "globalSettings.sessionPolicy.error.load": "ቅጥዕታት ምውጻእ ክጽዓኑ ኣይከኣሉን።",
     "globalSettings.sessionPolicy.error.conflict": "እቶም ቅጥዕታት ኣብ መንጎ ተቐይሮም። ነቲ ገጽ ዳግማይ ጽዓኖ እሞ ደጊምካ ፈትን።",
-    "globalSettings.sessionPolicy.error.invalid": "ዋጋታት መርምር፡ ደቓይቕ ብስጉምቲ 30፡ መዓልታት ኣብ ዝተፈቕደ ደረት።",
+    "globalSettings.sessionPolicy.error.invalid": "ዋጋታት መርምር፡ ደቓይቕ ብስጉምቲ 15፡ መዓልታት ኣብ ዝተፈቕደ ደረት።",
     "globalSettings.sessionPolicy.error.forbidden": "ቅጥዕታት ምውጻእ ኣመሓደርቲ መድረኽ ጥራይ ክቕይሩ ይኽእሉ።",
     "globalSettings.sessionPolicy.error.generic": "ቅጥዕታት ምውጻእ ክዕቀቡ ኣይከኣሉን።"
 }

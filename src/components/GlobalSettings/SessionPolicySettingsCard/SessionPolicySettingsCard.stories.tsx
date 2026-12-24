@@ -140,16 +140,16 @@ export const SaveSixMonthsForAdviceSeekers: Story = {
     },
 };
 
-/** 45 minutes is no step of 30: the card says so and does not save. */
+/** 40 minutes is no step of 15: the card says so and does not save. */
 export const RefusesOddMinutes: Story = {
     args: { data: defaults, history: [] },
     play: async ({ canvas, userEvent, args }) => {
         await userEvent.click(canvas.getByRole('button', { name: /edit|bearbeiten/i }));
         const [askerMinutes] = canvas.getAllByRole('spinbutton', { name: /minutes|minuten/i });
         await userEvent.clear(askerMinutes);
-        await userEvent.type(askerMinutes, '45');
+        await userEvent.type(askerMinutes, '40');
         await userEvent.click(canvas.getByRole('button', { name: /save|speichern/i }));
-        await expect(await canvas.findByText(/multiple of 30|Vielfaches von 30/i)).toBeVisible();
+        await expect(await canvas.findByText(/multiple of 15|Vielfaches von 15/i)).toBeVisible();
         await expect(args.onSave).not.toHaveBeenCalled();
     },
 };

@@ -3435,7 +3435,7 @@
     "globalSettings.sessionPolicy.saveSuccess": "Sign-out settings were saved.",
     "globalSettings.sessionPolicy.error.load": "Sign-out settings could not be loaded.",
     "globalSettings.sessionPolicy.error.conflict": "The settings changed in the meantime. Reload the page and try again.",
-    "globalSettings.sessionPolicy.error.invalid": "Check the values: minutes in steps of 30, days within the allowed range.",
+    "globalSettings.sessionPolicy.error.invalid": "Check the values: minutes in steps of 15, days within the allowed range.",
     "globalSettings.sessionPolicy.error.forbidden": "Only platform admins may change the sign-out settings.",
     "globalSettings.sessionPolicy.error.generic": "Sign-out settings could not be saved.",
     "globalSettings.temporaryAccounts.title": "Temporary guest accounts",

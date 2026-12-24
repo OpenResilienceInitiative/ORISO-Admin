@@ -39,7 +39,7 @@
     "globalSettings.sessionPolicy.saveSuccess": "Oturum kapatma ayarları kaydedildi.",
     "globalSettings.sessionPolicy.error.load": "Oturum kapatma ayarları yüklenemedi.",
     "globalSettings.sessionPolicy.error.conflict": "Ayarlar bu arada değişti. Sayfayı yeniden yükleyip tekrar deneyin.",
-    "globalSettings.sessionPolicy.error.invalid": "Değerleri kontrol edin: dakikalar 30’luk adımlarla, günler izin verilen aralıkta.",
+    "globalSettings.sessionPolicy.error.invalid": "Değerleri kontrol edin: dakikalar 15’lik adımlarla, günler izin verilen aralıkta.",
     "globalSettings.sessionPolicy.error.forbidden": "Oturum kapatma ayarlarını yalnızca platform yöneticileri değiştirebilir.",
     "globalSettings.sessionPolicy.error.generic": "Oturum kapatma ayarları kaydedilemedi."
 }

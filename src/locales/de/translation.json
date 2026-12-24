@@ -3435,7 +3435,7 @@
     "globalSettings.sessionPolicy.saveSuccess": "Die Einstellungen zur Abmeldung wurden gespeichert.",
     "globalSettings.sessionPolicy.error.load": "Die Einstellungen zur Abmeldung konnten nicht geladen werden.",
     "globalSettings.sessionPolicy.error.conflict": "Die Einstellungen wurden inzwischen geändert. Seite neu laden und erneut versuchen.",
-    "globalSettings.sessionPolicy.error.invalid": "Werte prüfen: Minuten in Schritten von 30, Tage im erlaubten Bereich.",
+    "globalSettings.sessionPolicy.error.invalid": "Werte prüfen: Minuten in Schritten von 15, Tage im erlaubten Bereich.",
     "globalSettings.sessionPolicy.error.forbidden": "Nur Plattform-Admins dürfen die Einstellungen zur Abmeldung ändern.",
     "globalSettings.sessionPolicy.error.generic": "Die Einstellungen zur Abmeldung konnten nicht gespeichert werden.",
     "globalSettings.temporaryAccounts.title": "Temporäre Gastkonten",

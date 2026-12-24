@@ -36,7 +36,8 @@ export interface SessionPolicyChange {
     effectiveFrom: string;
 }
 
-export const SESSION_INACTIVITY_STEP_MINUTES = 30;
+/** 15 minutes is the smallest value the TenantService accepts and the KDG default (ADR-049 D7). */
+export const SESSION_INACTIVITY_STEP_MINUTES = 15;
 /** Ten hours: the longest session the Keycloak realm allows today (`ssoSessionMaxLifespan`). */
 export const SESSION_INACTIVITY_MAX_MINUTES = 600;
 export const SESSION_POLICY_DEFAULT: SessionPolicy = {

@@ -39,7 +39,7 @@
     "globalSettings.sessionPolicy.saveSuccess": "Настройки выхода из системы сохранены.",
     "globalSettings.sessionPolicy.error.load": "Не удалось загрузить настройки выхода из системы.",
     "globalSettings.sessionPolicy.error.conflict": "Настройки тем временем изменились. Обновите страницу и повторите попытку.",
-    "globalSettings.sessionPolicy.error.invalid": "Проверьте значения: минуты с шагом 30, дни в допустимых пределах.",
+    "globalSettings.sessionPolicy.error.invalid": "Проверьте значения: минуты с шагом 15, дни в допустимых пределах.",
     "globalSettings.sessionPolicy.error.forbidden": "Менять настройки выхода из системы могут только администраторы платформы.",
     "globalSettings.sessionPolicy.error.generic": "Не удалось сохранить настройки выхода из системы."
 }

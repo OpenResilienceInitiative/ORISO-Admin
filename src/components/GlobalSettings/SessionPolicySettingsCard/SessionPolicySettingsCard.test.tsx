@@ -86,7 +86,7 @@ it('renders nothing and asks the server nothing for an organisation admin', asyn
     expect(view.container).toBeEmptyDOMElement();
 });
 
-it('saves both user types with the revision it read', async () => {
+it('saves both user types with the revision it read, 15 minutes included', async () => {
     let stored = initial;
     let sent: unknown;
     server.use(
@@ -101,7 +101,7 @@ it('saves both user types with the revision it read', async () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
     const minutes = screen.getByLabelText('Ratsuchende abmelden nach (Minuten)');
     await userEvent.clear(minutes);
-    await userEvent.type(minutes, '60');
+    await userEvent.type(minutes, '15');
     await userEvent.click(screen.getByRole('switch', { name: 'Ratsuchenden „Angemeldet bleiben“ anbieten' }));
     const days = screen.getByLabelText('Ratsuchende bleiben höchstens angemeldet (Tage)');
     await userEvent.clear(days);
@@ -109,7 +109,7 @@ it('saves both user types with the revision it read', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() =>
         expect(sent).toEqual({
-            asker: { inactivityMinutes: 60, staySignedInEnabled: true, staySignedInMaxDays: 180 },
+            asker: { inactivityMinutes: 15, staySignedInEnabled: true, staySignedInMaxDays: 180 },
             consultant: { inactivityMinutes: 30, staySignedInEnabled: false, staySignedInMaxDays: 30 },
             revision: 0,
         }),
@@ -117,7 +117,7 @@ it('saves both user types with the revision it read', async () => {
     expect(await screen.findByText('Die Einstellungen zur Abmeldung wurden gespeichert.')).toBeVisible();
 });
 
-it('refuses minutes that are no step of 30 and more than 30 days for counsellors', async () => {
+it('refuses minutes that are no step of 15 and more than 30 days for counsellors', async () => {
     let saved = false;
     server.use(
         http.put('*/controls/session-policy', () => {
@@ -129,13 +129,13 @@ it('refuses minutes that are no step of 30 and more than 30 days for counsellors
     await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
     const minutes = screen.getByLabelText('Beratende abmelden nach (Minuten)');
     await userEvent.clear(minutes);
-    await userEvent.type(minutes, '45');
+    await userEvent.type(minutes, '40');
     await userEvent.click(screen.getByRole('switch', { name: 'Beratenden „Angemeldet bleiben“ anbieten' }));
     const days = screen.getByLabelText('Beratende bleiben höchstens angemeldet (Tage)');
     await userEvent.clear(days);
     await userEvent.type(days, '31');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    expect(await screen.findByText('Ein Vielfaches von 30 eingeben, höchstens 600 Minuten.')).toBeVisible();
+    expect(await screen.findByText('Ein Vielfaches von 15 eingeben, höchstens 600 Minuten.')).toBeVisible();
     expect(screen.getByText('Eine ganze Zahl von 1 bis 30 eingeben.')).toBeVisible();
     expect(saved).toBe(false);
 });
