@@ -22,6 +22,7 @@ export interface TenantSettings {
     featureAudioCallsSupervisionChatsEnabled?: boolean | null;
     featureVideoCallsEnabled?: boolean | null;
     featureVideoCallsAnonymousChatsEnabled?: boolean | null;
+    featureLiveChatAccountConversionEnabled?: boolean | null;
     featureVideoCallsOneOnOneChatsEnabled?: boolean | null;
     featureVideoCallsGroupChatsEnabled?: boolean | null;
     featureVideoCallsSupervisionChatsEnabled?: boolean | null;

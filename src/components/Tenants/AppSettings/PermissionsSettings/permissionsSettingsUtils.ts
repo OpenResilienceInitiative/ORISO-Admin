@@ -69,6 +69,8 @@ export const DEFAULT_PERMISSION_SETTINGS = {
     featureAudioCallsSupervisionChatsEnabled: true,
     featureVideoCallsEnabled: true,
     featureVideoCallsAnonymousChatsEnabled: true,
+    // ORISO-Frontend#2798: opt-in, so temporary guests stay temporary until someone switches it on.
+    featureLiveChatAccountConversionEnabled: false,
     featureVideoCallsOneOnOneChatsEnabled: true,
     featureVideoCallsGroupChatsEnabled: true,
     featureVideoCallsSupervisionChatsEnabled: true,
@@ -137,6 +139,7 @@ export const PLATFORM_TOGGLE_FIELDS: Record<keyof PermissionToggleVisibility, st
         'featureVoiceMessagesAnonymousChatsEnabled',
         'featureThreadsAnonymousChatsEnabled',
         'featureSupervisionAnonymousChatsEnabled',
+        'featureLiveChatAccountConversionEnabled',
     ],
     groupChat: [
         'featureGroupChatV2Enabled',
