@@ -31,8 +31,11 @@ export const useAgencyTopics = (tenantId: unknown) => {
     }
 
     const traeger = Number(tenantId);
+    // A ConsultingTypeService that does not say who owns a topic yet: report it instead of an empty picker.
+    const ownersUnknown =
+        !!catalogue.data?.topics.length && catalogue.data.topics.every((topic) => topic.tenantId == null);
     const data =
-        catalogue.data && traeger > 0
+        catalogue.data && !ownersUnknown && traeger > 0
             ? catalogue.data.topics
                   .filter((topic) => Number(topic.tenantId) === traeger && topic.status === 'ACTIVE')
                   .map(
@@ -44,5 +47,11 @@ export const useAgencyTopics = (tenantId: unknown) => {
                   )
             : undefined;
 
-    return { perTraeger, data, isLoading: catalogue.isLoading, isError: catalogue.isError, refetch: catalogue.refetch };
+    return {
+        perTraeger,
+        data,
+        isLoading: catalogue.isLoading,
+        isError: catalogue.isError || ownersUnknown,
+        refetch: catalogue.refetch,
+    };
 };
