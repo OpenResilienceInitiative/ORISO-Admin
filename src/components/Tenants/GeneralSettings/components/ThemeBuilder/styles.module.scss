@@ -453,3 +453,30 @@
     padding: 0;
     gap: 4px 12px;
 }
+
+// Where a colour comes from ("Folgt der Plattform" / "Wie Plattform"), in the field's text column.
+// The dividing line moves below it, so it reads as part of the colour above.
+.colourOrigin {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    padding: 0 0 4px 48px;
+    border-bottom: 1px solid #d3d0d1;
+
+    // The text button's own padding would push its label out of the column.
+    button {
+        margin-left: -12px;
+    }
+
+    // Takes the focus after a reset; a keyboard user must see where it went.
+    &:focus-visible {
+        border-radius: 4px;
+        outline: var(--admin-focus-ring-width, 2px) solid var(--admin-focus-ring-color, #a5000a);
+    }
+}
+
+.colorField.colorField:has(+ .colourOrigin),
+.presets.presets:has(+ .colourOrigin) {
+    padding-bottom: 0;
+    border-bottom: 0;
+}

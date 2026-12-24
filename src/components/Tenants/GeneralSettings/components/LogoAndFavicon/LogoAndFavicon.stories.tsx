@@ -1,6 +1,11 @@
+import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+// eslint-disable-next-line import/no-extraneous-dependencies -- story-only mock
+import { http, HttpResponse } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- Storybook 10 subpath export.
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { baseTenantPublicEndpoint } from '../../../../../appConfig';
+import { UseAppConfigProvider, useAppConfigContext } from '../../../../../context/useAppConfig';
 import { LogoAndFavicon } from './index';
 import {
     appearanceHandlers,
@@ -110,6 +115,7 @@ export const ReadOnly: Story = {
 export const PhoneEditing: Story = {
     ...withImages,
     ...atPhoneWidth,
+    parameters: { ...atPhoneWidth.parameters, ...withImages.parameters },
     play: async ({ canvasElement }) => {
         await startEditing(canvasElement);
         const canvas = within(canvasElement);
@@ -119,5 +125,60 @@ export const PhoneEditing: Story = {
         await expect(action.getBoundingClientRect().top).toBeGreaterThan(size.getBoundingClientRect().bottom);
         const tile = action.closest<HTMLElement>('form');
         await expect((tile as HTMLElement).scrollWidth).toBeLessThanOrEqual((tile as HTMLElement).clientWidth);
+    },
+};
+
+const PLATFORM_LOGO = `data:image/svg+xml;utf8,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="14" fill="#2f5f8a"/></svg>',
+)}`;
+/** The platform's own branding; it must be listed before the tenant handlers' wildcard. */
+const platformHandler = http.get(`${baseTenantPublicEndpoint}/platform`, () =>
+    HttpResponse.json({ id: 0, theming: { logo: PLATFORM_LOGO } }),
+);
+
+/** No own logo: the platform's shows and says so. */
+export const LogoFollowsPlatform: Story = {
+    parameters: { msw: { handlers: [platformHandler, ...appearanceHandlers] } },
+    play: async ({ canvasElement }) => {
+        await startEditing(canvasElement);
+        const canvas = within(canvasElement);
+        await waitFor(() => expect(canvas.getByRole('img', { name: 'Logo' })).toHaveAttribute('src', PLATFORM_LOGO));
+        await expect(canvas.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible();
+        await expect(canvas.queryByRole('button', { name: /Logo: (wie Plattform|same as platform)/ })).toBeNull();
+    },
+};
+
+/** Sets the platform settings before the card mounts: one shared domain, another Träger is the main one. */
+const SingleDomainSettings = ({ children }: { children: ReactNode }): ReactNode => {
+    const { setManualSettings } = useAppConfigContext();
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        setManualSettings({
+            multitenancyWithSingleDomainEnabled: true,
+            mainTenantSubdomainForSingleDomainMultitenancy: 'main-traeger',
+        });
+        setReady(true);
+    }, [setManualSettings]);
+    return ready ? children : null;
+};
+const onSingleDomain = (Story: () => ReactElement) => (
+    <UseAppConfigProvider>
+        <SingleDomainSettings>
+            <Story />
+        </SingleDomainSettings>
+    </UseAppConfigProvider>
+);
+
+/** An own logo can be given up again; the row then shows the platform's. */
+export const OwnLogoResetToPlatform: Story = {
+    ...withImages,
+    decorators: [onSingleDomain, ...withImages.decorators],
+    parameters: { msw: { handlers: [platformHandler, ...appearanceHandlersFor(brandedTenant)] } },
+    play: async ({ canvasElement }) => {
+        await startEditing(canvasElement);
+        const canvas = within(canvasElement);
+        await userEvent.click(await canvas.findByRole('button', { name: /^Logo: (wie Plattform|same as platform)$/ }));
+        await waitFor(() => expect(canvas.getByRole('img', { name: 'Logo' })).toHaveAttribute('src', PLATFORM_LOGO));
+        await expect(canvas.getByText(/^(Folgt der Plattform|Follows the platform)$/)).toBeVisible();
     },
 };

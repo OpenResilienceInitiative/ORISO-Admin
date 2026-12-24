@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import classNames from 'classnames';
 import { ConfigProvider, Form, Upload } from 'antd';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import { useTranslation } from 'react-i18next';
+import { M3Button } from '../M3Button';
 import { snackbar } from '../Snackbar';
 import { UploadFileProps, UploadValidationPolicy } from '../../types/uploadFiles';
 import decodeHTML from '../../utils/decodeHTML';
@@ -27,7 +28,7 @@ interface FormFileUploaderFieldProps {
 }
 
 interface FormRichTextEditorProps {
-    onChange?: (value: string) => void;
+    onChange?: (value: string | null) => void;
     value?: string;
     allowIcon: boolean;
     uploadPolicy?: UploadValidationPolicy;
@@ -69,6 +70,7 @@ const useCheckedUpload = ({
     disabled?: boolean;
 }) => {
     const { t } = useTranslation();
+    const latestRead = useRef(0);
     // CardEditable disables its <Form> while the card is in view mode, which antd
     // publishes as `componentDisabled`. antd merges `customDisabled ?? contextDisabled`,
     // so passing an explicit `false` here would shadow that and leave the uploader
@@ -95,9 +97,15 @@ const useCheckedUpload = ({
         // The stored value is what later becomes `link[rel=icon][href]`, so an
         // .ico whose MIME type the host could not map has to be relabelled here
         // rather than admitted by loosening `getSafeFaviconUrl`.
+        latestRead.current += 1;
+        const read = latestRead.current;
         getBase64(
             file,
             (result) => {
+                // Given up by a reset or replaced by a newer file while it was read.
+                if (read !== latestRead.current) {
+                    return;
+                }
                 if (uploadPolicy) {
                     const safe = uploadPolicy.validate(result, file);
                     if (!safe) {
@@ -116,6 +124,9 @@ const useCheckedUpload = ({
 
     return {
         beforeUpload,
+        discardPendingRead: () => {
+            latestRead.current += 1;
+        },
         isDisabled,
         accept: uploadPolicy ? uploadPolicy.accept : acceptedFormats(allowIcon),
     };
@@ -158,6 +169,12 @@ export interface ImageRowDetails {
     description: ReactNode;
     /** Extra class for the preview box, e.g. to show a favicon at its real size. */
     previewClassName?: string;
+    /**
+     * The platform's image. While the field is empty the row shows it as "Folgt der Plattform"; an own
+     * image can be given up again with "Wie Plattform", which empties the field (`canReset`).
+     */
+    inheritedValue?: string | null;
+    canReset?: boolean;
 }
 
 const ImageRowLocal = ({
@@ -171,11 +188,21 @@ const ImageRowLocal = ({
     description,
     previewClassName,
     inSection = false,
+    inheritedValue,
+    canReset = false,
 }: FormRichTextEditorProps & ImageRowDetails) => {
     const { t } = useTranslation();
-    const { beforeUpload, isDisabled, accept } = useCheckedUpload({ onChange, allowIcon, uploadPolicy, disabled });
+    const { beforeUpload, discardPendingRead, isDisabled, accept } = useCheckedUpload({
+        onChange,
+        allowIcon,
+        uploadPolicy,
+        disabled,
+    });
     // A field may also hold something that is not an image (the assistant's preset id): no preview then.
-    const decoded = value ? decodeHTML(value) : undefined;
+    const uploadButtonRef = useRef<HTMLButtonElement>(null);
+    const follows = !value && Boolean(inheritedValue);
+    const shown = value || inheritedValue;
+    const decoded = shown ? decodeHTML(shown) : undefined;
     const src = decoded && (!uploadPolicy || uploadPolicy.canPreview(decoded)) ? decoded : undefined;
 
     return (
@@ -194,22 +221,38 @@ const ImageRowLocal = ({
                     )}
                     <span className={styles.rowDescription}>{description}</span>
                     {!src && <span className={styles.rowEmpty}>{t('settings.images.empty')}</span>}
+                    {/* Always mounted where it can appear, so a screen reader hears it after a reset. */}
+                    {inheritedValue && (
+                        <span className={styles.rowEmpty} aria-live="polite">
+                            {src && follows ? t('settings.images.inherited') : ''}
+                        </span>
+                    )}
                 </span>
                 {/* Only while editing: in read mode the row is a plain record, a press on it points at "Bearbeiten". */}
                 {!isDisabled && (
-                    <Upload
-                        name="upload"
-                        className={styles.rowAction}
-                        accept={accept}
-                        showUploadList={false}
-                        beforeUpload={beforeUpload}
-                    >
-                        {/* antd's text-type Upload expects its own control inside and opens the picker on its click. */}
-                        <button type="button" className={styles.rowActionButton}>
-                            <FileUploadOutlinedIcon aria-hidden="true" />
-                            {t(src ? 'settings.images.replace' : 'settings.images.add', { name: title })}
-                        </button>
-                    </Upload>
+                    <span className={styles.rowAction}>
+                        <Upload name="upload" accept={accept} showUploadList={false} beforeUpload={beforeUpload}>
+                            {/* antd's text-type Upload expects its own control inside and opens the picker on its click. */}
+                            <button ref={uploadButtonRef} type="button" className={styles.rowActionButton}>
+                                <FileUploadOutlinedIcon aria-hidden="true" />
+                                {t(src ? 'settings.images.replace' : 'settings.images.add', { name: title })}
+                            </button>
+                        </Upload>
+                        {value && inheritedValue && canReset && (
+                            <M3Button
+                                variant="text"
+                                aria-label={t('settings.images.reset.label', { name: title })}
+                                onClick={() => {
+                                    discardPendingRead();
+                                    onChange?.(null);
+                                    // This button goes away with the reset: keep the keyboard in the row.
+                                    uploadButtonRef.current?.focus();
+                                }}
+                            >
+                                {t('settings.images.reset')}
+                            </M3Button>
+                        )}
+                    </span>
                 )}
             </div>
         </div>

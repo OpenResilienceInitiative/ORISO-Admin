@@ -33,6 +33,12 @@ describe('Stage', () => {
         );
     });
 
+    it('puts the logo on a white plate, so a logo in the brand colour stays readable', () => {
+        const logoRule = stageLess.slice(stageLess.indexOf('.logo {'), stageLess.indexOf('img {'));
+
+        expect(logoRule).toMatch(/background-color:\s*@white/);
+    });
+
     it('shows no stand-in artwork when no logo is configured', () => {
         const { container } = render(<Stage />);
 

@@ -22,6 +22,8 @@ export interface M3ButtonProps {
     'aria-pressed'?: boolean;
     /** Id of an element that describes the button further (e.g. the state beside a list entry). */
     'aria-describedby'?: string;
+    /** Longer name for a label that repeats in one view; it must contain the visible label. */
+    'aria-label'?: string;
 }
 
 /**
@@ -42,6 +44,7 @@ export const M3Button = ({
     className,
     'aria-pressed': ariaPressed,
     'aria-describedby': ariaDescribedBy,
+    'aria-label': ariaLabel,
 }: M3ButtonProps) => (
     <button
         type={type === 'submit' ? 'submit' : 'button'}
@@ -49,6 +52,7 @@ export const M3Button = ({
         aria-busy={loading || undefined}
         aria-pressed={ariaPressed}
         aria-describedby={ariaDescribedBy}
+        aria-label={ariaLabel}
         onClick={onClick}
         className={classNames(styles.button, styles[variant], { [styles.block]: block }, className)}
     >
