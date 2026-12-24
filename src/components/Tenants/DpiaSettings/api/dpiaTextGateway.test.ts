@@ -29,6 +29,13 @@ describe('dpiaTextGateway', () => {
         expect(request().method).toBe('GET');
     });
 
+    it('fails to load from a service that does not know sections, so nothing can be saved over it', async () => {
+        // An older TenantService ignores `sections` on PUT and replaces all master data with nothing.
+        vi.mocked(fetchData).mockResolvedValue({ operator: { legalName: 'Kept' } });
+
+        await expect(dpiaTextGateway.load()).rejects.toThrow();
+    });
+
     it.each([
         [true, 'PUBLISHED'],
         [false, 'DRAFT'],

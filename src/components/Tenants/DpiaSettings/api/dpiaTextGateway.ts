@@ -26,10 +26,15 @@ interface DpiaSectionText {
     status?: DpiaPublicationStatus;
 }
 
-const toDocument = ({ sections = [] }: { sections?: DpiaSectionText[] }): DpiaTextDocument => ({
-    texts: Object.fromEntries(sections.map(({ section, text }) => [section, text ?? ''])),
-    statusBySection: Object.fromEntries(sections.map(({ section, status }) => [section, status ?? 'DRAFT'])),
-});
+// A service without the free texts answers without `sections`. It would ignore them on PUT and
+// replace the whole master data record with nothing, so that must count as a failed load.
+const toDocument = ({ sections }: { sections?: DpiaSectionText[] }): DpiaTextDocument => {
+    if (!sections) throw new Error('This TenantService does not store DPIA free texts');
+    return {
+        texts: Object.fromEntries(sections.map(({ section, text }) => [section, text ?? ''])),
+        statusBySection: Object.fromEntries(sections.map(({ section, status }) => [section, status ?? 'DRAFT'])),
+    };
+};
 
 // Failures are reported by the editor itself, with a retry, so the generic toast stays quiet.
 const url = `${tenantAdminEndpoint}/dpia`;
