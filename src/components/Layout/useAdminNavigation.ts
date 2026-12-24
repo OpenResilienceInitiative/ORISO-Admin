@@ -63,6 +63,7 @@ export const useAdminNavigation = ({ restricted = false }: { restricted?: boolea
         shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled,
+        hasRole,
     };
 
     const navItems = restricted

@@ -50,6 +50,7 @@ vi.mock('./pages/lazyPages', async (importOriginal) => ({
     LazyTenantInvitesTab: () => <h1>Tenant invites</h1>,
     LazySingleLegalSettings: () => <h1>Tenant legal settings</h1>,
     LazyGeneralTenantSettings: () => <h1>Tenant general settings</h1>,
+    LazyDeletionRulesPage: () => <h1>Deletion rules</h1>,
     LazyTopicList: () => <h1>Tenant topics</h1>,
     LazyTopicSettingsPage: () => <h1>Platform topics</h1>,
     LazyAddonsLayout: () => <Outlet />,
@@ -134,6 +135,33 @@ describe('Admin routing for recognised and unavailable pages', () => {
 
         await expectHeading('Access denied');
         expect(fixture.mountSettingsLayout).not.toHaveBeenCalled();
+    });
+
+    // ADR-049 D4: Träger and agency admins read the deletion rules, without the writable global settings.
+    it.each([
+        ['Träger admin', [UserRole.TenantAdmin]],
+        ['single-Träger admin', [UserRole.SingleTenantAdmin]],
+        ['agency admin', [UserRole.AgencyAdmin]],
+        ['centre administrator', centreAdmin],
+    ])('opens the deletion rules for a %s', async (_name, roles) => {
+        open('/admin/theme-settings/deletion', roles);
+
+        await expectHeading('Deletion rules');
+    });
+
+    it.each(['/admin/theme-settings/global-config', '/admin/theme-settings/legal', '/admin/theme-settings/smtp'])(
+        'still denies %s to a centre administrator',
+        async (path) => {
+            open(path, centreAdmin);
+
+            await expectHeading('Access denied');
+        },
+    );
+
+    it('denies the deletion rules to a consultant administrator without an admin level', async () => {
+        open('/admin/theme-settings/deletion', [UserRole.UserAdmin]);
+
+        await expectHeading('Access denied');
     });
 
     // Topics are always on (ORISO-Frontend#2926): the routes no longer wait for a Träger topic flag.
