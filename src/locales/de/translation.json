@@ -2075,6 +2075,7 @@
     "tenants.permissions.calendar.visibilityScope.title": "Reichweite",
     "tenants.permissions.calendar.visibilityScope.groupLabel": "Reichweite der Kalender von Kolleg*innen",
     "tenants.permissions.calendar.visibilityScope.unavailable": "Diese Einstellung ist noch nicht verfügbar.",
+    "tenants.permissions.feature.keepGuestAccount": "Gäste dürfen ihr Konto behalten",
     "tenants.permissions.feature.videoCalls": "Videoanrufe",
     "tenants.permissions.feature.audioCalls": "Audioanrufe",
     "tenants.permissions.feature.voiceMessages": "Sprachnachrichten",

@@ -69,6 +69,8 @@ export const DEFAULT_PERMISSION_SETTINGS = {
     featureAudioCallsSupervisionChatsEnabled: true,
     featureVideoCallsEnabled: true,
     featureVideoCallsAnonymousChatsEnabled: true,
+    // ORISO-Frontend#2798: opt-in, so temporary guests stay temporary until someone switches it on.
+    featureLiveChatAccountConversionEnabled: false,
     featureVideoCallsOneOnOneChatsEnabled: true,
     featureVideoCallsGroupChatsEnabled: true,
     featureVideoCallsSupervisionChatsEnabled: true,
@@ -137,6 +139,7 @@ export const PLATFORM_TOGGLE_FIELDS: Record<keyof PermissionToggleVisibility, st
         'featureVoiceMessagesAnonymousChatsEnabled',
         'featureThreadsAnonymousChatsEnabled',
         'featureSupervisionAnonymousChatsEnabled',
+        'featureLiveChatAccountConversionEnabled',
     ],
     groupChat: [
         'featureGroupChatV2Enabled',
@@ -313,6 +316,9 @@ export const applyForcedOffFields = (
     return nextSettings;
 };
 
+/** Opt-in switches: a family lock may force them off, but never on (ORISO-Frontend#2798). */
+const NEVER_ENFORCED_ON = new Set(['featureLiveChatAccountConversionEnabled']);
+
 /**
  * Mirror of {@link getForcedOffFields} for the "enforce active state" direction: an upper role
  * (platform → tenant → agency) can lock a feature *on* so lower roles cannot hide it. A truthy
@@ -326,7 +332,7 @@ export const getEnforcedOnFields = (enforcedToggles?: PermissionToggleVisibility
         if (enforced === true) {
             const platformFields = PLATFORM_TOGGLE_FIELDS[toggleKey as keyof PermissionToggleVisibility];
             if (platformFields) {
-                platformFields.forEach((field) => fields.add(field));
+                platformFields.filter((field) => !NEVER_ENFORCED_ON.has(field)).forEach((field) => fields.add(field));
             }
         }
         return fields;

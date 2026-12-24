@@ -500,7 +500,12 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
     tile('access:live-chat', 'tenants.permissions.card.liveChat.title', PERMISSIONS, `${CHAT}/chatTypeCards.ts`, {
-        fieldKeys: [...FEATURE_LABELS, ...BROWSER_NOTIFICATION, 'liveChatLinks.title'],
+        fieldKeys: [
+            'tenants.permissions.feature.keepGuestAccount',
+            ...FEATURE_LABELS,
+            ...BROWSER_NOTIFICATION,
+            'liveChatLinks.title',
+        ],
     }),
     tile('access:group', 'tenants.permissions.card.group.title', PERMISSIONS, `${CHAT}/chatTypeCards.ts`, {
         fieldKeys: [...WITHOUT_SUPERVISION, ...NOTIFICATION_LABELS],
