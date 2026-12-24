@@ -132,6 +132,12 @@ export const Dsgvo: Story = {
     name: 'DSGVO-Defaults',
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+        // ORISO-Frontend#2974: how long counsellors can read after an advice seeker's account is deleted.
+        await expect(canvas.getByRole('group', { name: 'Kontolöschung · Ratsuchende' })).toBeVisible();
+        await expect(canvas.getByLabelText(/Lesefrist nach Kontolöschung/)).toHaveValue(2);
+        await expect(canvas.getByTestId('validity-deletion.adviceSeekerAccount.readWindow')).toHaveTextContent(
+            `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+        );
     },
 };
 
@@ -143,6 +149,36 @@ export const Individuell: Story = {
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: Individuell')).toBeVisible();
         await expect(canvas.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeEnabled();
+    },
+};
+
+/** Half a minute, "immediately" and "off": the last two need no amount (UserService#1115). */
+export const SecondsImmediatelyAndOff: Story = {
+    name: 'Sekunden, sofort und aus',
+    beforeEach({ msw }) {
+        const values = new Map([
+            ['deletion.chatType.MAIL.readWindow', 'PT30S'],
+            ['deletion.chatType.LIVE_CHAT.retention', 'PT0S'],
+            ['deletion.caseHandover.retention', 'OFF'],
+        ]);
+        const data = deletionFixture('DSGVO_DEFAULTS');
+        msw.use(
+            ...serve({
+                ...data,
+                deletion: data.deletion && {
+                    settings: data.deletion.settings.map((setting) => ({
+                        ...setting,
+                        value: values.get(setting.key) ?? setting.value,
+                    })),
+                },
+            }),
+        );
+    },
+    play: async ({ canvas }) => {
+        await expect(await canvas.findByRole('group', { name: 'Fallübergaben' })).toBeVisible();
+        await expect(canvas.getByDisplayValue('Sekunden')).toBeVisible();
+        await expect(canvas.getByLabelText(/Löschfrist nach dem Ende/)).toHaveValue('sofort');
+        await expect(canvas.getByLabelText(/Übergaben löschen nach/)).toHaveValue('aus (nie automatisch löschen)');
     },
 };
 
