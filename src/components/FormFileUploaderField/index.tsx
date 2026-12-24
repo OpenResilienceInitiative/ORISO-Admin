@@ -4,6 +4,7 @@ import { ConfigProvider, Form, Upload } from 'antd';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import { useTranslation } from 'react-i18next';
+import { M3Button } from '../M3Button';
 import { snackbar } from '../Snackbar';
 import { UploadFileProps, UploadValidationPolicy } from '../../types/uploadFiles';
 import decodeHTML from '../../utils/decodeHTML';
@@ -27,7 +28,7 @@ interface FormFileUploaderFieldProps {
 }
 
 interface FormRichTextEditorProps {
-    onChange?: (value: string) => void;
+    onChange?: (value: string | null) => void;
     value?: string;
     allowIcon: boolean;
     uploadPolicy?: UploadValidationPolicy;
@@ -158,6 +159,11 @@ export interface ImageRowDetails {
     description: ReactNode;
     /** Extra class for the preview box, e.g. to show a favicon at its real size. */
     previewClassName?: string;
+    /**
+     * The platform's image. While the field is empty the row shows it as "Folgt der Plattform"; an own
+     * image can be given up again with "Wie Plattform", which empties the field.
+     */
+    inheritedValue?: string | null;
 }
 
 const ImageRowLocal = ({
@@ -171,11 +177,14 @@ const ImageRowLocal = ({
     description,
     previewClassName,
     inSection = false,
+    inheritedValue,
 }: FormRichTextEditorProps & ImageRowDetails) => {
     const { t } = useTranslation();
     const { beforeUpload, isDisabled, accept } = useCheckedUpload({ onChange, allowIcon, uploadPolicy, disabled });
     // A field may also hold something that is not an image (the assistant's preset id): no preview then.
-    const decoded = value ? decodeHTML(value) : undefined;
+    const follows = !value && Boolean(inheritedValue);
+    const shown = value || inheritedValue;
+    const decoded = shown ? decodeHTML(shown) : undefined;
     const src = decoded && (!uploadPolicy || uploadPolicy.canPreview(decoded)) ? decoded : undefined;
 
     return (
@@ -194,22 +203,28 @@ const ImageRowLocal = ({
                     )}
                     <span className={styles.rowDescription}>{description}</span>
                     {!src && <span className={styles.rowEmpty}>{t('settings.images.empty')}</span>}
+                    {src && follows && <span className={styles.rowEmpty}>{t('settings.images.inherited')}</span>}
                 </span>
                 {/* Only while editing: in read mode the row is a plain record, a press on it points at "Bearbeiten". */}
                 {!isDisabled && (
-                    <Upload
-                        name="upload"
-                        className={styles.rowAction}
-                        accept={accept}
-                        showUploadList={false}
-                        beforeUpload={beforeUpload}
-                    >
-                        {/* antd's text-type Upload expects its own control inside and opens the picker on its click. */}
-                        <button type="button" className={styles.rowActionButton}>
-                            <FileUploadOutlinedIcon aria-hidden="true" />
-                            {t(src ? 'settings.images.replace' : 'settings.images.add', { name: title })}
-                        </button>
-                    </Upload>
+                    <span className={styles.rowAction}>
+                        {value && inheritedValue && (
+                            <M3Button
+                                variant="text"
+                                aria-label={t('settings.images.reset.label', { name: title })}
+                                onClick={() => onChange?.(null)}
+                            >
+                                {t('settings.images.reset')}
+                            </M3Button>
+                        )}
+                        <Upload name="upload" accept={accept} showUploadList={false} beforeUpload={beforeUpload}>
+                            {/* antd's text-type Upload expects its own control inside and opens the picker on its click. */}
+                            <button type="button" className={styles.rowActionButton}>
+                                <FileUploadOutlinedIcon aria-hidden="true" />
+                                {t(src ? 'settings.images.replace' : 'settings.images.add', { name: title })}
+                            </button>
+                        </Upload>
+                    </span>
                 )}
             </div>
         </div>
