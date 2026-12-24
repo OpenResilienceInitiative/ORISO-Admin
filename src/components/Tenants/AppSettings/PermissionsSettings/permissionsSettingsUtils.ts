@@ -316,6 +316,9 @@ export const applyForcedOffFields = (
     return nextSettings;
 };
 
+/** Opt-in switches: a family lock may force them off, but never on (ORISO-Frontend#2798). */
+const NEVER_ENFORCED_ON = new Set(['featureLiveChatAccountConversionEnabled']);
+
 /**
  * Mirror of {@link getForcedOffFields} for the "enforce active state" direction: an upper role
  * (platform → tenant → agency) can lock a feature *on* so lower roles cannot hide it. A truthy
@@ -329,7 +332,7 @@ export const getEnforcedOnFields = (enforcedToggles?: PermissionToggleVisibility
         if (enforced === true) {
             const platformFields = PLATFORM_TOGGLE_FIELDS[toggleKey as keyof PermissionToggleVisibility];
             if (platformFields) {
-                platformFields.forEach((field) => fields.add(field));
+                platformFields.filter((field) => !NEVER_ENFORCED_ON.has(field)).forEach((field) => fields.add(field));
             }
         }
         return fields;
