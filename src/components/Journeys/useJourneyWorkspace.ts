@@ -55,6 +55,8 @@ export interface JourneyWorkspace {
     journeys: Journey[];
     /** Below the platform: nothing is stored on the platform yet, so there is nothing to layer on. */
     platformMissing: boolean;
+    /** On the platform: nothing is stored yet, `journeys` is the shipped suggestion nobody saved (#1661). */
+    suggested: boolean;
     /** Topics deleted since a journey of this type was saved; they were dropped from its routes. */
     prunedTopicsOf: (type: ConversationType) => number;
     saving: boolean;
@@ -119,6 +121,7 @@ export const useJourneyWorkspace = (
 
     const stored = platform.data;
     const platformMissing = level !== 'platform' && stored !== undefined && stored.length === 0;
+    const suggested = level === 'platform' && stored !== undefined && stored.length === 0;
     const loaded = useMemo(() => {
         const base = stored && stored.length > 0 ? stored.map((entry) => entry.journey) : shippedJourneys(topics ?? []);
         // An empty topic list says nothing about which topics exist: then nothing is dropped.
@@ -224,6 +227,7 @@ export const useJourneyWorkspace = (
         status,
         journeys,
         platformMissing,
+        suggested,
         prunedTopicsOf,
         saving,
         failure,

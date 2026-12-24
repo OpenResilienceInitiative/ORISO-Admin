@@ -63,6 +63,30 @@ const TileState = ({ text, alert }: { text: string; alert?: boolean }) => (
     </p>
 );
 
+/** The journeys shown are only the shipped suggestion (#1661); the tile and the dialog say so. */
+const SuggestionNotice = ({ children }: { children?: ReactNode }) => {
+    const { t } = useTranslation();
+    return (
+        <div className={styles.notice} role="note" data-testid="journeys-suggestion">
+            <p className={styles.noticeTitle}>{t('journeys.suggestion.title')}</p>
+            {children}
+        </div>
+    );
+};
+
+/** What the first save stores: every conversation type and every topic at once (#1661). */
+const FirstSaveScope = ({ topics }: { topics: JourneyTopic[] }) => {
+    const { t } = useTranslation();
+    return (
+        <>
+            <p>{t('journeys.suggestion.confirm.scope')}</p>
+            {topics.length > 0 && (
+                <p>{t('journeys.suggestion.confirm.topics', { topics: topics.map(({ name }) => name).join(', ') })}</p>
+            )}
+        </>
+    );
+};
+
 /**
  * The journeys on the conversation type tiles of Funktionszugriff (ORISO-Admin#1571): loaded from
  * and saved to UserService, per level. Off unless `JOURNEYS_ENABLED` is "true". Below the platform
@@ -86,10 +110,25 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
     );
     const workspace = useJourneyWorkspace(store, scope, topics, on, false);
     // The dialog edits what was there when it opened, and saves against exactly those versions.
-    const [opened, setOpened] = useState<{ type: ConversationType; base: JourneyBase; journeys: Journey[] }>();
+    const [opened, setOpened] = useState<{
+        type: ConversationType;
+        base: JourneyBase;
+        journeys: Journey[];
+        /** The topics the shown suggestion was built for; unset when the journeys are stored. */
+        suggestedFor?: JourneyTopic[];
+    }>();
+    // Taking over the suggestion unchanged, against the state its confirmation opened with.
+    const [adopting, setAdopting] = useState<{ base: JourneyBase; journeys: Journey[]; topics: JourneyTopic[] }>();
     const [greetingOpen, setGreetingOpen] = useState(false);
     const setOpen = (type?: ConversationType) =>
-        setOpened(type && { type, base: workspace.base, journeys: workspace.journeys });
+        setOpened(
+            type && {
+                type,
+                base: workspace.base,
+                journeys: workspace.journeys,
+                suggestedFor: workspace.suggested ? topics ?? [] : undefined,
+            },
+        );
     // The translation endpoint answers Träger and platform admins only.
     const translator = isSuperAdmin || hasRole(UserRole.TenantAdmin) ? adminTranslator : undefined;
 
@@ -104,6 +143,25 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
         return (
             <>
                 {workspace.platformMissing && <TileState text={t('journeys.tile.platformFirst')} />}
+                {workspace.suggested && (
+                    <SuggestionNotice>
+                        <p>{t('journeys.suggestion.text')}</p>
+                        <div className={styles.failureActions}>
+                            <M3Button
+                                variant="tonal"
+                                onClick={() =>
+                                    setAdopting({
+                                        base: workspace.base,
+                                        journeys: workspace.journeys,
+                                        topics: topics ?? [],
+                                    })
+                                }
+                            >
+                                {t('journeys.suggestion.adopt')}
+                            </M3Button>
+                        </div>
+                    </SuggestionNotice>
+                )}
                 <JourneyTileEntry
                     type={type}
                     journeys={workspace.journeys}
@@ -132,6 +190,11 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 saveBlocked={workspace.failure === 'conflict'}
                 notice={
                     <>
+                        {opened.suggestedFor && (
+                            <SuggestionNotice>
+                                <FirstSaveScope topics={opened.suggestedFor} />
+                            </SuggestionNotice>
+                        )}
                         {pruned > 0 && (
                             <div className={styles.notice} role="status" data-testid="journeys-pruned-topics">
                                 <p>{t('journeys.prunedTopics', { count: pruned })}</p>
@@ -153,6 +216,35 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
             />
         </GreetingTextsContext.Provider>
     );
+    const stopAdopting = () => {
+        workspace.dismissFailure();
+        setAdopting(undefined);
+    };
+    const adoptDialog = adopting && (
+        <Modal
+            titleKey="journeys.suggestion.confirm.title"
+            okLabelKey="journeys.suggestion.adopt"
+            cancelLabelKey="journeys.action.cancel"
+            wrapperTestId="journeys-adopt"
+            confirmLoading={workspace.saving}
+            confirmDisabled={workspace.saving || workspace.failure === 'conflict'}
+            onConfirm={async () => {
+                if ((await workspace.save(adopting.journeys, adopting.base)).ok) setAdopting(undefined);
+            }}
+            onClose={stopAdopting}
+        >
+            <div className={styles.dialogBody}>
+                <FirstSaveScope topics={adopting.topics} />
+                <SaveFailure
+                    workspace={workspace}
+                    onReload={() => {
+                        workspace.reload();
+                        setAdopting(undefined);
+                    }}
+                />
+            </div>
+        </Modal>
+    );
     const canEditGreeting = scope.level !== 'agency' && can(PermissionAction.Update, Resource.Tenant);
     const greetingSearchKey = scope.level === 'platform' ? 'settings.greeting.title' : 'tenants.erstantwort.title';
 
@@ -172,6 +264,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
         dialog: (
             <>
                 {dialog}
+                {adoptDialog}
                 {greetingOpen && (
                     <Modal
                         titleKey="journeys.greetingTexts.title"
