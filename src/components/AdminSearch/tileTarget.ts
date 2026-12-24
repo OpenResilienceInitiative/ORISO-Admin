@@ -5,6 +5,7 @@
  * the search. Cards carry `data-search-tile="<titleKey>"` (see `Card`).
  */
 // The glow belongs to revealTile, so every caller (search, Funktionszugriff overview) gets it.
+import { findPageHeader } from '../../hooks/useStickyPageHeaderOffset';
 import './tileHighlight.module.scss';
 
 const PREFIX = '#tile=';
@@ -98,7 +99,8 @@ const TOP_GAP_PX = 8;
  * with its name far above the screen, so it starts right below the sticky page header instead.
  */
 const scrollToTile = (element: HTMLElement, root: ParentNode, behavior: ScrollBehavior): void => {
-    const header = root.querySelector<HTMLElement>('[data-admin-page-header]');
+    // The header of the tile's own page; the first in the document only when the tile is not inside one.
+    const header = findPageHeader(element) ?? root.querySelector<HTMLElement>('[data-admin-page-header]');
     const offset = (header?.getBoundingClientRect().height ?? 0) + TOP_GAP_PX;
     const fits = element.getBoundingClientRect().height <= visibleHeight(element) - 2 * offset;
 

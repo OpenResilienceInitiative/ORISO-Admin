@@ -100,7 +100,7 @@ describe('revealTile', () => {
         expect(element.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
     });
 
-    it('waits for a section that opens later before it scrolls there', () => {
+    it('waits for a section that opens later before it scrolls there', async () => {
         document.body.innerHTML = `
             <button aria-controls="late-body" aria-expanded="false"></button>
             <div id="late-body" hidden><section data-search-tile="side.chat"></section></div>`;
@@ -111,13 +111,33 @@ describe('revealTile', () => {
             queueMicrotask(() => body.removeAttribute('hidden'));
         });
 
+        const shownWhenScrolled: boolean[] = [];
+
+        Element.prototype.scrollIntoView = vi.fn(() => shownWhenScrolled.push(!body.hidden));
+
         revealTile('side.chat');
 
-        const element = findTile(document, 'side.chat') as HTMLElement;
+        expect(shownWhenScrolled).toEqual([]);
+        await vi.advanceTimersByTimeAsync(50);
+        expect(shownWhenScrolled).toEqual([true]);
+    });
 
-        expect(element.scrollIntoView).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(50);
-        expect(element.scrollIntoView).toHaveBeenCalled();
+    it('takes the header of the tile own page, not an earlier one', () => {
+        document.body.innerHTML = `
+            <div><div data-admin-page-header class="other"></div></div>
+            <div><div data-admin-page-header class="own"></div><div data-search-tile="a.b"></div></div>`;
+        const element = findTile(document, 'a.b') as HTMLElement;
+        const heightOf = (selector: string, height: number) => {
+            (document.querySelector(selector) as HTMLElement).getBoundingClientRect = () => ({ height } as DOMRect);
+        };
+
+        heightOf('.other', 300);
+        heightOf('.own', 108);
+        element.getBoundingClientRect = () => ({ height: 2000 } as DOMRect);
+
+        revealTile('a.b');
+
+        expect(element.style.scrollMarginTop).toBe('116px');
     });
 
     it('opens the folded tile and section around a target before scrolling to it', () => {
