@@ -1586,6 +1586,7 @@
     "agency.edit.general.department_details": "Department details",
     "agency.edit.general.department_details.no_departments": "No department is assigned to this counselling centre yet. Add departments in the “{{card}}” card, field “{{field}}”. Afterwards you can set opening hours, phone extension and floor per department here.",
     "agency.edit.settings.departments": "Topics",
+    "agency.edit.settings.departments.loadError": "The topics could not be loaded.",
     "agency.edit.general.department_details.add_department": "Add department",
     "agency.edit.general.department_details.phone_extension": "Phone extension",
     "agency.edit.general.department_details.phone_extension_hint": "In addition to the counselling centre's phone number. Empty = no extension.",

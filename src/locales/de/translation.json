@@ -1015,6 +1015,7 @@
     "agency.edit.general.department_details": "Fachbereich-Details",
     "agency.edit.general.department_details.no_departments": "Dieser Beratungsstelle ist noch kein Fachbereich zugeordnet. Fachbereiche fügen Sie in der Karte „{{card}}“ im Feld „{{field}}“ hinzu. Danach hinterlegen Sie hier Öffnungszeiten, Durchwahl und Etage je Fachbereich.",
     "agency.edit.settings.departments": "Themen",
+    "agency.edit.settings.departments.loadError": "Die Themen konnten nicht geladen werden.",
     "agency.edit.general.department_details.add_department": "Fachbereich hinzufügen",
     "agency.edit.general.department_details.phone_extension": "Durchwahl",
     "agency.edit.general.department_details.phone_extension_hint": "Zusätzlich zur Telefonnummer der Beratungsstelle. Leer = keine Durchwahl.",

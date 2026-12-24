@@ -22,6 +22,7 @@ import { Gender } from '../../../enums/Gender';
 import { useAgencyData } from '../../../hooks/useAgencyData';
 import { useAgencyPostCodesData } from '../../../hooks/useAgencyPostCodesData';
 import { useAgencyUpdate } from '../../../hooks/useAgencyUpdate';
+import { useAgencyTopics } from '../../../hooks/useAgencyTopics';
 import { useTenantTopics } from '../../../hooks/useTenantTopics';
 import { convertToOptions } from '../../../utils/convertToOptions';
 import { AgencySettings } from './components/AgencySettings';
@@ -156,13 +157,15 @@ const AgencyPageEditForm = ({
     } = useDpaGate(tenantId ?? 0, !isEditing && isTenantScopedAdmin);
     const [form] = Form.useForm();
     const { mutate, mutateAsync, isPending: isAgencySaving } = useAgencyUpdate(id);
-    const { data: tenantTopics } = useTenantTopics(true);
+    // ORISO-Admin#1496: the same topic list as the picker, i.e. that of the centre's Träger.
+    const chosenTenantId = Form.useWatch('tenantId', form);
     const legalDataMissing = useAgencyLegalDataMissing(agencyData);
     const hasNewLegalTemplate = useHasUnreadLegalProposals('agency', id, isEditing && !isAgencyInaccessible);
     let legalTabIcon: ReactElement | null = null;
     if (legalDataMissing) legalTabIcon = <ErrorOutlinedIcon color="error" />;
     else if (hasNewLegalTemplate) legalTabIcon = <LegalTemplateUnreadMarker />;
     const agencyTenantId = getEntityId(agencyData?.tenantId);
+    const { data: tenantTopics } = useAgencyTopics(chosenTenantId ?? agencyTenantId);
     const { data: traegerDpo } = useTraegerDataProtectionOfficer(agencyTenantId);
     /* The centre writes the Träger's single German variant and translates into its languages. An
        agency admin may not read the Träger: then German formal and no translation targets apply. */

@@ -7,6 +7,8 @@ import { useLayoutEffect } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import { buildOrisoMuiTheme } from '../../../../../theme/orisoMuiTheme';
 import { UseAppConfigProvider, useAppConfigContext } from '../../../../../context/useAppConfig';
+import { UserRole } from '../../../../../enums/UserRole';
+import { setStoryAuth } from '../../../../../utils/storybook/adminStoryDecorators';
 import { AgencySettings } from '.';
 
 /**
@@ -19,6 +21,15 @@ const topics = [
     { id: 2, name: 'Schuldnerberatung', status: 'ACTIVE' },
     { id: 3, name: 'Suchtberatung', status: 'ACTIVE' },
 ];
+
+const SeedPerTraeger = () => {
+    const { setManualSettings } = useAppConfigContext();
+    useLayoutEffect(
+        () => setManualSettings({ multitenancyEnabled: true, multitenancyWithSingleDomainEnabled: false }),
+        [setManualSettings],
+    );
+    return null;
+};
 
 const SeedSwitch = ({ on }: { on: boolean }) => {
     const { setManualSettings } = useAppConfigContext();
@@ -39,6 +50,7 @@ const meta: Meta<typeof AgencySettings> = {
         (Story, { parameters, globals }) => (
             <UseAppConfigProvider>
                 <SeedSwitch on={Boolean(parameters.oneTopicPerAgency)} />
+                {parameters.perTraeger ? <SeedPerTraeger /> : null}
                 <ThemeProvider theme={buildOrisoMuiTheme({ scheme: globals.scheme === 'dark' ? 'dark' : 'light' })}>
                     <div style={{ maxWidth: 440 }}>
                         <Form layout="vertical" initialValues={{ topicIds: parameters.topicIds ?? [] }}>
@@ -134,5 +146,41 @@ export const DarkSchemeList: Story = {
         // A dark surface, and its text readable on it.
         await expect(luminance(backgroundColor)).toBeLessThan(0.2);
         await expect(contrast(backgroundColor, color)).toBeGreaterThanOrEqual(4.5);
+    },
+};
+
+/**
+ * ORISO-Admin#1496: with one domain per Träger, a platform admin is offered only the topics of the
+ * Träger chosen for the new centre.
+ */
+export const PlatformAdminPerTraeger: Story = {
+    args: { isEditMode: false },
+    parameters: { perTraeger: true },
+    beforeEach({ msw }) {
+        setStoryAuth([UserRole.TenantAdmin, UserRole.AgencyAdmin], 0);
+        msw.use(
+            http.get('*/service/tenantadmin/search', () =>
+                HttpResponse.json({
+                    total: 1,
+                    _embedded: [{ _embedded: { id: 7, name: 'Caritas Nord' } }],
+                }),
+            ),
+            http.get('*/service/topicadmin/catalogue', () =>
+                HttpResponse.json({
+                    groups: [],
+                    topics: [
+                        { id: 1, tenantId: 1, status: 'ACTIVE', name: { de: 'Schuldnerberatung' } },
+                        { id: 2, tenantId: 7, status: 'ACTIVE', name: { de: 'Suchtberatung' } },
+                    ],
+                }),
+            ),
+        );
+    },
+    play: async ({ canvas, userEvent: user }) => {
+        await user.click(await canvas.findByRole('combobox', { name: /Trägerzuordnung|Provider assignment/ }));
+        await user.click(await within(document.body).findByRole('option', { name: 'Caritas Nord' }));
+        await user.click(await canvas.findByRole('combobox', { name: TOPIC_PICKER }));
+        await expect(await within(document.body).findByRole('option', { name: 'Suchtberatung' })).toBeVisible();
+        await expect(within(document.body).queryByRole('option', { name: 'Schuldnerberatung' })).toBeNull();
     },
 };

@@ -23,6 +23,8 @@ export interface AppConfigInterface {
     disableVideoAppointments?: boolean;
     /** Feature flag to enable the multi tenancy with a single domain ex: lands */
     multitenancyWithSingleDomainEnabled?: boolean;
+    /** Server flag: every Träger runs on its own domain (or one shared one, see above). */
+    multitenancyEnabled?: boolean;
     /** Feature flag to enable request to retrieve settings from the tenant service */
     useTenantService?: boolean;
     /** Feature flag to enable cluster settings from the api instead of the config file */
