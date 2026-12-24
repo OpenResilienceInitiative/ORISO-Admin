@@ -5389,7 +5389,6 @@
     "journeys.saveFailure.forbidden.text": "Sie dürfen diese Reisen nicht ändern. Fragen Sie die Plattform-Administration, wenn Sie das brauchen.",
     "journeys.tile.loading": "Reisen werden geladen …",
     "journeys.tile.notLoaded": "Die Reisen konnten nicht geladen werden. Laden Sie die Seite neu.",
-    "journeys.tile.platformFirst": "Die Plattform hat die Reisen noch nicht gespeichert. Sobald sie das tut, können Sie hier Ihre Schritte anpassen.",
     "tenants.permissions.caseSharing.title": "Fälle von Ratsuchenden teilen",
     "tenants.permissions.caseSharing.saved": "Auswahl zum Teilen von Fällen gespeichert.",
     "tenants.permissions.caseSharing.description": "Wie Berater:innen einen Fall gemeinsam betreuen. Es gilt immer genau eine Variante. Plattform und Träger können ihre Wahl als Vorgabe festlegen; Beratungsstellen sehen die anderen Varianten dann ausgegraut.",

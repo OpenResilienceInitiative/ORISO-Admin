@@ -189,6 +189,26 @@ export const SavesToTheStore: Story = {
     },
 };
 
+/** Nothing stored yet: the tile says the journeys are a suggestion, and taking them over stores them all. */
+export const AdoptsTheSuggestion: Story = {
+    parameters: mountedParameters,
+    render: () => <MountedFunktionszugriff store={memoryJourneyStore()} scope={{ level: 'platform' }} />,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await openMailJourneys(canvasElement);
+        const notice = canvas.getAllByTestId('journeys-suggestion')[0];
+        await expect(notice).toHaveTextContent('Vorschlag – noch nicht gespeichert');
+        await userEvent.click(within(notice).getByRole('button', { name: 'Als Plattform-Reisen übernehmen' }));
+        const confirm = within(await within(canvasElement.ownerDocument.body).findByTestId('journeys-adopt'));
+        await waitFor(() =>
+            expect(confirm.getByText(/alle Gesprächstypen und alle hier genannten Themen/)).toBeVisible(),
+        );
+        await expect(confirm.getByText(/Schwangerschaft, Sucht/)).toBeVisible();
+        await userEvent.click(confirm.getByRole('button', { name: 'Als Plattform-Reisen übernehmen' }));
+        await waitFor(() => expect(canvas.queryByTestId('journeys-suggestion')).not.toBeInTheDocument());
+    },
+};
+
 /** Another admin saved meanwhile: nothing is overwritten, the dialog says so and offers to reload. */
 export const ConflictWhenSaving: Story = {
     parameters: mountedParameters,
@@ -222,6 +242,8 @@ export const TraegerBeforeThePlatform: Story = {
         const canvas = within(canvasElement);
         const entry = await canvas.findByTestId('journeys-entry-AGENCY_COUNSELLING');
         await expect(within(entry).queryByRole('button', { name: 'Reisen bearbeiten' })).not.toBeInTheDocument();
-        await expect(canvas.getAllByTestId('journeys-tile-state')[0]).toHaveTextContent('noch nicht gespeichert');
+        await expect(canvas.getAllByTestId('journeys-tile-state')[0]).toHaveTextContent(
+            'Ein Plattform-Admin muss die Reisen einmal speichern',
+        );
     },
 };

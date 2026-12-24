@@ -27,6 +27,7 @@ import productTourRu from './locales/ru/productTour.json';
 import productTourTr from './locales/tr/productTour.json';
 import productTourTi from './locales/ti/productTour.json';
 import { registrationJourneyTranslations } from './locales/registrationJourneyTranslations';
+import { journeysSuggestionTranslations } from './locales/journeysSuggestionTranslations';
 import { sessionPolicyLocaleKeys } from './locales/sessionPolicyKeys';
 import sessionPolicyFr from './locales/fr/sessionPolicy.json';
 import sessionPolicyRu from './locales/ru/sessionPolicy.json';
@@ -84,6 +85,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroInformal,
                 ...productTourInformal,
                 ...registrationJourneyTranslations('de@informal'),
+                ...journeysSuggestionTranslations('de@informal'),
             },
         },
         fr: {
@@ -96,6 +98,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroFr,
                 ...productTourFr,
                 ...registrationJourneyTranslations('fr'),
+                ...journeysSuggestionTranslations('fr'),
             },
         },
         ru: {
@@ -108,6 +111,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroRu,
                 ...productTourRu,
                 ...registrationJourneyTranslations('ru'),
+                ...journeysSuggestionTranslations('ru'),
             },
         },
         tr: {
@@ -120,6 +124,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroTr,
                 ...productTourTr,
                 ...registrationJourneyTranslations('tr'),
+                ...journeysSuggestionTranslations('tr'),
             },
         },
         ti: {
@@ -132,14 +137,25 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroTi,
                 ...productTourTi,
                 ...registrationJourneyTranslations('ti'),
+                ...journeysSuggestionTranslations('ti'),
             },
         },
 
         en: {
-            translations: { ...translationEn, ...assistant0, ...registrationJourneyTranslations('en') },
+            translations: {
+                ...translationEn,
+                ...assistant0,
+                ...registrationJourneyTranslations('en'),
+                ...journeysSuggestionTranslations('en'),
+            },
         },
         de: {
-            translations: { ...translationDe, ...assistant1, ...registrationJourneyTranslations('de') },
+            translations: {
+                ...translationDe,
+                ...assistant1,
+                ...registrationJourneyTranslations('de'),
+                ...journeysSuggestionTranslations('de'),
+            },
         },
     },
     // have a common namespace used around the full app
