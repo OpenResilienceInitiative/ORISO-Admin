@@ -2260,6 +2260,7 @@
     "settings.colors": "Farben",
     "settings.colors.howto": "Legen Sie die dunkle und helle Akzentfarbe sowie die Fehlerfarbe fest. Sekundärfarben werden bei Bedarf automatisch vorgeschlagen.",
     "settings.colors.inherited": "Folgt der Plattform",
+    "settings.colors.inherited.colour": "Plattformfarbe",
     "settings.colors.reset": "Wie Plattform",
     "settings.colors.reset.label": "{{name}}: wie Plattform",
     "settings.colors.greyWarmth": "Grautonwärme",

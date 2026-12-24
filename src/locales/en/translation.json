@@ -1737,6 +1737,7 @@
     "settings.colors": "Colors",
     "settings.colors.howto": "Choose the dark and light accent colours and the error colour. Secondary colours are suggested automatically when needed.",
     "settings.colors.inherited": "Follows the platform",
+    "settings.colors.inherited.colour": "Platform colour",
     "settings.colors.reset": "Same as platform",
     "settings.colors.reset.label": "{{name}}: same as platform",
     "settings.colors.greyWarmth": "Grey warmth",

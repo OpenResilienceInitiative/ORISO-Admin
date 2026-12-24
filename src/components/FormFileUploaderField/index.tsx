@@ -208,6 +208,13 @@ const ImageRowLocal = ({
                 {/* Only while editing: in read mode the row is a plain record, a press on it points at "Bearbeiten". */}
                 {!isDisabled && (
                     <span className={styles.rowAction}>
+                        <Upload name="upload" accept={accept} showUploadList={false} beforeUpload={beforeUpload}>
+                            {/* antd's text-type Upload expects its own control inside and opens the picker on its click. */}
+                            <button type="button" className={styles.rowActionButton}>
+                                <FileUploadOutlinedIcon aria-hidden="true" />
+                                {t(src ? 'settings.images.replace' : 'settings.images.add', { name: title })}
+                            </button>
+                        </Upload>
                         {value && inheritedValue && (
                             <M3Button
                                 variant="text"
@@ -217,13 +224,6 @@ const ImageRowLocal = ({
                                 {t('settings.images.reset')}
                             </M3Button>
                         )}
-                        <Upload name="upload" accept={accept} showUploadList={false} beforeUpload={beforeUpload}>
-                            {/* antd's text-type Upload expects its own control inside and opens the picker on its click. */}
-                            <button type="button" className={styles.rowActionButton}>
-                                <FileUploadOutlinedIcon aria-hidden="true" />
-                                {t(src ? 'settings.images.replace' : 'settings.images.add', { name: title })}
-                            </button>
-                        </Upload>
                     </span>
                 )}
             </div>

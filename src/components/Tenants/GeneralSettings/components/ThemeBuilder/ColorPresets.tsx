@@ -25,6 +25,8 @@ interface ColorPresetsProps {
     value?: string;
     onChange: (hex: string) => void;
     disabled?: boolean;
+    /** The colour is the platform's: then it is not announced as an own colour. */
+    inherited?: boolean;
 }
 
 /**
@@ -32,13 +34,14 @@ interface ColorPresetsProps {
  * so arrow keys move between the colours and screen readers announce each one as a choice.
  * The colour field above stays the way to pick any other colour („Eigene Farbe“).
  */
-export const ColorPresets = ({ value, onChange, disabled = false }: ColorPresetsProps) => {
+export const ColorPresets = ({ value, onChange, disabled = false, inherited = false }: ColorPresetsProps) => {
     const { t } = useTranslation();
     const groupName = useId();
     const legendId = useId();
     const current = normalizeHexColor(value);
     const selected = THEME_PRESETS.find((preset) => preset.hex === current);
-    const selectedName = selected ? t(`theme.builder.presets.${selected.key}`) : t('theme.builder.presets.custom');
+    const customName = inherited ? t('settings.colors.inherited.colour') : t('theme.builder.presets.custom');
+    const selectedName = selected ? t(`theme.builder.presets.${selected.key}`) : customName;
 
     return (
         <fieldset

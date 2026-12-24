@@ -218,6 +218,13 @@ const GreyWarmthField = ({
 const sameColour = (a?: string | null, b?: string | null): boolean =>
     normalizeSeedHex(a) !== undefined && normalizeSeedHex(a) === normalizeSeedHex(b);
 
+const followsPlatform = (
+    key: ColourKey,
+    value: string | null | undefined,
+    inheritance: ColourInheritance | undefined,
+    reset: boolean,
+): boolean => sameColour(value, inheritance?.platform[key]) && (reset || !inheritance?.own[key]);
+
 /** Under a colour: "Folgt der Plattform", or "Wie Plattform" to give up the Träger's own colour. */
 const ColourOrigin = ({
     colourKey,
@@ -242,15 +249,10 @@ const ColourOrigin = ({
     if (!platformColour) {
         return null;
     }
-    const follows = sameColour(value, platformColour) && (reset || !inheritance?.own[colourKey]);
+    const follows = followsPlatform(colourKey, value, inheritance, reset);
     return (
         // The button goes away with the reset, so the focus moves to the status that replaces it.
-        <div
-            className={styles.greyWarmthStatus}
-            ref={statusRef}
-            tabIndex={-1}
-            data-testid={`colour-origin-${colourKey}`}
-        >
+        <div className={styles.colourOrigin} ref={statusRef} tabIndex={-1} data-testid={`colour-origin-${colourKey}`}>
             <HintText aria-live="polite">{follows ? t('settings.colors.inherited') : ''}</HintText>
             {!follows && !disabled && onReset && (
                 <M3Button
@@ -402,6 +404,12 @@ const ThemeBuilderForm = ({
                 <ColorPresets
                     value={accentDark ?? getAccentDark(storedSeeds)}
                     disabled={locks.accentDark}
+                    inherited={followsPlatform(
+                        'primaryColor',
+                        accentDark,
+                        colourInheritance,
+                        Boolean(resetColours.primaryColor),
+                    )}
                     onChange={(hex) =>
                         // A preset is always usable, so it also clears an error left by an earlier own colour.
                         form.setFields([{ name: ['theming', 'primaryColor'], value: hex, errors: [] }])
