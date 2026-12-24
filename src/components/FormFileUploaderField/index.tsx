@@ -70,6 +70,7 @@ const useCheckedUpload = ({
     disabled?: boolean;
 }) => {
     const { t } = useTranslation();
+    const latestRead = useRef(0);
     // CardEditable disables its <Form> while the card is in view mode, which antd
     // publishes as `componentDisabled`. antd merges `customDisabled ?? contextDisabled`,
     // so passing an explicit `false` here would shadow that and leave the uploader
@@ -96,9 +97,15 @@ const useCheckedUpload = ({
         // The stored value is what later becomes `link[rel=icon][href]`, so an
         // .ico whose MIME type the host could not map has to be relabelled here
         // rather than admitted by loosening `getSafeFaviconUrl`.
+        latestRead.current += 1;
+        const read = latestRead.current;
         getBase64(
             file,
             (result) => {
+                // Given up by a reset or replaced by a newer file while it was read.
+                if (read !== latestRead.current) {
+                    return;
+                }
                 if (uploadPolicy) {
                     const safe = uploadPolicy.validate(result, file);
                     if (!safe) {
@@ -117,6 +124,9 @@ const useCheckedUpload = ({
 
     return {
         beforeUpload,
+        discardPendingRead: () => {
+            latestRead.current += 1;
+        },
         isDisabled,
         accept: uploadPolicy ? uploadPolicy.accept : acceptedFormats(allowIcon),
     };
@@ -182,7 +192,12 @@ const ImageRowLocal = ({
     canReset = false,
 }: FormRichTextEditorProps & ImageRowDetails) => {
     const { t } = useTranslation();
-    const { beforeUpload, isDisabled, accept } = useCheckedUpload({ onChange, allowIcon, uploadPolicy, disabled });
+    const { beforeUpload, discardPendingRead, isDisabled, accept } = useCheckedUpload({
+        onChange,
+        allowIcon,
+        uploadPolicy,
+        disabled,
+    });
     // A field may also hold something that is not an image (the assistant's preset id): no preview then.
     const uploadButtonRef = useRef<HTMLButtonElement>(null);
     const follows = !value && Boolean(inheritedValue);
@@ -228,6 +243,7 @@ const ImageRowLocal = ({
                                 variant="text"
                                 aria-label={t('settings.images.reset.label', { name: title })}
                                 onClick={() => {
+                                    discardPendingRead();
                                     onChange?.(null);
                                     // This button goes away with the reset: keep the keyboard in the row.
                                     uploadButtonRef.current?.focus();

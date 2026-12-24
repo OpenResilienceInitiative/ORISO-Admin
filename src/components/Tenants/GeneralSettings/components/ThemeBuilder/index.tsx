@@ -82,6 +82,8 @@ interface ThemeBuilderFormProps {
     /** The platform colours taken with "Wie Plattform" since the dialog opened. */
     resetColours?: ColourMap<string>;
     onResetColour?: (key: ColourKey, platformColour: string) => void;
+    /** The value is the platform's, not this Träger's to correct, so it never blocks a save. */
+    primaryFollows?: (value?: string) => boolean;
 }
 
 interface ThemeEditorModalProps {
@@ -100,6 +102,8 @@ interface ThemeEditorModalProps {
      */
     ownGreyWarmth?: number | null;
     colourInheritance?: ColourInheritance;
+    /** The primary the dialog opened with, if the Träger stores none itself. Untouched, it is not sent. */
+    openedInheritedPrimary?: string;
     onCancel: () => void;
     /** `followPlatform` lists the colours the Träger gives up in favour of the platform's. */
     onSubmit: (values: any, followPlatform: ColourKey[]) => void;
@@ -362,6 +366,7 @@ const ThemeBuilderForm = ({
     colourInheritance,
     resetColours = {},
     onResetColour,
+    primaryFollows = () => false,
 }: ThemeBuilderFormProps) => {
     const { t } = useTranslation();
     const accentDark = Form.useWatch(['theming', 'primaryColor'], form);
@@ -395,16 +400,7 @@ const ThemeBuilderForm = ({
                     rules={[
                         {
                             validator: async (_, value) => {
-                                if (
-                                    value &&
-                                    !followsPlatform(
-                                        'primaryColor',
-                                        value,
-                                        colourInheritance,
-                                        resetColours.primaryColor,
-                                    ) &&
-                                    brandSeedCannotYieldPalette(value)
-                                ) {
+                                if (value && !primaryFollows(value) && brandSeedCannotYieldPalette(value)) {
                                     return Promise.reject(new Error(unusableSeedMessage));
                                 }
                                 return Promise.resolve();
@@ -544,6 +540,7 @@ export const ThemeEditorModal = ({
     platformGreyWarmth,
     ownGreyWarmth,
     colourInheritance,
+    openedInheritedPrimary,
     onCancel,
     onSubmit,
 }: ThemeEditorModalProps) => {
@@ -586,6 +583,7 @@ export const ThemeEditorModal = ({
     }, [form, initialValues, open]);
 
     const primaryFollows = (value?: string) =>
+        sameColour(value, openedInheritedPrimary) ||
         followsPlatform('primaryColor', value, colourInheritance, resetColours.primaryColor);
 
     const handleFinish = (values: { theming?: { primaryColor?: string; accent?: string; signal?: string } }) => {
@@ -746,6 +744,7 @@ export const ThemeEditorModal = ({
                             colourInheritance={colourInheritance}
                             resetColours={resetColours}
                             onResetColour={resetColour}
+                            primaryFollows={primaryFollows}
                         />
                     </div>
                     <div className={styles.themePreviewRegion}>
@@ -887,10 +886,12 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     // must not change what counts as "untouched".
     const openedGreyWarmth = useRef<number | null>(null);
     const openedColours = useRef<ColourMap<string>>({});
+    const [openedInheritedPrimary, setOpenedInheritedPrimary] = useState<string>();
     const openEditor = () => {
         const { greyWarmth, ...colours } = initialValues.theming;
         openedGreyWarmth.current = greyWarmth;
         openedColours.current = colours;
+        setOpenedInheritedPrimary(getAccentDark(ownSeeds) ? undefined : colours.primaryColor);
         setEditorOpen(true);
     };
     const onSubmit = (values, followPlatform: ColourKey[] = []) => {
@@ -965,6 +966,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                     platformGreyWarmth={platformGreyWarmth}
                     ownGreyWarmth={ownGreyWarmth}
                     colourInheritance={colourInheritance}
+                    openedInheritedPrimary={openedInheritedPrimary}
                     onCancel={() => setEditorOpen(false)}
                     onSubmit={onSubmit}
                 />

@@ -468,8 +468,10 @@
         margin-left: -12px;
     }
 
-    &:focus {
-        outline: none;
+    // Takes the focus after a reset; a keyboard user must see where it went.
+    &:focus-visible {
+        border-radius: 4px;
+        outline: var(--admin-focus-ring-width, 2px) solid var(--admin-focus-ring-color, #a5000a);
     }
 }
 

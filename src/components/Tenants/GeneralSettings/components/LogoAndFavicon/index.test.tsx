@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 /** A Träger without its own logo shows and keeps following the platform's (ORISO-Frontend#968). */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LogoAndFavicon } from './index';
 
@@ -68,6 +68,28 @@ describe('LogoAndFavicon follows the platform', () => {
         expect(screen.getByRole('img', { name: 'organisation.logo' })).toHaveAttribute('src', PLATFORM_LOGO);
         expect(screen.getByText('settings.images.inherited')).toHaveAttribute('aria-live', 'polite');
         expect(screen.getByRole('button', { name: 'settings.images.replace organisation.logo' })).toHaveFocus();
+        expect(await save()).toEqual({ logo: null });
+    });
+
+    it('ignores a file that finishes loading after the reset', async () => {
+        state.own = { logo: OWN_LOGO };
+        state.platform = { theming: { logo: PLATFORM_LOGO } };
+        let finishReading = () => {};
+        const read = vi
+            .spyOn(FileReader.prototype, 'readAsDataURL')
+            .mockImplementation(function hold(this: FileReader) {
+                finishReading = () => {
+                    Object.defineProperty(this, 'result', { value: 'data:image/png;base64,bmV3' });
+                    this.dispatchEvent(new Event('load'));
+                };
+            });
+        edit();
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        fireEvent.change(input, { target: { files: [new File(['new'], 'new.png', { type: 'image/png' })] } });
+        await waitFor(() => expect(read).toHaveBeenCalled());
+        fireEvent.click(screen.getByRole('button', { name: RESET }));
+        act(() => finishReading());
+        read.mockRestore();
         expect(await save()).toEqual({ logo: null });
     });
 

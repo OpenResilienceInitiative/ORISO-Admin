@@ -142,6 +142,34 @@ describe('ThemeBuilder colours follow the platform', () => {
         expect(await save()).toEqual({ signal: null });
     });
 
+    const DARK = { theming: { ...PLATFORM, primaryColor: '#000000' } };
+    const changeSignalAndSave = () => {
+        fireEvent.click(screen.getByRole('button', { name: 'theme.builder.signalColor' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'colorSelector.hexInput' }), {
+            target: { value: '#00639b' },
+        });
+        return save();
+    };
+
+    it('does not block a save when the platform replaces its dark colour while the dialog is open', async () => {
+        state.platform = DARK;
+        const { rerender } = render(<ThemeBuilder tenantId="5" />);
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        state.platform = { theming: PLATFORM };
+        rerender(<ThemeBuilder tenantId="5" />);
+        expect(await changeSignalAndSave()).toEqual({ signal: '#00639b' });
+    });
+
+    it('does not block the main Träger over a dark colour it only inherits', async () => {
+        state.platform = DARK;
+        state.settings = {
+            multitenancyWithSingleDomainEnabled: true,
+            mainTenantSubdomainForSingleDomainMultitenancy: 'traeger-b',
+        };
+        openDialog();
+        expect(await changeSignalAndSave()).toEqual({ signal: '#00639b' });
+    });
+
     it('stores a reset even if the platform colour changes before the save', async () => {
         state.own = OWN;
         state.platform = { theming: PLATFORM };
