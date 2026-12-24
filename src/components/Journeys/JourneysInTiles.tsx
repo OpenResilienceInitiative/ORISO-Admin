@@ -114,10 +114,11 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
         type: ConversationType;
         base: JourneyBase;
         journeys: Journey[];
-        suggested: boolean;
+        /** The topics the shown suggestion was built for; unset when the journeys are stored. */
+        suggestedFor?: JourneyTopic[];
     }>();
     // Taking over the suggestion unchanged, against the state its confirmation opened with.
-    const [adopting, setAdopting] = useState<{ base: JourneyBase; journeys: Journey[] }>();
+    const [adopting, setAdopting] = useState<{ base: JourneyBase; journeys: Journey[]; topics: JourneyTopic[] }>();
     const [greetingOpen, setGreetingOpen] = useState(false);
     const setOpen = (type?: ConversationType) =>
         setOpened(
@@ -125,7 +126,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 type,
                 base: workspace.base,
                 journeys: workspace.journeys,
-                suggested: workspace.suggested,
+                suggestedFor: workspace.suggested ? topics ?? [] : undefined,
             },
         );
     // The translation endpoint answers Träger and platform admins only.
@@ -148,7 +149,13 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                         <div className={styles.failureActions}>
                             <M3Button
                                 variant="tonal"
-                                onClick={() => setAdopting({ base: workspace.base, journeys: workspace.journeys })}
+                                onClick={() =>
+                                    setAdopting({
+                                        base: workspace.base,
+                                        journeys: workspace.journeys,
+                                        topics: topics ?? [],
+                                    })
+                                }
                             >
                                 {t('journeys.suggestion.adopt')}
                             </M3Button>
@@ -183,9 +190,9 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
                 saveBlocked={workspace.failure === 'conflict'}
                 notice={
                     <>
-                        {opened.suggested && (
+                        {opened.suggestedFor && (
                             <SuggestionNotice>
-                                <FirstSaveScope topics={topics ?? []} />
+                                <FirstSaveScope topics={opened.suggestedFor} />
                             </SuggestionNotice>
                         )}
                         {pruned > 0 && (
@@ -227,7 +234,7 @@ const useMountedJourneys = (scope: JourneyScope, store: JourneyStore): JourneysI
             onClose={stopAdopting}
         >
             <div className={styles.dialogBody}>
-                <FirstSaveScope topics={topics ?? []} />
+                <FirstSaveScope topics={adopting.topics} />
                 <SaveFailure
                     workspace={workspace}
                     onReload={() => {

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { JourneyConflictError, memoryJourneyStore, type JourneyStore } from './journeyStore';
+import { shippedJourneys } from './journey';
 import { useJourneysInTiles } from './JourneysInTiles';
 import type { JourneyScope } from './useJourneyWorkspace';
 
@@ -12,7 +13,7 @@ vi.mock('react-i18next', () => ({
         i18n: { language: 'de' },
     }),
 }));
-const topics = [
+let topics = [
     { id: 1, name: 'Schulden' },
     { id: 2, name: 'Sucht' },
 ];
@@ -32,6 +33,11 @@ const Tile = ({ store, scope }: { store: JourneyStore; scope: JourneyScope }) =>
         </>
     );
 };
+const initialTopics = topics;
+afterEach(() => {
+    topics = initialTopics;
+});
+
 const show = (store: JourneyStore, scope: JourneyScope = { level: 'platform' }) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
@@ -58,7 +64,19 @@ describe('journeys nobody saved yet (#1661)', () => {
         fireEvent.click(confirm.getByRole('button', { name: 'journeys.suggestion.adopt' }));
 
         await waitFor(() => expect(screen.queryByTestId('journeys-suggestion')).not.toBeInTheDocument());
-        expect((await store.loadPlatform()).length).toBeGreaterThan(1);
+        const saved = (await store.loadPlatform()).map(({ journey }) => journey);
+        expect(saved).toEqual(shippedJourneys(topics));
+    });
+
+    it('name the topics that are stored, even when the list changes while the dialog is open', async () => {
+        const store = memoryJourneyStore();
+        const view = show(store);
+        const confirm = await adopt();
+        topics = [...initialTopics, { id: 3, name: 'Trauer' }];
+        view.rerender(<Tile store={store} scope={{ level: 'platform' }} />);
+
+        expect(confirm.getByText(/Schulden, Sucht/)).toBeInTheDocument();
+        expect(confirm.queryByText(/Trauer/)).not.toBeInTheDocument();
     });
 
     it('stay a suggestion when storing them fails, and the dialog says why', async () => {
