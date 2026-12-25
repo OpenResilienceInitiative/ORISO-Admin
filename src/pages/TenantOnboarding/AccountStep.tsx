@@ -18,6 +18,7 @@ import styles from './styles.module.scss';
 import { Notify } from '../../components/Notify';
 import { HintText } from '../../components/HintText';
 import type { ServerFieldError } from '../../utils/userSaveErrorMessageKey';
+import { focusFirstInvalidField } from '../../utils/formErrorNavigation';
 import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const PASSWORD_REJECTION_KEYS: Record<AccountSetupPasswordRejection, string> = {
@@ -80,6 +81,7 @@ export const AccountStep = ({
     useEffect(() => {
         if (fieldError?.field === 'password') {
             form.setFields([{ name: 'password', errors: [t(fieldError.messageKey)] }]);
+            focusFirstInvalidField([{ name: ['password'] }]);
         }
     }, [fieldError, form, t]);
     const invitationDescriptionKey = invite.joinsExistingTenant

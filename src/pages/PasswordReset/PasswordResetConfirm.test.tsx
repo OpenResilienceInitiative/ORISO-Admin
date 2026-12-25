@@ -132,6 +132,12 @@ describe('PasswordResetConfirmForm failure causes', () => {
         await submitAgainst(new Response(null, { status: 400, headers: { 'X-Reason': 'PASSWORD_NOT_VALID' } }));
         expect(await screen.findByText('message.error.PASSWORD_NOT_VALID')).toBeInTheDocument();
         expect(screen.queryByText('passwordReset.confirmError')).not.toBeInTheDocument();
+        const password = screen.getByLabelText('passwordReset.newPassword');
+        const repeat = screen.getByLabelText('passwordReset.repeatPassword');
+        expect(password).toHaveAttribute('aria-invalid', 'true');
+        expect(repeat).not.toHaveAttribute('aria-invalid', 'true');
+        expect(password).toHaveValue('SecurePassword1!');
+        expect(repeat).toHaveValue('SecurePassword1!');
     });
 
     it('says that the link no longer works on a bare 400', async () => {

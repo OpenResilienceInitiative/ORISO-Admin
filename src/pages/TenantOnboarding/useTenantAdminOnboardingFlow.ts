@@ -280,6 +280,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
             setSubmitError(null);
             setFieldError(null);
             setPasswordRejection(null);
+            const { generation } = twoFactorGenerationRef.current;
             try {
                 if (existingAccount) {
                     await completeExistingAccountSetup(inviteToken, password);
@@ -313,10 +314,10 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
                     },
                 });
             } catch (error) {
+                // The link moved on while this was pending: the refusal is about another form.
+                if (twoFactorGenerationRef.current.generation !== generation) return;
                 if (error instanceof AccountSetupPasswordError) {
-                    if (inviteTokenRef.current === inviteToken) {
-                        setPasswordRejection(error.rejection);
-                    }
+                    setPasswordRejection(error.rejection);
                 } else if (error instanceof OnboardingFieldError) {
                     const refused = resolveUserSaveFieldError(error.reason, { canReassignExistingEmail: true });
                     // The subdomain sits on step 1, and only when it is shown at all.
@@ -328,7 +329,7 @@ export const useTenantAdminOnboardingFlow = (inviteToken: string, client: Tenant
                     } else {
                         setSubmitError('registration');
                     }
-                } else if (!existingAccount || inviteTokenRef.current === inviteToken) {
+                } else {
                     failFlow(error, 'registration');
                 }
             } finally {

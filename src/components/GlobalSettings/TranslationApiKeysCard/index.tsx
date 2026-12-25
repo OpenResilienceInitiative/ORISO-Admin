@@ -119,7 +119,8 @@ export const TranslationApiKeysCard = ({
             // The container has said why; the key stays for another try.
             return;
         }
-        form.resetFields([provider]);
+        // A key typed while this one was being saved is not the one that was saved.
+        if (`${form.getFieldValue(provider) ?? ''}`.trim() === apiKey) form.resetFields([provider]);
     };
 
     return (

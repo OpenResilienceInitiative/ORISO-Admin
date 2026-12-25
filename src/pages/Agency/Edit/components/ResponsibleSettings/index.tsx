@@ -14,7 +14,13 @@ interface ResponsibleSettingsProps {
     onSave?: <T>(formData: T, options?: { onError?: () => void }) => void;
 }
 
-const ResponsibleSettingsFields = ({ storedEmail }: { storedEmail?: string }) => {
+const ResponsibleSettingsFields = ({
+    storedEmail,
+    storedPostcode,
+}: {
+    storedEmail?: string;
+    storedPostcode?: string;
+}) => {
     const [t] = useTranslation();
 
     return (
@@ -36,7 +42,7 @@ const ResponsibleSettingsFields = ({ storedEmail }: { storedEmail?: string }) =>
                         placeholderKey="agency.edit.settings.legal.responsible.postcode"
                         required
                         maxLength={5}
-                        rules={postcodeRules(t)}
+                        rules={postcodeRules(t, { stored: storedPostcode })}
                     />
                 </Col>
                 <Col xs={10}>
@@ -75,6 +81,7 @@ const ResponsibleSettingsFields = ({ storedEmail }: { storedEmail?: string }) =>
 
 export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettingsProps) => {
     const storedEmail = initialValues?.dataProtection?.agencyDataProtectionResponsibleContact?.email;
+    const storedPostcode = initialValues?.dataProtection?.agencyDataProtectionResponsibleContact?.postcode;
     if (onSave) {
         return (
             <CardEditable
@@ -86,7 +93,7 @@ export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettin
                 editButtonPlacement="footer"
                 onSave={onSave}
             >
-                <ResponsibleSettingsFields storedEmail={storedEmail} />
+                <ResponsibleSettingsFields storedEmail={storedEmail} storedPostcode={storedPostcode} />
             </CardEditable>
         );
     }
@@ -97,7 +104,7 @@ export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettin
             headerIcon={<BusinessCenterOutlinedIcon />}
             variant="dialog"
         >
-            <ResponsibleSettingsFields storedEmail={storedEmail} />
+            <ResponsibleSettingsFields storedEmail={storedEmail} storedPostcode={storedPostcode} />
         </Card>
     );
 };

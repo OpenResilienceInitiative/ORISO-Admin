@@ -110,7 +110,7 @@ const AssignedAgencySetup = ({
                             </M3Button>
                         }
                     >
-                        <AgencyGeneralInformation asFields storedEmail={data.email} />
+                        <AgencyGeneralInformation asFields storedEmail={data.email} storedPostcode={data.postcode} />
                         {saveErrorKey && (
                             <Notify title={t('notify.title.agency')} severity="error">
                                 {t(saveErrorKey)}

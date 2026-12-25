@@ -42,6 +42,9 @@ export const ServiceNoticesPage = () => {
     const [operationError, setOperationError] = useState<string | null>(null);
     const { save, open, preview } = useServiceNoticeDraft(draft?.campaignKey ?? null, variant, allowed);
     const busy = save.isPending || open.isPending;
+    // What is already saved under the reference in the form stays saveable.
+    const reference = Form.useWatch('campaignKey', form);
+    const stored = draft && draft.campaignKey === reference ? draft : undefined;
 
     const applyDraft = (saved: ServiceNoticeDraft) => {
         setDraft(saved);
@@ -135,7 +138,10 @@ export const ServiceNoticesPage = () => {
                             required
                             type="date"
                             label={t('serviceNotices.date')}
-                            rules={[{ required: true, message: t('serviceNotices.required') }, notInPastRule(t)]}
+                            rules={[
+                                { required: true, message: t('serviceNotices.required') },
+                                notInPastRule(t, { stored: stored?.maintenanceDate }),
+                            ]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
@@ -172,7 +178,10 @@ export const ServiceNoticesPage = () => {
                             required
                             type="url"
                             label={t('serviceNotices.statusUrl')}
-                            rules={[{ required: true, message: t('serviceNotices.required') }, ...httpsUrlRules(t)]}
+                            rules={[
+                                { required: true, message: t('serviceNotices.required') },
+                                ...httpsUrlRules(t, { stored: stored?.statusUrl }),
+                            ]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                             <M3Button type="submit" variant="filled" disabled={busy} loading={save.isPending}>

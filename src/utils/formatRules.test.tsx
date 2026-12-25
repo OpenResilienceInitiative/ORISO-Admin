@@ -169,7 +169,7 @@ describe('httpsUrlRules', () => {
 });
 
 describe('notInPastRule', () => {
-    const rules = [notInPastRule(t, () => new Date(2030, 4, 10, 23, 30))];
+    const rules = [notInPastRule(t, { now: () => new Date(2030, 4, 10, 23, 30) })];
 
     it.each([
         ['2030-05-10', []],
@@ -210,5 +210,30 @@ describe('trimEmail', () => {
     it('removes the blanks around an address and leaves other values alone', () => {
         expect(trimEmail(' a@b.de ')).toBe('a@b.de');
         expect(trimEmail(undefined)).toBeUndefined();
+    });
+});
+
+describe('a value saved before a rule existed (PR 1809 review)', () => {
+    it.each([
+        ['postcode', postcodeRules(t, { stored: '1O115' }), '1O115', '1O116', POSTCODE],
+        [
+            'maintenance date',
+            notInPastRule(t, { stored: '2000-01-02' }),
+            '2000-01-02',
+            '2000-01-03',
+            ['serviceNotices.dateInPast'],
+        ],
+        [
+            'status URL',
+            httpsUrlRules(t, { stored: 'https://intranet' }),
+            'https://intranet',
+            'https://intranet2',
+            ['serviceNotices.httpsRequired'],
+        ],
+        ['mail sender', mailSenderRules(t, { stored: 'noreply' }), 'noreply', 'noreply2', EMAIL],
+    ])('%s stays saveable until it is changed', async (_name, rules, stored, changed, message) => {
+        const list = [rules].flat();
+        expect(await errorsFor(list, stored)).toEqual([]);
+        expect(await errorsFor(list, changed)).toEqual(message);
     });
 });

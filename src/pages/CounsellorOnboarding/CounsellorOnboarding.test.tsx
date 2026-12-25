@@ -1503,3 +1503,44 @@ describe('CounsellorOnboarding: a refused username', () => {
         expect(screen.queryByTestId('wizard-field-error')).not.toBeInTheDocument();
     });
 });
+
+describe('CounsellorOnboarding: a username edited while registration runs', () => {
+    it('does not carry the refusal of the old value', async () => {
+        let reject!: (error: Error) => void;
+        const client = createClient({
+            registerCounsellor: vi.fn(
+                () =>
+                    new Promise<never>((_resolve, fail) => {
+                        reject = fail;
+                    }),
+            ),
+        });
+        const user = userEvent.setup();
+        renderFlow(client);
+        const username = await screen.findByLabelText('cards.advisorAccount.username');
+        await user.type(username, 'lena_b');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+        await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
+        await waitFor(() => expect(client.registerCounsellor).toHaveBeenCalled());
+
+        await user.type(username, '2');
+        await act(async () => reject(new OnboardingFieldError('USERNAME_NOT_AVAILABLE')));
+
+        expect(screen.queryByText('message.error.USERNAME_NOT_AVAILABLE')).not.toBeInTheDocument();
+        expect(username).toHaveValue('lena_b2');
+    });
+});
+
+describe('CounsellorOnboarding: submitting with required fields empty', () => {
+    it('moves from the submit button to the first missing field', async () => {
+        const client = createClient();
+        const user = userEvent.setup();
+        renderFlow(client);
+        const username = await screen.findByLabelText('cards.advisorAccount.username');
+
+        await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
+
+        await waitFor(() => expect(username).toHaveFocus());
+        expect(client.registerCounsellor).not.toHaveBeenCalled();
+    });
+});

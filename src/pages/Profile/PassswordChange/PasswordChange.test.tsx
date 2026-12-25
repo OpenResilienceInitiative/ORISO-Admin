@@ -124,3 +124,22 @@ describe('PasswordChange failure causes', () => {
         );
     });
 });
+
+describe('PasswordChange refusals use the shared feedback', () => {
+    it.each([400, 409])('says on a %i that nothing was saved and focuses the field', async (status) => {
+        const toast = vi.spyOn(snackbar, 'error').mockImplementation(vi.fn() as never);
+        toast.mockClear();
+        mocks.failure = new Response(null, { status });
+        await openForm();
+        const user = userEvent.setup();
+        await user.type(document.getElementById('oldPassword')!, 'OldSecurePassword1!');
+        await user.type(document.getElementById('newPassword')!, 'NewSecurePassword1!');
+        await user.type(document.getElementById('passwordConfirmation')!, 'NewSecurePassword1!');
+        await user.click(screen.getByText('profile.passwordChange.save'));
+
+        const field = status === 400 ? 'oldPassword' : 'newPassword';
+        await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+        expect(toast.mock.calls[0][0]).toMatchObject({ message: 'form.errors.notSaved' });
+        await waitFor(() => expect(document.getElementById(field)).toHaveFocus());
+    });
+});

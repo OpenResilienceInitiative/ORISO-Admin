@@ -101,7 +101,7 @@ const ContactSettingsFields = ({
                             placeholderKey="agency.edit.settings.legal.contact.postcode"
                             required
                             maxLength={5}
-                            rules={postcodeRules(t)}
+                            rules={postcodeRules(t, { stored: initialDataProtection?.[contactKey]?.postcode })}
                         />
                     </Col>
                     <Col xs={10}>

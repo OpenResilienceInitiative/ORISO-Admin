@@ -107,6 +107,22 @@ describe('service-notice saved drafts', () => {
         expect(mocks.fetchData).not.toHaveBeenCalled();
     });
 
+    it('saves a change to a draft whose maintenance date has passed', async () => {
+        mocks.fetchData.mockImplementation(({ url }: { url: string }) =>
+            Promise.resolve(
+                url.includes('/preview?') ? previewFor('de-sie') : { ...draft, maintenanceDate: '2000-01-02' },
+            ),
+        );
+        renderPage();
+        await openDraft();
+        mocks.fetchData.mockClear();
+
+        setField('serviceNotices.statusUrl *', 'https://status.example.org/new');
+        await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.save' }));
+
+        await waitFor(() => expect(mocks.fetchData).toHaveBeenCalled());
+    });
+
     it('saves the validated four fields and shows only the returned saved preview in a sandbox', async () => {
         renderPage();
         fillDraft();

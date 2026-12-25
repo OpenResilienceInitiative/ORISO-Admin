@@ -513,6 +513,9 @@ describe('a refusal that names a field (Admin#1482)', () => {
             );
 
             expect(await screen.findByText(`message.error.${reason}`)).toBeInTheDocument();
+            const refused = field(reason.startsWith('EMAIL') ? 'email' : 'counselor\\.username');
+            await waitFor(() => expect(refused).toHaveFocus());
+            expect(refused).toHaveAttribute('aria-invalid', 'true');
             expect(field('firstname')).toHaveValue('Ada');
         },
     );

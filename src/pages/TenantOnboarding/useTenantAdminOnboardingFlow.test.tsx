@@ -708,3 +708,41 @@ describe('useTenantAdminOnboardingFlow field refusals', () => {
         subdomainFeature.finished = true;
     });
 });
+
+describe('useTenantAdminOnboardingFlow: a refusal that arrives after the link changed', () => {
+    it.each([
+        ['a field refusal', new OnboardingFieldError('SUBDOMAIN_NOT_UNIQUE')],
+        ['a failed request', new Error('boom')],
+    ])('ignores %s of the previous invite', async (_name, refusal) => {
+        let reject!: (error: Error) => void;
+        const client = createClient({
+            registerTenantAdmin: vi.fn(
+                () =>
+                    new Promise<never>((_resolve, fail) => {
+                        reject = fail;
+                    }),
+            ),
+        });
+        const { result, rerender } = renderHook(({ token }) => useTenantAdminOnboardingFlow(token, client), {
+            initialProps: { token: 'first-token' },
+        });
+        await waitFor(() => expect(result.current.state.phase).toBe('organisation'));
+        act(() => result.current.submitOrganisationDpa(ORGANISATION, DPA));
+        let pending!: Promise<void>;
+        act(() => {
+            pending = result.current.submitAccount('SecurePassword1!');
+        });
+        // Away and back again: the token alone cannot tell that the request is old.
+        rerender({ token: 'second-token' });
+        rerender({ token: 'first-token' });
+        await waitFor(() => expect(result.current.state.phase).toBe('organisation'));
+
+        await act(async () => {
+            reject(refusal);
+            await pending;
+        });
+
+        expect(result.current.fieldError).toBeNull();
+        expect(result.current.submitError).toBeNull();
+    });
+});

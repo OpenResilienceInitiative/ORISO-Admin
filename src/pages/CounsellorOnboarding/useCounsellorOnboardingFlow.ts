@@ -412,6 +412,7 @@ export const useCounsellorOnboardingFlow = (
         setSubmitError(null);
         setFieldError(null);
         setPictureError(null);
+        let sent: CounsellorRegistrationRequest['account'] | undefined;
         try {
             const { account, person, names, avatar, topicIds, agency, alsoCounsellor } = dataRef.current;
             const agencyAdmin = isAgencyAdminInvite(inviteRef.current);
@@ -447,6 +448,7 @@ export const useCounsellorOnboardingFlow = (
                 // backend rejects the field for an existing one.
                 ...(createsAgency ? { agency: { name: agency.name.trim() } } : {}),
             };
+            sent = request.account;
             const result = await client.registerCounsellor(inviteToken, request);
             // Picture routes use the raw invite token. A COMPLETED registration has already
             // consumed that token, so uploading here would replace success with CONSUMED.
@@ -469,7 +471,14 @@ export const useCounsellorOnboardingFlow = (
                 setInvite((current) => (current ? { ...current, oneTopicPerAgencyEnabled: true } : current));
                 setSubmitError('topic-policy');
             } else if (error instanceof OnboardingFieldError) {
-                setFieldError(resolveUserSaveFieldError(error.reason, { canReassignExistingEmail: true }));
+                const refused = resolveUserSaveFieldError(error.reason, { canReassignExistingEmail: true });
+                const { username, password } = dataRef.current.account;
+                // A credential edited meanwhile is not the one the server refused.
+                const edited =
+                    (refused?.field === 'username' && username.trim() !== sent?.username) ||
+                    (refused?.field === 'password' && password !== sent?.password);
+                if (edited) setSubmitError('registration');
+                else setFieldError(refused);
             } else {
                 failFlow(error, 'registration');
             }

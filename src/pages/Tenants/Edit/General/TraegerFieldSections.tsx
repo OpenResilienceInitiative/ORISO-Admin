@@ -26,6 +26,8 @@ export type TraegerSectionKey = (typeof TRAEGER_SECTION_ORDER)[number];
 const STACKED: readonly TraegerSectionKey[] = ['sender', 'description', 'topic'];
 
 interface TraegerFieldSectionsProps {
+    /** The name already saved; see `maxLengthRules`. */
+    storedName?: string;
     /** The subdomain is hidden on a single-domain platform; it is read-only once the Träger exists. */
     subdomain: { visible: boolean; editable: boolean; rules?: Rule[] };
     requiredRule: Rule;
@@ -50,6 +52,7 @@ export const TraegerFieldSections = ({
     withLicence = false,
     leading,
     children,
+    storedName,
 }: TraegerFieldSectionsProps) => {
     const { t } = useTranslation();
     const parts: Record<TraegerSectionKey, ReactNode> = {
@@ -61,7 +64,7 @@ export const TraegerFieldSections = ({
                             name="name"
                             label={t('tenants.add.form.name.placeholder')}
                             required
-                            rules={[requiredRule, ...maxLengthRules(t, TENANT_NAME_MAX_LENGTH)]}
+                            rules={[requiredRule, ...maxLengthRules(t, TENANT_NAME_MAX_LENGTH, { stored: storedName })]}
                         />
                     </div>
                     {subdomain.visible && (

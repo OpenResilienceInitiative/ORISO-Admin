@@ -270,11 +270,15 @@ describe('LoginForm', () => {
 
     it('says which fields are missing on an empty submit and focuses the first (#1477)', async () => {
         const user = userEvent.setup({ delay: null });
+        const toast = vi.spyOn(snackbar, 'error');
         render(<LoginForm />);
 
         await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
         expect(await screen.findByText('Please enter username/email')).toBeInTheDocument();
+        expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({ description: expect.stringMatching(/Username.*Password/i) }),
+        );
         expect(screen.getByText('Please enter password')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Username/Email')).toHaveFocus();
         expect(mocks.loginAsync).not.toHaveBeenCalled();

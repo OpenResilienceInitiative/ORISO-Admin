@@ -128,6 +128,7 @@ describe('Neuen Träger anlegen — Save (Admin#1206)', () => {
 
 describe('Neuen Träger anlegen — the first admin is refused (Admin#1482)', () => {
     beforeEach(() => {
+        vi.mocked(deleteTenantData).mockClear();
         mocks.createTenant.mockReset();
         mocks.createTenantAdmin.mockReset();
         mocks.navigate.mockReset();
@@ -155,6 +156,7 @@ describe('Neuen Träger anlegen — the first admin is refused (Admin#1482)', ()
         expect(screen.getByText(`message.error.${reason}`)).toBeInTheDocument();
         expect(screen.getByLabelText(/^firstname/)).toHaveValue('Ada');
         expect(mocks.navigate).not.toHaveBeenCalled();
+        expect(deleteTenantData).toHaveBeenCalledTimes(1);
         expect(deleteTenantData).toHaveBeenCalledWith(21);
         expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeEnabled();
     });
@@ -164,6 +166,7 @@ describe('Neuen Träger anlegen — the admin request fails on the server', () =
     it('says that the Träger was not created and can be saved again', async () => {
         mocks.createTenant.mockReset();
         mocks.createTenantAdmin.mockReset();
+        vi.mocked(deleteTenantData).mockClear();
         mocks.createTenantAdmin.mockImplementation((_payload, options) =>
             options.onError(new Response(null, { status: 500 })),
         );
@@ -177,6 +180,7 @@ describe('Neuen Träger anlegen — the admin request fails on the server', () =
         mocks.tenantOptions?.onSuccess({ id: 21 }, mocks.createTenant.mock.calls[0][0]);
 
         await waitFor(() => expect(toast).toHaveBeenCalledWith({ message: 'tenants.message.adminFailedNotCreated' }));
+        expect(deleteTenantData).toHaveBeenCalledTimes(1);
         expect(deleteTenantData).toHaveBeenCalledWith(21);
         expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeEnabled();
         expect(mocks.navigate).not.toHaveBeenCalled();

@@ -14,9 +14,16 @@ interface AgencyGeneralInformationProps {
     minColumnWidth?: number;
     /** The address already saved; see `emailRules`. */
     storedEmail?: string;
+    /** The postcode already saved; see `postcodeRules`. */
+    storedPostcode?: string;
 }
 
-export const AgencyGeneralInformation = ({ asFields, minColumnWidth, storedEmail }: AgencyGeneralInformationProps) => {
+export const AgencyGeneralInformation = ({
+    asFields,
+    minColumnWidth,
+    storedEmail,
+    storedPostcode,
+}: AgencyGeneralInformationProps) => {
     const { t } = useTranslation();
     const requiredRule = { required: true, message: t('form.errors.required') };
 
@@ -37,7 +44,7 @@ export const AgencyGeneralInformation = ({ asFields, minColumnWidth, storedEmail
             </FieldGrid.Wide>
 
             <FieldGrid.Wide>
-                <AddressFields />
+                <AddressFields storedPostcode={storedPostcode} />
             </FieldGrid.Wide>
             <MuiFormField
                 name="phone"

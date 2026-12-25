@@ -38,11 +38,16 @@ const bringIntoView = (element: HTMLElement) => {
     element.focus?.({ preventScroll: true });
 };
 
-/** A revealed field is only focusable once it has been rendered visible again. */
-const focusWhenShown = (element: HTMLElement, attempts = 10) =>
+/**
+ * A revealed field is only focusable once it has been rendered visible again. Retries end as soon as
+ * the focus leaves `origin`, so that they never take it back from the person.
+ */
+const focusWhenShown = (element: HTMLElement, origin: Element | null, attempts = 10) =>
     setTimeout(() => {
+        const active = document.activeElement;
+        if (active !== origin && active !== document.body) return;
         bringIntoView(element);
-        if (document.activeElement !== element && attempts > 1) focusWhenShown(element, attempts - 1);
+        if (document.activeElement !== element && attempts > 1) focusWhenShown(element, origin, attempts - 1);
     }, 30);
 
 /**
@@ -68,9 +73,9 @@ export const focusFirstInvalidField = (
     const hideable = element.closest('[data-field-language]');
     if (hideable) {
         hideable.dispatchEvent(new CustomEvent(REVEAL_FIELD_EVENT, { bubbles: true }));
-        focusWhenShown(element);
     }
     bringIntoView(element);
+    if (hideable && document.activeElement !== element) focusWhenShown(element, document.activeElement);
     return true;
 };
 

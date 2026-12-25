@@ -25,7 +25,7 @@ export const fieldIcon = (icon: ReactNode) => (
  * (`street`, `houseNumber`, `postcode`, `city`, `floorBuilding`, `country`), so the agency form
  * data and API payloads are unchanged. Must sit inside an antd Form.
  */
-export const AddressFields = () => {
+export const AddressFields = ({ storedPostcode }: { storedPostcode?: string }) => {
     const { t } = useTranslation();
     const requiredRule = { required: true, message: t('form.errors.required') };
 
@@ -62,7 +62,7 @@ export const AddressFields = () => {
                         required
                         startAdornment={fieldIcon(<MarkunreadMailboxOutlinedIcon fontSize="small" />)}
                         inputProps={{ maxLength: 5 }}
-                        rules={[requiredRule, ...postcodeRules(t)]}
+                        rules={[requiredRule, ...postcodeRules(t, { stored: storedPostcode })]}
                     />
                 </div>
                 <div className={styles.city}>

@@ -8,7 +8,7 @@ import styles from './styles.module.scss';
 
 type Props = {
     form: FormInstance;
-    initialValues: Record<string, unknown>;
+    initialValues: Record<string, unknown> & { name?: string };
     isLoading: boolean;
     shouldShowSubdomainField: boolean;
     requiredRule: Rule;
@@ -51,6 +51,7 @@ export const TenantInformationCard = ({
             requiredRule={requiredRule}
             sections={EDIT_SECTIONS}
             leading={leading}
+            storedName={initialValues.name}
         />
     </CardEditable>
 );

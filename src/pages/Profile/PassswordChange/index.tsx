@@ -11,6 +11,7 @@ import recoveryPicture from '../../../resources/img/tile-help/recovery.webp';
 import { ReactComponent as LockIcon } from '../../../resources/img/svg/lock.svg';
 import { validatePasswordCriteria } from '../../../utils/validateInputValue';
 import { PasswordChangeCounsellorNotice } from './PasswordChangeCounsellorNotice';
+import { showServerFieldError } from '../../../utils/showServerFieldError';
 import styles from './styles.module.scss';
 
 export const PasswordChange = () => {
@@ -28,12 +29,16 @@ export const PasswordChange = () => {
     /** 400 = the current password is wrong (the new one is checked here first), 409 = nothing changed. */
     const showFailure = (cause: unknown, form?: FormInstance) => {
         const status = cause instanceof Response ? cause.status : undefined;
+        let refusal: { field: string; message: string } | undefined;
         if (status === 400) {
-            form?.setFields([{ name: 'oldPassword', errors: [t('profile.passwordChange.error')] }]);
+            refusal = { field: 'oldPassword', message: t('profile.passwordChange.error') };
         } else if (status === 409) {
-            form?.setFields([{ name: 'newPassword', errors: [t('profile.passwordChange.error.sameAsCurrent')] }]);
-        } else {
+            refusal = { field: 'newPassword', message: t('profile.passwordChange.error.sameAsCurrent') };
+        }
+        if (!refusal) {
             snackbar.error({ message: t('profile.passwordChange.error.unavailable') });
+        } else if (!form || !showServerFieldError(form, refusal.field, refusal.message, t)) {
+            snackbar.error({ message: refusal.message });
         }
     };
 

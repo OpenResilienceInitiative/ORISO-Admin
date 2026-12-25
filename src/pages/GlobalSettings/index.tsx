@@ -353,13 +353,14 @@ export const GlobalSmtpSettingsPage = () => {
                                         rules={integerRangeRules(t, {
                                             min: 1,
                                             max: 65535,
+                                            stored: savedValues.globalSmtpPort,
                                             message: t('tenants.appSettings.smtp.port.invalid'),
                                         })}
                                     />
                                     <MuiFormField
                                         label={t('globalSettings.smtp.from')}
                                         name={['globalSmtpFrom']}
-                                        rules={mailSenderRules(t)}
+                                        rules={mailSenderRules(t, { stored: savedValues.globalSmtpFrom })}
                                     />
                                     <MuiSwitchField
                                         className={styles.smtpSwitch}

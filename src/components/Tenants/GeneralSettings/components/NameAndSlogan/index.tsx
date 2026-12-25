@@ -32,7 +32,7 @@ export const NameAndSlogan = ({ tenantId, readOnly = false }: { tenantId: string
                 labelKey="organisation.name"
                 placeholderKey="slogan"
                 required
-                rules={maxLengthRules(t, TENANT_NAME_MAX_LENGTH)}
+                rules={maxLengthRules(t, TENANT_NAME_MAX_LENGTH, { stored: data?.name })}
             />
 
             <FormInputField

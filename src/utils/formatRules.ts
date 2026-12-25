@@ -29,7 +29,9 @@ export const SUBDOMAIN_MAX_LENGTH = 63;
 /** A German postcode: exactly five digits. */
 export const isFiveDigitPostcode = (value: FieldValue): boolean => isText(value) && /^\d{5}$/.test(value);
 
-export const postcodeRules = (t: Translate): Rule[] => [check(isFiveDigitPostcode, t('agency.postcode.minimum'))];
+export const postcodeRules = (t: Translate, { stored }: { stored?: string } = {}): Rule[] => [
+    check((value) => (Boolean(stored) && value === stored) || isFiveDigitPostcode(value), t('agency.postcode.minimum')),
+];
 
 /** For the `Form.List` of postcode ranges: "only these postcodes" needs at least one. */
 export const postcodeRangeListRules = (t: Translate): Required<Pick<ValueRule, 'validator'>>[] => [
@@ -55,11 +57,12 @@ export const emailRules = (t: Translate, { stored }: { stored?: FieldValue } = {
 ];
 
 /** A mail sender may also carry a display name: `Name <a@example.org>`. */
-export const mailSenderRules = (t: Translate): Rule[] => [
+export const mailSenderRules = (t: Translate, { stored }: { stored?: string } = {}): Rule[] => [
     {
         type: 'email',
         transform: (value: FieldValue) => {
             const text = trimmed(value);
+            if (stored && text === trimmed(stored)) return '';
             return isText(text) ? /^[^<>]*<([^<>]+)>$/.exec(text)?.[1] ?? text : text;
         },
         message: t('message.error.email.incorrect'),
@@ -110,16 +113,21 @@ const isPublicHttpsUrl = (value: string) => {
     }
 };
 
-export const httpsUrlRules = (t: Translate): Rule[] => [
-    check((value) => isText(value) && isPublicHttpsUrl(value), t('serviceNotices.httpsRequired')),
+export const httpsUrlRules = (t: Translate, { stored }: { stored?: string } = {}): Rule[] => [
+    check(
+        (value) => (Boolean(stored) && value === stored) || (isText(value) && isPublicHttpsUrl(value)),
+        t('serviceNotices.httpsRequired'),
+    ),
 ];
 
 const localDate = (date: Date) =>
     [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 
-/** For a `YYYY-MM-DD` value of a date input. */
-export const notInPastRule = (t: Translate, now: () => Date = () => new Date()): Rule =>
-    check((value) => String(value) >= localDate(now()), t('serviceNotices.dateInPast'));
+/** For a `YYYY-MM-DD` value of a date input. The date already saved stays saveable after it has passed. */
+export const notInPastRule = (
+    t: Translate,
+    { stored, now = () => new Date() }: { stored?: string; now?: () => Date } = {},
+): Rule => check((value) => value === stored || String(value) >= localDate(now()), t('serviceNotices.dateInPast'));
 
 /** For `HH:mm` values of one day; the server refuses a window that does not end after its start. */
 export const endAfterStartRule =

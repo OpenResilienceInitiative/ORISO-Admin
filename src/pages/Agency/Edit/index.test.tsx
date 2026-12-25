@@ -30,6 +30,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const mocks = vi.hoisted(() => ({
     mutate: vi.fn(),
+    cardRecovery: vi.fn(),
     statusHttp: vi.fn(),
     statusOwnActive: null as boolean | null,
     mutateAsync: vi.fn(),
@@ -308,7 +309,7 @@ vi.mock('./components/ResponsibleSettings', () => ({
                         },
                     },
                     {
-                        onError: vi.fn(),
+                        onError: mocks.cardRecovery,
                         form: mocks.legalForm,
                     },
                 )
@@ -695,11 +696,13 @@ describe('AgencyPageEdit create flow', () => {
         const notificationSpy = vi.spyOn(notification, 'error').mockImplementation(() => undefined as never);
         mocks.routeId = '282';
         mocks.agencyData = { id: 282, name: 'E2E Agency', tenantId: 84, topics: [] };
+        mocks.cardRecovery.mockClear();
 
         renderWithClient(<AgencyPageEdit section="legal" />);
         fireEvent.click(screen.getByRole('button', { name: 'Save responsible card' }));
         await mocks.mutate.mock.calls[0][1].onError(rejection);
 
+        expect(mocks.cardRecovery).toHaveBeenCalledTimes(1);
         expect(notificationSpy).toHaveBeenCalledWith(expect.objectContaining({ message: 'message.error.save.title' }));
         notificationSpy.mockRestore();
     });

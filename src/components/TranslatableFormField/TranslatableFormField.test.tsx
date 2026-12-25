@@ -16,8 +16,9 @@ describe('a required field missing in a hidden language', () => {
     it('is named with its language, shown and focused', async () => {
         const toast = vi.spyOn(snackbar, 'error');
         const user = userEvent.setup({ delay: null });
+        const onSave = vi.fn();
         render(
-            <CardEditable titleKey="title" editMode onSave={vi.fn()} initialValues={{ name: { de: 'Schulden' } }}>
+            <CardEditable titleKey="title" editMode onSave={onSave} initialValues={{ name: { de: 'Schulden' } }}>
                 <TranslatableFormField name="name">
                     <FormInputField labelKey="topic.name" required />
                 </TranslatableFormField>
@@ -31,6 +32,7 @@ describe('a required field missing in a hidden language', () => {
             description: expect.stringMatching(/\((language\.en|English)\)/),
         });
         await waitFor(() => expect(document.getElementById('name_en')).toHaveFocus());
+        expect(onSave).not.toHaveBeenCalled();
         expect(document.getElementById('name_en')?.closest('.ant-form-item')?.className).toMatch(/activeLanguage/);
     });
 });

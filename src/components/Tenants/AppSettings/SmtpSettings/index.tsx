@@ -305,7 +305,12 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                     name={['settings', 'smtp', 'from']}
                                     helpText={t('tenants.appSettings.smtp.from.helpText')}
                                     required={ownServerSelected}
-                                    rules={[...ownServerRequired, ...(ownServerSelected ? mailSenderRules(t) : [])]}
+                                    rules={[
+                                        ...ownServerRequired,
+                                        ...(ownServerSelected
+                                            ? mailSenderRules(t, { stored: data?.settings?.smtp?.from })
+                                            : []),
+                                    ]}
                                     disabled={!ownServerSelected}
                                 />
                                 <MuiSwitchField
