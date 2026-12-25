@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from 'antd';
+import { M3Button } from '../M3Button';
 
 /**
  * Friendly full-width empty state for dashboards and list pages (Figma Admin.ORISO,
@@ -74,9 +74,9 @@ export const DashboardEmptyState = ({
                 </ul>
             )}
             {action && (
-                <Button type="primary" className="dashboardEmptyState__action" onClick={action.onClick}>
+                <M3Button variant="filled" className="dashboardEmptyState__action" onClick={action.onClick}>
                     {action.label}
-                </Button>
+                </M3Button>
             )}
         </div>
     </section>

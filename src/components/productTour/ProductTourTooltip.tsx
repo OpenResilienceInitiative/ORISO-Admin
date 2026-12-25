@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
-import { CloseOutlined } from '@ant-design/icons';
 import DOMPurify from 'dompurify';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
@@ -105,7 +105,7 @@ export const ProductTourTooltip = ({ index, size, isLastStep, step, controls, to
                         }}
                         aria-label={t('productTour.close')}
                     >
-                        <CloseOutlined aria-hidden="true" />
+                        <CloseRoundedIcon fontSize="small" aria-hidden="true" />
                     </button>
                 </div>
             </div>

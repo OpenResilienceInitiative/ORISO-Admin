@@ -1,8 +1,8 @@
-import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import { Card } from '../../../components/Card';
+import { M3Button } from '../../../components/M3Button';
 import { Notify } from '../../../components/Notify';
 import { MuiFormField } from '../../../components/mui/MuiFormField';
 import { MuiSelectField } from '../../../components/mui/MuiSelectField';
@@ -91,11 +91,8 @@ export const ContactPersonForSection = ({
                     <p className={styles.empty} data-testid="contact-role-load-failed">
                         {t('admin.contactPersonFor.loadFailed', { centres: failedCentres.join(', ') })}{' '}
                         {onRetry && (
-                            // The editor opens read-only, and the form's `disabled` would reach this
-                            // button too. Reloading changes nothing, so it stays usable.
-                            <Button type="link" onClick={onRetry} disabled={false}>
-                                {t('admin.contactPersonFor.retry')}
-                            </Button>
+                            // Stays usable while the editor is read-only: reloading changes nothing.
+                            <M3Button onClick={onRetry}>{t('admin.contactPersonFor.retry')}</M3Button>
                         )}
                     </p>
                 </>

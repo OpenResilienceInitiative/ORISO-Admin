@@ -111,6 +111,7 @@ export const CentreFailedToLoad: Story = {
                 )
             )[0],
         ).toBeVisible();
+        await expect(canvas.getByRole('button', { name: /Erneut/ })).toBeEnabled();
         await expect(canvas.getByRole('group', { name: 'Beratungsstelle Nord' })).toBeVisible();
         await expect(canvas.queryByText('Diesem Admin ist noch keine Beratungsstelle zugeordnet.')).toBeNull();
     },
