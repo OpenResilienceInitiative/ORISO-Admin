@@ -59,8 +59,8 @@ const fillRequired = (values: Record<string, string> = {}) => {
     const filled = {
         'firstname *': 'Ada',
         'lastname *': 'Lovelace',
-        email: 'ada@example.org',
-        'counselor.username': 'ada',
+        'email *': 'ada@example.org',
+        'counselor.username *': 'ada',
         ...values,
     };
     Object.entries(filled).forEach(([label, value]) => {
@@ -114,8 +114,8 @@ describe('the quick-create dialog field set', () => {
             'counselor.position',
             'counselor.personalTitle',
             'counselor.adminRemarks',
-            'email',
-            'counselor.username',
+            'email *',
+            'counselor.username *',
             'counselor.formalLanguage.title',
             'counselor.isGroupChatConsultant',
             'counselor.absent',
@@ -313,7 +313,7 @@ describe('save and create another', () => {
         // Still open, ready for the next person (the Jira pattern the owner asked for).
         expect(screen.getByText('agency.form.registrationSettings.createConsultant.title')).toBeInTheDocument();
         await waitFor(() => expect(screen.getByLabelText('firstname *')).toHaveValue(''));
-        expect(screen.getByLabelText('email')).toHaveValue('');
+        expect(screen.getByLabelText('email *')).toHaveValue('');
     });
 
     it('does not carry the previous person into the next request', async () => {
@@ -327,7 +327,7 @@ describe('save and create another', () => {
         await waitFor(() => expect(mocks.addCounselorData).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(screen.getByLabelText('firstname *')).toHaveValue(''));
 
-        fillRequired({ 'firstname *': 'Grace', 'lastname *': 'Hopper', 'counselor.username': 'grace' });
+        fillRequired({ 'firstname *': 'Grace', 'lastname *': 'Hopper', 'counselor.username *': 'grace' });
         await user.click(
             screen.getByRole('button', { name: 'agency.form.registrationSettings.createConsultant.confirmAndNext' }),
         );

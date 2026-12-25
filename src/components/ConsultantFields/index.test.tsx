@@ -75,8 +75,8 @@ const LABEL: Record<ConsultantFieldName, string> = {
     position: 'counselor.position',
     title: 'counselor.personalTitle',
     adminRemarks: 'counselor.adminRemarks',
-    email: 'email',
-    username: 'counselor.username',
+    email: 'email *',
+    username: 'counselor.username *',
     password: 'counselor.password *',
     formalLanguage: 'counselor.formalLanguage.title',
     isSupervisor: 'counselor.isSupervisor',
@@ -150,13 +150,14 @@ describe('the shared consultant field set', () => {
         expect(isRendered('counselor.adminRemarks')).toBe(false);
         expect(isRendered(LABEL.password)).toBe(false);
         // Everything it did NOT exclude is still there.
-        expect(isRendered('counselor.username')).toBe(true);
+        expect(isRendered(LABEL.username)).toBe(true);
     });
 
     it('locks the username once the account exists, and drops its format hint with it', () => {
         render(<Harness usernameLocked />);
 
         expect(screen.getByLabelText('counselor.username')).toBeDisabled();
+        expect(isRendered(LABEL.username)).toBe(false);
         expect(isRendered('message.error.username.format')).toBe(false);
     });
 

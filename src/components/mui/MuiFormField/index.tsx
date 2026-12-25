@@ -8,7 +8,7 @@ import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { useTranslation } from 'react-i18next';
-import { requiredLabel, withRequiredRule } from '../../../utils/formRules';
+import { isRequiredField, requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 type FieldName = string | Array<string | number>;
 
@@ -338,6 +338,7 @@ export const MuiFormField = ({
     ...rest
 }: MuiFormFieldProps) => {
     const { t } = useTranslation();
+    const isRequired = isRequiredField(rules, required);
     const nodeLabel = required ? <>{label} *</> : label;
     const marked = typeof label === 'string' ? requiredLabel(label, required) : nodeLabel;
 
@@ -345,14 +346,14 @@ export const MuiFormField = ({
         <Form.Item
             name={name as any}
             rules={withRequiredRule(rules, required, t('form.errors.required'))}
-            required={required}
+            required={isRequired}
             dependencies={dependencies as any}
             normalize={normalize}
             noStyle
         >
             <MuiControl
                 label={marked}
-                inputProps={required ? { 'aria-required': true, ...inputProps } : inputProps}
+                inputProps={isRequired ? { 'aria-required': true, ...inputProps } : inputProps}
                 {...rest}
             />
         </Form.Item>

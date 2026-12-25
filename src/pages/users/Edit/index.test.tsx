@@ -325,8 +325,8 @@ const setField = (label: string, value: string) =>
 const fillMandatoryFields = async () => {
     setField('Vorname *', 'Ada');
     setField('Nachname *', 'Lovelace');
-    setField('E-Mail', 'ada.lovelace@example.org');
-    setField('Benutzername', 'ada-lovelace');
+    setField('E-Mail *', 'ada.lovelace@example.org');
+    setField('Benutzername *', 'ada-lovelace');
     // The tenant is not picked in the form for a non-super-admin; it arrives
     // from the token via getSingleTenantData. Wait for that before submitting,
     // otherwise the required `tenantId` rule rejects the submission.
@@ -1873,7 +1873,7 @@ describe('absence survives an unrelated edit', () => {
 
         await user.click(pageButton('Bearbeiten'));
         // The reason the admin opened the page at all: something unrelated.
-        setField('E-Mail', 'ada.neu@example.org');
+        setField('E-Mail *', 'ada.neu@example.org');
 
         const payload = await submit(user);
 
