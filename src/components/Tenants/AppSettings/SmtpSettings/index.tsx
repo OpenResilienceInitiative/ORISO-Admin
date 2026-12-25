@@ -10,7 +10,6 @@ import { Card } from '../../../Card';
 import { CardEditable } from '../../../CardEditable';
 import { MuiFormField, MuiNumberFormField, MuiPasswordFormField } from '../../../mui/MuiFormField';
 import { MuiSwitchField } from '../../../mui/MuiSwitchField/index';
-import { MuiColorField } from '../../../mui/MuiColorField';
 import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import { MuiRadioGroupField } from '../../../mui/MuiRadioGroupField';
 import { useAppConfigContext } from '../../../../context/useAppConfig';
@@ -36,7 +35,6 @@ const DEFAULT_SMTP_SETTINGS = {
         username: '',
         password: '',
         from: '',
-        emailThemeColor: '#0f3b8f',
     },
 } as const;
 
@@ -90,7 +88,7 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                 smtp:
                     formData?.settings?.smtpMode === 'OWN'
                         ? { ...formData?.settings?.smtp, enabled: true }
-                        : { enabled: false, emailThemeColor: formData?.settings?.smtp?.emailThemeColor },
+                        : { enabled: false },
             },
         }),
         [systemEmailsAllowed],
@@ -143,7 +141,6 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                     // set-only semantics (#730): the field always starts empty; blank = keep stored password
                     password: '',
                     from: tenantSmtpSettings.from ?? '',
-                    emailThemeColor: tenantSmtpSettings.emailThemeColor ?? DEFAULT_SMTP_SETTINGS.smtp.emailThemeColor,
                 },
             },
         };
@@ -164,7 +161,6 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                 data?.settings?.smtp?.username,
                 tenantSmtpPasswordSet,
                 data?.settings?.smtp?.from,
-                data?.settings?.smtp?.emailThemeColor,
             ].join('|'),
         [
             data,
@@ -260,12 +256,6 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                         {t('tenants.appSettings.smtp.ownMode')}
                                     </MuiRadioGroupField.Radio>
                                 </MuiRadioGroupField>
-                                <MuiColorField
-                                    className={styles.colorField}
-                                    labelKey="tenants.appSettings.smtp.emailThemeColor"
-                                    help="tenants.appSettings.smtp.emailThemeColor.helpText"
-                                    name={['settings', 'smtp', 'emailThemeColor']}
-                                />
                             </div>
                         </TileSections.Section>
                         <TileSections.Section id="smtp-server" title={t('tileHelp.mailPanels.server')}>

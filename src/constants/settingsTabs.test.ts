@@ -20,7 +20,40 @@ const baseContext = {
     isTenantSettingsEditEnabled: true,
 };
 
+const rolesAre =
+    (...held: string[]) =>
+    (role: string | string[]) =>
+        [role].flat().some((wanted) => held.includes(wanted));
+
 describe('settings tabs', () => {
+    const deletionTab = { to: '/settings/deletion', titleKey: 'globalSettings.deletion.title', iconName: 'deletion' };
+
+    // ADR-049 D4: they read the rules; the platform admin has the card on the global settings page.
+    it.each(['tenant-admin', 'single-tenant-admin', 'agency-admin', 'restricted-agency-admin'])(
+        'gives a %s the read-only deletion tab',
+        (role) => {
+            expect(getSettingsTabs({ ...baseContext, hasRole: rolesAre(role) })).toContainEqual(deletionTab);
+        },
+    );
+
+    it('has no separate deletion tab for the platform admin or other roles', () => {
+        const platform = { ...baseContext, isSuperAdmin: true, hasRole: rolesAre('tenant-admin', 'agency-admin') };
+        expect(getSettingsTabs(platform)).not.toContainEqual(deletionTab);
+        expect(getSettingsTabs({ ...baseContext, hasRole: rolesAre('user-admin') })).not.toContainEqual(deletionTab);
+    });
+
+    // Their Träger legal page is denied (#1070), so the tab would lead to "access denied".
+    it('lands a centre administrator on the deletion rules, without the Träger legal tab', () => {
+        const context = {
+            ...baseContext,
+            shouldShowThemeSettings: false,
+            can: vi.fn((_action: unknown, resource: Resource) => resource === Resource.LegalText),
+            hasRole: rolesAre('restricted-agency-admin', 'user-admin'),
+        };
+        expect(getSettingsTabs(context)).toEqual([deletionTab]);
+        expect(getDefaultSettingsPath(context)).toBe('/settings/deletion');
+    });
+
     it.each([true, false])(
         'uses Funktionszugriff for greeting when journeys are enabled (super admin: %s)',
         (isSuperAdmin) => {

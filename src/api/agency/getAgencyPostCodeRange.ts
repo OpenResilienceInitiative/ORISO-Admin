@@ -6,11 +6,6 @@ export interface PostCodeRange {
     until: string;
 }
 
-/**
- * get postcode ranges of an agency
- * @param id - agency id
- * @return data
- */
 const getAgencyPostCodeRange = (id: string) => {
     return fetchData({
         url: `${agencyPostcodeRangeEndpointBase}/${id}`,

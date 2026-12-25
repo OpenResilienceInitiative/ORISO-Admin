@@ -1,4 +1,5 @@
 @use '../../styles/muiSpacing' as mui;
+@use '../../styles/scrollbars';
 
 /*
  * DPIA document page — layout taken from the v3 mockups (2a desktop / 2b mobile).
@@ -51,7 +52,7 @@
     white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- app bar */
+/* app bar */
 .appbar {
     position: sticky;
     z-index: 30;
@@ -210,7 +211,7 @@
     }
 }
 
-/* ------------------------------------------------------------------- hero */
+/* hero */
 .hero {
     padding: mui.$mui-unit * 3.5 mui.$mui-unit * 3 0;
 }
@@ -277,7 +278,7 @@
     color: var(--oriso-primary-text, #a5000a);
 }
 
-/* ------------------------------------------------------------ chapter nav */
+/* chapter nav */
 .chapterNav {
     position: sticky;
     z-index: 20;
@@ -290,6 +291,8 @@
 }
 
 .chapterNavInner {
+    @include scrollbars.quiet;
+
     display: flex;
     max-width: 1240px;
     padding: mui.$mui-unit * 1.5 mui.$mui-unit * 3;
@@ -338,7 +341,7 @@
     color: var(--m3-on-primary);
 }
 
-/* --------------------------------------------------------------- sections */
+/* sections */
 .body {
     max-width: 1240px;
     padding: 0 mui.$mui-unit * 3 mui.$mui-unit * 8;
@@ -429,7 +432,7 @@
     text-transform: uppercase;
 }
 
-/* ----------------------------------------------------------- key figures */
+/* key figures */
 .figures {
     display: grid;
     margin: mui.$mui-unit * 2.25 0 mui.$mui-unit * 0.75;
@@ -464,7 +467,7 @@
     font-size: 0.7812rem;
 }
 
-/* --------------------------------------------------------- role hierarchy */
+/* role hierarchy */
 .roleGrid {
     display: grid;
     margin: mui.$mui-unit * 2 0 mui.$mui-unit * 1.75;
@@ -559,7 +562,7 @@
     }
 }
 
-/* ------------------------------------------------------ permission matrix */
+/* permission matrix */
 .scrollHint {
     margin-bottom: mui.$mui-unit;
     color: var(--m3-on-surface-variant, #444748);
@@ -643,7 +646,7 @@
     }
 }
 
-/* ---------------------------------------------------------- inheritance */
+/* inheritance */
 .split {
     display: grid;
     align-items: start;
@@ -702,7 +705,7 @@
     line-height: 1.55;
 }
 
-/* ------------------------------------------------------ counselling types */
+/* counselling types */
 .typeGrid {
     display: grid;
     margin: mui.$mui-unit * 2 0;
@@ -828,7 +831,7 @@
     }
 }
 
-/* ------------------------------------------------------------- responsive */
+/* responsive */
 
 @media (max-width: 820px) {
     .split {

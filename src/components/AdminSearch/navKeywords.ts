@@ -240,13 +240,13 @@ export const NAV_KEYWORDS: Record<string, string[]> = {
     'settings:app-settings': [
         'funktionalitäten',
         'weitere funktionen',
-        'themen',
         'statistik',
         'functionalities',
         'more functions',
-        'topics',
         'statistics',
     ],
+    // Read-only deletion rules for Träger and agency admins (ADR-049 D4).
+    'settings:deletion': ['löschen', 'löschfristen', 'aufbewahrung', 'datenschutz', 'deletion', 'retention', 'privacy'],
 
     // Accounts
     'users:platform-admins': ['plattform admin', 'superadmin', 'administrator', 'platform admin', 'super admin'],

@@ -104,6 +104,7 @@ export const twoFactorAuthAppEmail = `${userServiceURL}/service/users/2fa/email`
 export const accountInactivityActivityEndpoint = `${userServiceURL}/service/users/account-inactivity/activity`;
 // Temporary accounts from direct links (ORISO-Admin#1241, ORISO-UserService#1476): platform admin only.
 export const temporaryAccountSettingsEndpoint = `${userServiceURL}/service/users/admin/temporary-account-settings`;
+export const deletionSettingsEndpoint = `${userServiceURL}/service/useradmin/deletion-settings`;
 export const userDataEndpoint = `${userServiceURL}/service/users/data`;
 export const userAdminDataEndpoint = `${userServiceURL}/service/useradmin/data`;
 export const userPasswordChangeEndpoint = `${userServiceURL}/service/users/password/change`;
@@ -132,6 +133,7 @@ export const adminStatisticsSettingsEndpoint = `${userServiceURL}/service/userad
 export const tutorialStatisticsEndpoint = `${userServiceURL}/service/useradmin/statistics/tutorials`;
 export const invitelinksEndpoint = `${userServiceURL}/service/useradmin/invitelinks`;
 export const accountInvitesEndpoint = `${userServiceURL}/service/useradmin/account-invites`;
+export const dpaConfirmationsEndpoint = `${userServiceURL}/service/useradmin/dpa-confirmations`;
 export const selfAssignmentsEndpoint = `${userServiceURL}/service/useradmin/self-assignments`;
 export const inviteEmailTemplatesEndpoint = `${userServiceURL}/service/useradmin/invite-email-templates`;
 export const dpaInviteEmailEndpoint = `${userServiceURL}/service/useradmin/dpa-invites/email`;
@@ -176,6 +178,8 @@ const routePathNames = {
     topics: '/admin/topics',
     statistic: '/admin/statistic',
     addons: '/admin/addons',
+    /** Add-on apps with an entry of their own in the navigation (`admin.navigation`). */
+    addonApps: '/admin/addon-apps',
     statisticPreview: '/admin/statistic-preview',
     logs: '/admin/logs',
     caseHandoverLogs: '/admin/logs/case-handover',

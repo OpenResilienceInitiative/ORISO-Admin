@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Layout } from 'antd';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import routePathNames from '../../appConfig';
 import { Resource } from '../../enums/Resource';
 import { UserRole } from '../../enums/UserRole';
@@ -90,14 +90,16 @@ const meta = {
     title: 'Molecules/AdminSidebar',
     component: AdminSidebar,
     parameters: { layout: 'fullscreen' },
-    // The real rail is `height: 100vh`; render it inside a fixed-height frame so the whole
-    // sidebar is shown in one piece instead of overflowing a short Storybook canvas.
+    // Fit the preview viewport unless a story explicitly simulates a fixed screen height.
     // Sider must live inside an antd Layout; `protectedLayout` pulls in the app sidebar styles.
     decorators: [
         (Story, { parameters }) => (
             <div
                 className="adminSidebarStoryFrame"
-                style={{ display: 'flex', height: (parameters.frameHeight as number | undefined) ?? 760 }}
+                style={{
+                    display: 'flex',
+                    height: (parameters.frameHeight as number | undefined) ?? 'min(760px, 100dvh)',
+                }}
             >
                 <style>{`.adminSidebarStoryFrame .ant-layout-sider{height:100%!important;min-height:0!important}`}</style>
                 <Layout className="protectedLayout" style={{ height: '100%', minHeight: 0 }}>
@@ -363,5 +365,62 @@ export const TextSize200Laptop: Story = {
         const { upper } = await expectRailIntact(canvasElement);
         await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
         await expect(canvas.getByRole('link', { name: 'Logs' })).toBeVisible();
+        // The build label (ORISO-Admin#1778) stays on one line inside the rail.
+        const label = canvasElement.querySelector<HTMLElement>('.sidebarBuildIdentity')!;
+        const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+        await expect(label.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight + 1);
+        await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            canvasElement.querySelector('.ant-layout-sider')!.getBoundingClientRect().bottom + 1,
+        );
+    },
+};
+
+/** A short window keeps account actions in place while the main menu scrolls. */
+export const ShortWindow: Story = {
+    args: SuperAdmin.args,
+    parameters: { frameHeight: 480 },
+    play: async ({ canvasElement }) => {
+        const upper = canvasElement.querySelector<HTMLElement>('.upperSidebar')!;
+        const lower = canvasElement.querySelector<HTMLElement>('.lowerSidebar')!;
+        const idle = 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)';
+        const rail = upper.closest('.ant-layout-sider')!.getBoundingClientRect();
+        const expectSpacing = async (group: HTMLElement) => {
+            const box = group.getBoundingClientRect();
+            const button = group.querySelector('a')!.getBoundingClientRect();
+            await expect(rail.right - box.right).toBeLessThanOrEqual(4);
+            await expect(box.left + group.clientWidth - button.right).toBeGreaterThanOrEqual(4);
+            await expect(button.left - rail.left).toBe(22);
+        };
+        await expectSpacing(upper);
+        await expectSpacing(lower);
+        const width = upper.clientWidth;
+        await expect(upper.scrollHeight).toBeGreaterThan(upper.clientHeight);
+        await expect(lower.scrollHeight).toBeLessThanOrEqual(lower.clientHeight + 1);
+        if (window.matchMedia('(forced-colors: active)').matches || !CSS.supports('scrollbar-color', 'auto')) {
+            await expect(getComputedStyle(upper).scrollbarWidth).not.toBe('none');
+            return;
+        }
+        await expect(getComputedStyle(upper).scrollbarColor).toBe(idle);
+        await expect(getComputedStyle(lower).scrollbarColor).toBe(idle);
+        const start = upper.scrollTop;
+        upper.scrollTop = start === 0 ? 100 : 0;
+        await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).not.toBe(idle));
+        await expect(upper.clientWidth).toBe(width);
+        await waitFor(() => expect(getComputedStyle(upper).scrollbarColor).toBe(idle), { timeout: 2000 });
+        await expect(upper.scrollTop).not.toBe(start);
+
+        // Simulate a short window where even the account group overflows.
+        const { maxHeight } = lower.style;
+        try {
+            lower.style.maxHeight = '90px';
+            await expect(lower.scrollHeight).toBeGreaterThan(lower.clientHeight);
+            await expectSpacing(lower);
+            lower.scrollTop = 40;
+            await waitFor(() => expect(getComputedStyle(lower).scrollbarColor).not.toBe(idle));
+            await expect(getComputedStyle(upper).scrollbarColor).toBe(idle);
+            await waitFor(() => expect(getComputedStyle(lower).scrollbarColor).toBe(idle), { timeout: 2000 });
+        } finally {
+            lower.style.maxHeight = maxHeight;
+        }
     },
 };

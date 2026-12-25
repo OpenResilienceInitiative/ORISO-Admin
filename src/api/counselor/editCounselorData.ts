@@ -15,12 +15,6 @@ const parseTopicIds = (formData: CounselorData): number[] => {
     );
 };
 
-/**
- * edit counselor
- * @param id - id of counselor to save
- * @param formData - input data from form
- * @return data
- */
 export const editCounselorData = async (id: string, formData: CounselorData): Promise<CounselorData> => {
     const {
         firstname,

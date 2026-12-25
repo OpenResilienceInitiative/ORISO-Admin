@@ -21,6 +21,10 @@ const errorKey = (error: unknown, kind: EntityKind) => {
         const reason = error.headers.get('X-Reason');
         if (reason === 'AGENCY_CONTAINS_NO_CONSULTANTS') return 'entityStatus.error.assignCounsellor';
         if (reason === 'INVALID_OFFLINE_STATUS') return 'entityStatus.error.postcodeCoverage';
+        // ORISO-Frontend#2926: the same words the status block uses before it lets a topicless centre go active.
+        if (reason === 'AGENCY_CONTAINS_NO_TOPICS') return 'entityStatus.activationNoTopic';
+        // ORISO-Frontend#3068: only a centre with its own published legal texts can go active.
+        if (reason === 'AGENCY_LEGAL_TEXTS_MISSING') return 'entityStatus.error.legalTexts';
     }
     if (error instanceof Response && error.status === 403) return 'entityStatus.error.forbidden';
     if (error instanceof Response && error.status === 409) return 'entityStatus.error.restricted';

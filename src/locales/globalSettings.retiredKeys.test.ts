@@ -88,8 +88,9 @@ describe('secure-toggle description explains that OFF is mandatory STARTTLS, not
  * from the SMTP card — e-mail design comes from the e-mail design system /
  * tenant theming, and the backend deliberately ignores this value (see the
  * #914 decision in UserService InviteMailDispatchService.renderBrandedMail:
- * "a transport setting is not a design token"). The tenant-level
- * `tenants.appSettings.smtp.emailThemeColor` key is NOT retired here.
+ * "a transport setting is not a design token").
+ * The tenant-level key followed on 11 Dec (ORISO-Frontend#2926): a Träger's mails take their
+ * accent from the Träger's dark accent (Farben), so the mail-server tile has no colour of its own.
  */
 describe('retired SMTP e-mail theme color key (#914: transport settings are not design tokens)', () => {
     it('drops globalSettings.smtp.emailThemeColor from de, en, and the English manual file', () => {
@@ -97,4 +98,15 @@ describe('retired SMTP e-mail theme color key (#914: transport settings are not 
         expect(en['globalSettings.smtp.emailThemeColor']).toBeUndefined();
         expect(manual['globalSettings.smtp.emailThemeColor']).toBeUndefined();
     });
+});
+
+describe('retired tenant e-mail accent colour (mail accent = Träger dark accent, ORISO-Frontend#2926)', () => {
+    it.each(['tenants.appSettings.smtp.emailThemeColor', 'tenants.appSettings.smtp.emailThemeColor.helpText'])(
+        'drops %s from de and en',
+        (key) => {
+            expect(de[key]).toBeUndefined();
+            expect(en[key]).toBeUndefined();
+            expect(manual[key]).toBeUndefined();
+        },
+    );
 });

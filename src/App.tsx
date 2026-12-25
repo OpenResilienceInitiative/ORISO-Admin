@@ -2,6 +2,7 @@ import { Suspense, useEffect, type ReactElement } from 'react';
 import i18next from 'i18next';
 import 'antd/dist/reset.css';
 import './styles/App.less';
+import './styles/scrollSurfaces.scss';
 import './app.css';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AdminNotFound } from './pages/ErrorPages/AdminNotFound';
@@ -12,6 +13,7 @@ import { runtimeConfig } from './config/runtimeConfig';
 import { canOpenTenantLegalSettings } from './constants/agencyAdminLanding';
 import { Initialization } from './components/Layout/Initialization';
 import { useTenantData } from './hooks/useTenantData.hook';
+import decodeHTML from './utils/decodeHTML';
 import { FeatureProvider } from './context/FeatureContext';
 import { useUserPermissions } from './hooks/useUserPermission';
 import { PermissionAction } from './enums/PermissionAction';
@@ -22,6 +24,7 @@ import { ReleaseToggle } from './enums/ReleaseToggle';
 import { useReleasesToggle } from './hooks/useReleasesToggle.hook';
 import { usePublicTenantData } from './hooks/usePublicTenantData.hook';
 import { useUserRoles } from './hooks/useUserRoles.hook';
+import { canReadDeletionRules } from './constants/deletionRulesAccess';
 import { resolveVisibleLinksTabs } from './constants/linksAccess';
 import { canSeeAddonsSection } from './constants/addonsAccess';
 import { UserRole } from './enums/UserRole';
@@ -29,7 +32,9 @@ import {
     canReadCaseHandoverAdmin,
     canSeeCaseSharingLogsFor,
     canSeeDeletionAuditLogsFor,
+    canSeeInactiveAuditLogsFor,
     canSeeSupervisorLogs,
+    logScopeKindFor,
 } from './constants/caseHandoverAccess';
 import { useAppConfigContext } from './context/useAppConfig';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -38,6 +43,7 @@ import { LegacyAppSettingsRedirect } from './pages/Tenants/Edit/LegacyAppSetting
 import {
     LazyAddonAdminPage,
     LazyAddonAuditLogsPage,
+    LazyAddonNavigationPage,
     LazyAddonsLayout,
     LazyAddonsOverview,
     LazyAgencyList,
@@ -52,6 +58,7 @@ import {
     LazyGeneralSettingsPage,
     LazyGeneralTenantSettings,
     LazyGlobalLoginSettingsPage,
+    LazyDeletionRulesPage,
     LazyDeletionAuditLogsPage,
     LazyInactiveAccountAuditLogsPage,
     LazyLegalSettingsPage,
@@ -108,7 +115,8 @@ export const App = () => {
     const { settings } = useAppConfigContext();
     const navigate = useNavigate();
     const location = useLocation();
-    const { hasRole, isSuperAdmin, isStatisticsReader, roles, isTechnicalAccount, tokenUnreadable } = useUserRoles();
+    const { hasRole, isSuperAdmin, isStatisticsReader, roles, isTechnicalAccount, tokenUnreadable, tenantId } =
+        useUserRoles();
 
     /**
      * Accounts that have to prove a second factor before any admin screen
@@ -132,6 +140,7 @@ export const App = () => {
         shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled: isReleaseEnabled(ReleaseToggle.TENANT_ADMIN_SETTINGS_EDIT),
+        hasRole,
     });
 
     useEffect(() => {
@@ -149,8 +158,8 @@ export const App = () => {
     const canManageGlobalSettings = isSuperAdmin && can(PermissionAction.Update, Resource.Tenant);
     const canReadTopics = can(PermissionAction.Read, Resource.Topic);
     const canEditTopics = can([PermissionAction.Update, PermissionAction.Create], Resource.Topic);
-    const topicsAvailable = canReadTopics || canEditTopics || Boolean(data?.settings?.featureTopicsEnabled);
-    const canOpenSettings = canReadTenant || canReadLegalText;
+    const canOpenDeletionRules = canReadDeletionRules(isSuperAdmin, hasRole);
+    const canOpenSettings = canReadTenant || canReadLegalText || canOpenDeletionRules;
     const settingsRoutes = [
         {
             path: `${routePathNames.themeSettings}/global-config`,
@@ -202,6 +211,11 @@ export const App = () => {
             allowed: canReadTenant,
             page: <LazyPermissionsSettingsPage />,
         },
+        {
+            path: `${routePathNames.themeSettings}/deletion`,
+            allowed: canOpenDeletionRules,
+            page: <LazyDeletionRulesPage />,
+        },
         { path: routePathNames.serviceNotices, allowed: canManageServiceNotices, page: <LazyServiceNoticesPage /> },
     ];
     const canReadStatistic = can(PermissionAction.Read, Resource.Statistic);
@@ -209,6 +223,15 @@ export const App = () => {
     const showCaseSharingLogs = canSeeCaseSharingLogsFor(can);
     const visibleLinksTabs = resolveVisibleLinksTabs({ isSuperAdmin, hasRole });
     const showSupervisorLogs = canSeeSupervisorLogs(isSuperAdmin, can);
+    const showInactiveAuditLogs = canSeeInactiveAuditLogsFor(isSuperAdmin, can);
+    // Whose entries the logs show; the Träger name comes from the tenant the admin signed in to (#1368).
+    const logScope = {
+        kind: logScopeKindFor(isSuperAdmin, can),
+        tenantId: isSuperAdmin ? null : tenantId,
+        tenantName: !isSuperAdmin && data?.name ? decodeHTML(data.name) : null,
+        // Without Agency.read the Beratungsstellen list answers 403 and would leave the page.
+        agencyPicker: can(PermissionAction.Read, Resource.Agency),
+    };
     // Platform admins only — the backend answers 403 to every other role.
     const canSeeDeletionAuditLogs = canSeeDeletionAuditLogsFor(isSuperAdmin, can);
     const showAddons = canSeeAddonsSection({ isSuperAdmin, can });
@@ -336,26 +359,23 @@ export const App = () => {
                                     path={`${routePathNames.agency}/:id/initial-meeting`}
                                     element={<AgencyInitialMeetingRedirect />}
                                 />
-                                {topicsAvailable && (
-                                    <>
-                                        <Route
-                                            path={routePathNames.topics}
-                                            element={requireRouteAccess(
-                                                canReadTopics,
-                                                isSuperAdmin ? (
-                                                    // The platform admin keeps the catalogue under Settings → Themen.
-                                                    <Navigate to={`${routePathNames.themeSettings}/topics`} replace />
-                                                ) : (
-                                                    <LazyTopicList />
-                                                ),
-                                            )}
-                                        />
-                                        <Route
-                                            path={`${routePathNames.topics}/:id`}
-                                            element={requireRouteAccess(canEditTopics, <LazyTopicEditOrAdd />)}
-                                        />
-                                    </>
-                                )}
+                                {/* Topics are always on (ORISO-Frontend#2926); access follows the topic permissions. */}
+                                <Route
+                                    path={routePathNames.topics}
+                                    element={requireRouteAccess(
+                                        canReadTopics,
+                                        isSuperAdmin ? (
+                                            // The platform admin keeps the catalogue under Settings → Themen.
+                                            <Navigate to={`${routePathNames.themeSettings}/topics`} replace />
+                                        ) : (
+                                            <LazyTopicList />
+                                        ),
+                                    )}
+                                />
+                                <Route
+                                    path={`${routePathNames.topics}/:id`}
+                                    element={requireRouteAccess(canEditTopics, <LazyTopicEditOrAdd />)}
+                                />
                                 {/* Start page for every role (ORISO-Admin#1323). */}
                                 <Route path={routePathNames.home} element={<LazyHomePage />} />
                                 {/* Bare /admin goes to Home; without this the catch-all below would flash "not found". */}
@@ -386,9 +406,10 @@ export const App = () => {
                                             showSupervisor={showSupervisorLogs}
                                             showCaseHandover={showCaseHandoverLogs}
                                             showCaseSharing={showCaseSharingLogs}
-                                            showInactive={isSuperAdmin}
+                                            showInactive={showInactiveAuditLogs}
                                             showDeletion={canSeeDeletionAuditLogs}
                                             showAddons={showAddons}
+                                            scope={logScope}
                                         />
                                     }
                                 >
@@ -404,7 +425,10 @@ export const App = () => {
                                     />
                                     <Route
                                         path={routePathNames.inactiveAccountAuditLogs}
-                                        element={requireRouteAccess(isSuperAdmin, <LazyInactiveAccountAuditLogsPage />)}
+                                        element={requireRouteAccess(
+                                            showInactiveAuditLogs,
+                                            <LazyInactiveAccountAuditLogsPage />,
+                                        )}
                                     />
                                     <Route
                                         path={routePathNames.deletionAuditLogs}
@@ -533,6 +557,12 @@ export const App = () => {
                                         <Route path="*" element={<Navigate to={routePathNames.addons} replace />} />
                                     )}
                                 </Route>
+                                {/* Add-on apps with a navigation entry of their own: the registry decides who sees
+                                    them (also SuperAdmin-only platform pages), so no route gate of its own. */}
+                                <Route
+                                    path={`${routePathNames.addonApps}/:addonName/:appId/*`}
+                                    element={<LazyAddonNavigationPage />}
+                                />
                                 {visibleLinksTabs.length > 0 && (
                                     <Route path="/admin/links" element={<LazyLinksPage />}>
                                         <Route index element={<LazyLinksIndexRedirect />} />

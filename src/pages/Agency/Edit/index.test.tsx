@@ -8,6 +8,7 @@ import { snackbar as notification } from '../../../components/Snackbar';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
 import { UserRole } from '../../../enums/UserRole';
+import { normalizeTopicIds } from '../../../api/agency/normalizeTopicIds';
 import { AgencyPageEdit } from './index';
 
 // Render AgencyPageEdit inside a QueryClientProvider so child components that use
@@ -108,11 +109,10 @@ const translations: Record<string, string> = {
         'In diesem Träger gibt es keine weiteren Berater:innen zur Auswahl.',
     'agency.form.registrationSettings.onlineNeedsConsultant':
         'Wählen Sie mindestens eine:n Berater:in aus, bevor Sie die Beratungsstelle in der Registrierung sichtbar machen.',
-    'agency.form.registrationSettings.noTopicConfirm.title': 'Kein Thema ausgewählt',
-    'agency.form.registrationSettings.noTopicConfirm.text':
-        'Sie haben kein Thema ausgewählt. Möchten Sie die Beratung trotzdem aktivieren?',
-    'agency.form.registrationSettings.noTopicConfirm.cancel': 'Abbrechen',
-    'agency.form.registrationSettings.noTopicConfirm.confirm': 'Trotzdem aktivieren',
+    'entityStatus.activationNoTopic':
+        'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.',
+    'entityStatus.activationNoActiveTopic':
+        'Es gibt noch kein aktives Thema. Bitten Sie Ihre Plattform-Administration, ein Thema anzulegen oder zu aktivieren. Danach ordnen Sie es der Beratungsstelle zu und schalten sie aktiv.',
     'topics.title': 'Themen',
     'agency.edit.settings.departments': 'Themen',
     'agency.form.registrationSettings.postCodeTitle': 'Für welches Gebiet ist die Beratungsstelle sichtbar?',
@@ -340,11 +340,16 @@ vi.mock('../../../hooks/useAgencyHasConsultants', () => ({
 }));
 
 vi.mock('../../../hooks/useTenantTopics', () => ({
-    useTenantTopics: () => ({
-        data: mocks.tenantTopicsLoading ? undefined : mocks.tenantTopics,
-        isLoading: mocks.tenantTopicsLoading,
-        isError: mocks.tenantTopicsError,
-    }),
+    // Like react-query: a disabled query has no data and is not a success.
+    useTenantTopics: (_onlyActive?: boolean, enabled = true) =>
+        enabled
+            ? {
+                  data: mocks.tenantTopicsLoading ? undefined : mocks.tenantTopics,
+                  isLoading: mocks.tenantTopicsLoading,
+                  isError: mocks.tenantTopicsError,
+                  isSuccess: !mocks.tenantTopicsLoading && !mocks.tenantTopicsError,
+              }
+            : { data: undefined, isLoading: false, isError: false, isSuccess: false },
 }));
 
 vi.mock('../../../hooks/useConsultantsOrAdminsData', () => ({
@@ -673,6 +678,8 @@ describe('AgencyPageEdit create flow', () => {
 });
 
 const TOPIC = { id: 7, name: 'Debt counselling', status: 'ACTIVE' };
+const NO_TOPIC =
+    'Ordnen Sie zuerst mindestens ein Thema zu. Ohne Thema lässt sich die Beratungsstelle nicht aktiv schalten.';
 const CONSULTANT = { id: 1, firstname: 'Erika', lastname: 'Beispiel', email: 'erika@example.org', tenantId: '7' };
 const FOREIGN_CONSULTANT = {
     id: 2,
@@ -711,7 +718,9 @@ const goLiveWithTopicsAvailable = async (user: ReturnType<typeof userEvent.setup
 };
 
 // The full page with AntD selects takes 20-30 s on the parallel CI runner.
-describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () => {
+// ORISO-Frontend#2926 (Frank, 2026-12-11): topics are always on, and a Beratungsstelle cannot be active
+// without a topic. There is no "activate anyway" any more; the page says what is missing instead.
+describe('AgencyPageEdit activation needs a topic', { timeout: 60_000 }, () => {
     beforeEach(() => {
         mocks.mutate.mockReset();
         mocks.mutateAsync.mockReset().mockResolvedValue(undefined);
@@ -743,50 +752,60 @@ describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () =
         mocks.cardSaveOnError.mockReset();
     });
 
-    it('shows the confirm dialog and does not save when going live without a topic', async () => {
+    it('does not save a new centre that goes live without a topic and says what is missing', async () => {
         const user = setupUser();
         await goLiveWithTopicsAvailable(user);
 
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
-        const dialog = await screen.findByRole('dialog');
-        expect(within(dialog).getByText('Kein Thema ausgewählt')).toBeInTheDocument();
-        expect(
-            within(dialog).getByText('Sie haben kein Thema ausgewählt. Möchten Sie die Beratung trotzdem aktivieren?'),
-        ).toBeInTheDocument();
-        expect(mocks.mutate).not.toHaveBeenCalled();
-        expect(mocks.mutateAsync).not.toHaveBeenCalled();
-    });
-
-    it('keeps the form values and does not save when the no-topic dialog is cancelled', async () => {
-        const user = setupUser();
-        await goLiveWithTopicsAvailable(user);
-
-        fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-        const dialog = await screen.findByRole('dialog');
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
-
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(await screen.findByText(NO_TOPIC)).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(mocks.mutate).not.toHaveBeenCalled();
         expect(mocks.mutateAsync).not.toHaveBeenCalled();
         expect(screen.getByLabelText('Name')).toHaveValue('Neue Beratungsstelle');
-        expect(screen.getByRole('switch', { name: 'Sichtbar stellen' })).toBeChecked();
         expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
     });
 
-    it('saves offline:false and empty topicIds when the no-topic dialog is confirmed', async () => {
+    it('does not block a new centre when the Träger offers no topic, so no topic field is shown', async () => {
+        // AgencyService creates new centres offline anyway; without a topic field there is nothing to fix here.
         const user = setupUser();
-        await goLiveWithTopicsAvailable(user);
+        mocks.tenantTopics = [];
+        mocks.consultants = [CONSULTANT];
+        renderWithClient(<AgencyPageEdit />);
+        await fillRequiredCreateFields(user);
+        await assignConsultant(user);
+        await user.click(screen.getByRole('switch', { name: 'Sichtbar stellen' }));
+        expect(screen.queryByRole('combobox', { name: /^Themen$/ })).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-        const dialog = await screen.findByRole('dialog');
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Trotzdem aktivieren' }));
 
         await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
-        expect(mocks.mutateAsync.mock.calls[0][0]).toEqual(expect.objectContaining({ offline: false, topicIds: [] }));
+        expect(screen.queryByText(NO_TOPIC)).not.toBeInTheDocument();
     });
 
-    it('saves without a dialog when going live with a topic selected', async () => {
+    it('says a topic is missing when the service refuses the full-form save for that reason', async () => {
+        const user = setupUser();
+        mocks.tenantTopics = [];
+        mocks.consultants = [CONSULTANT];
+        mocks.mutateAsync.mockRejectedValue(
+            new Response(JSON.stringify({ field: 'offline', reason: 'AGENCY_CONTAINS_NO_TOPICS' }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json', 'X-Reason': 'AGENCY_CONTAINS_NO_TOPICS' },
+            }),
+        );
+        renderWithClient(<AgencyPageEdit />);
+        await fillRequiredCreateFields(user);
+        await assignConsultant(user);
+        await user.click(screen.getByRole('switch', { name: 'Sichtbar stellen' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+        await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText(NO_TOPIC)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+    });
+
+    it('saves a new centre that goes live with a topic selected', async () => {
         const user = setupUser();
         await goLiveWithTopicsAvailable(user);
 
@@ -799,37 +818,6 @@ describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () =
         expect(mocks.mutateAsync.mock.calls[0][0]).toEqual(
             expect.objectContaining({ offline: false, topicIds: ['7'] }),
         );
-    });
-
-    it('does not warn when an already-online agency is saved without topics', async () => {
-        const user = setupUser();
-        mocks.tenantTopics = [TOPIC];
-        mocks.consultants = [CONSULTANT];
-        mocks.agencyData = {
-            id: 282,
-            name: 'Bestehende Stelle',
-            // The tile saves all three topics together, so its required address fields must be filled.
-            postcode: '86161',
-            city: 'Augsburg',
-            offline: false,
-            topics: [],
-            tenantId: 7,
-            consultantIds: [{ value: '1', label: CONSULTANT_LABEL }],
-        };
-
-        renderWithClient(<AgencyPageEdit />);
-
-        expect(await screen.findByDisplayValue('Bestehende Stelle')).toBeInTheDocument();
-        // The create-route consultant effect forces online off on first paint. Turn it
-        // back on: this is still not an activation because initialValues.online is true.
-        const toggle = screen.getByRole('switch', { name: 'Sichtbar stellen' });
-        expect(toggle).not.toBeDisabled();
-        await user.click(toggle);
-        fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-
-        await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(1));
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(mocks.mutateAsync.mock.calls[0][0]).toEqual(expect.objectContaining({ offline: false, topicIds: [] }));
     });
 
     const renderOfflineAgencyEdit = (topics: Array<{ id: number; name: string }> = []) => {
@@ -849,145 +837,42 @@ describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () =
         return renderWithClient(<AgencyPageEdit />);
     };
 
-    it('shows the no-topic dialog before a dedicated status command', async () => {
+    it('blocks activating a centre without a topic in the status block and sends no status command', async () => {
         const user = setupUser();
         renderOfflineAgencyEdit();
-        await startStatusActivation(user);
-        expect(await screen.findByRole('dialog')).toBeInTheDocument();
-        expect(statusWrites()).toHaveLength(0);
-        expect(mocks.mutate).not.toHaveBeenCalled();
-    });
-
-    it('keeps status editing and sends no PUT when no-topic activation is cancelled', async () => {
-        const user = setupUser();
-        renderOfflineAgencyEdit();
-        await startStatusActivation(user);
-        const dialog = await screen.findByRole('dialog');
-        await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(statusWrites()).toHaveLength(0);
-        expect(mocks.mutate).not.toHaveBeenCalled();
-        expect(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' })).toBeChecked();
-        expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false');
-        expect(within(screen.getByTestId('entity-status-save')).getByRole('button')).toBeEnabled();
-    });
-
-    it('confirms no-topic activation through a narrow status PUT and authoritative readback', async () => {
-        const user = setupUser();
-        renderOfflineAgencyEdit();
-        await startStatusActivation(user);
-        const dialog = await screen.findByRole('dialog');
-        await user.click(within(dialog).getByRole('button', { name: 'Trotzdem aktivieren' }));
-        await waitFor(() =>
-            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
-        );
-        expect(statusWrites()).toHaveLength(1);
-        expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: true });
-        expect(mocks.mutate).not.toHaveBeenCalled();
-    });
-
-    it('defers activation while offered topics load, then requires confirmation before any status PUT', async () => {
-        const user = setupUser();
-        mocks.tenantTopicsLoading = true;
-        const page = renderOfflineAgencyEdit();
         await waitFor(() =>
             expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
         );
         await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
         await user.click(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' }));
+
         const save = within(screen.getByTestId('entity-status-save')).getByRole('button');
         expect(save).toBeDisabled();
-        expect(screen.getByTestId('entity-status-activation-blocked')).toHaveTextContent(
-            'entityStatus.activationTopicsLoading',
-        );
+        expect(screen.getByTestId('entity-status-activation-blocked')).toHaveTextContent(NO_TOPIC);
         await user.click(save);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(statusWrites()).toHaveLength(0);
-        mocks.tenantTopicsLoading = false;
-        page.rerender(<AgencyPageEdit />);
-        await waitFor(() => expect(save).toBeEnabled());
-        await user.click(save);
-        const dialog = await screen.findByRole('dialog');
-        expect(statusWrites()).toHaveLength(0);
-        await user.click(within(dialog).getByRole('button', { name: 'Trotzdem aktivieren' }));
-        await waitFor(() =>
-            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
-        );
-        expect(statusWrites()).toHaveLength(1);
+        expect(mocks.mutate).not.toHaveBeenCalled();
     });
 
-    it('keeps activation blocked with an explicit topics error until the lookup recovers', async () => {
+    it('blocks the same way while the offered topics are still loading', async () => {
         const user = setupUser();
-        mocks.tenantTopicsError = true;
-        const page = renderOfflineAgencyEdit();
+        mocks.tenantTopicsLoading = true;
+        renderOfflineAgencyEdit();
         await waitFor(() =>
             expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
         );
         await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
         await user.click(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' }));
+
         expect(within(screen.getByTestId('entity-status-save')).getByRole('button')).toBeDisabled();
-        expect(screen.getByTestId('entity-status-activation-blocked')).toHaveTextContent(
-            'entityStatus.activationTopicsError',
-        );
+        expect(screen.getByTestId('entity-status-activation-blocked')).toHaveTextContent(NO_TOPIC);
         expect(statusWrites()).toHaveLength(0);
-        mocks.tenantTopicsError = false;
-        page.rerender(<AgencyPageEdit />);
-        await waitFor(() => expect(within(screen.getByTestId('entity-status-save')).getByRole('button')).toBeEnabled());
     });
 
-    it('allows pausing an active centre while topics are still loading', async () => {
+    it('activates a centre with a persisted topic, even while the offered topics are still loading', async () => {
         const user = setupUser();
         mocks.tenantTopicsLoading = true;
-        mocks.statusOwnActive = true;
-        mocks.tenantTopicsLoading = true;
-        renderOfflineAgencyEdit();
-        await waitFor(() =>
-            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
-        );
-        await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
-        await user.click(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' }));
-        await user.click(within(screen.getByTestId('entity-status-save')).getByRole('button'));
-        await waitFor(() =>
-            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
-        );
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: false });
-    });
-
-    it('does not ask again for an unchanged active own status even when ordinary metadata is stale', async () => {
-        const user = setupUser();
-        mocks.statusOwnActive = true;
-        mocks.tenantTopicsLoading = true;
-        renderOfflineAgencyEdit();
-        await waitFor(() =>
-            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
-        );
-        expect(mocks.agencyData.offline).toBe(true);
-        await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
-        await user.click(within(screen.getByTestId('entity-status-save')).getByRole('button'));
-        await waitFor(() => expect(screen.getByTestId('entity-status-edit')).toBeInTheDocument());
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(statusWrites()).toHaveLength(1);
-        expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: true });
-        expect(mocks.mutate).not.toHaveBeenCalled();
-    });
-
-    it('cancels approval when navigation selects another centre and never sends a stale status command', async () => {
-        const user = setupUser();
-        const page = renderOfflineAgencyEdit();
-        await startStatusActivation(user);
-        expect(await screen.findByRole('dialog')).toBeInTheDocument();
-        mocks.routeId = '283';
-        mocks.agencyData = { ...mocks.agencyData, id: 283, name: 'Andere Stelle' };
-        page.rerender(<AgencyPageEdit />);
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        await waitFor(() => expect(screen.getByTestId('entity-status-context')).toHaveTextContent('Andere Stelle'));
-        expect(statusWrites()).toHaveLength(0);
-        expect(mocks.mutate).not.toHaveBeenCalled();
-        expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false');
-    });
-
-    it('writes status without a dialog when the centre already has a persisted topic', async () => {
-        const user = setupUser();
         renderOfflineAgencyEdit([{ id: 7, name: 'Debt counselling' }]);
         await startStatusActivation(user);
         await waitFor(() =>
@@ -997,6 +882,71 @@ describe('AgencyPageEdit no-topic activation confirm', { timeout: 60_000 }, () =
         expect(statusWrites()).toHaveLength(1);
         expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: true });
         expect(mocks.mutate).not.toHaveBeenCalled();
+    });
+
+    it('allows pausing an active centre without a topic', async () => {
+        const user = setupUser();
+        mocks.statusOwnActive = true;
+        renderOfflineAgencyEdit();
+        await waitFor(() =>
+            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
+        );
+        await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
+        await user.click(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' }));
+        await user.click(within(screen.getByTestId('entity-status-save')).getByRole('button'));
+        await waitFor(() =>
+            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
+        );
+        expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: false });
+    });
+
+    it('does not block an unchanged active own status even when ordinary metadata is stale', async () => {
+        const user = setupUser();
+        mocks.statusOwnActive = true;
+        renderOfflineAgencyEdit();
+        await waitFor(() =>
+            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'true'),
+        );
+        expect(mocks.agencyData.offline).toBe(true);
+        await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
+        await user.click(within(screen.getByTestId('entity-status-save')).getByRole('button'));
+        await waitFor(() => expect(screen.getByTestId('entity-status-edit')).toBeInTheDocument());
+        expect(statusWrites()).toHaveLength(1);
+        expect(JSON.parse(statusWrites()[0][0].bodyData)).toEqual({ active: true });
+    });
+
+    it('offers no clear button on the topic, so a save cannot delete the department and its legal texts', async () => {
+        // ORISO-Admin#1769: a cleared topic was sent as topicIds=[]. AgencyService then deleted the
+        // agency_topic row, and with it the department's Impressum and Datenschutzerklärung.
+        const user = setupUser();
+        mocks.routeId = '282';
+        mocks.tenantTopics = [TOPIC];
+        mocks.hasConsultants = true;
+        mocks.agencyData = {
+            id: 282,
+            name: 'Bestehende Stelle',
+            postcode: '10115',
+            city: 'Berlin',
+            offline: true,
+            topics: [TOPIC],
+            tenantId: 7,
+        };
+        const sentBodies: Record<string, unknown>[] = [];
+        mocks.mutate.mockImplementation((data) => {
+            sentBodies.push(data);
+        });
+        renderWithClient(<AgencyPageEdit />);
+
+        const topicField = await screen.findByRole('combobox', { name: /^Themen$/ });
+        const topicSelect = topicField.closest('.MuiAutocomplete-root') as HTMLElement;
+        await waitFor(() => expect(within(topicSelect).getByText('Debt counselling')).toBeInTheDocument());
+        expect(within(topicSelect).queryByTitle('Clear')).not.toBeInTheDocument();
+
+        // Emptying the text box does not remove the stored topic either.
+        await user.clear(topicField);
+        fireEvent.click(screen.getByRole('button', { name: 'Allgemeine Informationen save' }));
+        await waitFor(() => expect(sentBodies).toHaveLength(1));
+        expect(normalizeTopicIds(sentBodies[0].topicIds)).not.toEqual([]);
     });
 });
 
@@ -1497,5 +1447,72 @@ describe('AgencyPageEdit live-chat further counselling', () => {
         await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
         // Not sent, so useAgencyUpdate keeps the stored value (see its test) instead of overwriting it.
         expect(savedSettings()?.[FIELD]).toBeUndefined();
+    });
+});
+
+describe('AgencyPageEdit activation without any active topic', { timeout: 60_000 }, () => {
+    const NO_ACTIVE_TOPIC =
+        'Es gibt noch kein aktives Thema. Bitten Sie Ihre Plattform-Administration, ein Thema anzulegen oder zu aktivieren. Danach ordnen Sie es der Beratungsstelle zu und schalten sie aktiv.';
+
+    beforeEach(() => {
+        mocks.mutate.mockReset();
+        mocks.routeId = '282';
+        mocks.hasConsultants = true;
+        mocks.userRoles = {
+            hasRole: () => true,
+            isSuperAdmin: false,
+            isTechnicalAccount: false,
+            isTenantScopedAdmin: true,
+            roles: [],
+            tenantId: 7,
+        };
+        mocks.agencyData = {
+            id: 282,
+            name: 'Bestehende Stelle',
+            postcode: '10115',
+            city: 'Berlin',
+            offline: true,
+            topics: [],
+            tenantId: 7,
+        };
+    });
+
+    const blockedActivationText = async () => {
+        const user = setupUser();
+        renderWithClient(<AgencyPageEdit />);
+        await waitFor(() =>
+            expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false'),
+        );
+        await user.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
+        await user.click(screen.getByRole('switch', { name: 'Aktiv (eigener Status)' }));
+        expect(within(screen.getByTestId('entity-status-save')).getByRole('button')).toBeDisabled();
+        return screen.getByTestId('entity-status-activation-blocked').textContent;
+    };
+
+    it('says to ask the platform administration when no active topic exists', async () => {
+        mocks.tenantTopics = [];
+        expect(await blockedActivationText()).toBe(NO_ACTIVE_TOPIC);
+        expect(statusWrites()).toHaveLength(0);
+    });
+
+    it('keeps asking to assign a topic when the Träger offers one but the centre has none selected', async () => {
+        mocks.tenantTopics = [TOPIC];
+        expect(await blockedActivationText()).toBe(NO_TOPIC);
+    });
+
+    // Review (high): the shared topic query turns a failing topic service into [], which must not read as
+    // "this Träger has no topic".
+    it('keeps the general message when the topic service failed', async () => {
+        mocks.tenantTopics = [];
+        mocks.tenantTopicsError = true;
+        expect(await blockedActivationText()).toBe(NO_TOPIC);
+    });
+
+    // Review (high): the topic endpoint answers for the signed-in tenant, not for the centre's Träger.
+    it('keeps the general message for an admin signed in to another Träger', async () => {
+        mocks.tenantTopics = [];
+        mocks.userRoles = { ...mocks.userRoles, isSuperAdmin: true, isTenantScopedAdmin: false, tenantId: 0 };
+        mocks.searchTenantData.mockResolvedValue({ data: [{ id: 7, name: 'Caritas Augsburg' }] });
+        expect(await blockedActivationText()).toBe(NO_TOPIC);
     });
 });

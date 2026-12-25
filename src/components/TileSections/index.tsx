@@ -14,6 +14,8 @@ interface TileSectionProps {
     /** Unique within the page; names the group for screen readers. */
     id: string;
     title: string;
+    /** A small monochrome icon before the title, for panels that stand for one topic each (ADR-049 D8). */
+    icon?: ReactNode;
     /** Sits right of the title, e.g. a small help button. */
     titleAction?: ReactNode;
     /** One sentence under the title. */
@@ -39,6 +41,7 @@ interface TileSectionProps {
 const TileSection = ({
     id,
     title,
+    icon,
     titleAction,
     note,
     footer,
@@ -72,6 +75,11 @@ const TileSection = ({
         >
             <div className={styles.main}>
                 <div className={styles.heading} data-tour-target={`section-${id}-head`}>
+                    {icon && (
+                        <span className={styles.icon} aria-hidden>
+                            {icon}
+                        </span>
+                    )}
                     <h3 className={collapsible ? styles.collapsibleHeading : undefined}>
                         {collapsible ? (
                             <button

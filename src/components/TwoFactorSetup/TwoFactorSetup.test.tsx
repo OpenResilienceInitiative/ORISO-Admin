@@ -1,11 +1,14 @@
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TwoFactorSetup } from './TwoFactorSetup';
 import { TwoFactorType } from '../../enums/TwoFactorType';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { UserData } from '../../types/user';
+import { UserRole } from '../../enums/UserRole';
+import { setStoryAuth } from '../../utils/storybook/adminStoryDecorators';
+import { clearSessionTokens } from '../../api/auth/tokenSessionStore';
 
 const mocks = vi.hoisted(() => ({
     updateOrSetTwoFactorAuth: vi.fn(),
@@ -95,6 +98,29 @@ describe('TwoFactorSetup (profile context)', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('twoFactorSetup.otp.invalid');
     });
 
+    afterEach(clearSessionTokens);
+
+    it('lets a statistics reader register an authenticator without offering email enrollment', async () => {
+        setStoryAuth([UserRole.StatisticsReader]);
+        const user = userEvent.setup({ delay: null });
+        render(<TwoFactorSetup context="profile" required />);
+
+        expect(screen.getByTestId('totp-secret')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('radio', { name: 'twoFactorAuth.activate.radio.label.email' }),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'twoFactorSetup.email.send' })).not.toBeInTheDocument();
+
+        await user.type(screen.getByLabelText('twoFactorSetup.otp.label'), '123456');
+        await user.click(screen.getByRole('button', { name: 'twoFactorSetup.submit' }));
+
+        expect(mocks.updateOrSetTwoFactorAuth).toHaveBeenCalledWith(
+            { twoFactorType: TwoFactorType.App, otp: '123456', secret: 'secret' },
+            expect.any(Object),
+        );
+        expect(mocks.setEmailForActivationCode).not.toHaveBeenCalled();
+    });
+
     it('sends the email code to the account address and activates email with the entered code', async () => {
         mocks.setEmailForActivationCode.mockImplementation((_email, { onSuccess }) => onSuccess());
         const user = userEvent.setup({ delay: null });
@@ -146,13 +172,77 @@ describe('TwoFactorSetup (profile context)', () => {
         expect(screen.queryByText('twoFactorSetup.title')).not.toBeInTheDocument();
     });
 
-    it('deactivates active optional 2FA from the switch', async () => {
+    it('asks for the password and a current app code before switching 2FA off (Admin#940)', async () => {
         userData.twoFactorAuth.isActive = true;
+        mocks.deleteTwoFactorAuth.mockImplementation((_values, options) => options.onSuccess('removed'));
         const user = userEvent.setup({ delay: null });
         render(<TwoFactorSetup context="profile" />);
 
         await user.click(screen.getByRole('switch'));
-        expect(mocks.deleteTwoFactorAuth).toHaveBeenCalledTimes(1);
+        expect(mocks.deleteTwoFactorAuth).not.toHaveBeenCalled();
         expect(screen.queryByText('twoFactorSetup.title')).not.toBeInTheDocument();
+
+        await user.type(screen.getByLabelText('twoFactorRemove.password.label'), 'placeholder');
+        await user.type(screen.getByLabelText('twoFactorSetup.otp.label'), '123456');
+        await user.click(screen.getByRole('button', { name: 'twoFactorRemove.submit' }));
+
+        await waitFor(() =>
+            expect(mocks.deleteTwoFactorAuth).toHaveBeenCalledWith(
+                { password: 'placeholder', otp: '123456' },
+                expect.any(Object),
+            ),
+        );
+        await waitFor(() => expect(screen.queryByLabelText('twoFactorRemove.password.label')).not.toBeInTheDocument());
+    });
+
+    it('sends a code first for an e-mail factor, then removes it with that code', async () => {
+        userData.twoFactorAuth.isActive = true;
+        userData.twoFactorAuth.type = TwoFactorType.Email;
+        mocks.deleteTwoFactorAuth
+            .mockImplementationOnce((_values, options) => options.onSuccess('code-sent'))
+            .mockImplementationOnce((_values, options) => options.onSuccess('removed'));
+        const user = userEvent.setup({ delay: null });
+        render(<TwoFactorSetup context="profile" />);
+
+        await user.click(screen.getByRole('switch'));
+        expect(screen.queryByLabelText('twoFactorSetup.otp.label')).not.toBeInTheDocument();
+        await user.type(screen.getByLabelText('twoFactorRemove.password.label'), 'placeholder');
+        await user.click(screen.getByRole('button', { name: 'twoFactorRemove.sendCode' }));
+
+        await waitFor(() =>
+            expect(mocks.deleteTwoFactorAuth).toHaveBeenCalledWith(
+                { password: 'placeholder', otp: '' },
+                expect.any(Object),
+            ),
+        );
+        expect(await screen.findByText('twoFactorSetup.email.sent')).toBeInTheDocument();
+
+        await user.type(screen.getByLabelText('twoFactorSetup.otp.label'), '654321');
+        await user.click(screen.getByRole('button', { name: 'twoFactorRemove.submit' }));
+        await waitFor(() =>
+            expect(mocks.deleteTwoFactorAuth).toHaveBeenLastCalledWith(
+                { password: 'placeholder', otp: '654321' },
+                expect.any(Object),
+            ),
+        );
+    });
+
+    it.each([
+        [new Error(FETCH_ERRORS.BAD_REQUEST), 'twoFactorRemove.error.invalid'],
+        [new Response(null, { status: 429 }), 'twoFactorRemove.error.locked'],
+        [new Response(null, { status: 500 }), 'twoFactorRemove.error.service'],
+    ])('keeps 2FA and explains a refused removal (%s)', async (failure, message) => {
+        userData.twoFactorAuth.isActive = true;
+        mocks.deleteTwoFactorAuth.mockImplementation((_values, options) => options.onError(failure));
+        const user = userEvent.setup({ delay: null });
+        render(<TwoFactorSetup context="profile" />);
+
+        await user.click(screen.getByRole('switch'));
+        await user.type(screen.getByLabelText('twoFactorRemove.password.label'), 'placeholder');
+        await user.type(screen.getByLabelText('twoFactorSetup.otp.label'), '000000');
+        await user.click(screen.getByRole('button', { name: 'twoFactorRemove.submit' }));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.getByLabelText('twoFactorRemove.password.label')).toBeInTheDocument();
     });
 });

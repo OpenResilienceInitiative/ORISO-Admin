@@ -1,0 +1,162 @@
+// A picture of the app's chat in the Träger's colours (product owner, 11 Dec). Every colour is an M3
+// role that ThemePreviewMock puts on `.mock` from computeOrisoPalette; nothing reads Admin tokens.
+.mock {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    background: var(--m3-surface);
+    color: var(--m3-on-surface);
+    font-family: var(--m3-body-font-family);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    pointer-events: none;
+    user-select: none;
+}
+
+.appBar {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--m3-primary);
+    color: var(--m3-on-primary);
+    gap: 8px;
+}
+
+.appBarAvatar {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    border: 2px solid var(--m3-on-primary);
+    border-radius: 50%;
+}
+
+.appBarTitle {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.conversation {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--m3-outline-variant);
+    border-left: 4px solid var(--m3-primary);
+    background: var(--m3-surface-container-low);
+    gap: 8px;
+}
+
+.conversationAvatar {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--m3-primary-container);
+    color: var(--m3-on-primary-container);
+    font-weight: 700;
+}
+
+.conversationText {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.conversationName {
+    font-weight: 700;
+}
+
+.conversationLast {
+    overflow: hidden;
+    color: var(--m3-on-surface-variant);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.unreadBadge {
+    display: inline-flex;
+    min-width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--m3-primary);
+    color: var(--m3-on-primary);
+    font-size: 0.625rem;
+    font-weight: 700;
+}
+
+.messages {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding: 12px 10px;
+    background: var(--m3-surface-container);
+    gap: 8px;
+}
+
+.bubble {
+    max-width: 80%;
+    padding: 7px 10px;
+    border-radius: 12px;
+    margin: 0;
+}
+
+.bubbleOther {
+    align-self: flex-start;
+    background: var(--m3-surface-container-high);
+    border-bottom-left-radius: 4px;
+    color: var(--m3-on-surface);
+}
+
+.bubbleOwn {
+    align-self: flex-end;
+    background: var(--m3-primary-container);
+    border-bottom-right-radius: 4px;
+    color: var(--m3-on-primary-container);
+}
+
+.signalChip {
+    align-self: flex-end;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: var(--m3-error);
+    color: var(--m3-on-error);
+    font-size: 0.625rem;
+    font-weight: 700;
+}
+
+.composer {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-top: 1px solid var(--m3-outline-variant);
+    background: var(--m3-surface);
+    gap: 6px;
+}
+
+.textField {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--m3-outline);
+    border-radius: 16px;
+    color: var(--m3-on-surface-variant);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.primaryButton {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-radius: 16px;
+    background: var(--m3-primary);
+    color: var(--m3-on-primary);
+    font-weight: 700;
+}

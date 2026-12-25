@@ -129,6 +129,30 @@ describe('SmtpSettings (write-only password, #730)', () => {
         expect(sent.settings.smtp.host).toBe('smtp.tenant.org');
     });
 
+    // The e-mail accent colour comes from the Träger's dark accent (Farben), never from a
+    // second colour in the mail-server tile (Frank, 11 Dec; ORISO-Frontend#2926).
+    it('has no own e-mail accent colour field', () => {
+        mocks.tenantData.settings.smtp.emailThemeColor = '#0f3b8f';
+        renderCard();
+
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+
+        expect(screen.queryByText('tenants.appSettings.smtp.emailThemeColor')).not.toBeInTheDocument();
+        expect(screen.queryByDisplayValue(/0f3b8f/i)).not.toBeInTheDocument();
+    });
+
+    it('never sends an e-mail accent colour for an own server', async () => {
+        mocks.tenantData.settings.smtp.emailThemeColor = '#0f3b8f';
+        renderCard();
+
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        fireEvent.change(passwordInput(), { target: { value: 'rotated-secret' } });
+        fireEvent.click(screen.getByText('card.edit.save'));
+
+        await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
+        expect(mocks.mutate.mock.calls[0][0].settings.smtp).not.toHaveProperty('emailThemeColor');
+    });
+
     it('sends the newly typed password on save', async () => {
         renderCard();
 
@@ -151,7 +175,7 @@ describe('SmtpSettings (write-only password, #730)', () => {
         await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
         const sent = mocks.mutate.mock.calls[0][0];
         expect(sent.settings.smtpMode).toBe('PLATFORM');
-        expect(sent.settings.smtp).toEqual({ enabled: false, emailThemeColor: '#0f3b8f' });
+        expect(sent.settings.smtp).toEqual({ enabled: false });
         expect(JSON.stringify(sent.settings.smtp)).not.toContain('smtp.tenant.org');
         expect(JSON.stringify(sent.settings.smtp)).not.toContain('tenant-user');
         expect(JSON.stringify(sent.settings)).not.toContain('global.example.org');
@@ -172,12 +196,9 @@ describe('SmtpSettings (write-only password, #730)', () => {
         await waitFor(() => expect(mocks.mutate).toHaveBeenCalledTimes(1));
         expect(mocks.mutate.mock.calls[0][0].settings).toMatchObject({
             smtpMode: 'PLATFORM',
-            smtp: { enabled: false, emailThemeColor: '#0f3b8f' },
+            smtp: { enabled: false },
         });
-        expect(mocks.mutate.mock.calls[0][0].settings.smtp).toEqual({
-            enabled: false,
-            emailThemeColor: '#0f3b8f',
-        });
+        expect(mocks.mutate.mock.calls[0][0].settings.smtp).toEqual({ enabled: false });
         expect(screen.queryByText('tenants.appSettings.smtp.port.invalid')).not.toBeInTheDocument();
     });
 

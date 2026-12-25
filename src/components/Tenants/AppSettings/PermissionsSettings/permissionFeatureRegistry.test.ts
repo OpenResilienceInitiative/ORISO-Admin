@@ -142,11 +142,11 @@ describe.each(FEATURES)('effective value contract for %s', (field) => {
 describe('single writer for permission features', () => {
     it('a changed feature becomes an own policy and leaves the settings write', () => {
         const { rest, changed } = splitPermissionFeatureWrites(
-            { featureSupervisionEnabled: false, featureTopicsEnabled: true },
+            { featureSupervisionEnabled: false, featureStatisticsEnabled: true },
             { featureSupervisionEnabled: true },
             { featureSupervisionEnabled: suggestion(true) },
         );
-        expect(rest).toEqual({ featureTopicsEnabled: true });
+        expect(rest).toEqual({ featureStatisticsEnabled: true });
         expect(changed).toEqual({ featureSupervisionEnabled: { value: false, mode: 'SUGGESTED', inherited: false } });
     });
 

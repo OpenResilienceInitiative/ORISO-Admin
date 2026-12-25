@@ -4,7 +4,7 @@
     padding-bottom: 24px;
 }
 
-/* ── Table card: toolbar + table on one surface ──────────────────────────── */
+/* Table card: toolbar + table on one surface */
 .card {
     position: relative;
     padding: 8px;
@@ -97,7 +97,7 @@
     transform: rotate(180deg);
 }
 
-/* ── Filter chips (replace the summary tiles) ────────────────────────────── */
+/* Filter chips (replace the summary tiles) */
 .chips {
     display: flex;
     flex-wrap: wrap;
@@ -158,7 +158,7 @@
     flex: none;
 }
 
-/* ── Table inside the card (board-scoped overrides of the shared DataTable) ─ */
+/* Table inside the card (board-scoped overrides of the shared DataTable) */
 .tableArea {
     position: relative;
 }
@@ -240,7 +240,7 @@
     font: 400 0.6875rem/1rem var(--m3-body-font-family);
 }
 
-/* ── Identity cell ───────────────────────────────────────────────────────── */
+/* Identity cell */
 .identity {
     display: flex;
     flex-direction: column;
@@ -286,7 +286,7 @@
     letter-spacing: 0.5px;
 }
 
-/* ── Meta / status cells ─────────────────────────────────────────────────── */
+/* Meta / status cells */
 .date {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -346,6 +346,21 @@
     display: flex;
     width: fit-content;
     margin-top: 4px;
+}
+
+/* A held contract confirmation opens its actions: the chip is a button. */
+.confirmationAction {
+    min-height: 24px;
+    cursor: pointer;
+
+    &:hover {
+        background: color-mix(in srgb, var(--m3-error, #b1005e) 18%, var(--m3-surface-container-low, #f6f3f3));
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--m3-error, #b1005e);
+        outline-offset: 2px;
+    }
 }
 
 /* Same height, border and type as `.roleChip`, so a counsellor row is no taller than any other. */
@@ -463,7 +478,7 @@
     font: 400 0.75rem/1rem var(--m3-body-font-family);
 }
 
-/* ── Actions ─────────────────────────────────────────────────────────────── */
+/* Actions */
 .actions {
     display: inline-flex;
     gap: 2px;
@@ -483,7 +498,7 @@
     display: none;
 }
 
-/* ── Empty state ─────────────────────────────────────────────────────────── */
+/* Empty state */
 .empty {
     display: flex;
     max-width: 420px;
@@ -528,7 +543,7 @@
     text-align: center;
 }
 
-/* ── Short list: hint row and fading stand-in rows ───────────────────────── */
+/* Short list: hint row and fading stand-in rows */
 .hint {
     display: flex;
     align-items: center;

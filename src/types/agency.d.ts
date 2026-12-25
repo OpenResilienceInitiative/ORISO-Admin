@@ -86,6 +86,10 @@ export interface AgencyData {
     ownActive?: boolean;
     tenantActive?: boolean | null;
     restrictions?: string[];
+    /** ORISO-Frontend#3068: own texts the centre has not published for at least one topic. */
+    missingLegalTexts?: ('PRIVACY' | 'IMPRINT' | 'CONSENT')[];
+    /** Topics hidden from advice seekers because one of these texts is missing. */
+    legallyBlockedTopicIds?: number[];
     online: boolean;
     postcode: string;
     street?: string;

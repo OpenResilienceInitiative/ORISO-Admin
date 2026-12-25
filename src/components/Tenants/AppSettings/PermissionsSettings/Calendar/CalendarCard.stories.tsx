@@ -203,12 +203,6 @@ export const English: Story = {
     },
 };
 
-/** Phone width (390px): nothing overlaps, every label and sentence wraps inside the tile. */
-export const Phone390: Story = {
-    args: { initial: SERVED_DEFAULT },
-    globals: { viewport: { value: 'phone', isRotated: false } },
-};
-
 /** Personal dark scheme, platform admin: card, lock and menu button use the shared tokens. */
 export const Dark: Story = {
     args: {

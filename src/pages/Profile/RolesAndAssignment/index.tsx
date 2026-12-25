@@ -15,16 +15,16 @@ const ROLE_LABEL_KEYS: Record<string, string> = {
     [UserRole.RestrictedAgencyAdmin]: 'profile.roles.role.restrictedAgencyAdmin',
     [UserRole.TopicAdmin]: 'profile.roles.role.topicAdmin',
     [UserRole.UserAdmin]: 'profile.roles.role.userAdmin',
+    [UserRole.StatisticsReader]: 'profile.roles.role.statisticsReader',
     [CONSULTANT_ROLE]: 'profile.roles.role.consultant',
 };
 
 /**
- * Read-only overview of the roles the signed-in account holds. Roles are granted by the
- * Träger administration, so there is nothing to edit here.
+ * Read-only overview of the roles assigned to the signed-in account.
  */
 export const RolesAndAssignment = () => {
     const { t } = useTranslation();
-    const { roles, isSuperAdmin } = useUserRoles();
+    const { roles, isSuperAdmin, isStatisticsReader } = useUserRoles();
 
     const labelKeys = isSuperAdmin
         ? ['profile.roles.role.platformAdmin']
@@ -33,7 +33,7 @@ export const RolesAndAssignment = () => {
     return (
         <Card
             titleKey="profile.roles.title"
-            subTitleKey="profile.roles.subtitle"
+            subTitleKey={isStatisticsReader ? 'profile.roles.subtitle.statisticsReader' : 'profile.roles.subtitle'}
             headerIcon={<RolesIcon />}
             dataTestId="profile-roles-card"
         >

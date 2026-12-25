@@ -172,10 +172,6 @@ export const Tablet820: Story = {
     },
 };
 
-export const Desktop1440: Story = {
-    globals: { viewport: { value: 'desktop', isRotated: false } },
-};
-
 export const English: Story = {
     beforeEach: async () => {
         const previousLanguage = i18n.language;

@@ -1,5 +1,8 @@
 import routePathNames from '../appConfig';
 import { runtimeConfig } from '../config/runtimeConfig';
+import { canOpenTenantLegalSettings } from './agencyAdminLanding';
+import type { HasRoleFn } from './caseHandoverAccess';
+import { canReadDeletionRules } from './deletionRulesAccess';
 import { PermissionAction } from '../enums/PermissionAction';
 import { Resource } from '../enums/Resource';
 
@@ -15,6 +18,8 @@ type SettingsTabsContext = {
     shouldShowThemeSettings: boolean;
     can: (action: PermissionAction | PermissionAction[], resource: Resource) => boolean;
     isTenantSettingsEditEnabled: boolean;
+    /** Needed for the role-bound tabs: the deletion rules, and no Träger legal tab for agency admins. */
+    hasRole?: HasRoleFn;
 };
 
 const compactTabs = (tabs: Array<SettingsTab | false | null | undefined>): SettingsTab[] =>
@@ -26,6 +31,7 @@ export const getSettingsTabs = ({
     shouldShowThemeSettings,
     can,
     isTenantSettingsEditEnabled,
+    hasRole = () => false,
 }: SettingsTabsContext): SettingsTab[] => {
     const base = routePathNames.themeSettings;
 
@@ -85,7 +91,8 @@ export const getSettingsTabs = ({
     // Tenant / Träger tab order per Figma Admin.ORISO node 465-27854, level 2:
     // Stammdaten & Mehr · Erscheinungsbild · Rechtliches · Email Server · Funktionszugriff.
     // `app-settings` ("Weitere", ORISO-Admin#1577: same name on every level and domain) is not in
-    // the design but holds topics and counsellor statistics, so it trails the designed set (#58).
+    // the design but holds counsellor statistics and the agency-link label, so it trails the designed set
+    // (#58). Topics are always on and have no switch there (ORISO-Frontend#2926).
     return compactTabs([
         shouldShowThemeSettings &&
             can(PermissionAction.Update, Resource.Tenant) && {
@@ -99,7 +106,10 @@ export const getSettingsTabs = ({
                 titleKey: 'settings.subhead.view',
                 iconName: 'appearance',
             },
-        (can(PermissionAction.Read, Resource.LegalText) || can(PermissionAction.Update, Resource.LegalText)) && {
+        canOpenTenantLegalSettings(
+            can(PermissionAction.Read, Resource.LegalText) || can(PermissionAction.Update, Resource.LegalText),
+            hasRole,
+        ) && {
             to: `${base}/legal`,
             titleKey: 'settings.subhead.legal',
             iconName: 'legal',
@@ -126,6 +136,11 @@ export const getSettingsTabs = ({
                 titleKey: 'tenants.edit.tabs.appSettings',
                 iconName: 'functionalities',
             },
+        canReadDeletionRules(isSuperAdmin, hasRole) && {
+            to: `${base}/deletion`,
+            titleKey: 'globalSettings.deletion.title',
+            iconName: 'deletion',
+        },
     ]);
 };
 

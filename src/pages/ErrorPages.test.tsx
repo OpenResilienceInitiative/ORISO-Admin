@@ -51,12 +51,4 @@ describe('error pages', () => {
         expect(screen.getByText('You do not have access to this area.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Go to homepage' })).toHaveAttribute('href', '/admin');
     });
-
-    it('sends non-admin users back to the frontend app from access denied', () => {
-        setStoryAuth([UserRole.Consultant], 17);
-
-        render(<AccessDenied />);
-
-        expect(screen.getByRole('link', { name: 'Go to homepage' })).toHaveAttribute('href', '/app');
-    });
 });

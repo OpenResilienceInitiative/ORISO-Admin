@@ -4,8 +4,9 @@ import {
     type InviteEmailPreviewDTO,
     type InviteEmailPreviewParams,
 } from '../api/accountInvites/accountInvites';
+import { inviteEmailPreviewKey } from './inviteEmailPreviewCache';
 
-export const INVITE_EMAIL_PREVIEW_KEY = 'invite-email-preview';
+export { INVITE_EMAIL_PREVIEW_KEY, invalidateInviteEmailPreviews } from './inviteEmailPreviewCache';
 
 /**
  * Loads the branded invite mail exactly as the dispatcher renders it (ORISO-UserService#914).
@@ -16,13 +17,7 @@ export const INVITE_EMAIL_PREVIEW_KEY = 'invite-email-preview';
  */
 export const useInviteEmailPreview = (params: InviteEmailPreviewParams = {}, enabled = true) =>
     useQuery<InviteEmailPreviewDTO>({
-        queryKey: [
-            INVITE_EMAIL_PREVIEW_KEY,
-            params.templateId ?? null,
-            params.kind ?? null,
-            params.tenantId ?? null,
-            params.language ?? null,
-        ],
+        queryKey: inviteEmailPreviewKey(params),
         queryFn: () => getInviteEmailPreview(params),
         enabled,
         retry: false,

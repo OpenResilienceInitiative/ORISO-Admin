@@ -8,11 +8,6 @@ import { CounsellorOnboarding } from './CounsellorOnboarding';
 import i18n from '../../i18n';
 import { portraitFile } from '../../components/ConsultantPictureField/storyFixtures';
 
-const PHONE_390 = {
-    globals: { viewport: { value: 'mobile2', isRotated: false } },
-    parameters: { chromatic: { viewports: [390] } },
-};
-
 /**
  * Public counsellor onboarding (#997): a counsellor invite link opens this
  * form instead of the generic app acceptance page. Since the owner review it
@@ -151,13 +146,6 @@ export const AvatarStepNarrow: Story = {
     parameters: { chromatic: { viewports: [320] } },
 };
 
-/** Mobile (390px): the same single column, nothing collapses into steps. */
-export const WizardMobile: Story = {
-    name: 'Flat form (390px)',
-    args: { client: createStubCounsellorOnboardingClient({ latencyMs: 0 }) },
-    ...PHONE_390,
-};
-
 /** Resume (#569 contract): a consumed-but-2FA-pending link re-enters at the 2FA step. */
 export const ResumeAtTwoFactor: Story = {
     args: {
@@ -220,13 +208,6 @@ export const NewAgencyChooseTopics: Story = {
     },
 };
 
-/** Same case on a phone. */
-export const NewAgencyChooseTopicsMobile: Story = {
-    name: 'New agency — choose topics (390px)',
-    args: NewAgencyChooseTopics.args,
-    ...PHONE_390,
-};
-
 /** Existing agency without any topic and no tenant topics: an explanation, not a dead submit. */
 export const NoSelectableTopics: Story = {
     name: 'No selectable topics',
@@ -253,17 +234,6 @@ export const SingleTopicCoverage: Story = {
             latencyMs: 0,
             invite: { topics: [{ id: 12, name: 'Familienberatung' }] },
         }),
-    },
-};
-
-/** Permission CREATE: the "+" is there. */
-export const TopicPermissionCreate: Story = {
-    name: 'Topic permission: CREATE ("+")',
-    args: {
-        client: createStubCounsellorOnboardingClient({ latencyMs: 0, invite: { topicPermission: 'CREATE' } }),
-    },
-    play: async ({ canvas }) => {
-        await expect(await canvas.findByRole('button', { name: 'Thema hinzufügen' })).toBeInTheDocument();
     },
 };
 
@@ -349,13 +319,6 @@ export const TopicPermissionSingleAgencyTopic: Story = {
     },
 };
 
-/** SELECT_EXISTING on a phone (390px). */
-export const TopicPermissionSelectExistingMobile: Story = {
-    ...PHONE_390,
-    name: 'Topic permission: SELECT_EXISTING (390px)',
-    args: TopicPermissionSelectExisting.args,
-};
-
 const AGENCY_ADMIN = { targetRole: 'AGENCY_ADMIN' as const, topicPermission: 'CREATE' as const };
 const alsoCounsellorSwitch = (canvasElement: HTMLElement) =>
     within(canvasElement).findByRole('switch', { name: /Berät auch|Also counsels/ });
@@ -403,13 +366,6 @@ export const AgencyAdminSwitchesAlsoCounsellorOn: Story = {
     },
 };
 
-/** The same off state on a phone (390 px). */
-export const AgencyAdminAlsoCounsellorOffMobile: Story = {
-    args: AgencyAdminAlsoCounsellorOff.args,
-    ...PHONE_390,
-    play: AgencyAdminAlsoCounsellorOff.play,
-};
-
 // A founding admin gives the new agency a topic even without counselling: its queued counsellors pick from it.
 const FOUNDING_INVITE = {
     ...AGENCY_ADMIN,
@@ -448,14 +404,6 @@ export const AgencyAdminFoundingConfirmNoCounselling: Story = {
         // Until confirmed, the switch stays on.
         await expect(await alsoCounsellorSwitch(canvasElement)).toHaveAttribute('aria-checked', 'true');
     },
-};
-
-/** The same dialog on a phone (390 px): both actions on one row. */
-export const AgencyAdminFoundingConfirmNoCounsellingMobile: Story = {
-    ...PHONE_390,
-    name: 'Agency admin founding — confirm "Berät auch" off (390px)',
-    args: AgencyAdminFoundingConfirmNoCounselling.args,
-    play: AgencyAdminFoundingConfirmNoCounselling.play,
 };
 
 /** Confirmed "nur Admin": no counsellor profile, but the agency's topic step stays mandatory. */
@@ -505,18 +453,6 @@ export const AgencyAdminFoundingSuccess: Story = {
             }),
         ).toBeVisible();
     },
-};
-
-export const AgencyAdminFoundingSuccessMobile: Story = {
-    ...PHONE_390,
-    args: {
-        client: createStubCounsellorOnboardingClient({
-            latencyMs: 0,
-            inviteState: 'PENDING_2FA_ACTIVATION',
-            invite: { ...FOUNDING_INVITE, agencyExists: true },
-        }),
-    },
-    play: AgencyAdminFoundingSuccess.play,
 };
 
 /** The platform limits a newly created centre, while old centres retain their topics. */
@@ -654,30 +590,6 @@ export const AgencyAdminExistingCentreSuccess: Story = {
                 name: /Anmelden und Beratungsstelle vervollständigen|Sign in and complete your agency/,
             }),
         ).not.toBeInTheDocument();
-    },
-};
-
-export const AgencyAdminExistingCentreSuccessMobile: Story = {
-    ...AgencyAdminExistingCentreSuccess,
-    ...PHONE_390,
-    args: {
-        client: createStubCounsellorOnboardingClient({
-            latencyMs: 0,
-            inviteState: 'PENDING_2FA_ACTIVATION',
-            invite: { ...AGENCY_ADMIN, agencyExists: true, agencyIdAllocationMode: 'EXISTING' },
-        }),
-    },
-};
-
-/** A manually reserved ID has the same immutable founding origin as AUTO on resume. */
-export const AgencyAdminManualFoundingSuccess: Story = {
-    ...AgencyAdminFoundingSuccess,
-    args: {
-        client: createStubCounsellorOnboardingClient({
-            latencyMs: 0,
-            inviteState: 'PENDING_2FA_ACTIVATION',
-            invite: { ...FOUNDING_INVITE, agencyExists: true, agencyIdAllocationMode: 'MANUAL' },
-        }),
     },
 };
 

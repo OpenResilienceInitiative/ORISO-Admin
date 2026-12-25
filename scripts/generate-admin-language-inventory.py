@@ -72,7 +72,7 @@ def render():
                         for key in german.keys() & english.keys():
                             if key.startswith(prefix):
                                 references[key].add((source_path, number))
-    menu_keys = ('settings.subhead.globalConfig', 'settings.subhead.masterData', 'settings.subhead.view', 'settings.subhead.legal', 'settings.subhead.erstantwort', 'settings.subhead.smtp', 'serviceNotices.title', 'settings.subhead.functionAccess', 'tenants.edit.tabs.appSettings', 'tenants.edit.tabs.globalSettings')
+    menu_keys = ('settings.subhead.globalConfig', 'settings.subhead.masterData', 'settings.subhead.view', 'settings.subhead.legal', 'settings.subhead.erstantwort', 'settings.subhead.smtp', 'serviceNotices.title', 'settings.subhead.functionAccess', 'tenants.edit.tabs.appSettings')
     output = [
         '# Admin settings and lists: language inventory', '',
         'This source index lists locale keys referenced literally or by a recognisable prefix in the settings, organisation, account, user, statistics, topic, invitation and audit surfaces. The German and English text comes from the locale files. Paths point to the code using each key.', '',

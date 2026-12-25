@@ -463,6 +463,7 @@ const GROUP_BY_SEGMENT: Record<string, SettingsGroupId> = {
     'global-config': 'access',
     permissions: 'access',
     'app-settings': 'access',
+    deletion: 'access',
 };
 
 const GROUP_ORDER: SettingsGroupId[] = ['appearance', 'communication', 'access'];
@@ -495,6 +496,7 @@ const DESCRIBED_SEGMENTS = new Set([
     'smtp',
     'service-notices',
     'app-settings',
+    'deletion',
 ]);
 
 const descriptionFor = (segment: string, role: HomeRole) => {

@@ -85,8 +85,6 @@ export const DefaultDark = seeded(undefined, 'dark');
 export const DefaultLight = seeded(undefined, 'light');
 export const YellowDark = seeded('#f9a825', 'dark');
 export const YellowLight = seeded('#f9a825', 'light');
-export const BlueDark = seeded('#1565c0', 'dark');
-export const BlueLight = seeded('#1565c0', 'light');
 
 /**
  * Round 3 (Frank marked "Support address" in dark): at rest it draws nothing in brand red. With an invalid
@@ -113,6 +111,4 @@ const invalid = (seed: string | undefined, scheme: 'light' | 'dark'): Story => (
 });
 
 export const SupportAddressInvalidDefaultDark = invalid(undefined, 'dark');
-export const SupportAddressInvalidYellowDark = invalid('#f9a825', 'dark');
-export const SupportAddressInvalidBlueDark = invalid('#1565c0', 'dark');
 export const SupportAddressInvalidDefaultLight = invalid(undefined, 'light');

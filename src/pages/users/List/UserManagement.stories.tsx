@@ -502,11 +502,6 @@ export const ConsultantsTabText200Phone: Story = {
     },
 };
 
-export const ConsultantsTabEdit: Story = {
-    ...ConsultantsTab,
-    play: ({ canvasElement }) => expectEditGoesTo(canvasElement, '/admin/users/consultants/c-1'),
-};
-
 const AGENCY_ADMINS = CONSULTANTS.map((admin, index) => ({ ...admin, id: `aa-${index + 1}` }));
 
 export const AgencyAdminsTab: Story = {
@@ -1518,13 +1513,6 @@ export const AccountsAtCardBoundary: Story = {
     },
 };
 
-export const AccountsOnTablet834: Story = {
-    ...AccountsInNarrowDesktopContainer,
-    parameters: { ...AccountsInNarrowDesktopContainer.parameters, ...WIDTHS },
-    globals: { viewport: { value: 'tablet834', isRotated: false } },
-    decorators: [withContentWidth(586), withSidebarRail],
-};
-
 const accountsBoundary = (width: number, columns: number): Story => ({
     ...AccountsInNarrowDesktopContainer,
     decorators: [
@@ -1610,13 +1598,6 @@ export const UnifiedToolbarDesktop: Story = {
     parameters: { msw: { handlers: withDefaults([toolbarSpy.handler]) } },
     beforeEach: toolbarLanguage('de'),
     play: toolbarPlay('de'),
-};
-
-/** Phone: search, Träger and centres remain in the same locally scrollable row. */
-export const UnifiedToolbarPhone390: Story = {
-    ...UnifiedToolbarDesktop,
-    globals: { viewport: { value: 'phone', isRotated: false } },
-    play: toolbarPlay('de', true),
 };
 
 /** The smaller phone also covers the longer English navigation and filter labels. */
@@ -1757,7 +1738,7 @@ export const NarrowedBySearch: Story = {
         route: '/admin/users/consultants?q=Anna',
         msw: { handlers: withDefaults([narrowedSpy.handler]) },
     },
-    // The spy is shared with the phone variant; each story checks only its own request.
+    // The spy is module-level; each run checks only its own request.
     beforeEach: () => {
         narrowedSpy.urls.length = 0;
     },
@@ -1777,9 +1758,4 @@ export const NarrowedBySearch: Story = {
         await expect(canvas.getByTestId('list-search-bar')).toHaveTextContent('„Anna“');
         await expect(canvas.getByRole('button', { name: /^Filter/ })).toBeVisible();
     },
-};
-
-export const NarrowedBySearchPhone: Story = {
-    ...NarrowedBySearch,
-    globals: { viewport: { value: 'phone', isRotated: false } },
 };

@@ -46,7 +46,6 @@ const savedTenant = (): TenantAdminData => ({
             username: 'synthetic-smtp-user',
             passwordSet: true,
             from: 'sender@example.test',
-            emailThemeColor: '#145080',
         },
         featureAnonymousChatEnabled: true,
         activeLanguages: ['de', 'en'],

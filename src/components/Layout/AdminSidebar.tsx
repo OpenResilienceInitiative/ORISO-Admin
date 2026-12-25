@@ -1,5 +1,6 @@
 import { Layout } from 'antd';
 import { NavLink } from 'react-router-dom';
+import { BuildIdentityLabel } from './BuildIdentityLabel';
 import { NavIcon } from './NavIcon';
 
 const { Sider } = Layout;
@@ -13,6 +14,11 @@ export interface AdminSidebarNavItem {
     label: string;
     /** Path handed to `<NavIcon>` to pick the icon (matches the NavIcon switch cases). */
     iconPath: string;
+    /**
+     * A monochrome SVG drawn in the link's colour instead of a built-in icon, for entries the
+     * navigation does not know in advance (add-on apps in `admin.navigation`).
+     */
+    iconUrl?: string;
     /** Forwarded to `NavLink` — exact-match only when true. */
     end?: boolean;
     /**
@@ -80,7 +86,7 @@ const NavItemLink = ({
         data-tour-target={`admin-nav-${item.key}`}
         className={({ isActive }) => (isActive || isPathMatch(currentPath, item.activeMatch) ? 'active' : '')}
     >
-        <NavIcon path={item.iconPath} />
+        <NavIcon path={item.iconPath} url={item.iconUrl} />
         <span lang={lang}>{item.label}</span>
     </NavLink>
 );
@@ -104,17 +110,19 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                 ))}
 
                 {activityLogs && activityLogs.items.length > 0 && (
-                    <li className="menuSection" role="group" aria-label={activityLogs.label}>
-                        <span className="menuSectionLabel" lang={lang}>
-                            {activityLogs.label}
-                        </span>
-                        <ul className="menuSectionItems">
-                            {activityLogs.items.map((item) => (
-                                <li key={item.key} className="menuItem">
-                                    <NavItemLink item={item} lang={lang} currentPath={currentPath} />
-                                </li>
-                            ))}
-                        </ul>
+                    <li className="menuSection">
+                        <div role="group" aria-label={activityLogs.label}>
+                            <span className="menuSectionLabel" lang={lang}>
+                                {activityLogs.label}
+                            </span>
+                            <ul className="menuSectionItems">
+                                {activityLogs.items.map((item) => (
+                                    <li key={item.key} className="menuItem">
+                                        <NavItemLink item={item} lang={lang} currentPath={currentPath} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </li>
                 )}
             </ul>
@@ -133,6 +141,11 @@ export const AdminSidebar = ({ items, activityLogs, account, logout, lang, curre
                             {logout.label}
                         </span>
                     </button>
+                </li>
+
+                {/* Always on screen after login, so every screenshot names the build (ORISO-Admin#1778). */}
+                <li className="sidebarBuildIdentity">
+                    <BuildIdentityLabel />
                 </li>
             </ul>
         </nav>

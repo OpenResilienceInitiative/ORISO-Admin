@@ -2,10 +2,6 @@ import { tenantAdminEndpoint } from '../../appConfig';
 import decodeHTML from '../../utils/decodeHTML';
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
 
-/**
- * retrieve tenant data
- * @return {Promise}
- */
 export const getSingleTenantData = (
     id: string | number,
     { silent = false, keepPageOnError = false }: { silent?: boolean; keepPageOnError?: boolean } = {},

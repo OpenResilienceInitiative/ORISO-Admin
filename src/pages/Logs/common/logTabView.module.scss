@@ -1,0 +1,17 @@
+@use '../../../styles/muiSpacing' as mui;
+
+.view {
+    width: 100%;
+    min-width: 0;
+}
+
+.intro {
+    margin-bottom: mui.$mui-unit;
+}
+
+/* The scope a Träger or Beratungsstellen-Admin is held to, said once above the filters (decision 2A). */
+.scope {
+    margin: 0 0 mui.$mui-unit * 1.5;
+    color: var(--m3-on-surface-variant);
+    font: 500 0.875rem/1.25rem var(--m3-body-font-family);
+}

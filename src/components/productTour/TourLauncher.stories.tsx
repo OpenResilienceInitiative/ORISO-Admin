@@ -116,7 +116,7 @@ export const Open: Story = {
     },
 };
 
-export const Board: Story = {
+const Board: Story = {
     parameters: fullCatalogue,
     play: async ({ canvas, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: 'Rundgänge öffnen' }));

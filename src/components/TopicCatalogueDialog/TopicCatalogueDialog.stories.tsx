@@ -46,7 +46,10 @@ export const Default: Story = {
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
         await expect(await body.findByRole('dialog')).toBeInTheDocument();
-        await expect(body.getByRole('list', { name: 'Alle Themen' })).toBeInTheDocument();
+        const pool = body.getByRole('list', { name: 'Alle Themen' });
+        const edge = pool.getBoundingClientRect().left + pool.clientWidth;
+        const rightmost = Math.max(...Array.from(pool.children, (tile) => tile.getBoundingClientRect().right));
+        await expect(edge - rightmost).toBeGreaterThanOrEqual(4);
     },
 };
 

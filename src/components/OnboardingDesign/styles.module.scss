@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 /*
  * Invited-account pages: one header, lead graphic, flow indicator, rule chips.
  * Pattern taken from the app's registration step (ORISO-Frontend
@@ -66,7 +68,7 @@
     overflow-wrap: anywhere;
 }
 
-/* ── flow indicator ─────────────────────────────────────────────── */
+/* flow indicator */
 .flow {
     margin: 0 0 32px;
     padding-top: 8px;
@@ -167,7 +169,7 @@
     line-height: 1.125rem;
 }
 
-/* ── fields ─────────────────────────────────────────────────────── */
+/* fields */
 .form {
     display: flex;
     flex-direction: column;
@@ -245,8 +247,10 @@
     line-height: 1rem;
 }
 
-/* ── rule chips ─────────────────────────────────────────────────── */
+/* rule chips */
 .chips {
+    @include scrollbars.quiet;
+
     display: flex;
     gap: 8px;
     margin: 12px 0 0;
@@ -254,7 +258,6 @@
     list-style: none;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
 
     &:focus-visible {
         border-radius: 999px;
@@ -317,7 +320,7 @@
     }
 }
 
-/* ── counsellor: avatar block, names, more ──────────────────────── */
+/* counsellor: avatar block, names, more */
 .who {
     display: flex;
     align-items: flex-start;
@@ -442,7 +445,7 @@
     list-style: none;
 }
 
-/* ── dialogs ────────────────────────────────────────────────────── */
+/* dialogs */
 .dialogActions {
     display: flex;
     flex-wrap: wrap;

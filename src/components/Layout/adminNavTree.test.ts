@@ -47,7 +47,8 @@ describe('buildAdminNavTree', () => {
         expect(ids(tree, 'logs')).toContain('logs:addons');
     });
 
-    it('lists the add-on log only for admins who may change the Träger', () => {
+    // ORISO-Admin#1368: the inactivity log is open to Träger admins too, like the add-on log.
+    it('lists the inactivity and add-on logs only for admins who may change the Träger', () => {
         const withTenantUpdate = (allowed: boolean) =>
             buildAdminNavTree({
                 ...base,
@@ -57,8 +58,9 @@ describe('buildAdminNavTree', () => {
                     allowed && action === PermissionAction.Update && resource === Resource.Tenant,
             });
 
-        expect(ids(withTenantUpdate(true), 'logs')).toEqual(['logs:addons']);
+        expect(ids(withTenantUpdate(true), 'logs')).toEqual(['logs:inactive', 'logs:addons']);
         expect(ids(withTenantUpdate(false), 'logs')).not.toContain('logs:addons');
+        expect(ids(withTenantUpdate(false), 'logs')).not.toContain('logs:inactive');
     });
 
     it('offers an agency admin only what the pages would let them open', () => {
@@ -72,15 +74,14 @@ describe('buildAdminNavTree', () => {
                 (resource === Resource.LegalText && action === PermissionAction.Read),
         });
 
-        // A single permitted tab stays in the tree so search still finds it
-        // ("Datenschutz" → Rechtliches); the menu renders it as a plain link.
-        expect(ids(tree, 'theme')).toEqual(['settings:legal']);
+        // Rechtliches ("Datenschutz") and the read-only deletion rules (ADR-049 D4).
+        expect(ids(tree, 'theme')).toEqual(['settings:legal', 'settings:deletion']);
         expect(ids(tree, 'counselors')).toEqual(['users:counsellors']);
         expect(ids(tree, 'links')).toEqual(['links:tenants', 'links:counsellor']);
         expect(ids(tree, 'logs')).not.toContain('logs:inactive');
     });
 
-    it('hides the inactive-account audit from a super admin without Update Tenant, like the sidebar', () => {
+    it('hides the inactive-account audit and the deletion log from a super admin without Update Tenant, like the sidebar', () => {
         const tree = buildAdminNavTree({
             ...base,
             isSuperAdmin: true,
@@ -92,7 +93,7 @@ describe('buildAdminNavTree', () => {
         expect(ids(tree, 'logs')).not.toContain('logs:deletions');
     });
 
-    it('lets search reach the single settings tab an agency admin may open', () => {
+    it('lets search reach the settings tabs an agency admin may open', () => {
         const tree = buildAdminNavTree({
             ...base,
             shouldShowThemeSettings: false,
@@ -101,8 +102,8 @@ describe('buildAdminNavTree', () => {
             can: (action, resource) => resource === Resource.LegalText && action === PermissionAction.Read,
         });
 
-        // The single tab stays in the tree, so the app-wide search still finds it.
-        expect(ids(tree, 'theme')).toEqual(['settings:legal']);
+        // Both stay in the tree, so the app-wide search still finds them.
+        expect(ids(tree, 'theme')).toEqual(['settings:legal', 'settings:deletion']);
         expect(tree.theme[0].to).toBe(`${routePathNames.themeSettings}/legal`);
     });
 

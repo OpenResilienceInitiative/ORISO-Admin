@@ -53,6 +53,7 @@ export const useTenantAppearanceFormData = (
         data: tenantAdminData,
         isLoading: isAdminLoading,
         isError,
+        refetch,
     } = useSingleTenantData({
         id: tenantId,
         enabled: shouldFetchTenantAdmin,
@@ -77,6 +78,8 @@ export const useTenantAppearanceFormData = (
         data: (invalidOwnData ? undefined : tenantAdminData ?? seedTenantAdminData) as TenantAdminData | undefined,
         isLoading: seedTenantAdminData ? isTenantLoading : isAdminLoading,
         isError: isError || invalidOwnData,
+        /** Reads GET /service/tenantadmin/{id} again, e.g. when the server stores a value other than the one sent. */
+        refetch,
         mutate,
         mutateAsync,
         isPending,

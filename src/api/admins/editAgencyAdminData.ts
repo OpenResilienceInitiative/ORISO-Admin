@@ -5,11 +5,6 @@ import { agencyAdminEndpoint } from '../../appConfig';
 import { AdminData } from '../../types/admin';
 import { putAgenciesForAgencyAdmin } from '../agency/putAgenciesForAdmin';
 
-/**
- * edit admin
- * @param formData - input data from form
- * @return data
- */
 export const editAgencyAdminData = async (id: string, formData: AdminData): Promise<AdminData> => {
     const { firstname, lastname, email, username, twoFactorAuth, contactEmail } = formData;
 

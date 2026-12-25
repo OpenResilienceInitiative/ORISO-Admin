@@ -1,7 +1,9 @@
+@use '../../styles/scrollbars';
+
 /*
  * Global search row (Figma 1165:17005). Minimized search pill expands towards
  * the right with a width animation, pushing the sibling controls along. The
- * row scrolls horizontally (real, hoverable scrollbar) once it outgrows the
+ * row scrolls horizontally (native scrollbar during scrolling) once it outgrows the
  * viewport instead of clipping.
  */
 
@@ -11,25 +13,7 @@
     overflow-x: auto;
     overflow-y: hidden;
 
-    // Intentionally no `scrollbar-width`: setting it makes Chromium ignore the
-    // `::-webkit-scrollbar` styling below and fall back to the auto-hiding
-    // overlay scrollbar; the spec asks for a real, hoverable scrollbar.
-    &::-webkit-scrollbar {
-        height: 8px;
-    }
-
-    &::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    &::-webkit-scrollbar-thumb {
-        border-radius: 4px;
-        background: var(--m3-outline-variant, #c4c7c8);
-
-        &:hover {
-            background: var(--m3-outline, #747878);
-        }
-    }
+    @include scrollbars.quiet;
 }
 
 /*

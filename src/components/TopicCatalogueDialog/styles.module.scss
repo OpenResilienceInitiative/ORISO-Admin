@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 // Settings → Themen → Bearbeiten. Pool left (tiles), categories right in the registration look.
 // Every colour is a scheme role (ORISO-Admin#1685): the fixed light greys stayed light in the dark Admin.
 $line: var(--m3-outline-variant);
@@ -153,14 +155,17 @@ $amberSoft: var(--m3-warning-container);
 }
 
 .tiles {
+    @include scrollbars.quiet;
+
     display: grid;
     grid-auto-rows: max-content;
     grid-template-columns: repeat(3, 1fr);
     align-content: start;
     gap: 8px;
     min-height: 0;
-    margin: 0;
-    padding: 0 0 24px;
+    // Put the track in the pool's 16px inset, clear of the last column.
+    margin: 0 -14px 0 0;
+    padding: 0 14px 24px 0;
     overflow-y: auto;
     list-style: none;
 }
@@ -312,6 +317,8 @@ $amberSoft: var(--m3-warning-container);
 }
 
 .categories {
+    @include scrollbars.quiet;
+
     display: grid;
     grid-auto-rows: max-content;
     align-content: start;

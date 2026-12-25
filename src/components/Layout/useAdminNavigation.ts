@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import routePathNames from '../../appConfig';
+import routePathNames, { addonServiceURL } from '../../appConfig';
 import { getDefaultSettingsPath, getSettingsTabs } from '../../constants/settingsTabs';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { ReleaseToggle } from '../../enums/ReleaseToggle';
@@ -8,6 +8,8 @@ import { UserRole } from '../../enums/UserRole';
 import { useReleasesToggle } from '../../hooks/useReleasesToggle.hook';
 import { useUserPermissions } from '../../hooks/useUserPermission';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
+import { addonNavigationEntries, addonNavItems } from '../../addons/addonNavigation';
+import { useAddonNavigationRegistry } from '../../pages/Addons/useAddons';
 import type { AdminSidebarNavItem } from './AdminSidebar';
 import { buildAdminNavItems } from './adminNavItems';
 import { buildAdminNavTree } from './adminNavTree';
@@ -32,6 +34,14 @@ export const useAdminNavigation = ({ restricted = false }: { restricted?: boolea
     const isTenantSettingsEditEnabled = isReleaseEnabled(ReleaseToggle.TENANT_ADMIN_SETTINGS_EDIT);
     const canManageServiceNotices = isSuperAdmin && !isTechnicalAccount && !tokenUnreadable;
 
+    // Add-on apps in `admin.navigation`; without an answer from the AddonService there are none.
+    const registry = useAddonNavigationRegistry(!restricted && !isStatisticsReader && !tokenUnreadable);
+    const navLanguage = i18n.resolvedLanguage || i18n.language;
+    const addonItems = useMemo(
+        () => addonNavItems(addonNavigationEntries(registry.data?.addons ?? []), navLanguage || 'de', addonServiceURL),
+        [registry.data, navLanguage],
+    );
+
     const navLabel = (key: string, fallbackKey: string) => t(key, t(fallbackKey));
     const labels = {
         account: navLabel('sidebar.account', 'profile.title'),
@@ -53,6 +63,7 @@ export const useAdminNavigation = ({ restricted = false }: { restricted?: boolea
         shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled,
+        hasRole,
     };
 
     const navItems = restricted
@@ -64,6 +75,7 @@ export const useAdminNavigation = ({ restricted = false }: { restricted?: boolea
               can,
               labels,
               settingsPath: getDefaultSettingsPath(settingsContext),
+              addonItems,
           });
 
     const tree = useMemo(
@@ -106,6 +118,6 @@ export const useAdminNavigation = ({ restricted = false }: { restricted?: boolea
         tree,
         settingsTabs: restricted || isStatisticsReader ? [] : getSettingsTabs(settingsContext),
         logoutLabel: labels.logout,
-        navLanguage: i18n.resolvedLanguage || i18n.language,
+        navLanguage,
     };
 };

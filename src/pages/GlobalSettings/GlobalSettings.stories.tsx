@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { http, HttpResponse, delay } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- SB10 subpath export, invisible to the eslint import resolver
 import { expect, waitFor, within } from 'storybook/test';
+import { deletionFixture } from '../../components/GlobalSettings/DeletionSettingsCard/fixtures';
 import { useAppConfigContext } from '../../context/useAppConfig';
 import { UserRole } from '../../enums/UserRole';
 import { setStoryAuth, withAdminProviders } from '../../utils/storybook/adminStoryDecorators';
@@ -32,6 +33,7 @@ const okHandlers = (settings: Record<string, unknown>) => [
 // The platform admin also loads the superadmin-only cards. `dpia` must precede TENANT_ADMIN,
 // whose `:id` would otherwise answer it with a tenant.
 const platformAdminHandlers = [
+    http.get('*/service/tenantadmin/platform-legal-note', () => HttpResponse.json({ imprint: {}, dataProtection: {} })),
     http.get('*/service/tenantadmin/dpia', () => HttpResponse.json({})),
     http.get('*/service/tenantadmin/translation/keys', () => HttpResponse.json({})),
     http.get('*/service/tenantadmin/controls/account-inactivity', () =>
@@ -57,6 +59,10 @@ const platformAdminHandlers = [
             messageRetention: 'GUEST_DECIDES',
             revision: 0,
         }),
+    ),
+    // The "Löschen" card (ADR-049) reads its own store next to the three above.
+    http.get('*/service/useradmin/deletion-settings', () =>
+        HttpResponse.json(deletionFixture('DSGVO_DEFAULTS').deletion),
     ),
     http.get('*/service/useradmin/statistics/settings', () =>
         HttpResponse.json({
@@ -137,11 +143,6 @@ const assertRasterColumns = async (canvasElement: HTMLElement, expected: number)
     const grid = canvasElement.querySelector<HTMLElement>('[data-admin-card-grid]')!;
     expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(expected);
     assertProviderControlsFit(canvasElement);
-};
-
-/** Tenant loaded with the anonymous-chat feature enabled. */
-export const Filled: Story = {
-    parameters: { msw: { handlers: okHandlers({ featureAnonymousChatEnabled: true }) } },
 };
 
 /** Tenant loaded with default (empty) settings — toggles off. */

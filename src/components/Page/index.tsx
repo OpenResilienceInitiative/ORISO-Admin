@@ -11,6 +11,7 @@ import {
     SettingsOutlined,
 } from '@mui/icons-material';
 import type { SvgIconComponent } from '@mui/icons-material';
+import AutoDeleteOutlined from '@mui/icons-material/AutoDeleteOutlined';
 import { Spin } from 'antd';
 import classNames from 'classnames';
 import React, { forwardRef, Ref, useMemo, type JSX } from 'react';
@@ -68,6 +69,7 @@ export const Page = ({ children, stickyHeader = true, isLoading }: PageProps) =>
 
 export const tabIcons: Record<string, SvgIconComponent> = {
     appearance: CategoryOutlined,
+    deletion: AutoDeleteOutlined,
     email_server: EmailOutlined,
     erstantwort: ChatOutlined,
     functionalities: AppsOutlined,

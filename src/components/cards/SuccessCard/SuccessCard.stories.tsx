@@ -115,13 +115,9 @@ const completion = (language: Language, viewport: string, agencyAdmin = false): 
 /** Public completion examples retain their role-specific information without requiring login. */
 export const Default: Story = completion('de', 'desktop');
 export const CounsellorGermanPhone390: Story = completion('de', 'phone');
-export const CounsellorGermanTablet820: Story = completion('de', 'completionTablet820');
-export const CounsellorEnglishDesktop1440: Story = completion('en', 'desktop');
 export const CounsellorEnglishPhone390: Story = completion('en', 'phone');
 export const CounsellorEnglishTablet820: Story = completion('en', 'completionTablet820');
-export const AgencyAdminGermanDesktop1440: Story = completion('de', 'desktop', true);
 export const AgencyAdminGermanPhone390: Story = completion('de', 'phone', true);
 export const AgencyAdminGermanTablet820: Story = completion('de', 'completionTablet820', true);
 export const AgencyAdminEnglishDesktop1440: Story = completion('en', 'desktop', true);
 export const AgencyAdminEnglishPhone390: Story = completion('en', 'phone', true);
-export const AgencyAdminEnglishTablet820: Story = completion('en', 'completionTablet820', true);

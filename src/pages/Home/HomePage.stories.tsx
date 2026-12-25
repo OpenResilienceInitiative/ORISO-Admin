@@ -22,6 +22,8 @@ const seedFacts = (tenantId: number, facts: Record<string, unknown>) => (client:
 const BASE_HANDLERS = [
     http.get('*/service/users/data', () => HttpResponse.json({ firstName: 'Kim' })),
     http.get('*/service/tenant/public/*', () => HttpResponse.json({ id: 1, name: 'Demo', settings: {} })),
+    // The navigation asks for add-on apps with an entry of their own; none here.
+    http.get('*/service/addons/registry', () => HttpResponse.json({ contract: 'oriso-addon/v1', addons: [] })),
 ];
 
 /** The DPA status comes from the gate's shared query, so stories answer the endpoint instead of seeding it. */
@@ -167,15 +169,22 @@ export const TraegerAdmin: Story = {
     },
 };
 
-/** Beratungsstellen admin: their agency, invitations, nothing from Träger level. */
+/**
+ * Beratungsstellen admin: their agency, invitations, nothing from Träger level. The centre has its postcode
+ * but no topic and is not active yet, so "Beratungsstelle vervollständigen" stays open and says what is
+ * missing (ORISO-Frontend#2926).
+ */
 export const BeratungsstellenAdmin: Story = {
     parameters: {
         msw: {
             handlers: [
                 ...BASE_HANDLERS,
-                // Home re-reads the centre on every visit: one centre, postcode still missing.
+                // Home re-reads the centre on every visit: one centre with a postcode, but no topic and inactive.
                 http.get('*/service/agencyadmin/agencies', () =>
-                    HttpResponse.json({ _embedded: [{ _embedded: { id: 1, postcode: '' } }], total: 1 }),
+                    HttpResponse.json({
+                        _embedded: [{ _embedded: { id: 1, postcode: '10115', topics: [], offline: true } }],
+                        total: 1,
+                    }),
                 ),
                 // Only the coverage POST is used; the centre list above wins over its GET.
                 ...contactCoverageHandlers([{ id: 1, name: '', covered: true }]),
@@ -206,6 +215,9 @@ export const BeratungsstellenAdmin: Story = {
             }),
         ).toBeNull();
         await expect(canvas.queryByText(/Träger/)).toBeNull();
+        await expect(
+            await canvas.findByText(/mindestens ein Thema .* aktiv schalten|at least one topic .* switch .* active/),
+        ).toBeVisible();
     },
 };
 

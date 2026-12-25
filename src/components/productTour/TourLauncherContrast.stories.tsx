@@ -49,7 +49,6 @@ export const DefaultDark = seeded(undefined, 'dark');
 export const DefaultLight = seeded(undefined, 'light');
 export const YellowDark = seeded('#f9a825', 'dark');
 export const YellowLight = seeded('#f9a825', 'light');
-export const BlueDark = seeded('#1565c0', 'dark');
 
 /**
  * Open board in dark: the open tour card was a light card on the dark workspace in earlier drafts. It is a

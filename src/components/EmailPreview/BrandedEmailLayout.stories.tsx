@@ -150,11 +150,6 @@ export const CallToActionAbsent: Story = {
     args: { html: notificationNoCtaDe, height: 520 },
 };
 
-/** The same invite with the call-to-action — side-by-side counterpart of `CallToActionAbsent`. */
-export const CallToActionPresent: Story = {
-    args: { html: inviteShortContentDe, height: 560 },
-};
-
 /**
  * 390px viewport — the narrowest common phone. The layout's single `max-width: 620px` media query
  * widens the 600px card to 100% and reduces the horizontal padding; the copy-paste fallback URL

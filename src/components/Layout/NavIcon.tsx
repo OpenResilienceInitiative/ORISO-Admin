@@ -40,7 +40,18 @@ import { ReactComponent as LogoutInactiveIcon } from '../../resources/img/svg/na
 
 interface Props {
     path: string;
+    /** A monochrome SVG drawn in the current text colour; wins over the built-in icon for `path`. */
+    url?: string;
 }
+
+/**
+ * An icon from a URL (an add-on's SVG) used as a mask over the current text colour, so it follows
+ * the navigation's inactive, hover and active colours like the built-in glyphs.
+ */
+export const UrlNavIcon = ({ url }: { url: string }) => {
+    const mask = `url("${url.replace(/"/g, '%22')}") center / contain no-repeat`;
+    return <span className="urlNavIcon" aria-hidden="true" style={{ mask, WebkitMask: mask }} />;
+};
 
 type IconState = 'active' | 'hover' | 'inactive';
 
@@ -142,12 +153,12 @@ const Icon = ({ path, hover }: { path: string; hover: boolean }) => {
     return decorateIcon(<Glyph />);
 };
 
-export const NavIcon = ({ path }: Props) => {
+export const NavIcon = ({ path, url }: Props) => {
     const [hover, setHover] = useState(false);
 
     return (
         <div aria-hidden="true" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-            <Icon path={path} hover={hover} />
+            {url ? <UrlNavIcon url={url} /> : <Icon path={path} hover={hover} />}
         </div>
     );
 };

@@ -60,6 +60,7 @@ export const buildAdminNavTree = (context: AdminNavTreeContext): Record<string, 
         shouldShowThemeSettings: context.shouldShowThemeSettings,
         can,
         isTenantSettingsEditEnabled: context.isTenantSettingsEditEnabled,
+        hasRole,
     }).map((tab) => ({ id: settingsId(tab.to), to: tab.to, labelKey: tab.titleKey }));
 
     const users = getUserSections({ isSuperAdmin, can }).map((section) => ({
@@ -75,20 +76,20 @@ export const buildAdminNavTree = (context: AdminNavTreeContext): Record<string, 
 
     const logs: AdminNavSubsection[] = [];
 
-    if (canSeeSupervisorLogs(isSuperAdmin, can)) {
-        logs.push({
-            id: 'logs:supervisors',
-            to: routePathNames.logs,
-            labelKey: 'sidebar.supervisorLogs',
-            fallbackKey: 'logs.supervisors.subTitle',
-        });
-    }
     if (canReadCaseHandoverAdmin(isSuperAdmin, can)) {
         logs.push({
             id: 'logs:case-handover',
             to: routePathNames.caseHandoverLogs,
             labelKey: 'sidebar.caseHandoverLogs',
             fallbackKey: 'caseHandoverLogs.title',
+        });
+    }
+    if (canSeeSupervisorLogs(isSuperAdmin, can)) {
+        logs.push({
+            id: 'logs:supervisors',
+            to: routePathNames.logs,
+            labelKey: 'sidebar.supervisorLogs',
+            fallbackKey: 'logs.supervisors.subTitle',
         });
     }
     if (canSeeCaseSharingLogsFor(can)) {

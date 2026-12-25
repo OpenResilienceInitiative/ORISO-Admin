@@ -45,7 +45,7 @@
     inset: 0;
 }
 
-// ── Bottom bar: floating tab pill + separate round search button ──────────
+// Bottom bar: floating tab pill + separate round search button
 .bar {
     display: flex;
     align-items: center;
@@ -168,7 +168,7 @@
     }
 }
 
-// ── The menu card ──────────────────────────────────────────────────────
+// The menu card
 .sheet {
     overflow: auto;
     max-height: calc(100dvh - 200px - env(safe-area-inset-top, 0px));
@@ -179,6 +179,15 @@
     background: var(--nav-sheet);
     box-shadow: var(--nav-shadow);
     overscroll-behavior: contain;
+}
+
+.menuFooter {
+    padding: 8px 16px 2px;
+    color: var(--nav-muted);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .menuList {
@@ -351,7 +360,7 @@
     background: var(--nav-line);
 }
 
-// ── Page toolbar row (back, list search, filters, create) ─────────────────
+// Page toolbar row (back, list search, filters, create)
 .searchRow {
     display: flex;
     min-width: 0;

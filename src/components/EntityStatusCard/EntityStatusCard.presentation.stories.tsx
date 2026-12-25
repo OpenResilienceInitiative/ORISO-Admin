@@ -133,7 +133,7 @@ export const SettingsLongTextGerman320: Story = {
     ...settingsLayout(320, 'de'),
     args: {
         entityName: 'Beratungsstelle mit einem besonders langen Namen für die gemeinsame Unterstützung und Beratung',
-        activationBlockedReason: 'entityStatus.activationTopicsError',
+        activationBlockedReason: 'entityStatus.activationNoTopic',
     },
     parameters: {
         ...settingsLayout(320, 'de').parameters,
@@ -163,7 +163,7 @@ export const SettingsLongTextGerman320: Story = {
         await userEvent.click(within(canvas.getByTestId('entity-status-edit')).getByRole('button'));
         await userEvent.click(canvas.getByRole('switch'));
         await expect(canvas.getByTestId('entity-status-activation-blocked')).toHaveTextContent(
-            i18n.t('entityStatus.activationTopicsError'),
+            i18n.t('entityStatus.activationNoTopic'),
         );
         await expect(within(canvas.getByTestId('entity-status-save')).getByRole('button')).toBeDisabled();
         const card = canvas.getByTestId('entity-status-card');

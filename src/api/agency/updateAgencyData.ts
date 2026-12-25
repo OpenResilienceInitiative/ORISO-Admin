@@ -8,12 +8,6 @@ import { normalizeTopicIds } from './normalizeTopicIds';
 import { stripAgencyAdminControls } from './stripAgencyAdminControls';
 import { assignAgencyToConsultants } from './assignAgencyToConsultants';
 
-/**
- * update agency
- * @param agencyModel - agency data from backend
- * @param formInput - input data from form
- * @return data
- */
 export const updateAgencyData = async (
     agencyModel: AgencyData,
     formInput: AgencyData,
@@ -48,13 +42,17 @@ export const updateAgencyData = async (
     // all. Sending [] in those cases tells the backend to clear every department — which deletes
     // the agency_topic rows and, with them, each department's published Impressum and
     // Datenschutzerklärung. Omitting the key makes AgencyTopicMergeService keep the existing links.
-    const hasTopicField = formInput?.topicIds !== undefined || formInput?.topics !== undefined;
-    const topicIds = hasTopicField ? normalizeTopicIds(formInput.topicIds ?? formInput.topics) : undefined;
+    //
+    // The same holds for an empty list: the topic picker offers no clear button, and an emptied select
+    // or a legacy multi-select with every chip removed must not wipe the departments either
+    // (ORISO-Admin#1769). So [] is never sent; removing a department is not a side effect of a save.
+    const requestedTopicIds = normalizeTopicIds(formInput?.topicIds ?? formInput?.topics);
+    const sendTopicIds = requestedTopicIds.length > 0;
 
     const agencyDataRequestBody = {
         name: formInput.name,
         description: formInput.description,
-        ...(hasTopicField ? { topicIds } : {}),
+        ...(sendTopicIds ? { topicIds: requestedTopicIds } : {}),
         postcode: formInput.postcode,
         city: formInput.city,
         street: formInput.street,

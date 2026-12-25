@@ -148,7 +148,7 @@ export const WithMetricMenu: Story = {
     },
 };
 
-// ---- Empty states ("Keine Daten" redesign, Admin#1374) ----
+// Empty states ("Keine Daten" redesign, Admin#1374)
 // When `emptyHint` is set the card shows no raw "Keine Daten" value. `emptyKind` picks
 // the look: `notTracked` = lighter dashed card that says so, `protected` = lock + reason,
 // `pending` (default) = muted dash + hint. The raw value stays for the CSV export.

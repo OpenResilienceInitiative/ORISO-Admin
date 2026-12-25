@@ -1,6 +1,9 @@
+@use '../../styles/scrollbars';
 @use '../../styles/muiSpacing' as mui;
 
 .content {
+    @include scrollbars.quiet;
+
     height: 100vh;
     overflow: auto;
     background: var(--admin-workspace-background, #fcf9f9);

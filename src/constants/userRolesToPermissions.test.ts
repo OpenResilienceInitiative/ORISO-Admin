@@ -20,9 +20,6 @@ const hookMocks = vi.hoisted(() => ({
 vi.mock('../hooks/useUserRoles.hook', () => ({
     useUserRoles: hookMocks.useUserRoles,
 }));
-vi.mock('../hooks/useTenantData.hook', () => ({
-    useTenantData: () => ({ data: { settings: { featureTopicsEnabled: true } } }),
-}));
 vi.mock('../context/useAppConfig', () => ({
     useAppConfigContext: () => ({
         settings: {
@@ -312,6 +309,12 @@ describe('useUserRolesToPermission — Topic', () => {
 
     it('lets the platform admin manage the topic catalogue without the topic-admin role', () => {
         const permissions = resolvePermissions([UserRole.TenantAdmin, UserRole.AgencyAdmin], true);
+
+        expect(permissions.Topic).toEqual({ read: true, create: true, update: true, delete: true });
+    });
+
+    it('gives the topic-admin role its topic rights unconditionally', () => {
+        const permissions = resolvePermissions([UserRole.TopicAdmin], false);
 
         expect(permissions.Topic).toEqual({ read: true, create: true, update: true, delete: true });
     });

@@ -124,7 +124,7 @@ const BROWSER_NOTIFICATION = ['tenants.permissions.card.notifications.browser'];
 const EMAIL_AND_BROWSER_NOTIFICATION = NOTIFICATION_LABELS.slice(1);
 
 export const SEARCH_TILES: RegistryTile[] = [
-    // ── Settings › Configuration (platform admin) ────────────────────────────
+    // Settings › Configuration (platform admin)
     tile(
         'global:legal-settings',
         'tenants.legal.singleTenantsManageLegal.title',
@@ -193,17 +193,23 @@ export const SEARCH_TILES: RegistryTile[] = [
             fieldKeys: ['legal.translation.settings.newKey'],
         },
     ),
+    // ORISO-Admin#1367 (ADR-049 D8): one "Löschen" tile holds account inactivity and the sign-in rules.
     tile(
-        'global:inactivity',
-        'globalSettings.accountInactivity.title',
-        ['settings:global-config'],
-        'src/components/GlobalSettings/AccountInactivitySettingsCard/index.tsx',
-    ),
-    tile(
-        'global:session-policy',
-        'globalSettings.sessionPolicy.title',
-        ['settings:global-config'],
-        'src/components/GlobalSettings/SessionPolicySettingsCard/index.tsx',
+        'deletion:rules',
+        'globalSettings.deletion.title',
+        // The platform admin has it on the global settings page, every other admin on the own route (ADR-049 D4).
+        ['settings:global-config', 'settings:deletion'],
+        'src/components/GlobalSettings/DeletionSettingsCard/index.tsx',
+        {
+            fieldKeys: [
+                'globalSettings.deletion.section.accounts.title',
+                'globalSettings.deletion.section.chats.title',
+                'globalSettings.deletion.section.archive.title',
+                'globalSettings.deletion.section.signIn.title',
+                'globalSettings.deletion.preset.KDG_DEFAULTS',
+                'globalSettings.deletion.preset.DSGVO_DEFAULTS',
+            ],
+        },
     ),
     tile(
         'global:guest-accounts',
@@ -264,7 +270,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Master data (platform, Träger, and a Träger in context) ──────────────
+    // Master data (platform, Träger, and a Träger in context)
     tile(
         'master:tenant-information',
         'tenants.add.mainTenantTitle',
@@ -299,7 +305,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Appearance ───────────────────────────────────────────────────────────
+    // Appearance
     tile(
         'appearance:images',
         'settings.images.title',
@@ -334,7 +340,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Legal ────────────────────────────────────────────────────────────────
+    // Legal
     tile(
         'legal:settings',
         'tenants.legal.singleTenantsManageLegal.title',
@@ -361,7 +367,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/components/Tenants/LegalSettings/index.tsx',
     ),
 
-    // ── Introduction for advice seekers, e-mail, notices ─────────────────────
+    // Introduction for advice seekers, e-mail, notices
     tile(
         'greeting:platform',
         'settings.greeting.title',
@@ -401,7 +407,6 @@ export const SEARCH_TILES: RegistryTile[] = [
                 'tenants.appSettings.smtp.systemEmailToggle.title',
                 'tenants.appSettings.smtp.platformMode',
                 'tenants.appSettings.smtp.ownMode',
-                'tenants.appSettings.smtp.emailThemeColor',
                 'tenants.appSettings.smtp.host',
                 'tenants.appSettings.smtp.port',
                 'tenants.appSettings.smtp.from',
@@ -454,7 +459,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/pages/TenantSettings/ServiceNotices/index.tsx',
     ),
 
-    // ── Functionality access (policies per conversation type) ────────────────
+    // Functionality access (policies per conversation type)
     tile(
         'access:case-handover',
         'tenants.permissions.card.caseHandover.title',
@@ -531,7 +536,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         ],
     }),
 
-    // ── Weitere (Träger; ORISO-Admin#1577, formerly Funktionalitäten) ───────────
+    // Weitere (Träger; ORISO-Admin#1577, formerly Funktionalitäten)
     tile(
         'app:other',
         'tenants.appSettings.otherFunctions.title',
@@ -540,8 +545,8 @@ export const SEARCH_TILES: RegistryTile[] = [
         {
             fieldKeys: [
                 'tileHelp.otherFunctions.general.title',
-                'tenants.appSettings.otherFunctions.allowTopicCreation.title',
                 'tenants.appSettings.otherFunctions.statistics.title',
+                'tenants.appSettings.otherFunctions.agencyLinkLabel.title',
             ],
         },
     ),
@@ -562,7 +567,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         },
     ),
 
-    // ── Beratungsstelle in context ───────────────────────────────────────────
+    // Beratungsstelle in context
     // One card: the three former cards "General information", "Visibility in registration" and "Counseling
     // service settings" are the sections of the "General" card (`AgencyMasterDataTile`), and that card is
     // the only scroll target. Its section titles and controls stay findable as fields.
@@ -619,7 +624,7 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/pages/Agency/Edit/components/ContactSettings/index.tsx',
     ),
 
-    // ── My account ───────────────────────────────────────────────────────────
+    // My account
     tile('account:personal', 'profile.privateData.title', ['page:account'], 'src/pages/Profile/PrivateData/index.tsx', {
         gate: 'notTenantAdmin',
         level: 'personal',

@@ -1,3 +1,5 @@
+@use '../../styles/scrollbars';
+
 /*
  * Figma 1683:39454 (open) and 1683:39456 (closed).
  *
@@ -251,18 +253,15 @@
         // to their smallest possible character column.
         width: max-content;
         align-items: flex-end;
-        // A long action list remains recognisably scrollable when capped.
+        padding-right: 4px;
+        // Restore the native bar hidden by the base navigation stack.
         scrollbar-width: auto;
 
         &::-webkit-scrollbar {
             display: block;
-            width: 8px;
         }
 
-        &::-webkit-scrollbar-thumb {
-            border-radius: 8px;
-            background: var(--m3-outline, #747778);
-        }
+        @include scrollbars.quiet;
     }
 
     .stack > li:not(.scrollHintAnchor),

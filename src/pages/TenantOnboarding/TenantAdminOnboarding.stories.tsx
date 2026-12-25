@@ -116,13 +116,6 @@ export const OrganisationAndDpaIncompleteSubmit: Story = {
     },
 };
 
-/** Same failure state at 390x844 — the message stays at the action. */
-export const OrganisationAndDpaIncompleteSubmitMobile: Story = {
-    args: { client: longDpaClient() },
-    ...PHONE_390,
-    play: OrganisationAndDpaIncompleteSubmit.play,
-};
-
 /**
  * Step 1 forward path (#723): "I am not authorised to sign" opens the shared
  * forward dialog — copyable single-use sign link, optional e-mail send with
@@ -184,13 +177,6 @@ export const OrganisationDpaForwardedOnHold: Story = {
     },
 };
 
-/** The on-hold state at 390×844. */
-export const OrganisationDpaForwardedOnHoldMobile: Story = {
-    args: OrganisationDpaForwardedOnHold.args,
-    ...PHONE_390,
-    play: OrganisationDpaForwardedOnHold.play,
-};
-
 /**
  * Reopened after a forward (#1065): the server recorded the forward, so the
  * waiting view comes back on reload instead of the consent step.
@@ -230,13 +216,6 @@ export const OrganisationDpaConfirmed: Story = {
     },
 };
 
-/** The confirmed state at 390×844. */
-export const OrganisationDpaConfirmedMobile: Story = {
-    args: OrganisationDpaConfirmed.args,
-    ...PHONE_390,
-    play: OrganisationDpaConfirmed.play,
-};
-
 /** A Träger that exists already: the invitee joins it with a password only. */
 const JOIN_EXISTING = {
     joinsExistingTenant: true,
@@ -260,13 +239,6 @@ export const JoinExistingTraeger: Story = {
         await expect(canvas.queryByTestId('organisation-master-data-title')).toBeNull();
         await expect(canvas.queryByRole('button', { name: /Zurück|Back/ })).toBeNull();
     },
-};
-
-/** The same on a phone (390 px). */
-export const JoinExistingTraegerMobile: Story = {
-    args: JoinExistingTraeger.args,
-    ...PHONE_390,
-    play: JoinExistingTraeger.play,
 };
 
 /** Join an existing Träger, walked through: password → 2FA → done without the activation promise. */
@@ -380,12 +352,6 @@ export const AccountStepPasswordUnchanged: StoryObj = {
     },
 };
 
-/** The same hint on a phone — the text wraps and stays fully visible. */
-export const AccountStepPasswordUnchangedMobile: StoryObj = {
-    ...AccountStepPasswordUnchanged,
-    ...PHONE_390,
-};
-
 /**
  * #594.7 — the terminal success state: shared status confirmation, the two
  * facts that matter spelled out separately, the assigned Träger-ID as a
@@ -400,12 +366,6 @@ export const Done: StoryObj = {
         await expect(canvas.getAllByTestId('onboarding-done-next-step')).toHaveLength(2);
         await expect(canvas.getByRole('button', { name: /login/i })).toBeVisible();
     },
-};
-
-/** The same success state at 390x844 — icon, detail row and action stay stacked. */
-export const DoneMobile: StoryObj = {
-    render: () => <DoneStep tenantId={21} />,
-    ...PHONE_390,
 };
 
 /**

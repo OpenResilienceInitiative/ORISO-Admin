@@ -9,6 +9,15 @@ import { CardGrid } from '../../../CardGrid';
 import { ReadOnlyHintContext } from '../../../CardEditable/ReadOnlyHintContext';
 import { PHONE_390 } from '../../../DpaLegalForm/dpaStoryText';
 
+/** A Träger without a stored colour has no primaryColor at all, so a story may leave it out. */
+interface AppearanceStoryTheming {
+    primaryColor?: string;
+    logo?: string;
+    favicon?: string;
+    associationLogo?: string;
+}
+const tenantTheming: AppearanceStoryTheming = { primaryColor: '#a5000a' };
+
 const tenant = {
     id: 1,
     name: 'Beispiel-Träger',
@@ -17,7 +26,7 @@ const tenant = {
     settings: { activeLanguages: ['de', 'en'], extendedSettings: { languageFormal: true } },
     licensing: {},
     content: { claim: { de: 'Beratung, die ankommt' } },
-    theming: { primaryColor: '#a5000a' },
+    theming: tenantTheming,
 };
 
 const svg = (body: string, size: number) =>
