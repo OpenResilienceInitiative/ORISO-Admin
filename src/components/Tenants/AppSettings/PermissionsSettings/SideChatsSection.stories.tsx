@@ -159,6 +159,7 @@ export const PlatformAllOpen: Story = {
         await expect(
             supervision.getByRole('button', { name: /^Supervision aktiviert: Aktiviert – Deaktivieren$/ }),
         ).toBeEnabled();
+        await expect(supervision.getByText('Mehrere Supervisor:innen pro Fall')).toBeVisible();
         await expect(supervision.getByRole('button', { name: /^Supervision aktiviert: Anpassbar – / })).toBeEnabled();
         await expect(
             teamChat.getByRole('button', { name: /^Team-Sidechat aktiviert: Aktiviert – Deaktivieren$/ }),

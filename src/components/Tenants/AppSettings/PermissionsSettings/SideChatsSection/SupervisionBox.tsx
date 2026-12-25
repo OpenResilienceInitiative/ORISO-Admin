@@ -14,6 +14,8 @@ import { SUPERVISION_FEATURES, SUPERVISION_MASTER } from '../traegerFunctions';
 import permissionStyles from '../styles.module.scss';
 import { SideChatBox } from './SideChatBox';
 
+const multiple = 'featureMultipleSupervisorsEnabled';
+
 export type SideChatProps = {
     level: 'platform' | 'tenant' | 'agency';
     policyOf: (field: string) => EffectivePolicy;
@@ -73,16 +75,30 @@ export const SupervisionBox = ({ level, policyOf, pending, onChange }: SideChatP
             searchTile="tenants.permissions.supervision.title"
             help={<SectionHelp topic={SUPERVISION_HELP} />}
             master={
-                <PermissionPolicyControl
-                    featureKey={SUPERVISION_MASTER}
-                    label={t('tenants.permissions.sideChats.activated', {
-                        name: t('tenants.permissions.supervision.title'),
-                    })}
-                    level={level}
-                    policy={master}
-                    pending={pending(SUPERVISION_MASTER)}
-                    onChange={changeMaster}
-                />
+                <div>
+                    <PermissionPolicyControl
+                        featureKey={SUPERVISION_MASTER}
+                        label={t('tenants.permissions.sideChats.activated', {
+                            name: t('tenants.permissions.supervision.title'),
+                        })}
+                        level={level}
+                        policy={master}
+                        pending={pending(SUPERVISION_MASTER)}
+                        onChange={changeMaster}
+                    />
+                    <PermissionPolicyControl
+                        featureKey={multiple}
+                        label={t('tenants.permissions.supervision.multiple')}
+                        level={level}
+                        policy={policyOf(multiple)}
+                        pending={pending(multiple)}
+                        withoutRule
+                        onChange={(value) => onChange({ [multiple]: value })}
+                    />
+                    <p className={permissionStyles.cardDescriptionSecondary}>
+                        {t('tenants.permissions.supervision.multipleHint')}
+                    </p>
+                </div>
             }
             description={t('tenants.permissions.supervision.description')}
             configureLabel={t('tenants.permissions.supervision.configure')}

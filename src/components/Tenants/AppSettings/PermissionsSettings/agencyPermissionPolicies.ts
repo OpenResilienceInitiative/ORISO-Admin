@@ -2,6 +2,7 @@ import type { AgencySettings } from '../../../../types/agency';
 import type { PolicyValue } from '../../../../types/permissionPolicy';
 import { stripAgencyAdminControls } from '../../../../api/agency/stripAgencyAdminControls';
 import {
+    type EffectivePolicy,
     applyPermissionConstraintsToSettings,
     getRestrictedFields,
     platformPresetValues,
@@ -22,14 +23,36 @@ export const agencyPermissionPolicies = (settings: AgencySettings = {}): Record<
         controls?.enforcedPermissionToggles,
     ) as Record<string, unknown>;
     const backend = settings.permissionPolicies;
+    // Provider approval permits a centre choice. It cannot supply that choice, even as a lock.
+    const multiple = 'featureMultipleSupervisorsEnabled';
+    const rule = backend?.[multiple];
+    const denied = rule
+        ? rule.mode === 'ENFORCED' && !rule.value
+        : controls?.allowedPermissionToggles?.multipleSupervisors === false;
+    const ownMultiple = own[multiple];
+    const suggestion: EffectivePolicy = {
+        value: ownMultiple === true,
+        mode: 'SUGGESTED',
+        inherited: ownMultiple !== true && ownMultiple !== false,
+    };
+    if (rule && rule.value !== own[multiple]) {
+        suggestion.suggestedValue = rule.value;
+    }
+    const centreChoice: PolicyValue<boolean> = rule?.inherited === false ? rule : suggestion;
+    const multiplePolicy: PolicyValue<boolean> = denied
+        ? { value: false, mode: 'ENFORCED', inherited: true }
+        : centreChoice;
     const fields = new Set([
-        ...Object.keys(values ?? {}).filter((field) => typeof values[field] === 'boolean'),
+        multiple,
+        ...Object.keys(values ?? {}).filter((field) => values[field] === true || values[field] === false),
         ...Object.keys(backend ?? {}),
     ]);
     return Object.fromEntries(
         [...fields].map((field) => [
             field,
-            resolvePermissionPolicy(backend, field, values?.[field], restricted, own[field]),
+            field === multiple
+                ? multiplePolicy
+                : resolvePermissionPolicy(backend, field, values?.[field], restricted, own[field]),
         ]),
     );
 };

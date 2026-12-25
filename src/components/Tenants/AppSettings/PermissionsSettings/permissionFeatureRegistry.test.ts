@@ -118,7 +118,7 @@ describe.each(FEATURES)('effective value contract for %s', (field) => {
             const policy = agencyPermissionPolicies({ permissionPolicies: { [field]: suggestion(true) } } as never)[
                 field
             ];
-            expect(policy.value).toBe(true);
+            expect(policy.value).toBe(field !== 'featureMultipleSupervisorsEnabled');
             expect(permissionPolicySource(policy)).toBe('suggested');
         });
         it('a Träger requirement stays locked on over an own off', () => {
@@ -126,7 +126,9 @@ describe.each(FEATURES)('effective value contract for %s', (field) => {
                 [field]: false,
                 permissionPolicies: { [field]: { value: true, mode: 'ENFORCED', inherited: true } },
             } as never)[field];
-            expect(permissionPolicySource(policy)).toBe('enforced');
+            if (field === 'featureMultipleSupervisorsEnabled') {
+                expect(policy).toMatchObject({ value: false, mode: 'SUGGESTED' });
+            } else expect(permissionPolicySource(policy)).toBe('enforced');
         });
         it('a Träger ban stays locked off over an own on', () => {
             const policy = agencyPermissionPolicies({
