@@ -10,6 +10,10 @@ export const TOPIC_DUPLICATE_MODES = [
 ] as const;
 export type TopicDuplicateMode = (typeof TOPIC_DUPLICATE_MODES)[number];
 
+/** ORISO-Frontend#3128: when call participants create new media keys. */
+export const CALL_KEY_ROTATIONS = ['JOIN_AND_LEAVE', 'JOIN', 'LEAVE', 'NEVER'] as const;
+export type CallKeyRotation = (typeof CALL_KEY_ROTATIONS)[number];
+
 export interface AppConfigInterface {
     /** Feature flag to enable SSO on budibase */
     budibaseSSO?: boolean; //
@@ -47,6 +51,10 @@ export interface AppConfigInterface {
     furtherCounsellingPostcodeMode?: FurtherCounsellingPostcodeMode;
     /** ORISO-Frontend#1876: reaction to two accepted conversations on the same topic. */
     topicDuplicateMode?: TopicDuplicateMode;
+    /** ORISO-Frontend#3128: platform-wide; applies to calls opened after a change. */
+    callKeyRotation?: CallKeyRotation;
+    /** ORISO-Frontend#3128: devices in a call from which a join keeps the key; "0" = no limit. */
+    callKeyRotationJoinLimit?: string | number;
     /** Formats the chat composer does not offer on this platform: comma-separated keys, empty = all offered. */
     chatComposerDisabledFormats?: string | string[];
     /** Widest chat message on desktop, in pixels. */
