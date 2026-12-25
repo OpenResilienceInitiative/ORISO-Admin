@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import { UserRole } from '../../../enums/UserRole';
 import { TENANT_DATA_KEY } from '../../../hooks/useTenantData.hook';
 import { setStoryAuth, withSeededAdminProviders } from '../../../utils/storybook/adminStoryDecorators';
@@ -46,5 +47,27 @@ export const Appearance: Story = {
 };
 
 export const Legal: Story = { decorators: [asTraegerAdmin(() => <LegalSettingsPage />)] };
+
+/** ORISO-Admin#1195: on a 320 px phone the document stays inside its tile instead of being cut off on the right. */
+export const LegalSmallPhone: Story = {
+    decorators: [
+        asTraegerAdmin(() => (
+            <div data-testid="small-phone" style={{ width: 272 }}>
+                <LegalSettingsPage />
+            </div>
+        )),
+    ],
+    play: async ({ canvas, canvasElement }) => {
+        const editor = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>('[class*="_documentReader_"]');
+            if (!element) throw new Error('the contract documents are not shown yet');
+            return element;
+        });
+        const page = canvas.getByTestId('small-phone').getBoundingClientRect();
+        await waitFor(() => expect(editor.getBoundingClientRect().width).toBeGreaterThan(0));
+        await expect(editor.getBoundingClientRect().right).toBeLessThanOrEqual(page.right);
+        await expect(editor.scrollWidth).toBeLessThanOrEqual(editor.clientWidth);
+    },
+};
 
 export const EmailServer: Story = { decorators: [asTraegerAdmin(() => <UnifiedSmtpSettingsPage />)] };
