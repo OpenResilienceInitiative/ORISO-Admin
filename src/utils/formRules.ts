@@ -20,7 +20,7 @@ export const withRequiredRule = (rules: Rule[] | undefined, required: boolean | 
     return required && !hasOwnRequired ? [requiredRule(message), ...own] : own;
 };
 
-/** A field is required when it says so or when one of its rules does, so no blocking field goes unmarked. */
+/** Required by prop or by rule: announced to assistive technology. The visible mark follows the prop only. */
 export const isRequiredField = (rules: Rule[] | undefined, required: boolean | undefined): boolean =>
     Boolean(required) || (rules || []).some((rule) => typeof rule !== 'function' && Boolean(rule.required));
 
