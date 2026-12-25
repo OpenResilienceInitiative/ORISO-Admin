@@ -29,6 +29,7 @@ import { toBase32Secret } from '../../utils/totpSecret';
 import { SALUTATION_KEYS } from '../../utils/salutationKeys';
 import { SuccessCard } from '../../components/cards/SuccessCard';
 import { passwordErrorKey, passwordFormRules, usernameErrorKey } from '../../utils/consultantCredentialRules';
+import type { ServerErrorField } from '../../utils/userSaveErrorMessageKey';
 import { LinkErrorState } from '../TenantOnboarding/LinkErrorState';
 import { AccountStep } from '../TenantOnboarding/AccountStep';
 import { DoneStep } from '../TenantOnboarding/DoneStep';
@@ -81,7 +82,7 @@ const Section = ({
 };
 
 /** The fields of this page the server can refuse, and where they are. */
-const REFUSABLE_INPUTS: Partial<Record<string, string>> = {
+const REFUSABLE_INPUTS: Partial<Record<ServerErrorField, string>> = {
     username: '[autocomplete="username"]',
     password: '[autocomplete="new-password"]',
 };

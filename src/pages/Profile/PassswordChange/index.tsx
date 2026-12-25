@@ -26,8 +26,8 @@ export const PasswordChange = () => {
     });
 
     /** 400 = the current password is wrong (the new one is checked here first), 409 = nothing changed. */
-    const showFailure = (error: unknown, form?: FormInstance) => {
-        const status = error instanceof Response ? error.status : undefined;
+    const showFailure = (cause: unknown, form?: FormInstance) => {
+        const status = cause instanceof Response ? cause.status : undefined;
         if (status === 400) {
             form?.setFields([{ name: 'oldPassword', errors: [t('profile.passwordChange.error')] }]);
         } else if (status === 409) {

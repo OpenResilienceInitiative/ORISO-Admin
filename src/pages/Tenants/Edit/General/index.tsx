@@ -123,7 +123,7 @@ export const GeneralTenantSettings = () => {
      * The first admin was refused: remove the half-made Träger and keep the form, so the admin
      * corrects the named field and saves again.
      */
-    const rollBackTenant = async (tenantId: number, error: unknown) => {
+    const rollBackTenant = async (tenantId: number, cause: Error | Response) => {
         try {
             await deleteTenantData(tenantId);
         } catch {
@@ -135,7 +135,7 @@ export const GeneralTenantSettings = () => {
         }
         finishSaving();
         // A server or network failure names no field: say what became of the Träger.
-        if (saveFailureCause(error) === 'unreachable') {
+        if (saveFailureCause(cause) === 'unreachable') {
             snackbar.error({ message: t('tenants.message.adminFailedNotCreated') });
             return;
         }
@@ -144,7 +144,7 @@ export const GeneralTenantSettings = () => {
             notifyError: (message) => snackbar.error({ message }),
             canReassignExistingEmail: true,
             showFieldError: (field, message) => showServerFieldError(form, ADMIN_FIELDS[field] ?? field, message, t),
-        })(error as Error | Response);
+        })(cause);
     };
 
     const { mutate: update } = useAddOrUpdateTenant({

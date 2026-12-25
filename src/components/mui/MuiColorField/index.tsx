@@ -42,8 +42,9 @@ const MuiColorControl = ({
     const errors = form?.getFieldError(fieldName as any) ?? [];
     const helperText = (isError && errors[0]) || helpText || undefined;
 
+    // A native group, without the browser's fieldset frame.
     return (
-        <div id={id} role="group" aria-label={label}>
+        <fieldset id={id} aria-label={label} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
             <ColorSelector
                 isLoading={isDisabled}
                 label={label}
@@ -54,7 +55,7 @@ const MuiColorControl = ({
                 description={description}
             />
             {helperText ? <FormHelperText error={isError}>{helperText}</FormHelperText> : null}
-        </div>
+        </fieldset>
     );
 };
 

@@ -23,7 +23,7 @@ interface TranslationApiKeysCardProps {
     keys?: TranslationKeys;
     isLoading?: boolean;
     /** Saves one provider's new API key. Reject to keep the typed key in the field. */
-    onSave: (provider: TranslationProvider, apiKey: string) => void | Promise<unknown>;
+    onSave: (provider: TranslationProvider, apiKey: string) => void | Promise<void>;
     /** The provider whose key is currently being saved (drives the button spinner). */
     savingProvider?: TranslationProvider | null;
     /**

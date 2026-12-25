@@ -387,14 +387,14 @@ const AgencyPageEditForm = ({
      * button did nothing at all. Say what is missing and scroll to it.
      */
     const onValidationFailed = useCallback(
-        ({ errorFields }: { errorFields?: ValidationErrorField[] }) => {
+        ({ errorFields }: { errorFields?: (ValidationErrorField & InvalidField)[] }) => {
             const fields = describeAgencyValidationErrors(errorFields, t);
 
             snackbar.error({
                 message: t('agency.edit.form.validationFailed'),
                 description: fields || t('form.errors.required'),
             });
-            focusFirstInvalidField((errorFields ?? []) as InvalidField[]);
+            focusFirstInvalidField(errorFields ?? []);
         },
         [t],
     );

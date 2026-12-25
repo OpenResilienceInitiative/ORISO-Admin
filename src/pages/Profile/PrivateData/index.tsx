@@ -5,6 +5,7 @@ import { FormInputField } from '../../../components/FormInputField';
 import { useUpdateUserData } from '../../../hooks/useUpdateUserData.hook';
 import { useUserData } from '../../../hooks/useUserData.hook';
 import { emailRules, trimEmail } from '../../../utils/formatRules';
+import { CounselorData } from '../../../types/counselor';
 import { reportSaveFailure } from '../../../utils/saveFailure';
 import { showServerFieldError } from '../../../utils/showServerFieldError';
 import { TilePicture } from '../../../components/TileFill';
@@ -28,7 +29,8 @@ export const PrivateData = () => {
             picture={<TilePicture src={masterDataPicture} />}
             initialValues={{ ...data, firstname: data?.firstName, lastname: data?.lastName }}
             onSave={(values, options) =>
-                updateData(values as any, {
+                // SAFETY: `values` are the fields this card registers (names and e-mail), all user data.
+                updateData(values as Partial<CounselorData>, {
                     // `CardEditable` reopens the card with the typed values; this says why.
                     onError: (error) => {
                         options?.onError?.(error);

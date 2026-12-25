@@ -33,7 +33,8 @@ export const TranslatableFormField = ({ name, children }: TranslatableFormFieldP
     useEffect(() => {
         const element = fields.current;
         const reveal = (event: Event) => {
-            const language = (event.target as HTMLElement).getAttribute('data-language');
+            if (!(event.target instanceof Element)) return;
+            const language = event.target.getAttribute('data-language');
             if (language) form.setFieldValue([...JSON.parse(path), 'translate'], language);
         };
         element?.addEventListener(REVEAL_FIELD_EVENT, reveal);

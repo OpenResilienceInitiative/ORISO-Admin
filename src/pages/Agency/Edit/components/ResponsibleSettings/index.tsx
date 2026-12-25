@@ -5,11 +5,12 @@ import { Card } from '../../../../../components/Card';
 import { FormInputField } from '../../../../../components/FormInputField';
 import { CardEditable } from '../../../../../components/CardEditable';
 import { HintText } from '../../../../../components/HintText';
+import { AgencyData } from '../../../../../types/agency';
 import { emailRules, postcodeRules, trimEmail } from '../../../../../utils/formatRules';
 import styles from './styles.module.scss';
 
 interface ResponsibleSettingsProps {
-    initialValues?: Record<string, unknown>;
+    initialValues?: Record<string, unknown> & { dataProtection?: Partial<AgencyData['dataProtection']> };
     onSave?: <T>(formData: T, options?: { onError?: () => void }) => void;
 }
 
@@ -73,7 +74,7 @@ const ResponsibleSettingsFields = ({ storedEmail }: { storedEmail?: string }) =>
 };
 
 export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettingsProps) => {
-    const storedEmail = (initialValues?.dataProtection as any)?.agencyDataProtectionResponsibleContact?.email;
+    const storedEmail = initialValues?.dataProtection?.agencyDataProtectionResponsibleContact?.email;
     if (onSave) {
         return (
             <CardEditable

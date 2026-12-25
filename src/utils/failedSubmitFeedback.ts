@@ -32,10 +32,11 @@ const labelText = (name: (string | number)[], { root, formName }: FailedSubmitOp
 /** The visible labels of the invalid fields, each once, in form order. */
 export const invalidFieldLabels = (errorFields: InvalidField[] = [], options: FailedSubmitOptions = {}): string[] => [
     ...new Set(
-        errorFields
-            .filter((field) => field?.errors?.length)
-            .map((field) => options.labelFor?.(field.name) || labelText(field.name, options))
-            .filter(Boolean) as string[],
+        errorFields.flatMap((field) => {
+            if (!field?.errors?.length) return [];
+            const label = options.labelFor?.(field.name) || labelText(field.name, options);
+            return label ? [label] : [];
+        }),
     ),
 ];
 

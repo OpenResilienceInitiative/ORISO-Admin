@@ -47,24 +47,24 @@ export interface ServerFieldError {
     messageKey: string;
 }
 
-const FIELD_BY_REASON: Partial<Record<string, ServerErrorField>> = {
-    [X_REASON.EMAIL_NOT_AVAILABLE]: 'email',
-    [X_REASON.EMAIL_NOT_VALID]: 'email',
-    [X_REASON.USERNAME_NOT_AVAILABLE]: 'username',
-    [X_REASON.USERNAME_IN_DELETION]: 'username',
-    [X_REASON.USERNAME_NOT_VALID]: 'username',
-    [X_REASON.PASSWORD_NOT_VALID]: 'password',
-    [X_REASON.MISSING_ABSENCE_MESSAGE_FOR_ABSENT_USER]: 'absenceMessage',
-    [X_REASON.SUBDOMAIN_NOT_UNIQUE]: 'subdomain',
-    [X_REASON.SUBDOMAIN_INVALID]: 'subdomain',
-};
+const FIELD_BY_REASON = new Map<string, ServerErrorField>([
+    [X_REASON.EMAIL_NOT_AVAILABLE, 'email'],
+    [X_REASON.EMAIL_NOT_VALID, 'email'],
+    [X_REASON.USERNAME_NOT_AVAILABLE, 'username'],
+    [X_REASON.USERNAME_IN_DELETION, 'username'],
+    [X_REASON.USERNAME_NOT_VALID, 'username'],
+    [X_REASON.PASSWORD_NOT_VALID, 'password'],
+    [X_REASON.MISSING_ABSENCE_MESSAGE_FOR_ABSENT_USER, 'absenceMessage'],
+    [X_REASON.SUBDOMAIN_NOT_UNIQUE, 'subdomain'],
+    [X_REASON.SUBDOMAIN_INVALID, 'subdomain'],
+]);
 
 /** Which field a refusal is about, and the copy to show on it; `null` when it names no field. */
 export const resolveUserSaveFieldError = (
     reason: string | null | undefined,
     options: { canReassignExistingEmail: boolean },
 ): ServerFieldError | null => {
-    const field = reason ? FIELD_BY_REASON[reason] : undefined;
+    const field = reason ? FIELD_BY_REASON.get(reason) : undefined;
     const messageKey = field ? resolveUserSaveErrorMessageKey(reason, options) : null;
     return field && messageKey ? { field, messageKey } : null;
 };

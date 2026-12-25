@@ -111,6 +111,7 @@ export const GrantConsultantIdentityModal = ({
             // Form validation errors carry an errorFields array — those are surfaced inline by antd,
             // so only show the API error toast for real request failures.
             if (error && typeof error === 'object' && 'errorFields' in error) {
+                // SAFETY: `errorFields` was just checked; only antd's `validateFields` rejects with it here.
                 onValidationFailed(error as { errorFields: InvalidField[] });
                 return;
             }

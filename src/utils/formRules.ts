@@ -1,7 +1,13 @@
 import type { Rule } from './consultantCredentialRules';
 
+/** What an antd form field can hold. */
+export type FieldValue = string | number | bigint | boolean | { toString(): string } | null | undefined;
+
+/** Only a primitive string is identical to its own string form. */
+export const isText = (value: FieldValue): value is string => String(value) === value;
+
 /** `"   "` is not a value: a blank string counts as empty, other values pass through untouched. */
-export const trimBlank = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? '' : value);
+export const trimBlank = (value: FieldValue) => (isText(value) && value.trim() === '' ? '' : value);
 
 /** The one required rule. Every field that shows the required mark gets exactly this. */
 export const requiredRule = (message: string): Rule => ({ required: true, message, transform: trimBlank });
@@ -13,7 +19,7 @@ export const requiredRule = (message: string): Rule => ({ required: true, messag
 export const withRequiredRule = (rules: Rule[] | undefined, required: boolean | undefined, message: string): Rule[] => {
     let hasOwnRequired = false;
     const own = (rules || []).map((rule) => {
-        if (typeof rule === 'function' || !rule.required) return rule;
+        if (rule instanceof Function || !rule.required) return rule;
         hasOwnRequired = true;
         return 'transform' in rule && rule.transform ? rule : { ...rule, transform: trimBlank };
     });
@@ -22,7 +28,7 @@ export const withRequiredRule = (rules: Rule[] | undefined, required: boolean | 
 
 /** Required by prop or by rule: announced to assistive technology. The visible mark follows the prop only. */
 export const isRequiredField = (rules: Rule[] | undefined, required: boolean | undefined): boolean =>
-    Boolean(required) || (rules || []).some((rule) => typeof rule !== 'function' && Boolean(rule.required));
+    Boolean(required) || (rules || []).some((rule) => !(rule instanceof Function) && Boolean(rule.required));
 
 /** Appends the required mark to a visible label, once (some translations already carry it). */
 export const requiredLabel = (label: string, required: boolean | undefined): string =>

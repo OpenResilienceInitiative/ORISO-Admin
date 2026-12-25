@@ -187,7 +187,7 @@ export const CaseHandoverCard = ({
             }
             persist(applyMaxAccessDuration(policies, code, minutes));
         },
-        [persist, policies],
+        [persist, policies, t],
     );
 
     return (

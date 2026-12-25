@@ -11,6 +11,8 @@ import {
 import { MuiRadioGroupField } from '../../../../../../components/mui/MuiRadioGroupField';
 import { M3Button } from '../../../../../../components/M3Button';
 import { IconButton } from '../../../../../../components/IconButton';
+import type { Rule } from '../../../../../../utils/consultantCredentialRules';
+import type { FieldValue } from '../../../../../../utils/formRules';
 import { isFiveDigitPostcode, isOrderedRange } from './postCodeRules';
 import { postcodeRangeListRules } from '../../../../../../utils/formatRules';
 import styles from './styles.module.scss';
@@ -30,8 +32,8 @@ export const PostCodeRanges = () => {
     const { t } = useTranslation();
     const readOnly = useMuiFormDisabled();
     const labelId = useId();
-    const fiveDigits = {
-        validator: (_rule: unknown, value: unknown) =>
+    const fiveDigits: Rule = {
+        validator: (_rule, value: FieldValue) =>
             isFiveDigitPostcode(value) ? Promise.resolve() : Promise.reject(new Error(t('agency.postcode.minimum'))),
     };
 

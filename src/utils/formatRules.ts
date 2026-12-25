@@ -1,21 +1,24 @@
 import type { Rule } from './consultantCredentialRules';
-import { trimBlank } from './formRules';
+import { isText, trimBlank, type FieldValue } from './formRules';
 
 /**
  * Format and range rules (ORISO-Admin#1479), used on every path of an entity. An empty value always
  * passes: whether a field is mandatory is the required rule's business (see `formRules.ts`).
  */
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Translate = (key: string, options?: Record<string, string | number>) => string;
 
-const isEmpty = (value: unknown) => value === undefined || value === null || trimBlank(value) === '';
+const isEmpty = (value: FieldValue) => value === undefined || value === null || trimBlank(value) === '';
 
-const check = (isValid: (value: any) => boolean, message: string) => ({
-    validator: (_rule: unknown, value: unknown) =>
+/** The object form of a rule, as opposed to the one computed from the form instance. */
+type ValueRule = Exclude<Rule, (form: never) => object>;
+
+const check = (isValid: (value: FieldValue) => boolean, message: string): ValueRule => ({
+    validator: (_rule, value: FieldValue) =>
         isEmpty(value) || isValid(value) ? Promise.resolve() : Promise.reject(new Error(message)),
 });
 
-const trimmed = (value: unknown) => (typeof value === 'string' ? value.trim() : value);
+const trimmed = (value: FieldValue) => (isText(value) ? value.trim() : value);
 
 /** TenantService limits for the Träger's name and slogan. */
 export const TENANT_NAME_MAX_LENGTH = 40;
@@ -24,31 +27,29 @@ export const TENANT_SLOGAN_MAX_LENGTH = 40;
 export const SUBDOMAIN_MAX_LENGTH = 63;
 
 /** A German postcode: exactly five digits. */
-export const isFiveDigitPostcode = (value: unknown): boolean => typeof value === 'string' && /^\d{5}$/.test(value);
+export const isFiveDigitPostcode = (value: FieldValue): boolean => isText(value) && /^\d{5}$/.test(value);
 
-export const postcodeRules = (t: Translate): Rule[] => [
-    check(isFiveDigitPostcode, t('agency.postcode.minimum')) as Rule,
-];
+export const postcodeRules = (t: Translate): Rule[] => [check(isFiveDigitPostcode, t('agency.postcode.minimum'))];
 
 /** For the `Form.List` of postcode ranges: "only these postcodes" needs at least one. */
-export const postcodeRangeListRules = (t: Translate) => [
+export const postcodeRangeListRules = (t: Translate): Required<Pick<ValueRule, 'validator'>>[] => [
     {
-        validator: (_rule: unknown, rows?: unknown[]) =>
+        validator: (_rule, rows?: object[]) =>
             rows?.length ? Promise.resolve() : Promise.reject(new Error(t('agency.postcode.rangeRequired'))),
     },
 ];
 
 /** For `normalize` on an e-mail field: what was checked (without blanks) is also what gets sent. */
-export const trimEmail = (value: unknown) => trimmed(value);
+export const trimEmail = (value: FieldValue) => trimmed(value);
 
 /**
  * antd's own e-mail check: accepts plus addresses and internationalised names. An unchanged `stored`
  * value stays saveable, so that an old record does not block the other fields of its card.
  */
-export const emailRules = (t: Translate, { stored }: { stored?: unknown } = {}): Rule[] => [
+export const emailRules = (t: Translate, { stored }: { stored?: FieldValue } = {}): Rule[] => [
     {
         type: 'email',
-        transform: (value: unknown) => (stored && trimmed(value) === trimmed(stored) ? '' : trimmed(value)),
+        transform: (value: FieldValue) => (stored && trimmed(value) === trimmed(stored) ? '' : trimmed(value)),
         message: t('message.error.email.incorrect'),
     },
 ];
@@ -57,9 +58,9 @@ export const emailRules = (t: Translate, { stored }: { stored?: unknown } = {}):
 export const mailSenderRules = (t: Translate): Rule[] => [
     {
         type: 'email',
-        transform: (value: unknown) => {
+        transform: (value: FieldValue) => {
             const text = trimmed(value);
-            return typeof text === 'string' ? /^[^<>]*<([^<>]+)>$/.exec(text)?.[1] ?? text : text;
+            return isText(text) ? /^[^<>]*<([^<>]+)>$/.exec(text)?.[1] ?? text : text;
         },
         message: t('message.error.email.incorrect'),
     },
@@ -71,7 +72,7 @@ export const mailSenderRules = (t: Translate): Rule[] => [
  */
 export const integerRangeRules = (
     t: Translate,
-    { min, max, stored, message }: { min: number; max?: number; stored?: unknown; message?: string },
+    { min, max, stored, message }: { min: number; max?: number; stored?: FieldValue; message?: string },
 ): Rule[] => {
     const fallback =
         max === undefined ? t('form.errors.integerMin', { min }) : t('form.errors.integerRange', { min, max });
@@ -80,13 +81,13 @@ export const integerRangeRules = (
             const number = Number(value);
             if (stored !== undefined && stored !== null && number === Number(stored)) return true;
             return Number.isInteger(number) && number >= min && (max === undefined || number <= max);
-        }, message ?? fallback) as Rule,
+        }, message ?? fallback),
     ];
 };
 
 /** At most `max` characters; an already stored longer value only has to fit once it is changed. */
 export const maxLengthRules = (t: Translate, max: number, { stored }: { stored?: string } = {}): Rule[] => [
-    check((value) => String(value).length <= max || value === stored, t('form.errors.maxLength', { max })) as Rule,
+    check((value) => String(value).length <= max || value === stored, t('form.errors.maxLength', { max })),
 ];
 
 /** The same host rule as UserService: a full public domain name. */
@@ -110,7 +111,7 @@ const isPublicHttpsUrl = (value: string) => {
 };
 
 export const httpsUrlRules = (t: Translate): Rule[] => [
-    check(isPublicHttpsUrl, t('serviceNotices.httpsRequired')) as Rule,
+    check((value) => isText(value) && isPublicHttpsUrl(value), t('serviceNotices.httpsRequired')),
 ];
 
 const localDate = (date: Date) =>
@@ -118,7 +119,7 @@ const localDate = (date: Date) =>
 
 /** For a `YYYY-MM-DD` value of a date input. */
 export const notInPastRule = (t: Translate, now: () => Date = () => new Date()): Rule =>
-    check((value) => String(value) >= localDate(now()), t('serviceNotices.dateInPast')) as Rule;
+    check((value) => String(value) >= localDate(now()), t('serviceNotices.dateInPast'));
 
 /** For `HH:mm` values of one day; the server refuses a window that does not end after its start. */
 export const endAfterStartRule =
