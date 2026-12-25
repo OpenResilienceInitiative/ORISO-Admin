@@ -18,6 +18,7 @@ import styles from './styles.module.scss';
 import { Notify } from '../../components/Notify';
 import { HintText } from '../../components/HintText';
 import type { ServerFieldError } from '../../utils/userSaveErrorMessageKey';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const PASSWORD_REJECTION_KEYS: Record<AccountSetupPasswordRejection, string> = {
     UNCHANGED: 'accountSetup.passwordUnchanged',
@@ -75,6 +76,7 @@ export const AccountStep = ({
     const { t } = useTranslation();
     const [form] = Form.useForm<{ password: string; repeatPassword: string }>();
     const password = Form.useWatch('password', form) ?? '';
+    const onFinishFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
     useEffect(() => {
         if (fieldError?.field === 'password') {
             form.setFields([{ name: 'password', errors: [t(fieldError.messageKey)] }]);
@@ -97,7 +99,13 @@ export const AccountStep = ({
     }
 
     return (
-        <Form form={form} layout="vertical" requiredMark={false} onFinish={({ password: next }) => onSubmit(next)}>
+        <Form
+            form={form}
+            layout="vertical"
+            requiredMark={false}
+            onFinish={({ password: next }) => onSubmit(next)}
+            onFinishFailed={onFinishFailed}
+        >
             <OnboardingPageHeader
                 lead={lead}
                 title={t(titleKey)}

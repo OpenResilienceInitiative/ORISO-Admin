@@ -17,6 +17,8 @@ export interface FormBaseInputFieldProps extends Omit<InputProps, 'name'> {
     rules?: Rule[];
     component: any;
     dependencies?: string[];
+    /** antd's `normalize`: rewrites the value on its way into the form. */
+    normalize?: (value: any) => any;
 }
 
 /**
@@ -36,6 +38,7 @@ export const FormBaseInputField = ({
     rules,
     component,
     dependencies,
+    normalize,
     ...inputProps
 }: FormBaseInputFieldProps) => {
     const { t } = useTranslation();
@@ -47,6 +50,7 @@ export const FormBaseInputField = ({
             name={name}
             rules={withRequiredRule(rules, required, t('form.errors.required'))}
             dependencies={dependencies}
+            normalize={normalize}
         >
             <FloatingLabelInput
                 {...inputProps}

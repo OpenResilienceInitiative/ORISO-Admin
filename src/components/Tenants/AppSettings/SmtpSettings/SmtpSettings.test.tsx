@@ -42,7 +42,7 @@ const renderCard = () => {
     );
 };
 
-const passwordInput = () => screen.getByLabelText<HTMLInputElement>('tenants.appSettings.smtp.passwordNew');
+const passwordInput = () => screen.getByLabelText<HTMLInputElement>(/^tenants\.appSettings\.smtp\.passwordNew( \*)?$/);
 
 describe('SmtpSettings (write-only password, #730)', () => {
     beforeEach(() => {
@@ -187,7 +187,7 @@ describe('SmtpSettings (write-only password, #730)', () => {
         renderCard();
 
         fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-        const portField = screen.getByRole('spinbutton', { name: 'tenants.appSettings.smtp.port' });
+        const portField = screen.getByRole('spinbutton', { name: /^tenants\.appSettings\.smtp\.port( \*)?$/ });
         expect(portField).toHaveValue(port);
         fireEvent.click(screen.getByRole('radio', { name: 'tenants.appSettings.smtp.platformMode' }));
         expect(portField).toBeDisabled();
@@ -207,7 +207,7 @@ describe('SmtpSettings (write-only password, #730)', () => {
         renderCard();
 
         fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-        const portField = screen.getByRole('spinbutton', { name: 'tenants.appSettings.smtp.port' });
+        const portField = screen.getByRole('spinbutton', { name: /^tenants\.appSettings\.smtp\.port( \*)?$/ });
         expect(portField).not.toBeDisabled();
         expect(portField).toBeInvalid();
         // Exercise registered Form rules as well as the native number constraint.
@@ -268,7 +268,7 @@ describe('SmtpSettings (tenant mode is independent of platform SMTP)', () => {
         renderCard();
         fireEvent.click(screen.getByRole('button', { name: 'edit' }));
 
-        const host = screen.getByRole('textbox', { name: 'tenants.appSettings.smtp.host' });
+        const host = screen.getByRole('textbox', { name: /^tenants\.appSettings\.smtp\.host( \*)?$/ });
         expect(host).not.toBeDisabled();
         expect(passwordInput()).not.toBeDisabled();
     });
@@ -354,7 +354,7 @@ describe('SmtpSettings (SMTP transport confirmation, #1061)', () => {
         }));
         renderCard();
         fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-        fireEvent.change(screen.getByRole('spinbutton', { name: 'tenants.appSettings.smtp.port' }), {
+        fireEvent.change(screen.getByRole('spinbutton', { name: /^tenants\.appSettings\.smtp\.port( \*)?$/ }), {
             target: { value: '465' },
         });
 
@@ -367,7 +367,9 @@ describe('SmtpSettings (SMTP transport confirmation, #1061)', () => {
 
         expect(mocks.mutate).not.toHaveBeenCalled();
         await waitFor(() =>
-            expect(screen.getByRole('spinbutton', { name: 'tenants.appSettings.smtp.port' })).not.toBeDisabled(),
+            expect(
+                screen.getByRole('spinbutton', { name: /^tenants\.appSettings\.smtp\.port( \*)?$/ }),
+            ).not.toBeDisabled(),
         );
         confirm.mockRestore();
     });

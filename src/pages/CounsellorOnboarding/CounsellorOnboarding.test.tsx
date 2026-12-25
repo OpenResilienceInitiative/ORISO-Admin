@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { OnboardingFieldError } from '../../api/onboardingFieldError';
 import {
     CounsellorOnboardingClient,
     CounsellorOnboardingInviteDTO,
@@ -1483,4 +1484,22 @@ it('passes EMAIL-only resume capabilities from a counsellor invitation', async (
     renderFlow(client);
     expect(await screen.findByRole('radio', { name: 'twoFactorAuth.activate.radio.label.email' })).toBeChecked();
     expect(screen.queryByRole('radio', { name: 'twoFactorAuth.activate.radio.label.app' })).not.toBeInTheDocument();
+});
+
+describe('CounsellorOnboarding: a refused username', () => {
+    it('is said once, on its field, which gets the keyboard', async () => {
+        const client = createClient({
+            registerCounsellor: vi.fn().mockRejectedValue(new OnboardingFieldError('USERNAME_NOT_AVAILABLE')),
+        });
+        const user = userEvent.setup();
+        renderFlow(client);
+        const username = await screen.findByLabelText('cards.advisorAccount.username');
+        await user.type(username, 'lena_b');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+        await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
+
+        await waitFor(() => expect(username).toHaveFocus());
+        expect(screen.getAllByText('message.error.USERNAME_NOT_AVAILABLE')).toHaveLength(1);
+        expect(screen.queryByTestId('wizard-field-error')).not.toBeInTheDocument();
+    });
 });

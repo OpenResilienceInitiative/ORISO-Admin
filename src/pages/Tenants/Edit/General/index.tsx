@@ -21,6 +21,7 @@ import { passwordFormRules } from '../../../../utils/consultantCredentialRules';
 import { TenantAdminData } from '../../../../types/TenantAdminData';
 import { createTenantSaveErrorHandler } from '../../../../utils/tenantSaveErrorHandler';
 import { createUserSaveErrorHandler } from '../../../../utils/userSaveErrorHandler';
+import { saveFailureCause } from '../../../../utils/saveFailure';
 import { showServerFieldError } from '../../../../utils/showServerFieldError';
 import type { ServerErrorField } from '../../../../utils/userSaveErrorMessageKey';
 import { M3Button } from '../../../../components/M3Button';
@@ -68,7 +69,7 @@ export const GeneralTenantSettings = () => {
             form.setFieldValue('name', data.name);
         }
     }, [isEditing, data?.name, form]);
-    const { mutate: createTenantAdmin } = useAddOrUpdateTenantAdmin({});
+    const { mutate: createTenantAdmin } = useAddOrUpdateTenantAdmin({ ownsErrorMessages: true });
     // Creating a Träger is two requests (tenant, then its first admin). A second Save while they run
     // would create a second tenant whose admin call fails with "e-mail already taken" (Admin#1206).
     // The ref blocks the second submit synchronously; the state drives the button's busy look.
@@ -133,6 +134,11 @@ export const GeneralTenantSettings = () => {
             return;
         }
         finishSaving();
+        // A server or network failure names no field: say what became of the Träger.
+        if (saveFailureCause(error) === 'unreachable') {
+            snackbar.error({ message: t('tenants.message.adminFailedNotCreated') });
+            return;
+        }
         await createUserSaveErrorHandler({
             t,
             notifyError: (message) => snackbar.error({ message }),

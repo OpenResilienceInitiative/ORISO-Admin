@@ -135,4 +135,12 @@ describe('AddonSettingsForm', () => {
         render(<AddonSettingsForm formId="form" schema={null} values={{}} onSubmit={vi.fn()} />);
         expect(screen.getByText('addons.settings.none')).toBeInTheDocument();
     });
+
+    it('focuses the missing field on an empty save', async () => {
+        render(<AddonSettingsForm formId="form" schema={schema} values={{}} onSubmit={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'addons.settings.save' }));
+
+        await waitFor(() => expect(screen.getByLabelText('Greeting')).toHaveFocus());
+    });
 });

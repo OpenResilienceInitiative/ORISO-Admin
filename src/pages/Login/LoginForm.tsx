@@ -23,7 +23,7 @@ import {
 } from '../../hooks/useLoginMutation.hook';
 import { TwoFactorType } from '../../enums/TwoFactorType';
 import { usePublicTenantData } from '../../hooks/usePublicTenantData.hook';
-import { focusFirstInvalidField } from '../../utils/formErrorNavigation';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 import { LoginCredentialsHint } from './LoginCredentialsHint';
 import OtpResendLink, { RESEND_ERROR_ALREADY_SHOWN, RESEND_NOT_ATTEMPTED, ResendError } from './OtpResendLink';
 import { Notify } from '../../components/Notify';
@@ -67,6 +67,7 @@ const positiveSeconds = (value: unknown): number | undefined =>
 const LoginForm = () => {
     const { message } = useAdminFeedback();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: 'basic', messageKey: 'form.errors.notSent' });
     const formContainerRef = useRef<HTMLDivElement>(null);
     const autofilled = useBrowserAutofill(formContainerRef);
     const { data: tenantData } = usePublicTenantData();
@@ -246,7 +247,7 @@ const LoginForm = () => {
                     form={form}
                     name="basic"
                     onFinish={onFinish}
-                    onFinishFailed={({ errorFields }) => focusFirstInvalidField(errorFields, 'basic')}
+                    onFinishFailed={onFinishFailed}
                     autoComplete="off"
                     layout="vertical"
                     requiredMark={false}

@@ -7,7 +7,7 @@ import { FormInputField } from '../../../../../components/FormInputField';
 import { MuiRadioGroupField } from '../../../../../components/mui/MuiRadioGroupField';
 import { CardEditable } from '../../../../../components/CardEditable';
 import { HintText } from '../../../../../components/HintText';
-import { emailRules, postcodeRules } from '../../../../../utils/formatRules';
+import { emailRules, postcodeRules, trimEmail } from '../../../../../utils/formatRules';
 import { TenantDataProtectionOfficer } from '../../../../../types/tenant';
 import { formatDpo, hasOwnAgencyDpo } from '../../../../../utils/dataProtectionOfficer';
 import ownStyles from './styles.module.scss';
@@ -128,7 +128,10 @@ const ContactSettingsFields = ({
                             placeholderKey="agency.edit.settings.legal.contact.email"
                             required
                             maxLength={100}
-                            rules={emailRules(t)}
+                            normalize={trimEmail}
+                            rules={emailRules(t, {
+                                stored: (initialDataProtection as any)?.[contactKey]?.email,
+                            })}
                         />
                     </Col>
                 </Row>

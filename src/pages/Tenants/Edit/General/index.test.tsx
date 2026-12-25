@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { GeneralTenantSettings } from './index';
 import { deleteTenantData } from '../../../../api/tenant/deleteTenantData';
+import { snackbar } from '../../../../components/Snackbar';
 
 type MutationOptions = { onSuccess: (data: unknown, variables: unknown) => void; onError: (error: Error) => void };
 
@@ -156,5 +157,29 @@ describe('Neuen Träger anlegen — the first admin is refused (Admin#1482)', ()
         expect(mocks.navigate).not.toHaveBeenCalled();
         expect(deleteTenantData).toHaveBeenCalledWith(21);
         expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeEnabled();
+    });
+});
+
+describe('Neuen Träger anlegen — the admin request fails on the server', () => {
+    it('says that the Träger was not created and can be saved again', async () => {
+        mocks.createTenant.mockReset();
+        mocks.createTenantAdmin.mockReset();
+        mocks.createTenantAdmin.mockImplementation((_payload, options) =>
+            options.onError(new Response(null, { status: 500 })),
+        );
+        const toast = vi.spyOn(snackbar, 'error');
+        const user = userEvent.setup();
+        render(<GeneralTenantSettings />);
+        await fillCreateForm(user);
+        await user.click(screen.getByRole('button', { name: 'card.edit.save' }));
+        await waitFor(() => expect(mocks.createTenant).toHaveBeenCalledTimes(1));
+
+        mocks.tenantOptions?.onSuccess({ id: 21 }, mocks.createTenant.mock.calls[0][0]);
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith({ message: 'tenants.message.adminFailedNotCreated' }));
+        expect(deleteTenantData).toHaveBeenCalledWith(21);
+        expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeEnabled();
+        expect(mocks.navigate).not.toHaveBeenCalled();
+        toast.mockRestore();
     });
 });

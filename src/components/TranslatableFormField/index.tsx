@@ -1,9 +1,10 @@
 import { Form } from 'antd';
-import { cloneElement, useMemo } from 'react';
+import { cloneElement, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { MuiSelectField } from '../mui/MuiSelectField';
 import { useTenantAdminData } from '../../hooks/useTenantAdminData.hook';
+import { REVEAL_FIELD_EVENT } from '../../utils/formErrorNavigation';
 import styles from './styles.module.scss';
 
 export interface TranslatableFormFieldProps {
@@ -25,8 +26,22 @@ export const TranslatableFormField = ({ name, children }: TranslatableFormFieldP
         [tenantData?.settings?.activeLanguages],
     );
 
+    const form = Form.useFormInstance();
+    const fields = useRef<HTMLDivElement>(null);
+    const path = JSON.stringify(namePath);
+    // A refused submit may point at a language that is switched away: switch to it.
+    useEffect(() => {
+        const element = fields.current;
+        const reveal = (event: Event) => {
+            const language = (event.target as HTMLElement).getAttribute('data-language');
+            if (language) form.setFieldValue([...JSON.parse(path), 'translate'], language);
+        };
+        element?.addEventListener(REVEAL_FIELD_EVENT, reveal);
+        return () => element?.removeEventListener(REVEAL_FIELD_EVENT, reveal);
+    }, [form, path]);
+
     return (
-        <>
+        <div ref={fields} className={styles.languageFields}>
             {languages.length > 1 && (
                 <MuiSelectField
                     initialValue="de"
@@ -42,16 +57,25 @@ export const TranslatableFormField = ({ name, children }: TranslatableFormFieldP
                 </MuiSelectField>
             )}
 
-            {languages.map((language) =>
-                cloneElement(children, {
+            {languages.map((language) => {
+                const field = cloneElement(children, {
                     name: [...namePath, language],
-                    key: language,
                     className: classNames({
                         [styles.activeLanguage]: fieldData?.translate === language || languages.length === 1,
                         [styles.notActive]: fieldData?.translate !== language && languages.length !== 1,
                     }),
-                }),
-            )}
-        </>
+                });
+                return (
+                    <div
+                        key={language}
+                        className={styles.languageFields}
+                        data-language={language}
+                        data-field-language={languages.length > 1 ? t(`language.${language}`) : undefined}
+                    >
+                        {field}
+                    </div>
+                );
+            })}
+        </div>
     );
 };

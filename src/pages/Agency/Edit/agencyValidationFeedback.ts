@@ -19,6 +19,8 @@ export const AGENCY_FIELD_LABEL_KEYS: Record<string, string> = {
     name: 'agency.edit.general.general_information.name',
     postcode: 'agency.edit.general.address.postcode',
     city: 'agency.edit.general.address.city',
+    email: 'agency.edit.general.address.email',
+    postCodes: 'agency.form.registrationSettings.postCodes.name',
     tenantId: 'agency.edit.general.more_settings.tenant.title',
     topicIds: 'agency.edit.settings.departments',
     online: 'agency.online',
@@ -27,6 +29,13 @@ export const AGENCY_FIELD_LABEL_KEYS: Record<string, string> = {
 };
 
 const toKey = (name: FieldPath) => (Array.isArray(name) ? name.join('.') : String(name));
+
+/** The rows of the postcode list carry their index in the path. */
+const labelKeyOf = (name: FieldPath) => {
+    const key = toKey(name);
+    const range = /^postCodes\.\d+\.(from|until)$/.exec(key)?.[1];
+    return range ? `agency.postcode.${range}` : AGENCY_FIELD_LABEL_KEYS[key];
+};
 
 /**
  * Localized, comma separated list of the fields that failed validation.
@@ -38,7 +47,7 @@ export const describeAgencyValidationErrors = (errorFields: ValidationErrorField
         ...new Set(
             (errorFields || [])
                 .filter((field) => field?.errors?.length > 0)
-                .map((field) => AGENCY_FIELD_LABEL_KEYS[toKey(field.name)])
+                .map((field) => labelKeyOf(field.name))
                 .filter(Boolean)
                 .map((labelKey) => t(labelKey)),
         ),

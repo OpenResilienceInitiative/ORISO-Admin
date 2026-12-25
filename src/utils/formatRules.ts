@@ -38,9 +38,19 @@ export const postcodeRangeListRules = (t: Translate) => [
     },
 ];
 
-/** antd's own e-mail check: accepts plus addresses and internationalised names. */
-export const emailRules = (t: Translate): Rule[] => [
-    { type: 'email', transform: trimmed, message: t('message.error.email.incorrect') },
+/** For `normalize` on an e-mail field: what was checked (without blanks) is also what gets sent. */
+export const trimEmail = (value: unknown) => trimmed(value);
+
+/**
+ * antd's own e-mail check: accepts plus addresses and internationalised names. An unchanged `stored`
+ * value stays saveable, so that an old record does not block the other fields of its card.
+ */
+export const emailRules = (t: Translate, { stored }: { stored?: unknown } = {}): Rule[] => [
+    {
+        type: 'email',
+        transform: (value: unknown) => (stored && trimmed(value) === trimmed(stored) ? '' : trimmed(value)),
+        message: t('message.error.email.incorrect'),
+    },
 ];
 
 /** A mail sender may also carry a display name: `Name <a@example.org>`. */

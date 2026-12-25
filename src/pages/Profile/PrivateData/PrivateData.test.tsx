@@ -38,7 +38,6 @@ describe('PrivateData: a rejected save says why and keeps the entries (#1476)', 
 
     it.each([
         ['400', new Response(null, { status: 400 }), 'message.error.save.rejected'],
-        ['409 (e-mail in use)', new Response(null, { status: 409 }), 'message.error.EMAIL_NOT_AVAILABLE'],
         ['500', new Error('API call error: 500 '), 'message.error.save.unreachable'],
         ['network', new TypeError('Failed to fetch'), 'message.error.save.unreachable'],
     ])('%s', async (_name, rejection, message) => {
@@ -61,5 +60,29 @@ describe('PrivateData: a rejected save says why and keeps the entries (#1476)', 
         );
         expect(screen.getByRole('button', { name: 'card.edit.save' })).toBeInTheDocument();
         expect(screen.getByDisplayValue('new@example.org')).toBeEnabled();
+    });
+
+    it('shows a taken e-mail address (409) on its field', async () => {
+        mocks.fetchData.mockRejectedValue(new Response(null, { status: 409 }));
+        const user = userEvent.setup();
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <PrivateData />
+            </QueryClientProvider>,
+        );
+
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        const email = screen.getByDisplayValue('ada@example.org');
+        await user.clear(email);
+        await user.type(email, ' new@example.org ');
+        await user.click(screen.getByRole('button', { name: 'card.edit.save' }));
+
+        await waitFor(() =>
+            expect(screen.getByDisplayValue('new@example.org')).toHaveAttribute('aria-invalid', 'true'),
+        );
+        expect(await screen.findByText('message.error.EMAIL_NOT_AVAILABLE')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('new@example.org')).toHaveFocus();
+        // Sent as checked: without the blanks.
+        expect(JSON.parse(mocks.fetchData.mock.calls[0][0].bodyData)).toMatchObject({ email: 'new@example.org' });
     });
 });

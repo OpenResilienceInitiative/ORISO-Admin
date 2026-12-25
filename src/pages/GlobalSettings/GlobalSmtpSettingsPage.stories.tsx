@@ -100,7 +100,7 @@ export const Configured: Story = {
         const testButton = await canvas.findByRole('button', { name: 'Test-E-Mail senden' });
         await waitFor(() => expect(testButton).toBeEnabled());
         await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
-        const host = canvas.getByLabelText('SMTP Host');
+        const host = canvas.getByLabelText('SMTP Host *');
         await userEvent.clear(host);
         await userEvent.type(host, 'smtp.changed.example');
         await expect(testButton).toBeDisabled();
@@ -108,7 +108,7 @@ export const Configured: Story = {
         await waitFor(() => expect(testButton).toBeEnabled());
         await expect(canvas.getByText('smtp.changed.example')).toBeInTheDocument();
         await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
-        const port = canvas.getByRole('spinbutton', { name: 'SMTP Port' });
+        const port = canvas.getByRole('spinbutton', { name: 'SMTP Port *' });
         await userEvent.clear(port);
         await userEvent.type(port, '587');
         await expect(testButton).toBeEnabled();

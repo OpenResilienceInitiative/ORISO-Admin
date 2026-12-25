@@ -180,14 +180,19 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
         ),
         [t],
     );
-    const ownServerRule = (acceptStoredPassword = false, port = false) => ({
+    const ownPortRule = {
         validator: (_: unknown, value: string | number | undefined) =>
             form.getFieldValue(['settings', 'smtpMode']) !== 'OWN' ||
-            (!isBlank(value) && (!port || (Number(value) >= 1 && Number(value) <= 65535))) ||
-            (acceptStoredPassword && tenantSmtpPasswordSet)
+            isBlank(value) ||
+            (Number(value) >= 1 && Number(value) <= 65535)
                 ? Promise.resolve()
                 : Promise.reject(new Error(t('tenants.appSettings.smtp.ownServerIncomplete'))),
-    });
+    };
+
+    /** While the own server is chosen these fields block Save, so they are marked and announced. */
+    const ownServerRequired = ownServerSelected
+        ? [{ required: true, message: t('tenants.appSettings.smtp.ownServerIncomplete') }]
+        : [];
 
     const tiles: Record<SmtpTile, ReactNode> = {
         smtpServer: (
@@ -269,7 +274,8 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                     label={t('tenants.appSettings.smtp.host')}
                                     name={['settings', 'smtp', 'host']}
                                     helpText={t('tenants.appSettings.smtp.host.helpText')}
-                                    rules={[ownServerRule()]}
+                                    required={ownServerSelected}
+                                    rules={ownServerRequired}
                                     disabled={!ownServerSelected}
                                 />
                                 <MuiNumberFormField
@@ -277,11 +283,13 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                     name={['settings', 'smtp', 'port']}
                                     helpText={t('tenants.appSettings.smtp.port.helpText')}
                                     min={1}
+                                    required={ownServerSelected}
                                     inputProps={{ max: 65535 }}
                                     rules={
                                         ownServerSelected
                                             ? [
-                                                  ownServerRule(false, true),
+                                                  ...ownServerRequired,
+                                                  ownPortRule,
                                                   ...integerRangeRules(t, {
                                                       min: 1,
                                                       max: 65535,
@@ -296,7 +304,8 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                     label={t('tenants.appSettings.smtp.from')}
                                     name={['settings', 'smtp', 'from']}
                                     helpText={t('tenants.appSettings.smtp.from.helpText')}
-                                    rules={[ownServerRule(), ...(ownServerSelected ? mailSenderRules(t) : [])]}
+                                    required={ownServerSelected}
+                                    rules={[...ownServerRequired, ...(ownServerSelected ? mailSenderRules(t) : [])]}
                                     disabled={!ownServerSelected}
                                 />
                                 <MuiSwitchField
@@ -317,7 +326,8 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                     label={t('tenants.appSettings.smtp.username')}
                                     name={['settings', 'smtp', 'username']}
                                     helpText={t('tenants.appSettings.smtp.username.helpText')}
-                                    rules={[ownServerRule()]}
+                                    required={ownServerSelected}
+                                    rules={ownServerRequired}
                                     autoComplete="off"
                                     disabled={!ownServerSelected}
                                 />
@@ -329,7 +339,8 @@ export const SmtpSettings = ({ tenantId }: { tenantId: string }) => {
                                             ? 'tenants.appSettings.smtp.passwordStored'
                                             : 'tenants.appSettings.smtp.passwordNotSet',
                                     )}
-                                    rules={[ownServerRule(true)]}
+                                    required={ownServerSelected && !tenantSmtpPasswordSet}
+                                    rules={ownServerSelected && !tenantSmtpPasswordSet ? ownServerRequired : []}
                                     autoComplete="new-password"
                                     disabled={!ownServerSelected}
                                 />

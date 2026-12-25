@@ -24,6 +24,7 @@ import {
 import { Notify } from '../../../components/Notify';
 import { HintText } from '../../../components/HintText';
 import { useFailedSubmit } from '../../../hooks/useFailedSubmit';
+import { requiredLabel } from '../../../utils/formRules';
 import { endAfterStartRule, httpsUrlRules, notInPastRule } from '../../../utils/formatRules';
 
 type DraftForm = ServiceNoticeDraftInput & { campaignKey: string };
@@ -119,6 +120,7 @@ export const ServiceNoticesPage = () => {
                     >
                         <MuiFormField
                             name="campaignKey"
+                            required
                             label={t('serviceNotices.reference')}
                             rules={[
                                 { required: true, message: t('serviceNotices.required') },
@@ -130,30 +132,31 @@ export const ServiceNoticesPage = () => {
                         />
                         <MuiFormField
                             name="maintenanceDate"
+                            required
                             type="date"
                             label={t('serviceNotices.date')}
                             rules={[{ required: true, message: t('serviceNotices.required') }, notInPastRule(t)]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography component="label" htmlFor="service-notice-start">
-                                    {t('serviceNotices.start')}
+                                <Typography component="label" htmlFor="maintenanceStart">
+                                    {requiredLabel(t('serviceNotices.start'), true)}
                                 </Typography>
                                 <MuiFormField
                                     name="maintenanceStart"
-                                    id="service-notice-start"
+                                    required
                                     type="time"
                                     inputProps={{ step: 60 }}
                                     rules={[{ required: true, message: t('serviceNotices.required') }]}
                                 />
                             </Stack>
                             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography component="label" htmlFor="service-notice-end">
-                                    {t('serviceNotices.end')}
+                                <Typography component="label" htmlFor="maintenanceEnd">
+                                    {requiredLabel(t('serviceNotices.end'), true)}
                                 </Typography>
                                 <MuiFormField
                                     name="maintenanceEnd"
-                                    id="service-notice-end"
+                                    required
                                     type="time"
                                     dependencies={['maintenanceStart']}
                                     inputProps={{ step: 60 }}
@@ -166,6 +169,7 @@ export const ServiceNoticesPage = () => {
                         </Stack>
                         <MuiFormField
                             name="statusUrl"
+                            required
                             type="url"
                             label={t('serviceNotices.statusUrl')}
                             rules={[{ required: true, message: t('serviceNotices.required') }, ...httpsUrlRules(t)]}

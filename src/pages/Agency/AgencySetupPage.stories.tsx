@@ -132,7 +132,7 @@ export const English: Story = {
 export const SaveAndFinish: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const city = await canvas.findByLabelText('Stadt');
+        const city = await canvas.findByLabelText('Stadt *');
         await userEvent.clear(city);
         await userEvent.type(city, 'Potsdam');
         await userEvent.click(canvas.getByRole('button', { name: 'Speichern und Einrichtung abschließen' }));

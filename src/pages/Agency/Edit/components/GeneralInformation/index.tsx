@@ -6,15 +6,17 @@ import { Card } from '../../../../../components/Card';
 import { FieldGrid } from '../../../../../components/FieldGrid';
 import { AddressFields, fieldIcon } from '../../../../../components/AddressFields';
 import { OpeningHoursFormField } from '../../../../../components/OpeningHoursInput';
-import { emailRules } from '../../../../../utils/formatRules';
+import { emailRules, trimEmail } from '../../../../../utils/formatRules';
 
 interface AgencyGeneralInformationProps {
     asFields?: boolean;
     /** Narrowest a field column may get; a panel inside a tile needs less than a whole card. */
     minColumnWidth?: number;
+    /** The address already saved; see `emailRules`. */
+    storedEmail?: string;
 }
 
-export const AgencyGeneralInformation = ({ asFields, minColumnWidth }: AgencyGeneralInformationProps) => {
+export const AgencyGeneralInformation = ({ asFields, minColumnWidth, storedEmail }: AgencyGeneralInformationProps) => {
     const { t } = useTranslation();
     const requiredRule = { required: true, message: t('form.errors.required') };
 
@@ -57,7 +59,8 @@ export const AgencyGeneralInformation = ({ asFields, minColumnWidth }: AgencyGen
                 label={t('agency.edit.general.address.email')}
                 placeholder={t('agency.edit.general.address.email')}
                 inputProps={{ maxLength: 255 }}
-                rules={emailRules(t)}
+                normalize={trimEmail}
+                rules={emailRules(t, { stored: storedEmail })}
             />
             <FieldGrid.Wide>
                 <OpeningHoursFormField name="openingHours" label={t('agency.edit.general.address.opening_hours')} />

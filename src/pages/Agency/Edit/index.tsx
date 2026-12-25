@@ -329,12 +329,20 @@ const AgencyPageEditForm = ({
                     }
 
                     if (!isMounted.current) return;
-                    navigate(routePathNames.agency);
+                    // Without its postcode ranges the centre needs attention: open it rather than the list.
+                    navigate(
+                        response?.postCodeRangesFailed
+                            ? `${routePathNames.agency}/${response.id}/general`
+                            : routePathNames.agency,
+                    );
 
                     snackbar.success({
                         message: t(`message.agency.${isEditing ? 'updated' : 'add'}`),
                         duration: 3,
                     });
+                    if (response?.postCodeRangesFailed) {
+                        snackbar.warning({ message: t('message.agency.postCodeRangesFailed') });
+                    }
                     if (response?.consultantAssignmentFailed) {
                         snackbar.warning({
                             message: t('message.agency.consultantAssignmentFailed'),

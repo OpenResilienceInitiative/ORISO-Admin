@@ -234,6 +234,7 @@ const TenantAdminEditor = () => {
                                 <Card titleKey="tenantAdmins.card.tenantTitle">
                                     <MuiSelectField
                                         name="tenantId"
+                                        label="tenantAdmins.form.tenant"
                                         placeholder="tenantAdmins.form.tenant"
                                         required
                                         disabled={isReadOnly || lockTenantToOwn || !canWrite}

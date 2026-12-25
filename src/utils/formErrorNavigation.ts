@@ -24,6 +24,28 @@ export const fieldElementId = (name: FieldNamePath, formName?: string): string =
 const FOCUSABLE = 'input, textarea, select, button, [tabindex]';
 
 /**
+ * The field with this id: under `root` if it is there, else anywhere in the document. Two cards can
+ * share one form instance, so the card that reports a refused submit need not hold every field.
+ */
+export const findFieldElement = (id: string, root?: ParentNode | null): HTMLElement | null =>
+    root?.querySelector<HTMLElement>(`[id="${id}"]`) ?? document.getElementById(id);
+
+/** Asks whatever hides a field (a language switch) to show it. */
+export const REVEAL_FIELD_EVENT = 'oriso:reveal-field';
+
+const bringIntoView = (element: HTMLElement) => {
+    element.scrollIntoView?.({ block: 'center' });
+    element.focus?.({ preventScroll: true });
+};
+
+/** A revealed field is only focusable once it has been rendered visible again. */
+const focusWhenShown = (element: HTMLElement, attempts = 10) =>
+    setTimeout(() => {
+        bringIntoView(element);
+        if (document.activeElement !== element && attempts > 1) focusWhenShown(element, attempts - 1);
+    }, 30);
+
+/**
  * Brings the first invalid field into view and focuses it.
  * Returns false when there is nothing to jump to, so the caller can fall back
  * to its own anchor (e.g. the consent block).
@@ -37,14 +59,18 @@ export const focusFirstInvalidField = (
     if (!first || first.length === 0) return false;
 
     const id = fieldElementId(first, formName);
-    const found = root ? root.querySelector<HTMLElement>(`[id="${id}"]`) : document.getElementById(id);
+    const found = findFieldElement(id, root);
     if (!found) return false;
 
     // Groups (radio buttons, colour picker) carry the id on their wrapper: focus the control inside.
     const element = found.matches(FOCUSABLE) ? found : found.querySelector<HTMLElement>(FOCUSABLE) ?? found;
 
-    element.scrollIntoView?.({ block: 'center' });
-    element.focus?.({ preventScroll: true });
+    const hideable = element.closest('[data-field-language]');
+    if (hideable) {
+        hideable.dispatchEvent(new CustomEvent(REVEAL_FIELD_EVENT, { bubbles: true }));
+        focusWhenShown(element);
+    }
+    bringIntoView(element);
     return true;
 };
 

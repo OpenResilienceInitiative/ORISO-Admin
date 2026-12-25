@@ -88,7 +88,14 @@ export const GlobalLoginSettingsPage = () => {
                         <LegalManagementCard
                             allowEdit
                             allowed={globalSettings.legalContentChangesBySingleTenantAdminsAllowed}
-                            onSave={saveGlobalSettings}
+                            onSave={(values, options) =>
+                                saveGlobalSettings(values, {
+                                    onError: (error) => {
+                                        options?.onError?.();
+                                        reportSaveFailure(error);
+                                    },
+                                })
+                            }
                         />
                     </CardGrid.Item>
                 )}
@@ -217,6 +224,7 @@ export const GlobalSmtpSettingsPage = () => {
             mutate(
                 {
                     ...rest,
+                    globalSmtpFrom: rest.globalSmtpFrom?.trim(),
                     ...(globalSmtpUsername?.trim() ? { globalSmtpUsername } : {}),
                     ...(globalSmtpPassword?.trim() ? { globalSmtpPassword } : {}),
                 },

@@ -94,7 +94,7 @@ const renderControl = (field: SettingsField, id: string) => {
 export const AddonSettingsForm = ({ formId, schema, values, inherited, saving, onSubmit }: AddonSettingsFormProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
-    const onFinishFailed = useFailedSubmit();
+    const onFinishFailed = useFailedSubmit({ formName: formId });
     const rulesFor = useFieldRules();
     const fields = useMemo(() => settingsFields(schema), [schema]);
     const storedExplicit = useMemo(() => explicitSettingNames(fields, values), [fields, values]);
@@ -171,7 +171,8 @@ export const AddonSettingsForm = ({ formId, schema, values, inherited, saving, o
             onFinishFailed={onFinishFailed}
         >
             {fields.map((field) => {
-                const id = `${formId}-${field.name}`;
+                // The id antd derives from form and field name, so that a refused submit finds the field.
+                const id = `${formId}_${field.name}`;
                 return (
                     <Form.Item
                         key={field.name}

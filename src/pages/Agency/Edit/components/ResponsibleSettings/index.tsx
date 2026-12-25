@@ -5,7 +5,7 @@ import { Card } from '../../../../../components/Card';
 import { FormInputField } from '../../../../../components/FormInputField';
 import { CardEditable } from '../../../../../components/CardEditable';
 import { HintText } from '../../../../../components/HintText';
-import { emailRules, postcodeRules } from '../../../../../utils/formatRules';
+import { emailRules, postcodeRules, trimEmail } from '../../../../../utils/formatRules';
 import styles from './styles.module.scss';
 
 interface ResponsibleSettingsProps {
@@ -13,7 +13,7 @@ interface ResponsibleSettingsProps {
     onSave?: <T>(formData: T, options?: { onError?: () => void }) => void;
 }
 
-const ResponsibleSettingsFields = () => {
+const ResponsibleSettingsFields = ({ storedEmail }: { storedEmail?: string }) => {
     const [t] = useTranslation();
 
     return (
@@ -63,7 +63,8 @@ const ResponsibleSettingsFields = () => {
                         placeholderKey="agency.edit.settings.legal.responsible.email"
                         required
                         maxLength={100}
-                        rules={emailRules(t)}
+                        normalize={trimEmail}
+                        rules={emailRules(t, { stored: storedEmail })}
                     />
                 </Col>
             </Row>
@@ -72,6 +73,7 @@ const ResponsibleSettingsFields = () => {
 };
 
 export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettingsProps) => {
+    const storedEmail = (initialValues?.dataProtection as any)?.agencyDataProtectionResponsibleContact?.email;
     if (onSave) {
         return (
             <CardEditable
@@ -83,7 +85,7 @@ export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettin
                 editButtonPlacement="footer"
                 onSave={onSave}
             >
-                <ResponsibleSettingsFields />
+                <ResponsibleSettingsFields storedEmail={storedEmail} />
             </CardEditable>
         );
     }
@@ -94,7 +96,7 @@ export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettin
             headerIcon={<BusinessCenterOutlinedIcon />}
             variant="dialog"
         >
-            <ResponsibleSettingsFields />
+            <ResponsibleSettingsFields storedEmail={storedEmail} />
         </Card>
     );
 };

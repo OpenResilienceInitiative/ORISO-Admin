@@ -36,7 +36,8 @@ export const PostCodeRanges = () => {
     };
 
     return (
-        <div className={styles.ranges} role="group" aria-labelledby={labelId}>
+        // The id lets a refused submit find the list itself ("add at least one range").
+        <div id={LIST_NAME} className={styles.ranges} role="group" aria-labelledby={labelId}>
             <p id={labelId} className={styles.label}>
                 {t('agency.form.registrationSettings.newPostCodeLabel')}
             </p>

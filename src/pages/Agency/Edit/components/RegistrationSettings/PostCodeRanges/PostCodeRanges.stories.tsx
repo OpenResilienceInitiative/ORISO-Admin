@@ -85,8 +85,8 @@ export const Filled: Story = {
     play: async ({ canvas, canvasElement }) => {
         await expect(await canvas.findByRole('group', { name: 'PLZ-Gebiete:' })).toBeVisible();
         await expect(rows(canvasElement)).toHaveLength(2);
-        await expect(canvas.getAllByRole('textbox', { name: 'Von' })[0]).toHaveValue('10115');
-        await expect(canvas.getAllByRole('textbox', { name: 'Bis' })[1]).toHaveValue('10965');
+        await expect(canvas.getAllByRole('textbox', { name: 'Von *' })[0]).toHaveValue('10115');
+        await expect(canvas.getAllByRole('textbox', { name: 'Bis *' })[1]).toHaveValue('10965');
         await expect(canvas.getAllByRole('button', { name: 'PLZ-Bereich entfernen' })).toHaveLength(2);
         await expectReadable(canvasElement, 4.5);
     },
@@ -109,7 +109,7 @@ export const Empty: Story = {
         await expect(rows(canvasElement)).toHaveLength(0);
         await userEvent.click(await canvas.findByRole('button', { name: /WEITERE HINZUFÜGEN/ }));
         await expect(rows(canvasElement)).toHaveLength(1);
-        await expect(canvas.getByRole('textbox', { name: 'Von' })).toHaveValue('');
+        await expect(canvas.getByRole('textbox', { name: 'Von *' })).toHaveValue('');
     },
 };
 
@@ -133,8 +133,8 @@ export const AddAndRemove: Story = {
     play: async ({ args, canvas, canvasElement, userEvent }) => {
         await userEvent.click(await canvas.findByRole('button', { name: /WEITERE HINZUFÜGEN/ }));
         await expect(rows(canvasElement)).toHaveLength(2);
-        await userEvent.type(canvas.getAllByRole('textbox', { name: 'Von' })[1], '20095');
-        await userEvent.type(canvas.getAllByRole('textbox', { name: 'Bis' })[1], '20099');
+        await userEvent.type(canvas.getAllByRole('textbox', { name: 'Von *' })[1], '20095');
+        await userEvent.type(canvas.getAllByRole('textbox', { name: 'Bis *' })[1], '20099');
         await userEvent.click(canvas.getAllByRole('button', { name: 'PLZ-Bereich entfernen' })[0]);
         await expect(rows(canvasElement)).toHaveLength(1);
         await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
@@ -154,8 +154,8 @@ export const ErrorState: Story = {
     name: 'Error',
     args: { postCodes: [{ from: '10115', until: '10179' }] },
     play: async ({ args, canvas, canvasElement, userEvent }) => {
-        const from = await canvas.findByRole('textbox', { name: 'Von' });
-        const until = canvas.getByRole('textbox', { name: 'Bis' });
+        const from = await canvas.findByRole('textbox', { name: 'Von *' });
+        const until = canvas.getByRole('textbox', { name: 'Bis *' });
         await userEvent.clear(from);
         await userEvent.type(from, '1055');
         await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));

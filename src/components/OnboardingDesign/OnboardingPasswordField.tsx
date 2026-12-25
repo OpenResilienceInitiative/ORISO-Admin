@@ -13,6 +13,11 @@ export interface OnboardingPasswordFieldProps {
     hideLabel: string;
     autoFocus?: boolean;
     className?: string;
+    /** Injected by an antd `Form.Item`: lets a refused submit find, focus and announce the field. */
+    id?: string;
+    'aria-required'?: boolean | 'true' | 'false';
+    'aria-invalid'?: boolean | 'true' | 'false';
+    'aria-describedby'?: string;
 }
 
 /** Password field in the registration style: key at the start, eye at the end. */
@@ -24,15 +29,22 @@ export const OnboardingPasswordField = ({
     hideLabel,
     autoFocus,
     className,
+    id,
+    'aria-required': ariaRequired,
+    'aria-invalid': ariaInvalid,
+    'aria-describedby': ariaDescribedBy,
 }: OnboardingPasswordFieldProps) => {
-    const id = useId();
+    const generatedId = useId();
     const [visible, setVisible] = useState(false);
 
     return (
         <div className={classNames(styles.field, className)}>
             <KeyRounded className={styles.fieldLead} aria-hidden />
             <input
-                id={id}
+                id={id ?? generatedId}
+                aria-required={ariaRequired}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
                 className={styles.fieldInput}
                 type={visible ? 'text' : 'password'}
                 value={value}

@@ -226,7 +226,7 @@ export const AgencyAdminAccountAccess: Story = {
     },
     play: async () => {
         const accountAccess = await screen.findByTestId('entity-status-card');
-        const profile = screen.getByLabelText(tr('firstname')).closest('form');
+        const profile = screen.getByLabelText(`${tr('firstname')} *`).closest('form');
         await expect(profile?.nextElementSibling).toBe(accountAccess);
         await expect(await within(accountAccess).findByRole('switch', { name: 'Konto pausieren' })).not.toBeChecked();
     },

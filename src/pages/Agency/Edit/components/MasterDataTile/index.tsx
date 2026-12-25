@@ -58,7 +58,11 @@ export const AgencyMasterDataTile = ({
                             </TileSections.Section>
                         )}
                         <TileSections.Section id="agency-general" title={t('agency.edit.general.general_information')}>
-                            <AgencyGeneralInformation asFields minColumnWidth={FIELD_COLUMN_MIN} />
+                            <AgencyGeneralInformation
+                                asFields
+                                minColumnWidth={FIELD_COLUMN_MIN}
+                                storedEmail={initialValues?.email as string | undefined}
+                            />
                         </TileSections.Section>
                         <TileSections.Stack>
                             <TileSections.Section

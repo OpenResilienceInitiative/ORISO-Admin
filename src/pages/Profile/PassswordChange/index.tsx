@@ -84,7 +84,7 @@ export const PasswordChange = () => {
                             <Col span={12} sm={6}>
                                 <FormInputPasswordField
                                     name="oldPassword"
-                                    placeholderKey="profile.passwordChange.form.currentPassword"
+                                    labelKey="profile.passwordChange.form.currentPassword"
                                     required
                                 />
                             </Col>
@@ -104,7 +104,7 @@ export const PasswordChange = () => {
                             <Col span={12} sm={6}>
                                 <FormInputPasswordField
                                     name="newPassword"
-                                    placeholderKey="profile.passwordChange.form.newPassword"
+                                    labelKey="profile.passwordChange.form.newPassword"
                                     required
                                     rules={[requiredPasswordChars]}
                                 />
@@ -112,7 +112,7 @@ export const PasswordChange = () => {
                             <Col span={12} sm={6}>
                                 <FormInputPasswordField
                                     name="passwordConfirmation"
-                                    placeholderKey="profile.passwordChange.form.passwordConfirmation"
+                                    labelKey="profile.passwordChange.form.passwordConfirmation"
                                     required
                                     dependencies={['newPassword']}
                                     rules={[passwordConfirmationRule]}

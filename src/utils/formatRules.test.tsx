@@ -11,6 +11,7 @@ import {
     notInPastRule,
     postcodeRangeListRules,
     postcodeRules,
+    trimEmail,
 } from './formatRules';
 import type { Rule } from './consultantCredentialRules';
 import { CardEditable } from '../components/CardEditable';
@@ -192,5 +193,22 @@ describe('endAfterStartRule', () => {
         const result = rule.validator({}, end);
         if (ok) await expect(result).resolves.toBeUndefined();
         else await expect(result).rejects.toThrow('serviceNotices.endAfterStart');
+    });
+});
+
+describe('emailRules with a stored value', () => {
+    it.each([
+        ['odd@localhost', []],
+        ['other@localhost', EMAIL],
+        ['a@example.org', []],
+    ])('%j', async (value, expected) => {
+        expect(await errorsFor(emailRules(t, { stored: 'odd@localhost' }), value)).toEqual(expected);
+    });
+});
+
+describe('trimEmail', () => {
+    it('removes the blanks around an address and leaves other values alone', () => {
+        expect(trimEmail(' a@b.de ')).toBe('a@b.de');
+        expect(trimEmail(undefined)).toBeUndefined();
     });
 });

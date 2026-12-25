@@ -63,6 +63,10 @@ export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgenc
             {
                 onSuccess: (agency) => {
                     snackbar.success({ content: t('message.agency.add'), duration: 3 });
+                    // The modal stays in its page; the warning names what is missing on the new centre.
+                    if ((agency as Partial<AgencyData>)?.postCodeRangesFailed) {
+                        snackbar.warning({ message: t('message.agency.postCodeRangesFailed') });
+                    }
                     closeModal();
                     onSuccess(agency as Partial<AgencyData>);
                 },

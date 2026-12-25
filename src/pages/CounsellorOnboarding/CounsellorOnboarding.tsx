@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useEffect, useRef } from 'react';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -80,6 +80,12 @@ const Section = ({
     );
 };
 
+/** The fields of this page the server can refuse, and where they are. */
+const REFUSABLE_INPUTS: Partial<Record<string, string>> = {
+    username: '[autocomplete="username"]',
+    password: '[autocomplete="new-password"]',
+};
+
 /**
  * Public counsellor onboarding (#997): a counsellor invite link opens this
  * form instead of the generic app acceptance page. Since the owner review it
@@ -127,6 +133,15 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
     const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
     const [avatarChanged, setAvatarChanged] = useState(false);
     const existingAccountSetup = invite?.onboardingPurpose === 'EXISTING_ACCOUNT_SETUP';
+    // A refused value whose field is on this page is shown there once, with the keyboard on it.
+    const wizardForm = useRef<HTMLFormElement>(null);
+    const fieldErrorTarget = fieldError ? REFUSABLE_INPUTS[fieldError.field] : undefined;
+    useEffect(() => {
+        if (!fieldErrorTarget) return;
+        const input = wizardForm.current?.querySelector<HTMLInputElement>(fieldErrorTarget);
+        input?.scrollIntoView?.({ block: 'center' });
+        input?.focus({ preventScroll: true });
+    }, [fieldError, fieldErrorTarget]);
     const agencySetupDestination = agencySetupLoginForInvite(invite);
 
     if (state.phase === 'loading') {
@@ -348,6 +363,7 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
 
     return (
         <form
+            ref={wizardForm}
             className={styles.wizard}
             data-testid="counsellor-onboarding-form"
             noValidate
@@ -667,7 +683,8 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
                         {t('message.error.ONE_TOPIC_PER_AGENCY')}
                     </Notify>
                 )}
-                {fieldError && (
+                {/* A field that is on the page says it itself (and gets the focus). */}
+                {fieldError && !fieldErrorTarget && (
                     <Notify
                         title={t('notify.title.onboarding')}
                         testId="wizard-field-error"
