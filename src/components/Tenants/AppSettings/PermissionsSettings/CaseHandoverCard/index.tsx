@@ -33,12 +33,18 @@ import { translateLegalTexts } from '../../../../../api/tenant/translation';
 import { snackbar } from '../../../../Snackbar';
 import { getTranslationErrorKey } from '../../../LegalSettings/utils/translationErrors';
 
-/**
- * Wires the canonical handover master and Träger-owned reason policies.
- * The platform master needs no selected Träger; individual reasons need a concrete Träger.
- * The agency page shows both as read-only instead of writing another scope's configuration.
- */
+import { changeRule, toRows, type Rule, type HandoverSettings, type ChangeRule } from './handoverPolicies';
+
+function withPendingReason(
+    current: HandoverSettings['policies'] | undefined,
+    draft: HandoverSettings['policies'] | undefined,
+) {
+    return draft ? { reasons: { ...current?.reasons, ...draft.reasons } } : current;
+}
+
 export type CaseHandoverCardProps = {
+    handover?: HandoverSettings;
+    onPendingChange?: (pending: boolean) => void;
     /** The Träger whose rules are shown and saved; undefined on the platform-wide page. */
     tenantId?: number;
     /** The Träger is not known yet (its agency is loading): show loading, not "no Träger". */
@@ -54,6 +60,8 @@ export type CaseHandoverCardProps = {
 };
 
 export const CaseHandoverCard = ({
+    handover,
+    onPendingChange,
     tenantId,
     tenantPending = false,
     policyLevel,
@@ -67,18 +75,29 @@ export const CaseHandoverCard = ({
     const { t } = useTranslation();
     const { can } = useUserPermissions();
     const { isSuperAdmin } = useUserRoles();
-    const canEdit = policyLevel !== 'agency' && canEditCaseHandoverReasonPolicies(isSuperAdmin, can);
+    const canEdit =
+        policyLevel === 'platform'
+            ? isSuperAdmin
+            : policyLevel !== 'agency' && canEditCaseHandoverReasonPolicies(isSuperAdmin, can);
 
-    const { data, isLoading, isError, refetch } = useCaseHandoverReasonPoliciesData(tenantId);
+    const { data, isLoading, isError, refetch } = useCaseHandoverReasonPoliciesData(
+        handover || policyLevel === 'platform' ? undefined : tenantId,
+    );
     const updateReasonPolicies = useCaseHandoverReasonPoliciesMutation(tenantId);
 
     // Local mirror so toggles respond immediately; server refetch re-syncs it.
-    const [policies, setPolicies] = useState<CaseHandoverReasonPolicy[]>([]);
+    const [legacyPolicies, setPolicies] = useState<CaseHandoverReasonPolicy[]>([]);
     useEffect(() => {
         if (Array.isArray(data)) {
             setPolicies(data);
         }
     }, [data]);
+
+    const [draft, setDraft] = useState<HandoverSettings['policies']>();
+    const [saving, setSaving] = useState(false);
+    const currentRules = handover?.policies;
+    const rules = useMemo(() => withPendingReason(currentRules, draft), [currentRules, draft]);
+    const policies = useMemo(() => (rules ? toRows(rules) : legacyPolicies), [rules, legacyPolicies]);
 
     // A failed save keeps the edit on screen and says so; no silent rollback (FE#1725).
     const [saveFailure, setSaveFailure] = useState<ReasonPolicySaveFailure | null>(null);
@@ -88,53 +107,103 @@ export const CaseHandoverCard = ({
         [permissionPolicies, policies],
     );
 
+    const saveRules = useCallback(
+        async (next: HandoverSettings['policies']) => {
+            if (!canEdit || !handover?.save || saving) return false;
+            setSaving(true);
+            setDraft(next);
+            setSaveFailure(null);
+            try {
+                await handover.save(next);
+                setDraft(undefined);
+                snackbar.success({ content: t('caseHandoverLogs.policy.saveSuccess'), duration: 3 });
+                return true;
+            } catch (error) {
+                setSaveFailure(reasonPolicySaveFailure(error));
+                return false;
+            } finally {
+                setSaving(false);
+            }
+        },
+        [canEdit, handover, saving, t],
+    );
+    const setRule: ChangeRule = (code, field, change) => {
+        if (rules) saveRules(changeRule(rules, code, field, change));
+    };
+
     const persist = useCallback(
-        (nextPolicies: CaseHandoverReasonPolicy[]) => {
-            if (!canEdit) return;
+        (nextPolicies: CaseHandoverReasonPolicy[], code?: string, field?: Rule) => {
+            if (rules) {
+                if (code && field)
+                    return saveRules(
+                        changeRule(
+                            rules,
+                            code,
+                            field,
+                            'edit',
+                            nextPolicies.find((row) => row.code === code),
+                        ),
+                    );
+                return false;
+            }
+            if (!canEdit) return false;
             setPolicies(nextPolicies);
             setSaveFailure(null);
-            updateReasonPolicies.mutate(
-                nextPolicies.map((policy) => ({
-                    ...policy,
-                    policyAuthority: policy.policyAuthority === '' ? null : policy.policyAuthority,
-                })),
-                {
-                    onError: (error) => setSaveFailure(reasonPolicySaveFailure(error)),
-                },
-            );
+            return new Promise<boolean>((resolve) => {
+                updateReasonPolicies.mutate(
+                    nextPolicies.map((policy) => ({
+                        ...policy,
+                        policyAuthority: policy.policyAuthority === '' ? null : policy.policyAuthority,
+                    })),
+                    {
+                        onSuccess: () => resolve(true),
+                        onError: (error) => {
+                            setSaveFailure(reasonPolicySaveFailure(error));
+                            resolve(false);
+                        },
+                    },
+                );
+            });
         },
-        [canEdit, updateReasonPolicies],
+        [canEdit, updateReasonPolicies, rules, saveRules],
     );
 
-    const handleRetrySave = useCallback(() => persist(policies), [persist, policies]);
+    const handleRetrySave = () => (draft ? saveRules(draft) : persist(policies));
 
     const handleClientConsentPolicyChange = useCallback(
         (code: string, clientConsent: CaseHandoverConsentPolicy) =>
-            persist(applyClientConsentPolicy(policies, code, clientConsent)),
+            persist(applyClientConsentPolicy(policies, code, clientConsent), code, 'clientConsent'),
         [persist, policies],
     );
 
     const handleExplanationLevelChange = useCallback(
         (code: string, explanationLevel: CaseHandoverExplanationLevel) =>
-            persist(applyExplanationLevel(policies, code, explanationLevel)),
+            persist(applyExplanationLevel(policies, code, explanationLevel), code, 'explanationLevel'),
         [persist, policies],
     );
 
     const handleNotificationTemplateChange = useCallback(
         (code: string, language: NotificationLanguage, text: string) =>
-            persist(applyNotificationTemplate(policies, code, language, text)),
+            persist(applyNotificationTemplate(policies, code, language, text), code, 'clientNotificationTemplates'),
         [persist, policies],
     );
 
     const [translatingReason, setTranslatingReason] = useState<string | null>(null);
 
-    /** Machine-translates the German template of one reason into every language still empty. */
+    // A model switch would unmount the card and lose a draft or a pending error.
+    const pending = Boolean(draft || saving || translatingReason || updateReasonPolicies.isPending || saveFailure);
+    useEffect(() => {
+        onPendingChange?.(pending);
+        return () => onPendingChange?.(false);
+    }, [pending, onPendingChange]);
+
+    /** Existing translations need a preview. Only missing languages may be filled directly. */
     const handleTranslateTemplates = useCallback(
-        async (code: string) => {
+        async (code: string, previewLanguage?: NotificationLanguage) => {
             const policy = policies.find((candidate) => candidate.code === code) ?? null;
             const source = getNotificationTemplate(policy, TEMPLATE_SOURCE_LANGUAGE).trim();
-            const targets = missingTemplateLanguages(policy);
-            if (!source || targets.length === 0) return;
+            const targets = previewLanguage ? [previewLanguage] : missingTemplateLanguages(policy);
+            if (!source || targets.length === 0) return undefined;
             setTranslatingReason(code);
             try {
                 const response = await translateLegalTexts({
@@ -149,7 +218,20 @@ export const CaseHandoverCard = ({
                     if (restored) texts[language] = restored;
                 });
                 const filled = Object.keys(texts).length;
-                if (filled > 0) persist(applyNotificationTemplates(policies, code, texts));
+                if (previewLanguage) {
+                    const preview = texts[previewLanguage];
+                    if (!preview)
+                        snackbar.warning({ title: t('tenants.permissions.card.caseHandover.translate.invalid') });
+                    return preview;
+                }
+                if (filled > 0) {
+                    const saved = await persist(
+                        applyNotificationTemplates(policies, code, texts),
+                        code,
+                        'clientNotificationTemplates',
+                    );
+                    if (saved === false) return undefined;
+                }
                 if (filled < targets.length) {
                     snackbar.warning({
                         title: t('tenants.permissions.card.caseHandover.translate.partial', {
@@ -169,12 +251,14 @@ export const CaseHandoverCard = ({
             } finally {
                 setTranslatingReason(null);
             }
+            return undefined;
         },
         [persist, policies, t],
     );
 
     const handleMaxAccessDurationChange = useCallback(
-        (code: string, minutes: number) => persist(applyMaxAccessDuration(policies, code, minutes)),
+        (code: string, minutes: number) =>
+            persist(applyMaxAccessDuration(policies, code, minutes), code, 'maxAccessDurationMinutes'),
         [persist, policies],
     );
 
@@ -184,11 +268,22 @@ export const CaseHandoverCard = ({
             loadError={isError ? t('error.loading') : null}
             onRetryLoad={() => refetch()}
             isLoading={tenantPending || isLoading}
-            isSaving={updateReasonPolicies.isPending}
+            isSaving={saving || updateReasonPolicies.isPending || Boolean(translatingReason)}
+            rules={rules}
+            onChangeRule={rules && canEdit ? setRule : undefined}
             canEdit={canEdit}
-            noTenant={!tenantPending && !(typeof tenantId === 'number' && tenantId > 0)}
+            noTenant={!rules && !tenantPending && !(typeof tenantId === 'number' && tenantId > 0)}
             saveError={saveFailure ? t(`tenants.permissions.card.caseHandover.saveFailed.${saveFailure}`) : null}
             onRetrySave={handleRetrySave}
+            onDiscard={
+                saveFailure && (draft || (!rules && Array.isArray(data)))
+                    ? () => {
+                          if (draft) setDraft(undefined);
+                          else if (Array.isArray(data)) setPolicies(data);
+                          setSaveFailure(null);
+                      }
+                    : undefined
+            }
             moduleEnabled={moduleEnabled}
             onClientConsentPolicyChange={handleClientConsentPolicyChange}
             onExplanationLevelChange={handleExplanationLevelChange}

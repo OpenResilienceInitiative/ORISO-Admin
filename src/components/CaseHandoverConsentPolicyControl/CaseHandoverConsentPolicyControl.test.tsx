@@ -8,7 +8,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 describe('CaseHandoverConsentPolicyControl', () => {
-    it('offers the five Figma consent policies, and nothing else, in their canonical order', async () => {
+    it('offers four distinct outcomes without duplicating them for rule modes', async () => {
         render(
             <CaseHandoverConsentPolicyControl
                 label="tenants.permissions.card.caseHandover.consentClient"
@@ -20,22 +20,33 @@ describe('CaseHandoverConsentPolicyControl', () => {
         );
 
         // Names only: each consent option also carries a description (FE#1725).
-        const expectedNames = [
-            'tenants.permissions.consent.optInEnforced',
-            'tenants.permissions.consent.optOutEnforced',
-            'tenants.permissions.consent.noneSuggested',
-            'tenants.permissions.consent.optInSuggested',
-            'tenants.permissions.consent.optOutSuggested',
-        ];
+        const expectedNames = ['OPT_IN', 'OPT_OUT', 'NONE', 'SILENT'].map(
+            (value) => `tenants.permissions.consent.value.${value}`,
+        );
         const buttons = within(screen.getByRole('list')).getAllByRole('button');
         expect(buttons).toHaveLength(expectedNames.length);
         buttons.forEach((button, index) => expect(button).toHaveAccessibleName(expectedNames[index]));
     });
 
+    it('does not silently drop a requirement to offer a silent handover', () => {
+        render(
+            <CaseHandoverConsentPolicyControl
+                label="Consent"
+                policy={{ value: 'OPT_IN', mode: 'ENFORCED' }}
+                open
+                onOpenChange={vi.fn()}
+                onChange={vi.fn()}
+            />,
+        );
+        expect(within(screen.getByRole('list')).getAllByRole('button')).toHaveLength(2);
+        expect(screen.queryByText('tenants.permissions.consent.value.SILENT')).toBeNull();
+    });
+
     it.each([
         ['OPT_IN', 'switch-on'],
         ['OPT_OUT', 'switch-off'],
-        ['NONE', 'silent'],
+        ['NONE', 'inform'],
+        ['SILENT', 'silent'],
     ] as const)('uses the supplied %s status glyph while the menu is closed', (value, icon) => {
         render(
             <CaseHandoverConsentPolicyControl
@@ -62,8 +73,8 @@ describe('CaseHandoverConsentPolicyControl', () => {
             />,
         );
 
-        await userEvent.click(screen.getByRole('button', { name: 'tenants.permissions.consent.optOutEnforced' }));
-        expect(onChange).toHaveBeenCalledWith({ value: 'OPT_OUT', mode: 'ENFORCED' });
+        await userEvent.click(screen.getByRole('button', { name: 'tenants.permissions.consent.value.OPT_OUT' }));
+        expect(onChange).toHaveBeenCalledWith({ value: 'OPT_OUT', mode: 'SUGGESTED' });
     });
 
     it('shows an inherited requirement as a disabled button with no menu and no information entry', async () => {
@@ -79,7 +90,7 @@ describe('CaseHandoverConsentPolicyControl', () => {
             />,
         );
 
-        const button = screen.getByRole('button', { name: 'Consent: tenants.permissions.consent.optInEnforced' });
+        const button = screen.getByRole('button', { name: 'Consent: tenants.permissions.consent.value.OPT_IN' });
         expect(button).toBeDisabled();
         expect(screen.getAllByRole('button')).toHaveLength(1);
 

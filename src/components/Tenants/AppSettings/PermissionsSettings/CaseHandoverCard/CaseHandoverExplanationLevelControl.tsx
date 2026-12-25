@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as SwitchOffIcon } from '../../../../../resources/img/svg/oriso/switch_off_400_24px.svg';
 import { ReactComponent as SwitchOnIcon } from '../../../../../resources/img/svg/oriso/switch_on_400_24px.svg';
@@ -10,6 +11,7 @@ import { M3FabMenu } from '../../../../M3FabMenu';
 import styles from '../../../../PermissionPolicyControl/styles.module.scss';
 
 type Props = {
+    rule?: ReactNode;
     label: string;
     value: CaseHandoverExplanationLevel;
     open: boolean;
@@ -33,6 +35,7 @@ const triggerIcon = (level: CaseHandoverExplanationLevel) => {
  */
 export const CaseHandoverExplanationLevelControl = ({
     label,
+    rule,
     value,
     open,
     onOpenChange,
@@ -46,6 +49,8 @@ export const CaseHandoverExplanationLevelControl = ({
             <div className={styles.copy}>
                 <span className={styles.label}>{label}</span>
                 <span className={styles.meta}>{t(levelKey(value))}</span>
+                <span className={styles.supportingText}>{t(`${levelKey(value)}.description`)}</span>
+                {rule}
             </div>
             <M3FabMenu
                 variant="action"
@@ -62,7 +67,9 @@ export const CaseHandoverExplanationLevelControl = ({
                 disabled={pending || disabled}
                 onOpenChange={onOpenChange}
                 onSelect={(key) => onChange(key as CaseHandoverExplanationLevel)}
-                openLabel={`${label}: ${t('tenants.permissions.policy.openMenu')} – ${t(levelKey(value))}`}
+                openLabel={`${label}: ${t('tenants.permissions.card.caseHandover.explanation.open')} – ${t(
+                    levelKey(value),
+                )}`}
                 closeLabel={t('tenants.permissions.policy.closeMenu')}
             />
         </div>

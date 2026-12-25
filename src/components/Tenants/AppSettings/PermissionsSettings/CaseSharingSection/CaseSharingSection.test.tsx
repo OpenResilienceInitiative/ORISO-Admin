@@ -89,14 +89,26 @@ describe('CaseSharingSection', () => {
         expect(onChange).toHaveBeenCalledWith({ value: 'caseHandover', mode: 'ENFORCED' });
     });
 
-    it('greys out the other options at a centre when the Träger requires one', () => {
-        renderSection({ level: 'agency', policy: { value: 'caseHandover', mode: 'ENFORCED', inherited: true } });
-
-        expect(team()).toBeDisabled();
-        expect(none()).toBeDisabled();
+    it.each(['tenant', 'agency'] as const)('shows only required handover at the %s level', (level) => {
+        renderSection({ level, policy: { value: 'caseHandover', mode: 'ENFORCED', inherited: true } });
+        expect(screen.queryByText('teamFunctions.counselling.name')).toBeNull();
+        expect(screen.queryByText(`${K}.option.none.label`)).toBeNull();
+        expect(screen.queryByText(`${K}.description`)).toBeNull();
         expect(handover()).toBeDisabled();
-        expect(screen.getAllByText('tenants.permissions.policy.enforced').length).toBeGreaterThan(0);
+        expect(screen.getByTestId('handover-settings')).toBeVisible();
         expect(screen.queryByRole('button', { name: /makeAdjustable|makeRequired/ })).toBeNull();
+    });
+
+    it.each(['tenant', 'platform'] as const)('retains the choice for the %s issuing the requirement', (level) => {
+        renderSection({ level, policy: { value: 'caseHandover', mode: 'ENFORCED', inherited: false } });
+        expect(team()).toBeEnabled();
+        expect(none()).toBeEnabled();
+    });
+
+    it('only hides alternatives for a handover requirement', () => {
+        renderSection({ level: 'agency', policy: { value: 'teamCounselling', mode: 'ENFORCED', inherited: true } });
+        expect(handover()).toBeDisabled();
+        expect(none()).toBeDisabled();
     });
 
     it('lets a centre choose while the Träger only suggests, without setting a requirement', async () => {

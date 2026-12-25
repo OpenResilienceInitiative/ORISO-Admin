@@ -55,6 +55,7 @@ export type CaseSharingSectionProps = {
     onChange?: (policy: PolicyValue<CaseSharingMode>) => void;
     /** Set: the choice is locked for another reason; this sentence says why. */
     disabledReason?: string;
+    pending?: boolean;
     /** Today's data has team counselling and case handover on at once. */
     bothActive?: boolean;
     /** Reasons, consent and notification texts; open below the choice when case handover is chosen. */
@@ -64,13 +65,14 @@ export type CaseSharingSectionProps = {
 /**
  * ORISO-Admin#1558: case handover, team counselling or neither, as one choice on the Mailberatung
  * tile. It cascades like every other setting (Frank, 2026-11-18): platform and Träger can make
- * their choice a requirement, and a centre then sees the other options greyed out.
+ * their choice a requirement, with only the chosen handover visible below a binding handover rule.
  */
 export const CaseSharingSection = ({
     policy,
     level,
     onChange,
     disabledReason,
+    pending = false,
     bothActive = false,
     handoverSettings,
 }: CaseSharingSectionProps) => {
@@ -80,6 +82,8 @@ export const CaseSharingSection = ({
     const enforced = policy?.mode === 'ENFORCED';
     // A requirement from above: nothing to choose here.
     const lockedFromAbove = level !== 'platform' && enforced && policy?.inherited === true;
+    const handoverOnly = lockedFromAbove && policy.value === 'caseHandover';
+    const choices = handoverOnly ? OPTIONS.filter(({ mode }) => mode === 'caseHandover') : OPTIONS;
     const locked = lockedFromAbove || Boolean(disabledReason);
     // A Beratungsstelle has no level below it, so it never sets a requirement.
     const canSetRule = Boolean(policy) && level !== 'agency' && !locked;
@@ -99,20 +103,20 @@ export const CaseSharingSection = ({
             wide
             id={`case-sharing-${sectionId}`}
             title={t(`${K}.title`)}
-            note={t(`${K}.description`)}
+            note={handoverOnly ? undefined : t(`${K}.description`)}
             titleAction={<SectionHelp topic={CASE_HANDOVER_HELP} />}
             learnMoreHref={featurePage('caseHandover')}
             collapsible
             // ORISO-Frontend#2494 (Frank, 2026-11-24): folded at first, like the other sections of the tile.
             defaultOpen={false}
         >
-            {bothActive && (
+            {bothActive && !handoverOnly && (
                 <p className={styles.warning} role="status">
                     {t(`${K}.bothActive`)}
                 </p>
             )}
             <div role="group" aria-label={t(`${K}.optionsLabel`)} className={styles.options}>
-                {OPTIONS.map(({ mode, labelKey, descriptionKey, Icon }) => {
+                {choices.map(({ mode, labelKey, descriptionKey, Icon }) => {
                     const chosen = policy?.value === mode;
                     const label = t(labelKey);
                     const state = t(chosen ? `${K}.chosen` : `${K}.notChosen`);
@@ -137,6 +141,7 @@ export const CaseSharingSection = ({
                                                 type="button"
                                                 className={classNames(controlStyles.meta, controlStyles.modeButton)}
                                                 aria-pressed={enforced}
+                                                disabled={pending}
                                                 aria-label={`${t(`${K}.title`)}: ${modeText} – ${modeAction}`}
                                                 title={modeAction}
                                                 onClick={() =>
@@ -164,7 +169,7 @@ export const CaseSharingSection = ({
                                     )}
                                     aria-pressed={chosen}
                                     aria-label={`${label}: ${state}`}
-                                    disabled={locked || !policy}
+                                    disabled={locked || pending || !policy}
                                     onClick={() =>
                                         !chosen &&
                                         onChange?.({

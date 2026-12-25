@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react';
 import { http, HttpResponse } from 'msw';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath the eslint node resolver can't see (resolves for tsc/Vite)
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { handoverExample, mergeStoryRules } from './CaseHandoverCard/handoverStoryData';
 import { UseAppConfigProvider } from '../../../../context/useAppConfig';
 import i18n from '../../../../i18n';
 import {
@@ -78,10 +79,20 @@ type ViewProps = ComponentProps<typeof PermissionsSettingsView>;
 
 /** Keeps the chosen option, so the story can be clicked through. */
 const InteractiveView = (props: ViewProps) => {
+    const [defaults] = useState(() => handoverExample(policies, props.policyLevel !== 'platform'));
+    const [rules, setRules] = useState(defaults);
     const [policy, setPolicy] = useState<PolicyValue<CaseSharingMode> | undefined>(props.caseSharing?.policy);
     return (
         <PermissionsSettingsView
             {...props}
+            handover={
+                props.caseSharing
+                    ? {
+                          policies: rules,
+                          save: async (next) => setRules((current) => mergeStoryRules(current, next, defaults)),
+                      }
+                    : undefined
+            }
             caseSharing={
                 props.caseSharing && {
                     ...props.caseSharing,
@@ -118,14 +129,16 @@ const meta = {
         // The internal group chats tile with its "who can be picked" section, as on the Träger page.
         recipientScope: { policy: { value: 'TENANT', mode: 'SUGGESTED' }, onSave: fn(async () => undefined) },
     },
-    beforeEach: async () => {
+    beforeEach: async ({ args }) => {
         const previousLanguage = i18n.language;
         const previousAccess = getSessionAccessToken();
         const previousRefresh = getSessionRefreshToken();
         const claims = {
-            tenantId: 7,
+            tenantId: args.policyLevel === 'platform' ? 0 : 7,
             exp: Math.floor(Date.now() / 1000) + 3600,
-            realm_access: { roles: ['tenant-admin'] },
+            realm_access: {
+                roles: args.policyLevel === 'platform' ? ['tenant-admin', 'agency-admin'] : ['tenant-admin'],
+            },
         };
         setSessionTokens(`${btoa('{}')}.${btoa(JSON.stringify(claims))}.fixture`, 'storybook-refresh-fixture');
         await i18n.changeLanguage('de');
@@ -259,7 +272,7 @@ export const AfterRenameFromIcon: Story = {
     },
 };
 
-/** Centre page: the Träger requires case handover, so team counselling and "none" are greyed out. */
+/** Centre page: the Träger requires case handover, so only that choice is shown. */
 export const AfterRequiredByTraeger: Story = {
     args: {
         policyLevel: 'agency',
@@ -267,8 +280,8 @@ export const AfterRequiredByTraeger: Story = {
     },
     play: async ({ canvasElement }) => {
         const mail = await openCaseSharing(canvasElement);
-        await expect(mail.getByRole('button', { name: /^(Teamberatung|Team counselling): / })).toBeDisabled();
-        await expect(mail.getByRole('button', { name: /^(Keine|None): / })).toBeDisabled();
+        await expect(mail.queryByRole('button', { name: /^(Teamberatung|Team counselling): / })).toBeNull();
+        await expect(mail.queryByRole('button', { name: /^(Keine|None): / })).toBeNull();
         await expect(mail.getByRole('button', { name: /^(Fallübergabe|Case handover): / })).toHaveAttribute(
             'aria-pressed',
             'true',
@@ -293,6 +306,7 @@ export const LevelPlatform: Story = {
         const mail = await openCaseSharing(canvasElement);
         await expect(mail.getByRole('group', { name: CHOICE })).toBeVisible();
         await expect(mail.getByRole('group', { name: /Gastkonten|guest accounts/i })).toBeVisible();
+        await expect(await mail.findByTestId('case-handover-template-input')).toBeEnabled();
     },
 };
 
@@ -325,5 +339,17 @@ export const LevelCentre: Story = {
         const mail = await openCaseSharing(canvasElement);
         await expect(mail.getByRole('button', { name: /^(Teamberatung|Team counselling): / })).toBeEnabled();
         await expect(mail.getByRole('group', { name: /Direkteinladung|direct invitations/i })).toBeVisible();
+    },
+};
+
+export const RequiredForProvider: Story = {
+    args: {
+        policyLevel: 'tenant',
+        caseSharing: { policy: { value: 'caseHandover', mode: 'ENFORCED', inherited: true } },
+    },
+    play: async ({ canvasElement }) => {
+        const mail = await openCaseSharing(canvasElement);
+        await expect(mail.queryByRole('button', { name: /^(Teamberatung|Team counselling|Keine|None): / })).toBeNull();
+        await expect(await mail.findByTestId('case-handover-template-input')).toBeEnabled();
     },
 };

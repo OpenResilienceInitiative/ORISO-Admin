@@ -1,14 +1,10 @@
-import LockIcon from '@mui/icons-material/Lock';
+import type { ReactNode } from 'react';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useTranslation } from 'react-i18next';
-import { ReactComponent as LockOpenRightFilledIcon } from '../../resources/img/svg/oriso/lock_open_right_filled_20px.svg';
 import { ReactComponent as SilentIcon } from '../../resources/img/svg/oriso/silent_400_24px.svg';
 import { ReactComponent as SwitchOffIcon } from '../../resources/img/svg/oriso/switch_off_400_24px.svg';
 import { ReactComponent as SwitchOnIcon } from '../../resources/img/svg/oriso/switch_on_400_24px.svg';
-import type {
-    CaseHandoverConsentPolicy,
-    CaseHandoverConsentValue,
-    PermissionPolicyMode,
-} from '../../types/permissionPolicy';
+import type { CaseHandoverConsentPolicy, CaseHandoverConsentValue } from '../../types/permissionPolicy';
 import { M3FabMenu, type M3FabMenuItem } from '../M3FabMenu';
 import styles from '../PermissionPolicyControl/styles.module.scss';
 
@@ -21,26 +17,14 @@ type CaseHandoverConsentPolicyControlProps = {
     level?: 'platform' | 'tenant' | 'agency';
     pending?: boolean;
     disabled?: boolean;
-};
-
-const policyKey = (policy: CaseHandoverConsentPolicy) => `${policy.value}-${policy.mode}`;
-
-const labelKey = (value: CaseHandoverConsentValue, mode: PermissionPolicyMode) => {
-    if (mode === 'ENFORCED') {
-        if (value === 'NONE') return 'tenants.permissions.consent.noneEnforced';
-        return value === 'OPT_IN'
-            ? 'tenants.permissions.consent.optInEnforced'
-            : 'tenants.permissions.consent.optOutEnforced';
-    }
-    if (value === 'NONE') return 'tenants.permissions.consent.noneSuggested';
-    return value === 'OPT_IN'
-        ? 'tenants.permissions.consent.optInSuggested'
-        : 'tenants.permissions.consent.optOutSuggested';
+    rule?: ReactNode;
+    allowSilent?: boolean;
 };
 
 const triggerIcon = (value: CaseHandoverConsentValue) => {
     if (value === 'OPT_IN') return <SwitchOnIcon aria-hidden data-icon="switch-on" />;
     if (value === 'OPT_OUT') return <SwitchOffIcon aria-hidden data-icon="switch-off" />;
+    if (value === 'NONE') return <InfoOutlinedIcon aria-hidden data-icon="inform" />;
     return <SilentIcon aria-hidden data-icon="silent" />;
 };
 
@@ -53,64 +37,44 @@ export const CaseHandoverConsentPolicyControl = ({
     level = 'tenant',
     pending = false,
     disabled = false,
+    rule,
+    allowSilent = true,
 }: CaseHandoverConsentPolicyControlProps) => {
     const { t } = useTranslation();
     const readOnly = level !== 'platform' && policy.mode === 'ENFORCED' && policy.inherited === true;
-    let statusLabel = 'tenants.permissions.policy.suggestion';
-    if (readOnly) {
-        statusLabel = 'tenants.permissions.policy.enforcedReadOnly';
-    } else if (policy.mode === 'ENFORCED') {
-        statusLabel = 'tenants.permissions.policy.enforced';
+    const valueLabel = (value: CaseHandoverConsentValue) => t(`tenants.permissions.consent.value.${value}`);
+    const outcomes: CaseHandoverConsentValue[] = ['OPT_IN', 'OPT_OUT'];
+    // Neither an immediate grant without objection nor silence can be imposed on a provider.
+    if (policy.mode !== 'ENFORCED') {
+        outcomes.push('NONE');
+        if (allowSilent) outcomes.push('SILENT');
     }
-
-    const option = (value: CaseHandoverConsentValue, mode: PermissionPolicyMode): M3FabMenuItem => ({
-        key: policyKey({ value, mode }),
-        label: t(labelKey(value, mode)),
-        // What the client experiences, right in the menu (FE#1725 story 32).
+    const items: M3FabMenuItem[] = outcomes.map((value) => ({
+        key: value,
+        label: valueLabel(value),
         description: t(`tenants.permissions.consent.effect.${value}`),
-        icon:
-            mode === 'ENFORCED' ? (
-                <LockIcon />
-            ) : (
-                <LockOpenRightFilledIcon aria-hidden data-icon="lock-open-right-filled" />
-            ),
-    });
-
-    const items: M3FabMenuItem[] =
-        level === 'agency'
-            ? [option('NONE', 'SUGGESTED'), option('OPT_IN', 'SUGGESTED'), option('OPT_OUT', 'SUGGESTED')]
-            : [
-                  option('OPT_IN', 'ENFORCED'),
-                  option('OPT_OUT', 'ENFORCED'),
-                  option('NONE', 'SUGGESTED'),
-                  option('OPT_IN', 'SUGGESTED'),
-                  option('OPT_OUT', 'SUGGESTED'),
-              ];
-
+        icon: triggerIcon(value),
+    }));
     const select = (key: string) => {
-        const [value, mode] = key.split('-') as [CaseHandoverConsentValue, PermissionPolicyMode];
-        onChange({ value, mode });
+        const value = outcomes.find((item) => item === key);
+        if (!value || readOnly || disabled || pending) return;
+        onOpenChange(false);
+        onChange({ value, mode: policy.mode });
     };
 
     return (
         <div className={styles.control} data-feature-policy="caseHandoverClientConsent">
             <div className={styles.copy}>
                 <span className={styles.label}>{label}</span>
-                <span className={styles.meta}>
-                    {policy.mode === 'ENFORCED' ? (
-                        <LockIcon />
-                    ) : (
-                        <LockOpenRightFilledIcon aria-hidden data-icon="lock-open-right-filled" />
-                    )}
-                    {t(statusLabel)}
-                </span>
+                <span className={styles.meta}>{valueLabel(policy.value)}</span>
+                {rule}
             </div>
 
             {readOnly ? (
                 <button
                     type="button"
                     className={`${styles.readOnlyButton} ${policy.value === 'NONE' ? styles.inactive : styles.active}`}
-                    aria-label={`${label}: ${t(labelKey(policy.value, policy.mode))}`}
+                    aria-label={`${label}: ${valueLabel(policy.value)}`}
                     disabled
                 >
                     {triggerIcon(policy.value)}
@@ -118,17 +82,15 @@ export const CaseHandoverConsentPolicyControl = ({
             ) : (
                 <M3FabMenu
                     variant="action"
-                    tone={policy.value === 'NONE' ? 'neutral' : 'primary'}
+                    tone="neutral"
                     triggerIcon={triggerIcon(policy.value)}
                     items={items}
-                    activeKey={policyKey(policy)}
+                    activeKey={policy.value}
                     open={open}
                     disabled={pending || disabled}
                     onOpenChange={onOpenChange}
                     onSelect={select}
-                    openLabel={`${label}: ${t('tenants.permissions.policy.openMenu')} – ${t(
-                        labelKey(policy.value, policy.mode),
-                    )}`}
+                    openLabel={`${label}: ${t('tenants.permissions.consent.open')} – ${valueLabel(policy.value)}`}
                     closeLabel={t('tenants.permissions.policy.closeMenu')}
                 />
             )}
