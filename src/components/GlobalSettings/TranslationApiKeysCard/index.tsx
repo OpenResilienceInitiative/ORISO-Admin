@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined';
-import { snackbar } from '../../Snackbar';
 import { Card } from '../../Card';
 import { M3Button } from '../../M3Button';
 import { MuiPasswordFormField } from '../../mui/MuiFormField';
@@ -23,8 +22,8 @@ interface TranslationApiKeysCardProps {
     /** Masked keys per provider from the backend (e.g. `sk-…abcd`); undefined while loading. */
     keys?: TranslationKeys;
     isLoading?: boolean;
-    /** Saves one provider's new API key. */
-    onSave: (provider: TranslationProvider, apiKey: string) => void;
+    /** Saves one provider's new API key. Reject to keep the typed key in the field. */
+    onSave: (provider: TranslationProvider, apiKey: string) => void | Promise<void>;
     /** The provider whose key is currently being saved (drives the button spinner). */
     savingProvider?: TranslationProvider | null;
     /**
@@ -107,14 +106,21 @@ export const TranslationApiKeysCard = ({
         }
     };
 
-    const save = (provider: TranslationProvider) => {
+    const save = async (provider: TranslationProvider) => {
         const apiKey = `${form.getFieldValue(provider) ?? ''}`.trim();
         if (!apiKey) {
-            snackbar.error(t('legal.translation.settings.emptyKey'));
+            form.setFields([{ name: provider, errors: [t('legal.translation.settings.emptyKey')] }]);
+            form.scrollToField(provider, { focus: true });
             return;
         }
-        onSave(provider, apiKey);
-        form.resetFields([provider]);
+        try {
+            await onSave(provider, apiKey);
+        } catch {
+            // The container has said why; the key stays for another try.
+            return;
+        }
+        // A key typed while this one was being saved is not the one that was saved.
+        if (`${form.getFieldValue(provider) ?? ''}`.trim() === apiKey) form.resetFields([provider]);
     };
 
     return (

@@ -19,6 +19,7 @@ vi.mock('../../../api/fetchData', async (importOriginal) => ({
 }));
 vi.mock('../../../hooks/useUserRoles.hook', () => ({ useUserRoles: () => mocks.roles }));
 import { ServiceNoticesPage } from './index';
+import { snackbar } from '../../../components/Snackbar';
 import { SERVICE_NOTICE_VARIANTS } from '../../../api/serviceNotices/serviceNotices';
 
 // Notifications are pop-ups with a lead line before the text, so match the text inside.
@@ -43,7 +44,7 @@ const findNotice = async (text: string, severity: 'error' | 'success' = 'error')
 const draft: ServiceNoticeDraft = {
     campaignKey: 'planned-window',
     status: 'DRAFT',
-    maintenanceDate: '2026-12-01',
+    maintenanceDate: '2099-12-01',
     maintenanceStart: '09:00:00',
     maintenanceEnd: '10:00:00',
     statusUrl: 'https://status.example.org',
@@ -67,14 +68,14 @@ const renderPage = () =>
 const setField = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const fillDraft = () => {
-    setField('serviceNotices.reference', draft.campaignKey);
-    setField('serviceNotices.date', draft.maintenanceDate);
-    setField('serviceNotices.start', '09:00');
-    setField('serviceNotices.end', '10:00');
-    setField('serviceNotices.statusUrl', draft.statusUrl);
+    setField('serviceNotices.reference *', draft.campaignKey);
+    setField('serviceNotices.date *', draft.maintenanceDate);
+    setField('serviceNotices.start *', '09:00');
+    setField('serviceNotices.end *', '10:00');
+    setField('serviceNotices.statusUrl *', draft.statusUrl);
 };
 const openDraft = async () => {
-    setField('serviceNotices.reference', draft.campaignKey);
+    setField('serviceNotices.reference *', draft.campaignKey);
     await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.open' }));
     await screen.findByText('Actual subject de-sie');
 };
@@ -95,7 +96,7 @@ describe('service-notice saved drafts', () => {
 
     it('starts with no host, text composer, preview, automatic read or delivery control', () => {
         renderPage();
-        expect(screen.getByLabelText('serviceNotices.statusUrl')).toHaveValue('');
+        expect(screen.getByLabelText('serviceNotices.statusUrl *')).toHaveValue('');
         expect(screen.queryByTestId('service-notice-preview-frame')).not.toBeInTheDocument();
         expect(
             screen
@@ -104,6 +105,22 @@ describe('service-notice saved drafts', () => {
                 .filter(Boolean),
         ).toEqual(['serviceNotices.save', 'serviceNotices.open']);
         expect(mocks.fetchData).not.toHaveBeenCalled();
+    });
+
+    it('saves a change to a draft whose maintenance date has passed', async () => {
+        mocks.fetchData.mockImplementation(({ url }: { url: string }) =>
+            Promise.resolve(
+                url.includes('/preview?') ? previewFor('de-sie') : { ...draft, maintenanceDate: '2000-01-02' },
+            ),
+        );
+        renderPage();
+        await openDraft();
+        mocks.fetchData.mockClear();
+
+        setField('serviceNotices.statusUrl *', 'https://status.example.org/new');
+        await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.save' }));
+
+        await waitFor(() => expect(mocks.fetchData).toHaveBeenCalled());
     });
 
     it('saves the validated four fields and shows only the returned saved preview in a sandbox', async () => {
@@ -122,7 +139,7 @@ describe('service-notice saved drafts', () => {
         const frame = screen.getByTestId('service-notice-preview-frame');
         expect(frame).toHaveAttribute('sandbox', '');
         expect(frame).toHaveAttribute('srcdoc', previewFor('de-sie').html);
-        setField('serviceNotices.start', '11:00');
+        setField('serviceNotices.start *', '11:00');
         expect(screen.getByText('Actual plain text de-sie')).toBeInTheDocument();
         expect(mocks.fetchData).toHaveBeenCalledTimes(2);
     });
@@ -130,9 +147,9 @@ describe('service-notice saved drafts', () => {
     it('reopens a known reference with only its key required and uses authoritative saved fields', async () => {
         renderPage();
         await openDraft();
-        expect(screen.getByLabelText('serviceNotices.date')).toHaveValue(draft.maintenanceDate);
-        expect(screen.getByLabelText('serviceNotices.start')).toHaveValue('09:00');
-        expect(screen.getByLabelText('serviceNotices.statusUrl')).toHaveValue(draft.statusUrl);
+        expect(screen.getByLabelText('serviceNotices.date *')).toHaveValue(draft.maintenanceDate);
+        expect(screen.getByLabelText('serviceNotices.start *')).toHaveValue('09:00');
+        expect(screen.getByLabelText('serviceNotices.statusUrl *')).toHaveValue(draft.statusUrl);
         expect(mocks.fetchData.mock.calls[0][0].method).toBe('GET');
     });
 
@@ -147,7 +164,7 @@ describe('service-notice saved drafts', () => {
     it('retains every changed input and the last saved preview on a 409 conflict', async () => {
         renderPage();
         await openDraft();
-        setField('serviceNotices.start', '11:00');
+        setField('serviceNotices.start *', '09:30');
         mocks.fetchData.mockImplementation(({ method, url }: { method: string; url: string }) =>
             method === 'PUT'
                 ? Promise.reject(new Response(null, { status: 409 }))
@@ -155,9 +172,9 @@ describe('service-notice saved drafts', () => {
         );
         await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.save' }));
         expect(await findNotice('serviceNotices.errors.conflict')).toBeInTheDocument();
-        expect(screen.getByLabelText('serviceNotices.start')).toHaveValue('11:00');
-        expect(screen.getByLabelText('serviceNotices.reference')).toHaveValue(draft.campaignKey);
-        expect(screen.getByLabelText('serviceNotices.statusUrl')).toHaveValue(draft.statusUrl);
+        expect(screen.getByLabelText('serviceNotices.start *')).toHaveValue('09:30');
+        expect(screen.getByLabelText('serviceNotices.reference *')).toHaveValue(draft.campaignKey);
+        expect(screen.getByLabelText('serviceNotices.statusUrl *')).toHaveValue(draft.statusUrl);
         expect(screen.getByText('Actual subject de-sie')).toBeInTheDocument();
         expect(mocks.fetchData.mock.calls.filter(([request]) => request.method === 'PUT')).toHaveLength(1);
     });
@@ -184,7 +201,7 @@ describe('service-notice saved drafts', () => {
             Promise.resolve(url.includes('/preview?') ? previewFor('de-du') : draft),
         );
         renderPage();
-        setField('serviceNotices.reference', draft.campaignKey);
+        setField('serviceNotices.reference *', draft.campaignKey);
         await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.open' }));
         expect(await findNotice('serviceNotices.errors.variantUnavailable')).toBeInTheDocument();
         expect(screen.queryByTestId('service-notice-preview-frame')).not.toBeInTheDocument();
@@ -197,7 +214,7 @@ describe('service-notice saved drafts', () => {
         fillDraft();
         await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.open' }));
         await findNotice('serviceNotices.errors.unavailable');
-        expect(screen.getByLabelText('serviceNotices.statusUrl')).toHaveValue(draft.statusUrl);
+        expect(screen.getByLabelText('serviceNotices.statusUrl *')).toHaveValue(draft.statusUrl);
         expect(screen.queryByText('remote-sensitive-marker')).not.toBeInTheDocument();
     });
 
@@ -321,5 +338,22 @@ describe('service-notice send decision', () => {
         expect(screen.getByText('serviceNotices.send.alreadyConfirmed')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'serviceNotices.send.count' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'serviceNotices.send.open' })).not.toBeInTheDocument();
+    });
+});
+
+describe('service-notice empty submit', () => {
+    it('names the clock fields too and focuses the first missing field', async () => {
+        mocks.fetchData.mockReset();
+        const toast = vi.spyOn(snackbar, 'error');
+        renderPage();
+        setField('serviceNotices.reference *', 'planned-window');
+        setField('serviceNotices.date *', '2099-12-01');
+        await userEvent.click(screen.getByRole('button', { name: 'serviceNotices.save' }));
+
+        await waitFor(() => expect(screen.getByLabelText('serviceNotices.start *')).toHaveFocus());
+        expect(toast.mock.calls[0][0]).toMatchObject({
+            description: 'serviceNotices.start, serviceNotices.end, serviceNotices.statusUrl',
+        });
+        toast.mockRestore();
     });
 });

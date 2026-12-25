@@ -23,6 +23,7 @@ import {
 } from '../../hooks/useLoginMutation.hook';
 import { TwoFactorType } from '../../enums/TwoFactorType';
 import { usePublicTenantData } from '../../hooks/usePublicTenantData.hook';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 import { LoginCredentialsHint } from './LoginCredentialsHint';
 import OtpResendLink, { RESEND_ERROR_ALREADY_SHOWN, RESEND_NOT_ATTEMPTED, ResendError } from './OtpResendLink';
 import { Notify } from '../../components/Notify';
@@ -66,6 +67,7 @@ const positiveSeconds = (value: unknown): number | undefined =>
 const LoginForm = () => {
     const { message } = useAdminFeedback();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: 'basic', messageKey: 'form.errors.notSent' });
     const formContainerRef = useRef<HTMLDivElement>(null);
     const autofilled = useBrowserAutofill(formContainerRef);
     const { data: tenantData } = usePublicTenantData();
@@ -245,6 +247,7 @@ const LoginForm = () => {
                     form={form}
                     name="basic"
                     onFinish={onFinish}
+                    onFinishFailed={onFinishFailed}
                     autoComplete="off"
                     layout="vertical"
                     requiredMark={false}
@@ -297,36 +300,20 @@ const LoginForm = () => {
                         {t('password.forgot')}
                     </a>
 
-                    <Form.Item shouldUpdate noStyle>
-                        {({ getFieldsValue }) => {
-                            const { username, password } = getFieldsValue();
-                            const formIsComplete =
-                                (!!username || !!autofilled.username) &&
-                                (!!password || !!autofilled['current-password']);
-                            return (
-                                // The public surface's shared primary action — the same
-                                // control the tenant-admin onboarding submits with (see
-                                // TenantOnboarding/OrganisationDpaStep). It carries the
-                                // M3 filled treatment (--m3-primary / --m3-on-primary,
-                                // flat at rest, state-layer hover, visible focus ring)
-                                // instead of MUI's default contained button, whose
-                                // colour came from the hardcoded #273270 in
-                                // theme/orisoMuiTheme.ts and whose resting elevation
-                                // made it read as a stuck hover state.
-                                <M3Button
-                                    type="submit"
-                                    variant="filled"
-                                    block
-                                    className="loginSubmit"
-                                    disabled={!formIsComplete}
-                                    loading={postLoading}
-                                    onClick={syncAutofilledCredentials}
-                                >
-                                    {t('message.form.login.loginBtn')}
-                                </M3Button>
-                            );
-                        }}
-                    </Form.Item>
+                    {/* The public surface's shared primary action — the same control the
+                        tenant-admin onboarding submits with (see TenantOnboarding/OrganisationDpaStep),
+                        with the M3 filled treatment. Never disabled for empty fields (#1477): pressing
+                        it is what makes the fields say what is missing. */}
+                    <M3Button
+                        type="submit"
+                        variant="filled"
+                        block
+                        className="loginSubmit"
+                        loading={postLoading}
+                        onClick={syncAutofilledCredentials}
+                    >
+                        {t('message.form.login.loginBtn')}
+                    </M3Button>
                 </Form>
             </div>
         </OrisoMuiThemeProvider>

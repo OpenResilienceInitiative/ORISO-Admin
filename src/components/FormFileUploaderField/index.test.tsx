@@ -291,7 +291,7 @@ describe('image list row', () => {
         pickFile(container.querySelector('input[type="file"]') as HTMLInputElement, 'logo.gif', 'image/gif');
         await settle();
         expect(changes).toHaveLength(0);
-        expect(error).toHaveBeenCalledWith('message.error.upload.filetype');
+        expect(error).toHaveBeenCalledWith('message.error.upload.filetypePhoto');
         error.mockRestore();
     });
 });

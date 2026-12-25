@@ -70,8 +70,8 @@ describe('the real operator service-notice route (#876)', () => {
         Object.assign(current, { isSuperAdmin: true, isTechnicalAccount: false, tokenUnreadable: false });
         current.http.mockClear();
         renderRoute();
-        expect(await screen.findByLabelText('serviceNotices.reference')).toHaveValue('');
-        expect(screen.getByLabelText('serviceNotices.statusUrl')).toHaveValue('');
+        expect(await screen.findByLabelText('serviceNotices.reference *')).toHaveValue('');
+        expect(screen.getByLabelText('serviceNotices.statusUrl *')).toHaveValue('');
         expect(current.http).not.toHaveBeenCalled();
     });
 
@@ -84,7 +84,7 @@ describe('the real operator service-notice route (#876)', () => {
         current.http.mockClear();
         renderRoute();
         await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/admin/access-denied'));
-        expect(screen.queryByLabelText('serviceNotices.reference')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('serviceNotices.reference *')).not.toBeInTheDocument();
         expect(current.http).not.toHaveBeenCalled();
     });
 });

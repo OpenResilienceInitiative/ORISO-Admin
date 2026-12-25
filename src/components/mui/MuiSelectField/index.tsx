@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardArrowDownIcon } from '../../CustomIcons/EditorIcons';
 import { muiFieldSx } from '../fieldSx';
 import { flattenChildren } from '../flattenChildren';
+import { requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 export interface Option {
     label: string;
@@ -234,12 +235,13 @@ const MuiSelectControl = ({
             renderInput={(params) => (
                 <TextField
                     {...params}
-                    label={required && label ? `${label} *` : label}
+                    label={requiredLabel(label, required)}
                     placeholder={placeholder}
                     error={isError}
                     helperText={helperText}
                     slotProps={{
                         ...params.slotProps,
+                        ...(required ? { htmlInput: { ...params.slotProps.htmlInput, 'aria-required': true } } : null),
                         input: {
                             ...params.slotProps.input,
                             endAdornment: (
@@ -340,7 +342,7 @@ export const MuiSelectField = ({
     return (
         <Form.Item
             name={name as any}
-            rules={[...rules, ...(required ? [{ required: true, message: requiredMessage }] : [])]}
+            rules={withRequiredRule(rules, required, requiredMessage)}
             initialValue={initialValue}
             noStyle
         >

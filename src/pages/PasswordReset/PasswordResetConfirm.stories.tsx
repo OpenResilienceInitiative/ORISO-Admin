@@ -38,7 +38,7 @@ export const InvalidLink: Story = {
     args: { tokenOverride: '' },
 };
 
-/** The server refuses the new password: one error pop-up titled "Passwort zurücksetzen", and the way out stays in the page. */
+/** A used-up or expired link (a bare 400): one error pop-up titled "Passwort zurücksetzen", and the way out stays in the page. */
 export const RejectedLink: Story = {
     parameters: {
         msw: {
@@ -55,7 +55,7 @@ export const RejectedLink: Story = {
             'StorybookPassword1!',
         );
         await userEvent.click(canvas.getByRole('button', { name: /^(Passwort festlegen|Set password)$/i }));
-        const popup = await findPopup(canvasElement, 'Das Passwort konnte nicht geändert werden.', 'error');
+        const popup = await findPopup(canvasElement, 'Dieser Link ist abgelaufen oder wurde schon benutzt.', 'error');
         await expect(popup).toHaveTextContent('Passwort zurücksetzen');
         await expect(popupsOf(canvasElement)).toHaveLength(1);
         const recovery = canvas.getByRole('link', { name: /^(Neuen Link anfordern|Request a new reset link)$/i });

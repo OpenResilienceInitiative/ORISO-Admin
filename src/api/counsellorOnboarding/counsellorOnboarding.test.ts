@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { FETCH_METHODS } from '../fetchData';
+import { OnboardingFieldError } from '../onboardingFieldError';
 import { publicAccountInvitesEndpoint } from '../../appConfig';
 import {
     CounsellorRegistrationRequest,
@@ -309,5 +310,23 @@ describe('onboarding topic policy errors', () => {
         await expect(client.registerCounsellor('token', registration([12, 13]))).rejects.toThrow(
             'ONE_TOPIC_PER_AGENCY',
         );
+    });
+});
+
+describe('register refusals that name a field', () => {
+    it.each([
+        ['USERNAME_NOT_AVAILABLE', 409],
+        ['USERNAME_IN_DELETION', 409],
+        ['EMAIL_NOT_AVAILABLE', 409],
+        ['PASSWORD_NOT_VALID', 400],
+    ])('keeps %s as a field error, not a dead link', async (reason, status) => {
+        mocks.fetchData.mockRejectedValue(new Response(null, { status, headers: { 'X-Reason': reason } }));
+
+        const failure = await createHttpCounsellorOnboardingClient()
+            .registerCounsellor('tok', {} as never)
+            .catch((error) => error);
+
+        expect(failure).toBeInstanceOf(OnboardingFieldError);
+        expect(failure.reason).toBe(reason);
     });
 });

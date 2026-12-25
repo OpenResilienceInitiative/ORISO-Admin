@@ -11,7 +11,10 @@ import {
 import { MuiRadioGroupField } from '../../../../../../components/mui/MuiRadioGroupField';
 import { M3Button } from '../../../../../../components/M3Button';
 import { IconButton } from '../../../../../../components/IconButton';
+import type { Rule } from '../../../../../../utils/consultantCredentialRules';
+import type { FieldValue } from '../../../../../../utils/formRules';
 import { isFiveDigitPostcode, isOrderedRange } from './postCodeRules';
+import { postcodeRangeListRules } from '../../../../../../utils/formatRules';
 import styles from './styles.module.scss';
 
 interface PostCodeRange {
@@ -29,17 +32,18 @@ export const PostCodeRanges = () => {
     const { t } = useTranslation();
     const readOnly = useMuiFormDisabled();
     const labelId = useId();
-    const fiveDigits = {
-        validator: (_rule: unknown, value: unknown) =>
+    const fiveDigits: Rule = {
+        validator: (_rule, value: FieldValue) =>
             isFiveDigitPostcode(value) ? Promise.resolve() : Promise.reject(new Error(t('agency.postcode.minimum'))),
     };
 
     return (
-        <div className={styles.ranges} role="group" aria-labelledby={labelId}>
+        // The id lets a refused submit find the list itself ("add at least one range").
+        <div id={LIST_NAME} className={styles.ranges} role="group" aria-labelledby={labelId}>
             <p id={labelId} className={styles.label}>
                 {t('agency.form.registrationSettings.newPostCodeLabel')}
             </p>
-            <MuiFormList<PostCodeRange> name={LIST_NAME}>
+            <MuiFormList<PostCodeRange> name={LIST_NAME} rules={postcodeRangeListRules(t)}>
                 {(rows, { add, remove }) => (
                     <>
                         {rows.map((row) => (

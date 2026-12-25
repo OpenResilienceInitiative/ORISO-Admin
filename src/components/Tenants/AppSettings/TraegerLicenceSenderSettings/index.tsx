@@ -10,6 +10,7 @@ import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
 import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import type { TenantAdminData } from '../../../../types/TenantAdminData';
 import styles from './styles.module.scss';
+import { integerRangeRules } from '../../../../utils/formatRules';
 
 interface TraegerLicenceSenderSettingsProps {
     tenantId: string;
@@ -86,7 +87,17 @@ export const TraegerLicenceSenderSettings = ({ tenantId }: TraegerLicenceSenderS
                                     required={isSuperAdmin}
                                     disabled={!isSuperAdmin}
                                     min={1}
-                                    rules={isSuperAdmin ? [requiredRule] : undefined}
+                                    rules={
+                                        isSuperAdmin
+                                            ? [
+                                                  requiredRule,
+                                                  ...integerRangeRules(t, {
+                                                      min: 1,
+                                                      stored: data?.licensing?.allowedNumberOfUsers,
+                                                  }),
+                                              ]
+                                            : undefined
+                                    }
                                 />
                             </div>
                         </div>

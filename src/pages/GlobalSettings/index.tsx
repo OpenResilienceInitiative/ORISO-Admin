@@ -25,7 +25,9 @@ import { TilePicture } from '../../components/TileFill';
 import { TileSections } from '../../components/TileSections';
 import mailServerPicture from '../../resources/img/tile-help/mail-server.webp';
 import styles from './styles.module.scss';
+import { integerRangeRules, mailSenderRules } from '../../utils/formatRules';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
+import { reportSaveFailure } from '../../utils/saveFailure';
 import { ChatRecoverySettingsCard } from '../../components/GlobalSettings/ChatRecoverySettingsCard';
 import { useChatRecoverySettings } from '../../hooks/useChatRecoverySettings.hook';
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
@@ -41,6 +43,7 @@ import { TemporaryAccountSettingsCardsContainer } from '../../components/GlobalS
 import { StatisticsSettingsCardContainer } from '../../components/GlobalSettings/StatisticsSettingsCard';
 import { Notify } from '../../components/Notify';
 import { LegalManagementCard } from '../../components/Tenants/LegalSettings/components/LegalManagementCard';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const smtpSyncMessageKeys: Record<SmtpSyncStatus, string> = {
     UNKNOWN: 'globalSettings.smtp.sync.unknown',
@@ -85,7 +88,14 @@ export const GlobalLoginSettingsPage = () => {
                         <LegalManagementCard
                             allowEdit
                             allowed={globalSettings.legalContentChangesBySingleTenantAdminsAllowed}
-                            onSave={saveGlobalSettings}
+                            onSave={(values, options) =>
+                                saveGlobalSettings(values, {
+                                    onError: (error) => {
+                                        options?.onError?.();
+                                        reportSaveFailure(error);
+                                    },
+                                })
+                            }
                         />
                     </CardGrid.Item>
                 )}
@@ -145,6 +155,7 @@ export const GlobalSmtpSettingsPage = () => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
     const [testForm] = Form.useForm();
+    const onTestValidationFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
     const { settings } = useAppConfigContext();
     const { data: userData } = useUserData();
     const { mutate, isPending } = useSettingsAdminMutation(undefined, { silentSuccess: true });
@@ -195,6 +206,7 @@ export const GlobalSmtpSettingsPage = () => {
             }),
         [savedValues],
     );
+    const smtpEnabled = currentValues?.globalSmtpEnabled === true;
     const hasUnsavedChanges = currentValues !== undefined && hasChangedSavedSettings(currentValues);
     const isSummaryLoading = isLoading || isFetching;
     const isTestBlocked = hasUnsavedChanges || isPending || isSummaryLoading || isError || !platformSmtp;
@@ -212,11 +224,15 @@ export const GlobalSmtpSettingsPage = () => {
             mutate(
                 {
                     ...rest,
+                    globalSmtpFrom: rest.globalSmtpFrom?.trim(),
                     ...(globalSmtpUsername?.trim() ? { globalSmtpUsername } : {}),
                     ...(globalSmtpPassword?.trim() ? { globalSmtpPassword } : {}),
                 },
                 {
-                    ...options,
+                    onError: (error) => {
+                        options?.onError?.();
+                        reportSaveFailure(error);
+                    },
                     onSuccess: async (responseData) => {
                         const response = responseData instanceof Response ? responseData : null;
                         const rawStatus = response?.headers.get('X-Smtp-Sync-Status');
@@ -253,14 +269,12 @@ export const GlobalSmtpSettingsPage = () => {
     );
     const handleSendTestEmail = useCallback(async () => {
         if (isTestBlocked) return;
-        const { recipientEmail } = await testForm.validateFields();
+        const validated = await testForm.validateFields().catch(onTestValidationFailed);
+        if (!validated) return;
+        const { recipientEmail } = validated;
         // Check the live form too, so async validation cannot test a newly changed draft.
         if (hasChangedSavedSettings(form.getFieldsValue(true))) return;
-        const cleanedRecipientEmail = (recipientEmail || '').trim();
-        if (!cleanedRecipientEmail) {
-            message.error(t('globalSettings.smtp.test.errorMissingRecipient'));
-            return;
-        }
+        const cleanedRecipientEmail = recipientEmail.trim();
         setIsTestSending(true);
         try {
             await sendGlobalSmtpTestEmail({ recipientEmail: cleanedRecipientEmail });
@@ -271,7 +285,7 @@ export const GlobalSmtpSettingsPage = () => {
         } finally {
             setIsTestSending(false);
         }
-    }, [form, hasChangedSavedSettings, isTestBlocked, t, testForm]);
+    }, [form, hasChangedSavedSettings, isTestBlocked, onTestValidationFailed, t, testForm]);
     const renderSwitchLabel = useCallback(
         (titleKey: string, descriptionKey: string) => (
             <span className={styles.switchCopy}>
@@ -327,12 +341,27 @@ export const GlobalSmtpSettingsPage = () => {
                             </TileSections.Section>
                             <TileSections.Section id="smtp-server" title={t('tileHelp.mailPanels.server')}>
                                 <div className={styles.fieldGrid}>
-                                    <MuiFormField label={t('globalSettings.smtp.host')} name={['globalSmtpHost']} />
+                                    <MuiFormField
+                                        label={t('globalSettings.smtp.host')}
+                                        name={['globalSmtpHost']}
+                                        required={smtpEnabled}
+                                    />
                                     <MuiNumberFormField
                                         label={t('globalSettings.smtp.port')}
                                         name={['globalSmtpPort']}
+                                        required={smtpEnabled}
+                                        rules={integerRangeRules(t, {
+                                            min: 1,
+                                            max: 65535,
+                                            stored: savedValues.globalSmtpPort,
+                                            message: t('tenants.appSettings.smtp.port.invalid'),
+                                        })}
                                     />
-                                    <MuiFormField label={t('globalSettings.smtp.from')} name={['globalSmtpFrom']} />
+                                    <MuiFormField
+                                        label={t('globalSettings.smtp.from')}
+                                        name={['globalSmtpFrom']}
+                                        rules={mailSenderRules(t, { stored: savedValues.globalSmtpFrom })}
+                                    />
                                     <MuiSwitchField
                                         className={styles.smtpSwitch}
                                         label={renderSwitchLabel(

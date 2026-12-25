@@ -22,6 +22,7 @@
  *    `MultilingualTenantDTO.tenantIdReservationToken`.
  */
 
+import { toOnboardingFieldError } from '../onboardingFieldError';
 import { publicAccountInvitesEndpoint } from '../../appConfig';
 import { FETCH_ERRORS, FETCH_METHODS, FETCH_SUCCESS, fetchData } from '../fetchData';
 import { TwoFactorCodeInvalidError } from './TwoFactorCodeInvalidError';
@@ -266,6 +267,10 @@ const toOnboardingError = async (error: unknown): Promise<unknown> => {
     }
     if (isInviteLinkErrorReason(bodyReason)) {
         return new InviteLinkError(bodyReason);
+    }
+    const fieldError = toOnboardingFieldError(error);
+    if (fieldError) {
+        return fieldError;
     }
     const mapped = LINK_ERROR_BY_STATUS[error.status];
     if (mapped) {

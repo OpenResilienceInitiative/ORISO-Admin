@@ -37,7 +37,7 @@ describe('SmtpSettings in German', () => {
             </QueryClientProvider>,
         );
 
-        expect(screen.getByLabelText('Neues SMTP-Passwort')).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Neues SMTP-Passwort( \*)?$/)).toBeInTheDocument();
         expect(screen.queryByText(/Passwort setzen/)).toBeNull();
     });
 
@@ -50,7 +50,7 @@ describe('SmtpSettings in German', () => {
         const [server, test, ...rest] = [...container.querySelectorAll('[data-admin-card-grid-item]')];
 
         expect(rest).toHaveLength(0);
-        expect(server).toContainElement(screen.getByLabelText('Neues SMTP-Passwort'));
+        expect(server).toContainElement(screen.getByLabelText(/^Neues SMTP-Passwort( \*)?$/));
         expect(test).toContainElement(screen.getByRole('button', { name: 'Testmail an mich senden' }));
         expect([spanOf(server), spanOf(test)]).toEqual([2, 1]);
     });

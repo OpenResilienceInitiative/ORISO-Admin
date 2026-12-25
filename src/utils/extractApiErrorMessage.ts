@@ -45,43 +45,20 @@ const translateXReason = (reason: string | null): string | null => {
     return translated !== key ? translated : null;
 };
 
+/** Only reason codes we have copy for. The body's own text is never shown. */
 const extractFromBody = (body: unknown): string | null => {
     if (!body || typeof body !== 'object') {
         return null;
     }
 
     const record = body as Record<string, unknown>;
-    const bodyReason = extractReasonFromBody(body);
-    const translatedBodyReason = translateXReason(bodyReason);
-    if (translatedBodyReason) {
-        return translatedBodyReason;
-    }
+    const errors = record.errors && typeof record.errors === 'object' ? Object.values(record.errors) : [];
+    const candidates = [extractReasonFromBody(body), record.message, record.error, ...errors];
 
-    if (typeof record.message === 'string' && record.message.trim()) {
-        const translatedMessageReason = translateXReason(record.message.trim());
-        if (translatedMessageReason) {
-            return translatedMessageReason;
-        }
-        return record.message.trim();
-    }
-
-    if (typeof record.error === 'string' && record.error.trim()) {
-        const translatedErrorReason = translateXReason(record.error.trim());
-        if (translatedErrorReason) {
-            return translatedErrorReason;
-        }
-        return record.error.trim();
-    }
-
-    if (record.errors && typeof record.errors === 'object') {
-        const errors = record.errors as Record<string, unknown>;
-        const firstError = Object.values(errors).find((value) => typeof value === 'string' && value.trim());
-        if (typeof firstError === 'string') {
-            return firstError.trim();
-        }
-    }
-
-    return null;
+    return (
+        candidates.map((value) => (typeof value === 'string' ? translateXReason(value.trim()) : null)).find(Boolean) ??
+        null
+    );
 };
 
 /**

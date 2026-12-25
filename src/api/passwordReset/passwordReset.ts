@@ -15,5 +15,5 @@ export const confirmAdminPasswordReset = (token: string, newPassword: string) =>
         method: FETCH_METHODS.POST,
         skipAuth: true,
         bodyData: JSON.stringify({ token, newPassword }),
-        responseHandling: [FETCH_ERRORS.BAD_REQUEST, FETCH_ERRORS.CATCH_ALL_SILENT],
+        responseHandling: [FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE, FETCH_ERRORS.CATCH_ALL_SILENT],
     });

@@ -13,6 +13,8 @@ import {
     uneditableStoredValues,
 } from './settingsSchema';
 import styles from './addons.module.scss';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
+import { requiredRule } from '../../utils/formRules';
 
 interface AddonSettingsFormProps {
     formId: string;
@@ -32,7 +34,7 @@ const useFieldRules = () => {
     return (field: SettingsField, inheriting: boolean): Rule[] => {
         const rules: Rule[] = [];
         if (field.required && field.kind !== 'switch' && !inheriting) {
-            rules.push({ required: true, message: String(t('addons.validation.required')) });
+            rules.push(requiredRule(String(t('addons.validation.required'))));
         }
         if ((field.kind === 'integer' || field.kind === 'number') && field.minimum !== undefined) {
             rules.push({
@@ -92,6 +94,7 @@ const renderControl = (field: SettingsField, id: string) => {
 export const AddonSettingsForm = ({ formId, schema, values, inherited, saving, onSubmit }: AddonSettingsFormProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: formId });
     const rulesFor = useFieldRules();
     const fields = useMemo(() => settingsFields(schema), [schema]);
     const storedExplicit = useMemo(() => explicitSettingNames(fields, values), [fields, values]);
@@ -165,9 +168,11 @@ export const AddonSettingsForm = ({ formId, schema, values, inherited, saving, o
                 setExplicit((current) => new Set([...current, ...Object.keys(changed)]))
             }
             onFinish={submit}
+            onFinishFailed={onFinishFailed}
         >
             {fields.map((field) => {
-                const id = `${formId}-${field.name}`;
+                // The id antd derives from form and field name, so that a refused submit finds the field.
+                const id = `${formId}_${field.name}`;
                 return (
                     <Form.Item
                         key={field.name}

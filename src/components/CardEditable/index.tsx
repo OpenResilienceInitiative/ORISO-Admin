@@ -14,6 +14,7 @@ import { TileNote } from '../TileFill';
 import { EditButton } from '../EditButton';
 import { M3Tooltip } from '../M3Tooltip';
 import { UnconfirmedFormSaveError } from '../../utils/UnconfirmedFormSaveError';
+import { reportFailedSubmit } from '../../utils/failedSubmitFeedback';
 
 interface CardEditableProps {
     className?: string;
@@ -149,6 +150,7 @@ export const CardEditable = ({
     readOnlyHint,
 }: CardEditableProps) => {
     const [form] = Form.useForm(formProp);
+    const formRef = useRef<React.ComponentRef<typeof Form>>(null);
     const { t } = useTranslation();
     const [editing, setEditing] = useState(editMode);
     const [hasChanges, setHasChanges] = useState(false);
@@ -313,6 +315,10 @@ export const CardEditable = ({
         >
             <ReadOnlyTileContext.Provider value={!editing}>
                 <Form
+                    ref={formRef}
+                    onFinishFailed={({ errorFields }) =>
+                        reportFailedSubmit(errorFields, t, { root: formRef.current?.nativeElement })
+                    }
                     validateTrigger={['onSubmit', 'onChange']}
                     labelAlign="left"
                     labelWrap

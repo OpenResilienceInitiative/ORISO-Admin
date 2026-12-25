@@ -684,7 +684,7 @@ describe('TenantInvitesTab 403 role surfacing (UserService#1006)', () => {
         await waitFor(() => expect(mocks.createAccountInvite).toHaveBeenCalled());
     };
 
-    it('shows the backend message when create is answered 403', async () => {
+    it('explains a create 403 in translated words, not the backend message', async () => {
         mocks.createAccountInvite.mockRejectedValue(
             new Response(JSON.stringify({ message: 'Only platform admins can create administrative accounts' }), {
                 status: 403,
@@ -693,7 +693,10 @@ describe('TenantInvitesTab 403 role surfacing (UserService#1006)', () => {
 
         await submitInvite();
 
-        expect(await screen.findByText('Only platform admins can create administrative accounts')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Nur Plattform-Administratoren können Träger-Admins einladen.'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Only platform admins can create administrative accounts')).not.toBeInTheDocument();
         expect(screen.queryByText('Einladung konnte nicht angelegt werden.')).not.toBeInTheDocument();
     });
 
@@ -1531,7 +1534,8 @@ describe('CounsellorInvitesTab — invite wiring', () => {
         [
             '400',
             new Response(JSON.stringify({ message: 'tenantId passt nicht zur Beratungsstelle' }), { status: 400 }),
-            'tenantId passt nicht zur Beratungsstelle',
+            // The server's own text stays off the screen (Admin#1482).
+            'Die Angaben wurden abgelehnt. Bitte Rolle, Träger und Beratungsstelle prüfen.',
         ],
         [
             '404',

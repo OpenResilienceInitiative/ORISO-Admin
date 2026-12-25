@@ -5,7 +5,7 @@
  * Also covers save-time rejection when the brand seed cannot yield a palette (#1256).
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { Modal } from '../../../../Modal';
@@ -13,6 +13,7 @@ import { computeOrisoPalette } from '../../../../../utils/theme/orisoScheme';
 import { ThemeBuilder, ThemeEditorModal } from './index';
 
 const mutateSpy = vi.fn();
+const saving = vi.hoisted(() => ({ pending: false }));
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
@@ -34,6 +35,7 @@ vi.mock('../../../../../hooks/useTenantAppearanceFormData', () => ({
         },
         isLoading: false,
         mutate: mutateSpy,
+        isPending: saving.pending,
     }),
 }));
 
@@ -80,9 +82,9 @@ describe('ThemeBuilder', () => {
             return modal as HTMLElement;
         });
 
-        expect(within(dialog).getByLabelText('theme.builder.accentDarkColor')).toBeInTheDocument();
-        expect(within(dialog).getByLabelText('theme.builder.accentLightColor')).toBeInTheDocument();
-        expect(within(dialog).getByLabelText('theme.builder.signalColor')).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'theme.builder.accentDarkColor *' })).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'theme.builder.accentLightColor' })).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'theme.builder.signalColor' })).toBeInTheDocument();
         expect(within(dialog).queryByText('theme.builder.summary.alertLabel')).not.toBeInTheDocument();
     });
 
@@ -182,6 +184,42 @@ describe('ThemeBuilder', () => {
                 signal: '#b1005e',
             },
         });
+    });
+});
+
+describe('ThemeBuilder while a save is running', () => {
+    const openAndSave = async () => {
+        mutateSpy.mockClear();
+        const view = render(<ThemeBuilder tenantId="1" />);
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'card.edit.save' }));
+        await waitFor(() => expect(mutateSpy).toHaveBeenCalledTimes(1));
+        return view;
+    };
+
+    it('blocks edits and shows the save as busy', async () => {
+        const { rerender } = await openAndSave();
+        try {
+            saving.pending = true;
+            rerender(<ThemeBuilder tenantId="1" />);
+            const dialog = screen.getByTestId('theme-editor-dialog');
+            expect(dialog.querySelector('[inert]')).not.toBeNull();
+            expect(within(dialog).getByRole('button', { name: /card\.edit\.save/ })).toBeDisabled();
+        } finally {
+            saving.pending = false;
+        }
+    });
+
+    it('does not close the editor of another tenant', async () => {
+        const { rerender } = await openAndSave();
+        const { onSuccess } = mutateSpy.mock.calls[0][1];
+        rerender(<ThemeBuilder tenantId="2" />);
+        fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+        await screen.findByTestId('theme-editor-dialog');
+
+        act(() => onSuccess());
+
+        expect(screen.getByTestId('theme-editor-dialog')).toBeInTheDocument();
     });
 });
 
@@ -341,7 +379,7 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
     it('still saves with Enter in a colour field', async () => {
         const user = userEvent.setup();
         const { onSubmit } = renderStandard();
-        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor *' }));
         const field = screen.getByRole('textbox', { name: 'colorSelector.hexInput' });
         await user.click(field);
         await user.keyboard('{Enter}');
@@ -396,7 +434,7 @@ describe('ThemeEditorModal as the standard dialog (ORISO-Frontend#2926)', () => 
 
         expect(screen.getByRole('radio', { name: 'theme.builder.presets.blue' })).toBeChecked();
         // The colour field still holds the draft …
-        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor' }));
+        await user.click(screen.getByRole('button', { name: 'theme.builder.accentDarkColor *' }));
         expect(screen.getByRole('textbox', { name: 'colorSelector.hexInput' })).toHaveValue('#00639b');
         const [currentMock, draftMock] = screen.getAllByTestId('theme-preview-mock');
         // … the draft phone stays blue, and the current phone shows the refetched green.

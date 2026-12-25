@@ -22,6 +22,22 @@ describe('describeAgencyValidationErrors', () => {
         );
     });
 
+    it('names the e-mail address and the postcode ranges', () => {
+        expect(
+            describeAgencyValidationErrors(
+                [
+                    { name: ['email'], errors: ['format'] },
+                    { name: ['postCodes'], errors: ['required'] },
+                    { name: ['postCodes', 0, 'from'], errors: ['digits'] },
+                    { name: ['postCodes', 1, 'until'], errors: ['digits'] },
+                ],
+                t,
+            ),
+        ).toBe(
+            't:agency.edit.general.address.email, t:agency.form.registrationSettings.postCodes.name, t:agency.postcode.from, t:agency.postcode.until',
+        );
+    });
+
     it('drops fields without errors and unknown paths instead of showing raw keys', () => {
         expect(
             describeAgencyValidationErrors(

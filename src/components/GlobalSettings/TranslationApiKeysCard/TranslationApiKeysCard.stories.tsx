@@ -100,3 +100,14 @@ export const KeyTestRejected: Story = {
         await expect(result).not.toHaveTextContent('TRANSLATION_KEY_INVALID');
     },
 };
+
+/** Saving an empty field says why, at the field, and saves nothing. */
+export const EmptyKeyError: Story = {
+    args: { keys: {}, onSave: fn() },
+    play: async ({ canvas, userEvent: user, args }) => {
+        const actions = await canvas.findByTestId('translation-key-actions-mistral');
+        await user.click(within(actions).getByRole('button', { name: /Speichern|Save/ }));
+        await expect(await canvas.findByText(/API-Schlüssel ein|enter an API key/i)).toBeVisible();
+        await expect(args.onSave).not.toHaveBeenCalled();
+    },
+};

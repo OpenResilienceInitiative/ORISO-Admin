@@ -30,7 +30,9 @@ const FileUploader = ({
             file.type === 'image/png' ||
             (name === 'favicon' && (file.type === 'image/x-icon' || file.type === 'image/vnd.microsoft.icon'));
         if (!isJpgOrPng) {
-            snackbar.error(t('message.error.upload.filetype'));
+            snackbar.error(
+                t(name === 'favicon' ? 'message.error.upload.filetype' : 'message.error.upload.filetypePhoto'),
+            );
             return false;
         }
         const isLarger500kb = file.size / 1024 > 512;

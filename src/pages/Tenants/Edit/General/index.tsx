@@ -20,7 +20,10 @@ import styles from './styles.module.scss';
 import { passwordFormRules } from '../../../../utils/consultantCredentialRules';
 import { TenantAdminData } from '../../../../types/TenantAdminData';
 import { createTenantSaveErrorHandler } from '../../../../utils/tenantSaveErrorHandler';
-import { extractApiErrorMessage } from '../../../../utils/extractApiErrorMessage';
+import { createUserSaveErrorHandler } from '../../../../utils/userSaveErrorHandler';
+import { saveFailureCause } from '../../../../utils/saveFailure';
+import { showServerFieldError } from '../../../../utils/showServerFieldError';
+import type { ServerErrorField } from '../../../../utils/userSaveErrorMessageKey';
 import { M3Button } from '../../../../components/M3Button';
 import { OrisoMuiThemeProvider } from '../../../../theme/OrisoMuiThemeProvider';
 import { MuiFormField, MuiPasswordFormField } from '../../../../components/mui/MuiFormField';
@@ -32,6 +35,8 @@ import { TraegerApproval } from '../../../../components/Tenants/TraegerApproval'
 import { useUserRoles } from '../../../../hooks/useUserRoles.hook';
 import { TenantUnitAdmins } from './TenantUnitAdmins';
 import { TraegerContactPersonTile } from './TraegerContactPersonTile';
+import { useFailedSubmit } from '../../../../hooks/useFailedSubmit';
+import { maxLengthRules, SUBDOMAIN_MAX_LENGTH } from '../../../../utils/formatRules';
 
 /**
  * Which parts the create dialog shows (the edit tile lives in `TenantInformationCard`): with the topic, and
@@ -40,11 +45,19 @@ import { TraegerContactPersonTile } from './TraegerContactPersonTile';
  */
 const CREATE_SECTIONS = ['general', 'sender', 'description', 'topic'] as const;
 
+/** The create form's names for the first admin's fields. */
+const ADMIN_FIELDS: Partial<Record<ServerErrorField, string>> = {
+    username: 'tenantAdminUsername',
+    email: 'tenantAdminEmail',
+    password: 'tenantAdminPassword',
+};
+
 export const GeneralTenantSettings = () => {
     const { id } = useParams<{ id: string }>();
     const isEditing = id !== 'add';
     const navigate = useNavigate();
     const [form] = useForm();
+    const onFinishFailed = useFailedSubmit();
     const { settings } = useAppConfigContext();
     const { t } = useTranslation();
     const { data, isLoading, refetch } = useSingleTenantData({ id, enabled: isEditing });
@@ -56,7 +69,7 @@ export const GeneralTenantSettings = () => {
             form.setFieldValue('name', data.name);
         }
     }, [isEditing, data?.name, form]);
-    const { mutate: createTenantAdmin } = useAddOrUpdateTenantAdmin({});
+    const { mutate: createTenantAdmin } = useAddOrUpdateTenantAdmin({ ownsErrorMessages: true });
     // Creating a Träger is two requests (tenant, then its first admin). A second Save while they run
     // would create a second tenant whose admin call fails with "e-mail already taken" (Admin#1206).
     // The ref blocks the second submit synchronously; the state drives the button's busy look.
@@ -106,6 +119,34 @@ export const GeneralTenantSettings = () => {
         canShowSubdomainError: isEditing ? shouldShowSubdomainField : shouldShowSubdomainOnCreate,
     });
 
+    /**
+     * The first admin was refused: remove the half-made Träger and keep the form, so the admin
+     * corrects the named field and saves again.
+     */
+    const rollBackTenant = async (tenantId: number, cause: Error | Response) => {
+        try {
+            await deleteTenantData(tenantId);
+        } catch {
+            // The Träger exists without an admin: saving again would create a second one.
+            finishSaving();
+            snackbar.error({ message: t('tenants.message.adminRollbackFailed') });
+            navigate(routePathNames.tenants);
+            return;
+        }
+        finishSaving();
+        // A server or network failure names no field: say what became of the Träger.
+        if (saveFailureCause(cause) === 'unreachable') {
+            snackbar.error({ message: t('tenants.message.adminFailedNotCreated') });
+            return;
+        }
+        await createUserSaveErrorHandler({
+            t,
+            notifyError: (message) => snackbar.error({ message }),
+            canReassignExistingEmail: true,
+            showFieldError: (field, message) => showServerFieldError(form, ADMIN_FIELDS[field] ?? field, message, t),
+        })(cause);
+    };
+
     const { mutate: update } = useAddOrUpdateTenant({
         id: isEditing ? id : null,
         onSuccess: (rData, submittedFormData) => {
@@ -121,22 +162,9 @@ export const GeneralTenantSettings = () => {
                         snackbar.success({ message: t('tenants.created.modal.title') });
                         navigate(routePathNames.tenants);
                     };
-                    const rollbackAndExit = async (error?: unknown) => {
-                        const conflictMessage = error
-                            ? await extractApiErrorMessage(error)
-                            : t('message.error.default');
-                        deleteTenantData(rData.id)
-                            .catch(() => undefined)
-                            .finally(() => {
-                                finishSaving();
-                                snackbar.error({ message: conflictMessage });
-                                navigate(routePathNames.tenants);
-                            });
-                    };
-
                     createTenantAdmin(payload, {
                         onSuccess: completeSuccess,
-                        onError: rollbackAndExit,
+                        onError: (error) => rollBackTenant(rData.id, error),
                     });
                 } else {
                     finishSaving();
@@ -156,7 +184,7 @@ export const GeneralTenantSettings = () => {
         },
     });
 
-    const handleSave = (formData: Record<string, any>) => {
+    const handleSave = (formData: Record<string, any>, options?: { onError?: () => void }) => {
         // `topic` is frontend-only — strip it before it reaches the mutation.
         const { topic, ...rest } = formData;
         if (!isEditing) {
@@ -164,7 +192,8 @@ export const GeneralTenantSettings = () => {
             savingRef.current = true;
             setIsSaving(true);
         }
-        update(rest as unknown as TenantAdminData);
+        // The edit card passes `onError`, which reopens it with the typed values.
+        update(rest as unknown as TenantAdminData, { onError: () => options?.onError?.() });
     };
 
     const requiredRule = { required: true, message: t('form.errors.required') };
@@ -223,7 +252,12 @@ export const GeneralTenantSettings = () => {
     // CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form
     return (
         <OrisoMuiThemeProvider>
-            <Form form={form} onFinish={handleSave} layout="vertical">
+            <Form
+                form={form}
+                onFinish={(values) => handleSave(values)}
+                onFinishFailed={onFinishFailed}
+                layout="vertical"
+            >
                 <CardGrid raster>
                     <CardGrid.Item span={3}>
                         <Card
@@ -247,7 +281,7 @@ export const GeneralTenantSettings = () => {
                                 subdomain={{
                                     visible: shouldShowSubdomainOnCreate,
                                     editable: true,
-                                    rules: [subdomainFormatRule],
+                                    rules: [subdomainFormatRule, ...maxLengthRules(t, SUBDOMAIN_MAX_LENGTH)],
                                 }}
                                 requiredRule={requiredRule}
                                 sections={CREATE_SECTIONS}

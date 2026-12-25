@@ -116,3 +116,47 @@ describe('createUserSaveErrorHandler', () => {
         expect(notifyError).not.toHaveBeenCalled();
     });
 });
+
+describe('createUserSaveErrorHandler field errors', () => {
+    it.each([
+        ['EMAIL_NOT_AVAILABLE', 'email'],
+        ['USERNAME_NOT_AVAILABLE', 'username'],
+        ['PASSWORD_NOT_VALID', 'password'],
+    ])('shows %s on the %s field instead of a toast', async (reason, field) => {
+        const notifyError = vi.fn();
+        const showFieldError = vi.fn().mockReturnValue(true);
+        const handle = createUserSaveErrorHandler({
+            t: translatorFor('de'),
+            notifyError,
+            canReassignExistingEmail: true,
+            showFieldError,
+        });
+
+        await handle(failedSave(reason));
+
+        expect(showFieldError).toHaveBeenCalledWith(field, translations('de')[`message.error.${reason}`]);
+        expect(notifyError).not.toHaveBeenCalled();
+    });
+
+    it('falls back to a toast when the form does not render the field', async () => {
+        const notifyError = vi.fn();
+        const handle = createUserSaveErrorHandler({
+            t: translatorFor('en'),
+            notifyError,
+            canReassignExistingEmail: true,
+            showFieldError: () => false,
+        });
+
+        await handle(failedSave('USERNAME_NOT_AVAILABLE'));
+
+        expect(notifyError).toHaveBeenCalledWith(translations('en')['message.error.USERNAME_NOT_AVAILABLE']);
+    });
+
+    it('adds no second toast when the transport already reported the failure', async () => {
+        const { handle, notifyError } = handlerFor('en');
+
+        await handle(new Error('CATCH_ALL'));
+
+        expect(notifyError).not.toHaveBeenCalled();
+    });
+});

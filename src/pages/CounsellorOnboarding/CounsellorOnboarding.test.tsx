@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { OnboardingFieldError } from '../../api/onboardingFieldError';
 import {
     CounsellorOnboardingClient,
     CounsellorOnboardingInviteDTO,
@@ -327,7 +328,7 @@ describe('CounsellorOnboarding', () => {
         // The coverage arrives preselected as chips; one is removed via its x,
         // a further tenant topic is added via the "+" menu.
         expect(screen.getAllByTestId('input-chip')).toHaveLength(2);
-        expect(submit()).toBeEnabled();
+        expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
         await removeTopic(user, 'Schuldnerberatung');
         await addTopic(user, 'Suchtberatung');
         await user.click(submit());
@@ -450,7 +451,7 @@ describe('CounsellorOnboarding', () => {
         renderFlow(client);
 
         await screen.findByLabelText('cards.advisorAccount.email');
-        expect(submit()).toBeDisabled();
+        expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
         // Enter on a field submits the form — the gate must hold there too.
         await user.type(screen.getByLabelText('cards.advisorAccount.username'), '{Enter}');
 
@@ -458,7 +459,7 @@ describe('CounsellorOnboarding', () => {
         expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
     });
 
-    it('applies the shared credential policy with field-specific errors before enabling submit', async () => {
+    it('applies the shared credential policy with field-specific errors before registering', async () => {
         const client = createClient();
         const user = userEvent.setup();
         renderFlow(client);
@@ -480,7 +481,7 @@ describe('CounsellorOnboarding', () => {
         await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'passwordpassword');
         expect(screen.getByText('message.error.password.policy')).toBeInTheDocument();
 
-        expect(submit()).toBeDisabled();
+        expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
         await user.type(screen.getByLabelText('cards.advisorAccount.password'), '{Enter}');
 
         expect(client.registerCounsellor).not.toHaveBeenCalled();
@@ -516,9 +517,9 @@ describe('CounsellorOnboarding', () => {
         // the submit — the new agency needs a name.
         expect(screen.queryByTestId('input-chip')).not.toBeInTheDocument();
         await addTopic(user, 'Suchtberatung');
-        expect(submit()).toBeDisabled();
+        expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
         await user.type(screen.getByLabelText('counsellorOnboarding.agency.name'), 'Beratungsstelle Nord');
-        expect(submit()).toBeEnabled();
+        expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
         await user.click(submit());
 
         await waitFor(() =>
@@ -580,9 +581,9 @@ describe('CounsellorOnboarding', () => {
             'message.error.ONE_TOPIC_PER_AGENCY',
         );
         expect(screen.getAllByTestId('input-chip')).toHaveLength(2);
-        expect(submit()).toBeDisabled();
+        expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
         await user.click(within(screen.getAllByTestId('input-chip')[0]).getByRole('button'));
-        expect(submit()).toBeEnabled();
+        expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
         await user.click(submit());
         await waitFor(() =>
             expect(register).toHaveBeenLastCalledWith('raw-token', expect.objectContaining({ topicIds: [13] })),
@@ -656,10 +657,10 @@ describe('CounsellorOnboarding', () => {
             expect(topicChip('Schuldnerberatung')).not.toBeChecked();
             await user.click(topicChip('Schuldnerberatung'));
 
-            // At least one topic: deselecting everything disables the submit.
+            // At least one topic: deselecting everything leaves an item open.
             await user.click(topicChip('Familienberatung'));
             await user.click(topicChip('Schuldnerberatung'));
-            expect(submit()).toBeDisabled();
+            expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
 
             await user.click(topicChip('Schuldnerberatung'));
             await user.click(submit());
@@ -703,7 +704,7 @@ describe('CounsellorOnboarding', () => {
 
             expect(screen.getByText('counsellorOnboarding.topics.pickOneHint')).toBeInTheDocument();
             expect(topicChip('Familienberatung')).not.toBeChecked();
-            expect(submit()).toBeDisabled();
+            expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
 
             await user.click(topicChip('Familienberatung'));
             await user.click(topicChip('Schuldnerberatung'));
@@ -749,7 +750,7 @@ describe('CounsellorOnboarding', () => {
         expect(await screen.findByTestId('wizard-topics-none')).toHaveTextContent('counsellorOnboarding.topics.none');
         expect(screen.queryByRole('button', { name: 'counsellorOnboarding.topics.add' })).not.toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'counsellorOnboarding.agency.title' })).not.toBeInTheDocument();
-        expect(submit()).toBeDisabled();
+        expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
     });
 
     it('resumes a consumed-but-2FA-pending link directly at the 2FA step', async () => {
@@ -816,7 +817,7 @@ describe('CounsellorOnboarding', () => {
         const fillRequired = async (user: ReturnType<typeof userEvent.setup>) => {
             await user.type(await screen.findByLabelText('cards.advisorAccount.username'), 'lena_b');
             await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
-            await waitFor(() => expect(submit()).toBeEnabled());
+            await waitFor(() => expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument());
         };
 
         it('offers the picture step, with the publish switch hidden until a photo is chosen', async () => {
@@ -1025,7 +1026,7 @@ describe('CounsellorOnboarding — agency admin, "Berät auch"', () => {
         expect(screen.queryByRole('heading', { name: 'cards.avatarName.title' })).not.toBeInTheDocument();
 
         await fillAccount(user);
-        expect(submit()).toBeEnabled();
+        expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
         await user.click(submit());
 
         await waitFor(() => expect(client.registerCounsellor).toHaveBeenCalledTimes(1));
@@ -1048,13 +1049,13 @@ describe('CounsellorOnboarding — agency admin, "Berät auch"', () => {
         renderFlow(client);
 
         await fillAccount(user);
-        expect(submit()).toBeEnabled();
+        expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
 
         await user.click(alsoCounsellorSwitch());
         expect(alsoCounsellorSwitch()).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('heading', { name: 'cards.focusTopics.title' })).toBeInTheDocument();
         // No topic picked yet: counselling needs one.
-        expect(submit()).toBeDisabled();
+        expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
 
         await addTopic(user, 'Suchtberatung');
         await user.click(submit());
@@ -1264,10 +1265,10 @@ describe('CounsellorOnboarding — agency admin, "Berät auch"', () => {
             // No counsellor profile, but the topic step stays — it is the agency's.
             expect(screen.queryByRole('heading', { name: 'cards.avatarName.title' })).not.toBeInTheDocument();
             expect(screen.getByText('counsellorOnboarding.topics.agencyTopicsHint')).toBeInTheDocument();
-            expect(submit()).toBeDisabled();
+            expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
 
             await addTopic(user, 'Suchtberatung');
-            expect(submit()).toBeEnabled();
+            expect(screen.queryByTestId('wizard-submit-hint')).not.toBeInTheDocument();
             await user.click(submit());
 
             await waitFor(() => expect(client.registerCounsellor).toHaveBeenCalledTimes(1));
@@ -1317,7 +1318,7 @@ describe('CounsellorOnboarding — agency admin, "Berät auch"', () => {
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             expect(alsoCounsellorSwitch()).toHaveAttribute('aria-checked', 'false');
             expect(screen.getByRole('heading', { name: 'cards.focusTopics.title' })).toBeInTheDocument();
-            expect(submit()).toBeDisabled();
+            expect(screen.getByTestId('wizard-submit-hint')).toBeInTheDocument();
         });
 
         it('an existing agency switches off without asking', async () => {
@@ -1483,4 +1484,63 @@ it('passes EMAIL-only resume capabilities from a counsellor invitation', async (
     renderFlow(client);
     expect(await screen.findByRole('radio', { name: 'twoFactorAuth.activate.radio.label.email' })).toBeChecked();
     expect(screen.queryByRole('radio', { name: 'twoFactorAuth.activate.radio.label.app' })).not.toBeInTheDocument();
+});
+
+describe('CounsellorOnboarding: a refused username', () => {
+    it('is said once, on its field, which gets the keyboard', async () => {
+        const client = createClient({
+            registerCounsellor: vi.fn().mockRejectedValue(new OnboardingFieldError('USERNAME_NOT_AVAILABLE')),
+        });
+        const user = userEvent.setup();
+        renderFlow(client);
+        const username = await screen.findByLabelText('cards.advisorAccount.username');
+        await user.type(username, 'lena_b');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+        await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
+
+        await waitFor(() => expect(username).toHaveFocus());
+        expect(screen.getAllByText('message.error.USERNAME_NOT_AVAILABLE')).toHaveLength(1);
+        expect(screen.queryByTestId('wizard-field-error')).not.toBeInTheDocument();
+    });
+});
+
+describe('CounsellorOnboarding: a username edited while registration runs', () => {
+    it('does not carry the refusal of the old value', async () => {
+        let reject!: (error: Error) => void;
+        const client = createClient({
+            registerCounsellor: vi.fn(
+                () =>
+                    new Promise<never>((_resolve, fail) => {
+                        reject = fail;
+                    }),
+            ),
+        });
+        const user = userEvent.setup();
+        renderFlow(client);
+        const username = await screen.findByLabelText('cards.advisorAccount.username');
+        await user.type(username, 'lena_b');
+        await user.type(screen.getByLabelText('cards.advisorAccount.password'), 'SecurePassword1!');
+        await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
+        await waitFor(() => expect(client.registerCounsellor).toHaveBeenCalled());
+
+        await user.type(username, '2');
+        await act(async () => reject(new OnboardingFieldError('USERNAME_NOT_AVAILABLE')));
+
+        expect(screen.queryByText('message.error.USERNAME_NOT_AVAILABLE')).not.toBeInTheDocument();
+        expect(username).toHaveValue('lena_b2');
+    });
+});
+
+describe('CounsellorOnboarding: submitting with required fields empty', () => {
+    it('moves from the submit button to the first missing field', async () => {
+        const client = createClient();
+        const user = userEvent.setup();
+        renderFlow(client);
+        const username = await screen.findByLabelText('cards.advisorAccount.username');
+
+        await user.click(screen.getByRole('button', { name: 'counsellorOnboarding.submit' }));
+
+        await waitFor(() => expect(username).toHaveFocus());
+        expect(client.registerCounsellor).not.toHaveBeenCalled();
+    });
 });

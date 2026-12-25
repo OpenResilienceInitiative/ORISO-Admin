@@ -8,6 +8,11 @@ export interface LocalizedPasswordInputProps {
     onChange?: (value: string) => void;
     className?: string;
     autoFocus?: boolean;
+    /** Injected by an antd `Form.Item`. */
+    id?: string;
+    'aria-required'?: boolean | 'true' | 'false';
+    'aria-invalid'?: boolean | 'true' | 'false';
+    'aria-describedby'?: string;
 }
 
 /** The registration-style password field with its show / hide text from i18n. */
@@ -17,10 +22,12 @@ export const LocalizedPasswordInput = ({
     onChange,
     className,
     autoFocus,
+    ...field
 }: LocalizedPasswordInputProps) => {
     const { t } = useTranslation();
     return (
         <OnboardingPasswordField
+            {...field}
             label={label}
             value={value}
             onChange={(next) => onChange?.(next)}

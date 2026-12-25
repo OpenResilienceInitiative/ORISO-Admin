@@ -101,7 +101,7 @@ export const AlreadyAssignedConflict: Story = {
     },
 };
 
-/** An agency without topics answers 400; the server's reason is shown. */
+/** An agency without topics answers 400 with free text only; that text is never shown (Admin#1482). */
 export const AgencyWithoutTopics: Story = {
     args: {
         initialAgency: { id: 16, name: 'Beratungsstelle ohne Themen' },
@@ -123,7 +123,8 @@ export const AgencyWithoutTopics: Story = {
         const confirm = await body.findByRole('button', { name: CONFIRM });
         await waitFor(() => expect(confirm).toBeEnabled());
         await userEvent.click(confirm);
-        await body.findByText('Die Beratungsstelle hat noch keine Themen.');
+        await body.findByText('Eintragen hat nicht geklappt. Bitte erneut versuchen.');
+        await expect(body.queryByText('Die Beratungsstelle hat noch keine Themen.')).toBeNull();
     },
 };
 

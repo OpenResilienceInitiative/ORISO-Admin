@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import ColorSelector from '../../ColorSelector/ColorSelector';
 import styles from './styles.module.scss';
+import { requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 type FieldName = string | Array<string | number>;
 
@@ -18,6 +19,8 @@ interface MuiColorControlProps {
     disabled?: boolean;
     showContrast?: boolean;
     description?: string;
+    /** Injected by antd `Form.Item`. */
+    id?: string;
 }
 
 const MuiColorControl = ({
@@ -29,6 +32,7 @@ const MuiColorControl = ({
     disabled,
     showContrast,
     description,
+    id,
 }: MuiColorControlProps) => {
     const { componentDisabled } = ConfigProvider.useConfig();
     const isDisabled = componentDisabled || disabled;
@@ -38,8 +42,9 @@ const MuiColorControl = ({
     const errors = form?.getFieldError(fieldName as any) ?? [];
     const helperText = (isError && errors[0]) || helpText || undefined;
 
+    // A native group, without the browser's fieldset frame.
     return (
-        <>
+        <fieldset id={id} aria-label={label} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
             <ColorSelector
                 isLoading={isDisabled}
                 label={label}
@@ -50,7 +55,7 @@ const MuiColorControl = ({
                 description={description}
             />
             {helperText ? <FormHelperText error={isError}>{helperText}</FormHelperText> : null}
-        </>
+        </fieldset>
     );
 };
 
@@ -94,14 +99,10 @@ export const MuiColorField = ({
 
     return (
         <div className={classNames(styles.root, className)}>
-            <Form.Item
-                name={name as any}
-                rules={[...rules, ...(required ? [{ required: true, message: t('form.errors.required') }] : [])]}
-                noStyle
-            >
+            <Form.Item name={name as any} rules={withRequiredRule(rules, required, t('form.errors.required'))} noStyle>
                 <MuiColorControl
                     fieldName={name}
-                    label={t(labelKey)}
+                    label={requiredLabel(t(labelKey), required)}
                     helpText={help ? t(help) : undefined}
                     disabled={disabled}
                     showContrast={showContrast}

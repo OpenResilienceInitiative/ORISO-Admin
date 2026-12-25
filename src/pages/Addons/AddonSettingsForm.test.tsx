@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { JsonSchema } from '../../addons/addonTypes';
+import { snackbar } from '../../components/Snackbar';
 import { AddonSettingsForm } from './AddonSettingsForm';
 
 vi.mock('react-i18next', () => ({
@@ -134,5 +135,20 @@ describe('AddonSettingsForm', () => {
     it('says so when the add-on has no settings', () => {
         render(<AddonSettingsForm formId="form" schema={null} values={{}} onSubmit={vi.fn()} />);
         expect(screen.getByText('addons.settings.none')).toBeInTheDocument();
+    });
+
+    it('focuses the missing field on an empty save', async () => {
+        const toast = vi.spyOn(snackbar, 'error');
+        const onSubmit = vi.fn();
+        render(<AddonSettingsForm formId="form" schema={schema} values={{}} onSubmit={onSubmit} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'addons.settings.save' }));
+
+        await waitFor(() => expect(screen.getByLabelText('Greeting')).toHaveFocus());
+        expect(toast).toHaveBeenCalledWith({
+            message: 'form.errors.notSaved',
+            description: expect.stringContaining('Greeting'),
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 });

@@ -82,7 +82,8 @@ const useCheckedUpload = ({
             return false;
         }
         if (!(uploadPolicy ? uploadPolicy.mimeTypes.includes(file.type) : isAcceptedFile(file, allowIcon))) {
-            snackbar.error(t(uploadPolicy ? uploadPolicy.invalidMessageKey : 'message.error.upload.filetype'));
+            const typeErrorKey = allowIcon ? 'message.error.upload.filetype' : 'message.error.upload.filetypePhoto';
+            snackbar.error(t(uploadPolicy ? uploadPolicy.invalidMessageKey : typeErrorKey));
             return false;
         }
         const isLarger500kb = file.size / 1024 > 512;
@@ -108,7 +109,12 @@ const useCheckedUpload = ({
                 onChange(normalizeIconDataUrl(result, file.name));
             },
             () => {
-                snackbar.error(t(uploadPolicy?.invalidMessageKey ?? 'message.error.upload.filetype'));
+                snackbar.error(
+                    t(
+                        uploadPolicy?.invalidMessageKey ??
+                            (allowIcon ? 'message.error.upload.filetype' : 'message.error.upload.filetypePhoto'),
+                    ),
+                );
             },
         );
         return false;

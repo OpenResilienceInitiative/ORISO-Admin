@@ -1,6 +1,10 @@
 import { FETCH_ERRORS } from '../api/fetchData';
 import { extractApiErrorMessage, extractSmtpSendFailure } from './extractApiErrorMessage';
-import { resolveUserSaveErrorMessageKey } from './userSaveErrorMessageKey';
+import {
+    resolveUserSaveErrorMessageKey,
+    resolveUserSaveFieldError,
+    type ServerErrorField,
+} from './userSaveErrorMessageKey';
 
 interface UserSaveErrorHandlerOptions {
     /** Translator, normally the `t` from the page's `useTranslation()`. */
@@ -17,6 +21,8 @@ interface UserSaveErrorHandlerOptions {
      * did not fail, so the page decides how to say it and where to go next (#1144).
      */
     onAccountCreatedWithoutMail?: (content: string) => void;
+    /** Puts the message on its field; `false` when the form does not render it. */
+    showFieldError?: (field: ServerErrorField, message: string) => boolean;
 }
 
 /**
@@ -31,7 +37,13 @@ interface UserSaveErrorHandlerOptions {
  * the response body, which is where the generic "something went wrong" comes from.
  */
 export const createUserSaveErrorHandler =
-    ({ t, notifyError, canReassignExistingEmail, onAccountCreatedWithoutMail }: UserSaveErrorHandlerOptions) =>
+    ({
+        t,
+        notifyError,
+        canReassignExistingEmail,
+        onAccountCreatedWithoutMail,
+        showFieldError,
+    }: UserSaveErrorHandlerOptions) =>
     async (error: Error | Response): Promise<void> => {
         // The account exists; only the set-up e-mail is missing, and it can be sent again.
         if (await extractSmtpSendFailure(error)) {
@@ -39,13 +51,21 @@ export const createUserSaveErrorHandler =
             return;
         }
         if (error instanceof Response) {
-            const messageKey = resolveUserSaveErrorMessageKey(error.headers.get(FETCH_ERRORS.X_REASON), {
-                canReassignExistingEmail,
-            });
+            const reason = error.headers.get(FETCH_ERRORS.X_REASON);
+            const fieldError = resolveUserSaveFieldError(reason, { canReassignExistingEmail });
+            if (fieldError && showFieldError?.(fieldError.field, t(fieldError.messageKey))) {
+                return;
+            }
+            const messageKey = resolveUserSaveErrorMessageKey(reason, { canReassignExistingEmail });
             if (messageKey) {
                 notifyError(t(messageKey));
                 return;
             }
+        }
+
+        // The transport has already shown its own message for this one.
+        if (error instanceof Error && error.message === FETCH_ERRORS.CATCH_ALL) {
+            return;
         }
 
         notifyError(await extractApiErrorMessage(error));

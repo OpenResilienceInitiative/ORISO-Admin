@@ -66,6 +66,9 @@ export const FETCH_ERRORS = {
 
 export const X_REASON = {
     EMAIL_NOT_AVAILABLE: 'EMAIL_NOT_AVAILABLE',
+    EMAIL_NOT_VALID: 'EMAIL_NOT_VALID',
+    USERNAME_NOT_VALID: 'USERNAME_NOT_VALID',
+    MISSING_ABSENCE_MESSAGE_FOR_ABSENT_USER: 'MISSING_ABSENCE_MESSAGE_FOR_ABSENT_USER',
     USERNAME_NOT_AVAILABLE: 'USERNAME_NOT_AVAILABLE',
     // The name belongs to a counsellor whose deletion is still running; it becomes free once the
     // hard deletion has run after the safeguard window (ORISO-Admin#1489).
@@ -167,7 +170,11 @@ const readResponse = (response: Response, props: FetchDataProps, report: Transpo
                 ]) as string,
                 duration: 8,
             });
-            throw new Error(FETCH_ERRORS.CATCH_ALL);
+            // Status and reason stay with the code, so a caller can still tell the causes apart.
+            throw Object.assign(new Error(FETCH_ERRORS.CATCH_ALL), {
+                status,
+                reason: response.headers.get(FETCH_ERRORS.X_REASON) ?? undefined,
+            });
         }
     }
     throw new Error(`API call error: ${status} ${response.statusText}`);

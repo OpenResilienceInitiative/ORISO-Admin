@@ -11,6 +11,7 @@ import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { flattenChildren } from '../flattenChildren';
 import styles from './styles.module.scss';
+import { requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 type FieldName = string | Array<string | number>;
 
@@ -49,6 +50,9 @@ interface MuiRadioControlProps {
     disabled?: boolean;
     vertical?: boolean;
     options: MuiRadioProps[];
+    required?: boolean;
+    /** Injected by antd `Form.Item`. */
+    id?: string;
 }
 
 const MuiRadioControl = ({
@@ -60,6 +64,8 @@ const MuiRadioControl = ({
     disabled,
     vertical,
     options,
+    required,
+    id,
 }: MuiRadioControlProps) => {
     const { componentDisabled } = ConfigProvider.useConfig();
     const isDisabled = componentDisabled || disabled;
@@ -83,7 +89,14 @@ const MuiRadioControl = ({
             variant="standard"
         >
             {label && <FormLabel className={styles.label}>{label}</FormLabel>}
-            <RadioGroup className={styles.group} row={!vertical} value={encode(value)} onChange={handleChange}>
+            <RadioGroup
+                id={id}
+                aria-required={required || undefined}
+                className={styles.group}
+                row={!vertical}
+                value={encode(value)}
+                onChange={handleChange}
+            >
                 {options.map((option) => (
                     <FormControlLabel
                         key={encode(option.value)}
@@ -144,16 +157,14 @@ export const MuiRadioGroupField = ({
         <div className={className}>
             <Form.Item
                 name={name as any}
-                rules={[
-                    ...(required ? [{ required: true, message: t('form.errors.required') }] : []),
-                    ...(rules || []),
-                ]}
+                rules={withRequiredRule(rules, required, t('form.errors.required'))}
                 dependencies={dependencies}
                 noStyle
             >
                 <MuiRadioControl
                     fieldName={name}
-                    label={labelKey ? t(labelKey) : undefined}
+                    label={labelKey ? requiredLabel(t(labelKey), required) : undefined}
+                    required={required}
                     helpText={help ? t(help) : undefined}
                     disabled={disabled}
                     vertical={vertical}

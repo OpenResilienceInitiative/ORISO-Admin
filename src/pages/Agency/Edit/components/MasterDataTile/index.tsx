@@ -12,7 +12,7 @@ import { AgencySettings } from '../AgencySettings';
 const FIELD_COLUMN_MIN = 240;
 
 interface AgencyMasterDataTileProps {
-    initialValues: Record<string, unknown>;
+    initialValues: Record<string, unknown> & { email?: string; postcode?: string };
     onSave: <T>(formData: T, options?: { onError?: () => void }) => void;
     /** Counts up each time the Fachbereich tile asks for the department field to open. */
     departmentFieldRequest: number;
@@ -58,7 +58,12 @@ export const AgencyMasterDataTile = ({
                             </TileSections.Section>
                         )}
                         <TileSections.Section id="agency-general" title={t('agency.edit.general.general_information')}>
-                            <AgencyGeneralInformation asFields minColumnWidth={FIELD_COLUMN_MIN} />
+                            <AgencyGeneralInformation
+                                asFields
+                                minColumnWidth={FIELD_COLUMN_MIN}
+                                storedEmail={initialValues?.email}
+                                storedPostcode={initialValues?.postcode}
+                            />
                         </TileSections.Section>
                         <TileSections.Stack>
                             <TileSections.Section

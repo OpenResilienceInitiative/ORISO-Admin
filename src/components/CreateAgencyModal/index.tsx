@@ -12,6 +12,8 @@ import { AgencyData } from '../../types/agency';
 import { extractApiErrorMessage } from '../../utils/extractApiErrorMessage';
 import styles from './styles.module.scss';
 import { HintText } from '../HintText';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
+import { postcodeRules } from '../../utils/formatRules';
 
 interface CreateAgencyModalProps {
     /**
@@ -26,6 +28,7 @@ interface CreateAgencyModalProps {
 export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgencyModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: 'createAgency' });
     const [open, setOpen] = useState(false);
     const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
     const { mutate, isPending } = useAgencyUpdate('add');
@@ -59,9 +62,14 @@ export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgenc
             },
             {
                 onSuccess: (agency) => {
+                    const created = agency as Partial<AgencyData>;
                     snackbar.success({ content: t('message.agency.add'), duration: 3 });
+                    // The modal stays in its page; the warning names what is missing on the new centre.
+                    if (created?.postCodeRangesFailed) {
+                        snackbar.warning({ message: t('message.agency.postCodeRangesFailed') });
+                    }
                     closeModal();
-                    onSuccess(agency as Partial<AgencyData>);
+                    onSuccess(created);
                 },
                 onError: async (error) => {
                     const content = await extractApiErrorMessage(error);
@@ -115,7 +123,15 @@ export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgenc
                 >
                     {/* disabled={false} keeps the outer (read-only) form context from disabling these fields */}
                     {/* onFinish also fires on Enter inside a field, not only via the OK button */}
-                    <Form form={form} layout="vertical" size="large" disabled={false} onFinish={onFinish}>
+                    <Form
+                        name="createAgency"
+                        form={form}
+                        layout="vertical"
+                        size="large"
+                        disabled={false}
+                        onFinish={onFinish}
+                        onFinishFailed={onFinishFailed}
+                    >
                         <HintText>{t('counselor.form.createAgency.offlineHint')}</HintText>
                         <br />
                         <FormInputField
@@ -131,7 +147,7 @@ export const CreateAgencyModal = ({ tenantId, disabled, onSuccess }: CreateAgenc
                             placeholderKey="agency.edit.general.address.postcode"
                             required
                             maxLength={5}
-                            rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                            rules={postcodeRules(t)}
                         />
                         <FormInputField
                             name="city"

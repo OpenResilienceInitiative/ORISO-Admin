@@ -16,7 +16,11 @@ export const editAgencyAdminData = async (id: string, formData: AdminData): Prom
             url: `${agencyAdminEndpoint}/${id}`,
             method: FETCH_METHODS.PUT,
             skipAuth: false,
-            responseHandling: [FETCH_ERRORS.CATCH_ALL],
+            responseHandling: [
+                FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
+                FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
+                FETCH_ERRORS.CATCH_ALL,
+            ],
             bodyData: JSON.stringify({
                 firstname,
                 lastname,

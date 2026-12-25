@@ -91,7 +91,11 @@ export const editCounselorData = async (id: string, formData: CounselorData): Pr
             url: `${counselorEndpoint}/${id}`,
             method: FETCH_METHODS.PUT,
             skipAuth: false,
-            responseHandling: [FETCH_ERRORS.CATCH_ALL],
+            responseHandling: [
+                FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
+                FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
+                FETCH_ERRORS.CATCH_ALL,
+            ],
             bodyData: JSON.stringify(strippedCounselor),
         })
             .then((response) => {

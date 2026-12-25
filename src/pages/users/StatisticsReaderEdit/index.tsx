@@ -23,6 +23,7 @@ import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import profileStyles from '../accountProfile.module.scss';
 import { extractApiReasonMessage } from '../../../utils/extractApiErrorMessage';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
+import { useFailedSubmit } from '../../../hooks/useFailedSubmit';
 
 const listPath = routePathNames.statisticsReaders;
 
@@ -40,6 +41,7 @@ const StatisticsReaderEditor = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit();
     const { id = 'add' } = useParams<{ id: string }>();
     const isEditing = id !== 'add';
     const [isReadOnly, setReadOnly] = useState(isEditing);
@@ -157,6 +159,7 @@ const StatisticsReaderEditor = () => {
                     layout="vertical"
                     form={form}
                     onFinish={onSave}
+                    onFinishFailed={onFinishFailed}
                     initialValues={data}
                 >
                     <Row gutter={[24, 24]}>

@@ -3,6 +3,7 @@ import { useDpiaMasterData } from '../../../hooks/useDpiaMasterData.hook';
 import { useDpiaMasterDataMutation } from '../../../hooks/useDpiaMasterDataMutation.hook';
 import { DocumentMasterDataCard } from '../DocumentMasterDataCard';
 import { DpiaMasterData } from '../../../types/dpiaMasterData';
+import { reportSaveFailure } from '../../../utils/saveFailure';
 
 /**
  * Container for the document master data card: loads the platform DPIA operator master data
@@ -14,7 +15,13 @@ export const DocumentMasterDataCardContainer = () => {
     const { data, isLoading } = useDpiaMasterData(isSuperAdmin);
     const { mutate, isPending } = useDpiaMasterDataMutation();
 
-    const handleSave = (formData: DpiaMasterData) => mutate(formData);
+    const handleSave = (formData: DpiaMasterData, options?: { onError?: () => void }) =>
+        mutate(formData, {
+            onError: (error) => {
+                options?.onError?.();
+                reportSaveFailure(error);
+            },
+        });
 
     return (
         <DocumentMasterDataCard

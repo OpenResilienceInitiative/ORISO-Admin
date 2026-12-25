@@ -20,6 +20,7 @@ import { ReactComponent as CounsellingCentreIcon } from '../../resources/img/svg
 import styles from './agencySetup.module.scss';
 import { Notify } from '../../components/Notify';
 import { HintText } from '../../components/HintText';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const Recovery = ({ retry }: { retry: () => void }) => {
     const { t } = useTranslation();
@@ -53,9 +54,10 @@ const AssignedAgencySetup = ({
 }) => {
     const { data, isLoading, error, refetch } = useAgencyData({ id });
     const { mutateAsync, isPending } = useAgencyUpdate(id);
-    const [saveFailed, setSaveFailed] = useState(false);
+    const [saveErrorKey, setSaveErrorKey] = useState<string | null>(null);
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const onFinishFailed = useFailedSubmit();
     if (isLoading) return <Initialization />;
     if (error instanceof AgencyAccessError || !data || validAgencySetupId(data.id) !== id)
         return (
@@ -68,15 +70,20 @@ const AssignedAgencySetup = ({
         );
 
     const save = async (values: Partial<AgencyData>) => {
-        setSaveFailed(false);
+        setSaveErrorKey(null);
         try {
             // The invite already reserved this ID. The shared mutation merges the narrow
             // information patch into the confirmed snapshot, preserving topics/legal/settings.
             await mutateAsync(values);
             navigate(`${routePathNames.agency}/${id}/general`);
-        } catch {
+        } catch (failure) {
             // The parent retains edits even when denied access temporarily hides this Form.
-            setSaveFailed(true);
+            // A 400 means the values were refused; trying again unchanged would not help.
+            setSaveErrorKey(
+                failure instanceof Response && failure.status === 400
+                    ? 'agency.setup.saveError.rejected'
+                    : 'agency.setup.saveError',
+            );
         }
     };
 
@@ -88,7 +95,7 @@ const AssignedAgencySetup = ({
                     initialValues={{ ...data, ...draft }}
                     onValuesChange={onDraftChange}
                     onFinish={save}
-                    scrollToFirstError
+                    onFinishFailed={onFinishFailed}
                 >
                     <Card
                         autoHeight
@@ -103,10 +110,10 @@ const AssignedAgencySetup = ({
                             </M3Button>
                         }
                     >
-                        <AgencyGeneralInformation asFields />
-                        {saveFailed && (
+                        <AgencyGeneralInformation asFields storedEmail={data.email} storedPostcode={data.postcode} />
+                        {saveErrorKey && (
                             <Notify title={t('notify.title.agency')} severity="error">
-                                {t('agency.setup.saveError')}
+                                {t(saveErrorKey)}
                             </Notify>
                         )}
                     </Card>

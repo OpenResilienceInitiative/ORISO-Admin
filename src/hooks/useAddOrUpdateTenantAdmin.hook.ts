@@ -10,9 +10,11 @@ import { contactEmailForSave } from '../utils/contactEmailForSave';
 interface UseAddOrUpdateTenantAdminOptions
     extends UseMutationOptions<CounselorData, Error, CounselorData, Error | Response> {
     id?: string;
+    /** The caller says every failure itself: no transport message, the `Response` is handed over. */
+    ownsErrorMessages?: boolean;
 }
 
-export const useAddOrUpdateTenantAdmin = ({ id, ...options }: UseAddOrUpdateTenantAdminOptions) => {
+export const useAddOrUpdateTenantAdmin = ({ id, ownsErrorMessages, ...options }: UseAddOrUpdateTenantAdminOptions) => {
     const queryClient = useQueryClient();
     const { data } = useTenantUserAdminData({ id, enabled: !!id && id !== 'add' });
 
@@ -44,7 +46,7 @@ export const useAddOrUpdateTenantAdmin = ({ id, ...options }: UseAddOrUpdateTena
                     FETCH_SUCCESS.CONTENT,
                     FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
                     FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
-                    FETCH_ERRORS.CATCH_ALL,
+                    ownsErrorMessages ? FETCH_ERRORS.CATCH_ALL_SILENT : FETCH_ERRORS.CATCH_ALL,
                 ],
                 bodyData,
             });
