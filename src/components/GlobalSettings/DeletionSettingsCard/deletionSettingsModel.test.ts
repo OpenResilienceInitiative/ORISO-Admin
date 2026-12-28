@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { DELETION_SETTING_KEYS, type DeletionSetting } from '../../../types/DeletionSettings';
+import {
+    DELETION_SETTING_KEYS,
+    STAFF_CIRCLES_KEY,
+    type DeletionSetting,
+    type StaffCircleRule,
+} from '../../../types/DeletionSettings';
 import {
     DELETION_PRESET_VALUES,
     configurationLogKey,
@@ -11,6 +16,7 @@ import {
     planSave,
     isEmptyPlan,
     presetTarget,
+    sameDeletionValues,
     splitPeriod,
     toPeriod,
     valuesOf,
@@ -238,5 +244,39 @@ describe('configuration log keys', () => {
         expect(configurationLogKey.deletion('deletion.chatType.MAIL.readWindow')).toBe(
             'deletion.chatType.MAIL.readWindow',
         );
+    });
+});
+
+describe('the circles of a deleted counsellor (ORISO-Frontend#2974)', () => {
+    const withRule = (value: string): DeletionCardData => {
+        const data = deletionFixture('KDG_DEFAULTS');
+        return {
+            ...data,
+            deletion: {
+                settings: data.deletion!.settings.map((setting) =>
+                    setting.key === STAFF_CIRCLES_KEY ? { ...setting, value: value as StaffCircleRule } : setting,
+                ),
+            },
+        };
+    };
+
+    it('belongs to no profile, and no preset changes it', () => {
+        const data = withRule('ALWAYS_DELETE');
+        expect(detectProfile(valuesOf(data))).toBe('KDG_DEFAULTS');
+        const plan = planSave(data, presetTarget(valuesOf(data), 'DSGVO_DEFAULTS'), 'DSGVO_DEFAULTS');
+        expect(plan.deletion?.changes.map((change) => change.key)).not.toContain(STAFF_CIRCLES_KEY);
+    });
+
+    it('counts as a change another admin made', () => {
+        expect(sameDeletionValues(withRule('ALWAYS_DELETE').deletion!, withRule('ALWAYS_DELETE').deletion!)).toBe(true);
+        expect(sameDeletionValues(withRule('ALWAYS_DELETE').deletion!, withRule('TAKEOVER_REQUIRED').deletion!)).toBe(
+            false,
+        );
+    });
+
+    it('sends nothing for a rule this Admin does not know', () => {
+        const data = withRule('SOMETHING_NEW');
+        expect(valuesOf(data).staffCircles).toBeUndefined();
+        expect(planSave(data, { ...valuesOf(data), staffCircles: 'ALWAYS_DELETE' }, null).deletion).toBeUndefined();
     });
 });

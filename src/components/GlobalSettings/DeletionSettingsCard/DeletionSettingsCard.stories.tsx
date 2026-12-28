@@ -1,11 +1,11 @@
 import { useEffect, type ReactElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- Storybook subpath export.
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { delay, http, HttpResponse } from 'msw';
 import { getSessionAccessToken, getSessionRefreshToken, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import i18n from '../../../i18n';
-import type { DeletionPreset } from '../../../types/DeletionSettings';
+import { STAFF_CIRCLES_KEY, type DeletionPreset } from '../../../types/DeletionSettings';
 import { CardGrid } from '../../CardGrid';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
@@ -152,6 +152,19 @@ export const Individuell: Story = {
     },
 };
 
+/** What happens to the circles a deleted counsellor led (ORISO-Frontend#2974). */
+export const StaffCircles: Story = {
+    name: 'Kontolöschung · Beratende',
+    play: async ({ canvas }) => {
+        const staff = within(await canvas.findByRole('group', { name: 'Kontolöschung · Beratende' }));
+        await expect(staff.getByRole('combobox')).toHaveValue('Übernahme wird vorgeschlagen');
+        await expect(staff.getByText(/schlägt eine neue Leitung vor/)).toBeVisible();
+        await expect(canvas.getByTestId('validity-deletion.staffAccount.circles')).toHaveTextContent(
+            `Gilt seit ${fixtureDate} · für neue Löschungen`,
+        );
+    },
+};
+
 /** Half a minute, "immediately" and "off": the last two need no amount (UserService#1115). */
 export const SecondsImmediatelyAndOff: Story = {
     name: 'Sekunden, sofort und aus',
@@ -166,10 +179,11 @@ export const SecondsImmediatelyAndOff: Story = {
             ...serve({
                 ...data,
                 deletion: data.deletion && {
-                    settings: data.deletion.settings.map((setting) => ({
-                        ...setting,
-                        value: values.get(setting.key) ?? setting.value,
-                    })),
+                    settings: data.deletion.settings.map((setting) =>
+                        setting.key === STAFF_CIRCLES_KEY
+                            ? setting
+                            : { ...setting, value: values.get(setting.key) ?? setting.value },
+                    ),
                 },
             }),
         );

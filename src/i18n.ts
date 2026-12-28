@@ -43,6 +43,12 @@ import dpaConfirmationFr from './locales/fr/dpaConfirmation.json';
 import dpaConfirmationRu from './locales/ru/dpaConfirmation.json';
 import dpaConfirmationTr from './locales/tr/dpaConfirmation.json';
 import dpaConfirmationTi from './locales/ti/dpaConfirmation.json';
+import { staffDeletionLocaleKeys } from './locales/staffDeletionKeys';
+import staffDeletionInformal from './locales/de@informal/staffDeletion.json';
+import staffDeletionFr from './locales/fr/staffDeletion.json';
+import staffDeletionRu from './locales/ru/staffDeletion.json';
+import staffDeletionTr from './locales/tr/staffDeletion.json';
+import staffDeletionTi from './locales/ti/staffDeletion.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -71,18 +77,24 @@ i18n.use(initReactI18next).init({
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
                 // The sign-out card addresses nobody, so the formal German texts serve both forms.
                 ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
+                // The deletion card holds the sign-out card, so it must not fall back to English around it.
+                ...Object.fromEntries(
+                    Object.entries(translationDe).filter(([key]) => key.startsWith('globalSettings.deletion.')),
+                ),
                 // Received legal templates (#1024): the Admin legal texts exist only in formal German.
                 // Formal German beats the English fallback for an informal-German Träger admin.
                 ...Object.fromEntries(
                     Object.entries(translationDe).filter(([key]) => key.startsWith('legal.proposal.')),
                 ),
                 ...Object.fromEntries(centreLegalBlockLocaleKeys.map((key) => [key, translationDe[key]])),
+                ...Object.fromEntries(staffDeletionLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
                 ...centreLegalBlockInformal,
                 ...directInviteInformal,
                 ...dpaConfirmationInformal,
                 ...permissionsIntroInformal,
                 ...productTourInformal,
+                ...staffDeletionInformal,
                 ...registrationJourneyTranslations('de@informal'),
             },
         },
@@ -95,6 +107,7 @@ i18n.use(initReactI18next).init({
                 ...dpaConfirmationFr,
                 ...permissionsIntroFr,
                 ...productTourFr,
+                ...staffDeletionFr,
                 ...registrationJourneyTranslations('fr'),
             },
         },
@@ -107,6 +120,7 @@ i18n.use(initReactI18next).init({
                 ...dpaConfirmationRu,
                 ...permissionsIntroRu,
                 ...productTourRu,
+                ...staffDeletionRu,
                 ...registrationJourneyTranslations('ru'),
             },
         },
@@ -119,6 +133,7 @@ i18n.use(initReactI18next).init({
                 ...dpaConfirmationTr,
                 ...permissionsIntroTr,
                 ...productTourTr,
+                ...staffDeletionTr,
                 ...registrationJourneyTranslations('tr'),
             },
         },
@@ -131,6 +146,7 @@ i18n.use(initReactI18next).init({
                 ...dpaConfirmationTi,
                 ...permissionsIntroTi,
                 ...productTourTi,
+                ...staffDeletionTi,
                 ...registrationJourneyTranslations('ti'),
             },
         },

@@ -1,0 +1,32 @@
+.circles {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin: var(--spacing-sm) 0;
+    gap: var(--spacing-sm);
+    list-style: none;
+}
+
+.circle {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    gap: var(--spacing-s);
+    overflow-wrap: anywhere;
+}
+
+.date {
+    color: var(--m3-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.force {
+    display: flex;
+    align-items: center;
+    color: var(--m3-error);
+    gap: var(--spacing-xs);
+}
