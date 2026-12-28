@@ -32,6 +32,17 @@ import sessionPolicyFr from './locales/fr/sessionPolicy.json';
 import sessionPolicyRu from './locales/ru/sessionPolicy.json';
 import sessionPolicyTr from './locales/tr/sessionPolicy.json';
 import sessionPolicyTi from './locales/ti/sessionPolicy.json';
+import { centreLegalBlockLocaleKeys } from './locales/centreLegalBlockKeys';
+import centreLegalBlockInformal from './locales/de@informal/centreLegalBlock.json';
+import centreLegalBlockFr from './locales/fr/centreLegalBlock.json';
+import centreLegalBlockRu from './locales/ru/centreLegalBlock.json';
+import centreLegalBlockTr from './locales/tr/centreLegalBlock.json';
+import centreLegalBlockTi from './locales/ti/centreLegalBlock.json';
+import dpaConfirmationInformal from './locales/de@informal/dpaConfirmation.json';
+import dpaConfirmationFr from './locales/fr/dpaConfirmation.json';
+import dpaConfirmationRu from './locales/ru/dpaConfirmation.json';
+import dpaConfirmationTr from './locales/tr/dpaConfirmation.json';
+import dpaConfirmationTi from './locales/ti/dpaConfirmation.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -65,8 +76,11 @@ i18n.use(initReactI18next).init({
                 ...Object.fromEntries(
                     Object.entries(translationDe).filter(([key]) => key.startsWith('legal.proposal.')),
                 ),
+                ...Object.fromEntries(centreLegalBlockLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
+                ...centreLegalBlockInformal,
                 ...directInviteInformal,
+                ...dpaConfirmationInformal,
                 ...permissionsIntroInformal,
                 ...productTourInformal,
                 ...registrationJourneyTranslations('de@informal'),
@@ -77,6 +91,8 @@ i18n.use(initReactI18next).init({
                 ...assistant3,
                 ...directInviteFr,
                 ...sessionPolicyFr,
+                ...centreLegalBlockFr,
+                ...dpaConfirmationFr,
                 ...permissionsIntroFr,
                 ...productTourFr,
                 ...registrationJourneyTranslations('fr'),
@@ -87,6 +103,8 @@ i18n.use(initReactI18next).init({
                 ...assistant4,
                 ...directInviteRu,
                 ...sessionPolicyRu,
+                ...centreLegalBlockRu,
+                ...dpaConfirmationRu,
                 ...permissionsIntroRu,
                 ...productTourRu,
                 ...registrationJourneyTranslations('ru'),
@@ -97,6 +115,8 @@ i18n.use(initReactI18next).init({
                 ...assistant5,
                 ...directInviteTr,
                 ...sessionPolicyTr,
+                ...centreLegalBlockTr,
+                ...dpaConfirmationTr,
                 ...permissionsIntroTr,
                 ...productTourTr,
                 ...registrationJourneyTranslations('tr'),
@@ -107,6 +127,8 @@ i18n.use(initReactI18next).init({
                 ...assistant6,
                 ...directInviteTi,
                 ...sessionPolicyTi,
+                ...centreLegalBlockTi,
+                ...dpaConfirmationTi,
                 ...permissionsIntroTi,
                 ...productTourTi,
                 ...registrationJourneyTranslations('ti'),

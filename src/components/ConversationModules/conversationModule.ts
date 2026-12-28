@@ -84,7 +84,7 @@ export interface ConversationModule {
 export type ModuleLevel = 'conversation' | 'agency' | 'tenant' | 'platform' | 'prototype';
 const LEVEL_ORDER: Exclude<ModuleLevel, 'prototype'>[] = ['conversation', 'agency', 'tenant', 'platform'];
 
-// ---- prototypes -------------------------------------------------------------------------------
+// prototypes
 
 const p = (de: string, en: string): LangMap => ({ de: `<p>${de}</p>`, en: `<p>${en}</p>` });
 const l = (de: string, en: string): LangMap => ({ de, en });
@@ -274,7 +274,7 @@ export const prototypeFor = (conversationType: ConversationType): ConversationMo
         survey: { anonymous: true },
     });
 
-// ---- section list -----------------------------------------------------------------------------
+// section list
 
 export const sectionsOf = (module: ConversationModule, field: ModuleField): ModuleSection[] =>
     module.sections.filter((section) => section.field === field);
@@ -352,7 +352,7 @@ export const removedSafetySections = (module: ConversationModule, prototype: Con
     return prototype.sections.filter((section) => section.safety && !present.has(section.prototypeId));
 };
 
-// ---- questions --------------------------------------------------------------------------------
+// questions
 
 export const addQuestion = (section: ModuleSection, type: QuestionType, id: string): ModuleSection => ({
     ...section,
@@ -401,7 +401,7 @@ export const prepareForPublish = (edited: ConversationModule, stored: Conversati
     };
 };
 
-// ---- resolution and summary -------------------------------------------------------------------
+// resolution and summary
 
 /**
  * Whole-module resolution (decision 5). `levels` is ordered conversation, Beratungsstelle,

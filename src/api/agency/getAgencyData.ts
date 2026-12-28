@@ -10,13 +10,7 @@ import { isActiveDeleteDate } from '../../utils/deleteDate';
 export const DEFAULT_SORT = 'NAME';
 export const DEFAULT_ORDER = 'ASC';
 
-/**
- * retrieve all agencies for tenant context
- * @return {Promise}
- */
 const getAgencyData = (params: TableState & { search?: string }) => {
-    // retrieve Agencies
-
     let sortBy = params.sortBy || DEFAULT_SORT;
     let order = params.order || DEFAULT_ORDER;
 

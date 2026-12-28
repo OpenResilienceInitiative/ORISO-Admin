@@ -380,7 +380,7 @@
     }
 }
 
-/* ---- icons: SVG or PNG, shown at most 40 x 40 px ---- */
+/* icons: SVG or PNG, shown at most 40 x 40 px */
 .iconSlot,
 .iconUpload {
     display: inline-flex;
@@ -451,7 +451,7 @@
     }
 }
 
-/* ---- languages: bold + warning icon for texts that are not translated yet ---- */
+/* languages: bold + warning icon for texts that are not translated yet */
 .languageBar {
     display: flex;
     flex-wrap: wrap;
@@ -550,7 +550,7 @@
     overflow-wrap: anywhere;
 }
 
-/* ---- edit mode: categories left, the topic list right ---- */
+/* edit mode: categories left, the topic list right */
 .editLayout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
