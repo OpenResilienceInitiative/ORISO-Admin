@@ -10,6 +10,7 @@ import GroupWorkOutlinedIcon from '@mui/icons-material/GroupWorkOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -214,6 +215,7 @@ const formatDate = (dateTime: string, language: string) => {
 const areaTitleKey = (key: DeletionSettingKey) => {
     if (key === 'deletion.deletedAdviceSeekerNotice') return `${PREFIX}.notice.title`;
     if (key === 'deletion.caseHandover.retention') return `${PREFIX}.caseHandover.title`;
+    if (key === 'deletion.adviceSeekerAccount.readWindow') return `${PREFIX}.accountDeletion.title`;
     return `${PREFIX}.chat.${key.split('.')[2]}.title`;
 };
 
@@ -236,7 +238,7 @@ const Validity = ({
 }: {
     settingKey: string;
     since?: string | null;
-    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS';
+    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS' | 'NEW_ACCOUNT_DELETIONS';
 }) => {
     const { t, i18n } = useTranslation();
     let start: string | undefined;
@@ -314,7 +316,17 @@ const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; d
                 />
             </div>
             {!setting.inEffect && <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>}
-            <Validity settingKey={setting.key} since={setting.validSince} appliesTo={setting.appliesTo} />
+            <Validity
+                settingKey={setting.key}
+                since={setting.validSince}
+                // UserService reports NEW_ADVICE_SEEKERS here too, but the window is taken when a
+                // deletion starts, so it also reaches people who already have an account.
+                appliesTo={
+                    setting.key === 'deletion.adviceSeekerAccount.readWindow'
+                        ? 'NEW_ACCOUNT_DELETIONS'
+                        : setting.appliesTo
+                }
+            />
         </div>
     );
 };
@@ -816,6 +828,23 @@ export const DeletionSettingsCard = ({
                                                 )}
                                             </TileSections.Section>
                                         ))}
+                                        {/* Missing from a UserService that does not know the setting yet. */}
+                                        {deletionSettingOf(
+                                            shown.deletion,
+                                            'deletion.adviceSeekerAccount.readWindow',
+                                        ) && (
+                                            <TileSections.Section
+                                                id="deletion-advice-seeker-account"
+                                                icon={<PersonRemoveOutlinedIcon />}
+                                                title={t(`${PREFIX}.accountDeletion.title`)}
+                                                note={t(`${PREFIX}.accountDeletion.description`)}
+                                            >
+                                                <DurationField
+                                                    settingKey="deletion.adviceSeekerAccount.readWindow"
+                                                    data={shown}
+                                                />
+                                            </TileSections.Section>
+                                        )}
                                         <TileSections.Section
                                             id="deletion-never-wrote"
                                             icon={<HowToRegOutlinedIcon />}

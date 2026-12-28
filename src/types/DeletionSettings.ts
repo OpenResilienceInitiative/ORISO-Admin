@@ -10,6 +10,7 @@ export const DELETION_SETTING_KEYS = [
     'deletion.chatType.GROUP_CHAT.readWindow',
     'deletion.chatType.GROUP_CHAT.retention',
     'deletion.chatType.INTERNAL_GROUP_CHAT.retention',
+    'deletion.adviceSeekerAccount.readWindow',
     'deletion.deletedAdviceSeekerNotice',
     'deletion.caseHandover.retention',
 ] as const;

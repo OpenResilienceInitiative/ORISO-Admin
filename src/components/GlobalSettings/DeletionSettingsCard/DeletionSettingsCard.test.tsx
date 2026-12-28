@@ -257,8 +257,8 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
-        // Six deletion values and the three sign-in groups.
-        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(9);
+        // Five deletion values and the three sign-in groups.
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(8);
     });
 
     it.each([
@@ -521,6 +521,102 @@ describe('saving', () => {
             showCard();
             expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
             expect(screen.queryByRole('group', { name: 'Fallübergaben' })).toBeNull();
+        });
+    });
+
+    describe('read window after an account deletion (ORISO-Frontend#2974)', () => {
+        const ACCOUNT_WINDOW = 'deletion.adviceSeekerAccount.readWindow';
+        const PANEL = 'Kontolöschung · Ratsuchende';
+        const FIELD = 'Lesefrist nach Kontolöschung';
+
+        it('shows 48 hours by default, among the accounts, and is applied already', async () => {
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            const accounts = within(screen.getByRole('region', { name: 'Konten' }));
+            const accountDeletion = within(accounts.getByRole('group', { name: PANEL }));
+            expect(accountDeletion.getByLabelText(FIELD)).toHaveValue(2);
+            expect(accountDeletion.getByRole('combobox')).toHaveValue('Tage');
+            expect(accountDeletion.queryByText('Wird noch nicht angewendet')).toBeNull();
+        });
+
+        it('says that a change reaches new account deletions, existing people included', async () => {
+            showCard();
+            expect(await screen.findByTestId(`validity-${ACCOUNT_WINDOW}`)).toHaveTextContent(
+                `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+            );
+        });
+
+        it('has a fixture that marks every read window as applied, as UserService does', () => {
+            const { settings } = deletionFixture('DSGVO_DEFAULTS').deletion!;
+            const readWindows = settings.filter((setting) => setting.key.endsWith('.readWindow'));
+            expect(readWindows.map((setting) => [setting.key, setting.inEffect])).toEqual(
+                readWindows.map((setting) => [setting.key, true]),
+            );
+            expect(readWindows).toHaveLength(3);
+        });
+
+        it('saves a new period as an ISO-8601 duration', async () => {
+            const bodies: unknown[] = [];
+            server.use(
+                http.put(URL.deletion, async ({ request }) => {
+                    bodies.push(await request.json());
+                    const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
+                    return HttpResponse.json({
+                        settings: saved.settings.map((setting) =>
+                            setting.key === ACCOUNT_WINDOW ? { ...setting, value: 'P14D' } : setting,
+                        ),
+                    });
+                }),
+            );
+            showCard();
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const field = panel(PANEL).getByLabelText(FIELD);
+            await userEvent.clear(field);
+            await userEvent.type(field, '14');
+            await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+            await waitFor(() =>
+                expect(bodies).toEqual([
+                    { changes: [{ key: ACCOUNT_WINDOW, value: 'P14D', expectedValue: 'P2D' }], preset: null },
+                ]),
+            );
+            expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+            // The closed card shows what the server confirmed.
+            await waitFor(() => expect(panel(PANEL).getByLabelText(FIELD)).toBeDisabled());
+            expect(panel(PANEL).getByLabelText(FIELD)).toHaveValue(14);
+            expect(await profile()).toBe('Aktuell: Individuell');
+        });
+
+        it('offers "immediately" but never "off", as for every read window', async () => {
+            showCard();
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            await userEvent.click(panel(PANEL).getByRole('combobox'));
+            expect(await screen.findByRole('option', { name: 'sofort' })).toBeVisible();
+            expect(screen.queryByRole('option', { name: 'aus (nie automatisch löschen)' })).toBeNull();
+        });
+
+        it('names the account window, not a chat, when a preset is out of its range', async () => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion!.settings = data.deletion!.settings.map((setting) =>
+                setting.key === ACCOUNT_WINDOW ? { ...setting, min: 'P7D', value: 'P7D' } : setting,
+            );
+            server.use(...serve(data));
+            showCard();
+            await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
+            expect(
+                await screen.findByText(
+                    `KDG-Defaults lässt sich nicht übernehmen: „${PANEL} · ${FIELD}“ erlaubt nur 7 Tage bis 30 Tage. Es wurde nichts gespeichert.`,
+                ),
+            ).toBeVisible();
+        });
+
+        it('leaves the panel out while the UserService does not know the setting', async () => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== ACCOUNT_WINDOW);
+            server.use(...serve(data));
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(screen.queryByRole('group', { name: PANEL })).toBeNull();
         });
     });
 
