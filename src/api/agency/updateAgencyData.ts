@@ -8,12 +8,6 @@ import { normalizeTopicIds } from './normalizeTopicIds';
 import { stripAgencyAdminControls } from './stripAgencyAdminControls';
 import { assignAgencyToConsultants } from './assignAgencyToConsultants';
 
-/**
- * update agency
- * @param agencyModel - agency data from backend
- * @param formInput - input data from form
- * @return data
- */
 export const updateAgencyData = async (
     agencyModel: AgencyData,
     formInput: AgencyData,

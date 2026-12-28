@@ -31,7 +31,7 @@
     gap: 2px; /* between segments, all sizes (Figma) */
 }
 
-/* ---- Size scale (Figma 57994-15744) ------------------------------------- */
+/* Size scale (Figma 57994-15744) */
 .xsmall {
     --sb-height: 2rem;
     --sb-radius: 16px;
@@ -109,7 +109,7 @@
     --sb-chevron-icon: 50px;
 }
 
-/* ---- Segments ------------------------------------------------------------ */
+/* Segments */
 .segment {
     position: relative;
     display: inline-flex;
@@ -198,7 +198,7 @@
     }
 }
 
-/* ---- Interaction states -------------------------------------------------- */
+/* Interaction states */
 
 /* Hover: 8% state layer of the segment's content colour (spec sheet). */
 .splitButton:not(.disabled) .segment:not(:disabled):hover {
@@ -254,7 +254,7 @@
         0 1px 2px color-mix(in srgb, var(--m3-shadow, #000000) 30%, transparent);
 }
 
-/* ---- Colour variants (sheet: Filled / Tonal / Outlined / Elevated) ------- */
+/* Colour variants (sheet: Filled / Tonal / Outlined / Elevated) */
 
 /* Outlined (default): transparent container, outline-variant border. */
 .outlined .segment {
@@ -349,7 +349,7 @@
     opacity: 0.38;
 }
 
-/* ---- Menu sheet ---------------------------------------------------------- */
+/* Menu sheet */
 
 /* The dropdown sheet. antd renders it in a portal, so everything below is
    scoped through the overlay class the SplitButton hands to `Dropdown`. */

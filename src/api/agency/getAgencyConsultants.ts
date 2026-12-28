@@ -23,11 +23,6 @@ const fetchAgencyConsultants = (agencyId: string): Promise<AgencyConsultantsResp
         responseHandling: [FETCH_ERRORS.CATCH_ALL],
     });
 
-/**
- * has agency consultants
- * @param agencyId - agency id
- * @return boolean
- */
 export const hasAgencyConsultants = (agencyId: string) =>
     fetchAgencyConsultants(agencyId).then((data) => data.total > 0);
 

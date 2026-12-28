@@ -237,7 +237,7 @@ export const TopicCatalogue = ({
         setFocusKey(null);
     }, [focusKey, draft]);
 
-    // ---- texts in the chosen language ----
+    // texts in the chosen language
 
     const topicText = (topic: CatalogueTopic) => textIn(topic.name, topic.names, lang, sourceLanguage);
     const descriptionText = (topic: CatalogueTopic) =>
@@ -284,7 +284,7 @@ export const TopicCatalogue = ({
         );
     };
 
-    // ---- edit mode ----
+    // edit mode
 
     const startEditing = () => {
         setDraft(layout);
@@ -405,7 +405,7 @@ export const TopicCatalogue = ({
         setAnnouncement(t('topicCatalogue.announce.removed', { name: nameOf(topicId), group: groupLabel(group) }));
     };
 
-    // ---- translations and icons ----
+    // translations and icons
 
     const setTopicName = (topicId: number, text: string) => {
         setDraftTopics((list) =>
@@ -500,7 +500,7 @@ export const TopicCatalogue = ({
     const iconProblem = (problem: IconProblem, name: string) =>
         setNote({ kind: 'error', text: t(`topicCatalogue.iconProblem.${problem}`, { name }) });
 
-    // ---- drag and drop (mouse and pen; touch and keyboard use the buttons and the selects) ----
+    // drag and drop (mouse and pen; touch and keyboard use the buttons and the selects)
 
     const startDrag = (event: DragEvent<HTMLElement>, topicId: number, fromGroupId: string | null) => {
         const { dataTransfer } = event;
@@ -568,7 +568,7 @@ export const TopicCatalogue = ({
         endDrag();
     };
 
-    // ---- rows ----
+    // rows
 
     const hiddenChip = (topic: CatalogueTopic) =>
         !topic.active && <span className={styles.chip}>{t('topicCatalogue.hidden')}</span>;
@@ -781,7 +781,7 @@ export const TopicCatalogue = ({
         );
     };
 
-    // ---- categories ----
+    // categories
 
     const toggleCollapsed = (groupId: string) =>
         setCollapsed((list) => (list.includes(groupId) ? list.filter((id) => id !== groupId) : [...list, groupId]));

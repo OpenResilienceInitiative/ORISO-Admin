@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 
 const STRONG = 'Sonnenblume-2026!xyz';
 
-/* ── whole pages ─────────────────────────────────────────────────── */
+/* whole pages */
 
 /** Board 2: Träger admin whose account exists already. */
 export const ExistingAccountTenantAdmin: Story = {
@@ -127,7 +127,7 @@ export const NewCounsellor: Story = {
     },
 };
 
-/* ── dialogs on their own ────────────────────────────────────────── */
+/* dialogs on their own */
 
 /** Board 9: the popup behind "Ändern", the same picker the counsellor wizard already uses. */
 export const IconPickerDialog: Story = {
@@ -180,7 +180,7 @@ export const InviteComposerSuggestion: Story = {
     },
 };
 
-/* ── building blocks ─────────────────────────────────────────────── */
+/* building blocks */
 
 const ChipsDemo = () => {
     const [password, setPassword] = useState('');

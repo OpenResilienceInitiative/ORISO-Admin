@@ -83,7 +83,7 @@ $reveal-duration: 300ms;
     box-shadow: 0 8px 24px rgb(0 0 0 / 16%), 0 2px 6px rgb(0 0 0 / 12%);
 }
 
-// ── Search bar ───────────────────────────────────────────────────────────────
+// Search bar
 .bar {
     display: flex;
     min-height: 64px;
@@ -176,7 +176,7 @@ $reveal-duration: 300ms;
     background: var(--search-line);
 }
 
-// ── Filter chips ─────────────────────────────────────────────────────────────
+// Filter chips
 .chips {
     display: flex;
     flex: none;
@@ -251,7 +251,7 @@ $reveal-duration: 300ms;
     opacity: 0.8;
 }
 
-// ── Body ─────────────────────────────────────────────────────────────────────
+// Body
 .body {
     min-height: 0;
     flex: 1 1 auto;
@@ -410,7 +410,7 @@ $reveal-duration: 300ms;
     }
 }
 
-// ── Empty query and no result ────────────────────────────────────────────────
+// Empty query and no result
 .section {
     padding: 8px 24px 4px;
 }
@@ -513,7 +513,7 @@ $reveal-duration: 300ms;
     line-height: 1.25rem;
 }
 
-// ── Footer ───────────────────────────────────────────────────────────────────
+// Footer
 .footer {
     display: flex;
     flex: none;
@@ -545,7 +545,7 @@ $reveal-duration: 300ms;
     white-space: nowrap;
 }
 
-// ── Phone: full screen search view ───────────────────────────────────────────
+// Phone: full screen search view
 @container admin-search (min-width: 768px) {
     // Room enough: show every filter instead of scrolling it sideways.
     .chips {

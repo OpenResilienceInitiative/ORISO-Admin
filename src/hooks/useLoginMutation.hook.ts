@@ -44,13 +44,11 @@ export const useLoginMutation = (tenantId: string) => {
     return useMutation<LoginData, ErrorLogin, LoginParams>({
         mutationKey: ['login', 'user-data', tenantId],
         mutationFn: async ({ username, password, otp }: any) => {
-            // console.log('🔍 useLoginMutation: Starting login process');
             return getAccessToken({ username, password, otp }).then((data) => {
                 if (!hasAdminPortalAccess(data.access_token)) {
                     return Promise.reject(new Error(ADMIN_PORTAL_ACCESS_DENIED));
                 }
 
-                // console.log('🔍 useLoginMutation: Got access token, checking tenant access');
                 // We'll check in the server if we're allowed to access the app
                 return fetchData({
                     url: tenantAccessEndpoint,
@@ -60,7 +58,6 @@ export const useLoginMutation = (tenantId: string) => {
                     },
                 })
                     .then(() => {
-                        // console.log('🔍 useLoginMutation: Tenant access check passed');
                         return data;
                     })
                     .catch((accessError) => {
@@ -83,7 +80,7 @@ export const useLoginMutation = (tenantId: string) => {
             }
         },
         onError: () => {
-            // console.log('🔍 useLoginMutation: onError called with error:', error);
+            // Not logged: the mutation hands the error to the caller.
         },
     });
 };

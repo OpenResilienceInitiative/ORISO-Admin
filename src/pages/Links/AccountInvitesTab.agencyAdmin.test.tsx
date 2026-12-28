@@ -90,6 +90,9 @@ vi.mock('../../api/agency/searchInviteAgencies', () => ({
     searchInviteAgencies: mocks.searchInviteAgencies,
 }));
 
+vi.mock('../../api/accountInvites/dpaConfirmations', () => ({
+    listDpaConfirmations: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../../api/accountInvites/accountInvites', () => ({
     accountInviteAcceptBaseUrl: 'https://admin.example/account-invite',
     acceptBaseUrlForRole: mocks.acceptBaseUrlForRole,
