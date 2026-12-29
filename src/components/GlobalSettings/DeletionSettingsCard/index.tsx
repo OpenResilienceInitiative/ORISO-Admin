@@ -1,4 +1,5 @@
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import AutoDeleteOutlinedIcon from '@mui/icons-material/AutoDeleteOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import CommentsDisabledOutlinedIcon from '@mui/icons-material/CommentsDisabledOutlined';
@@ -8,7 +9,9 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import GroupWorkOutlinedIcon from '@mui/icons-material/GroupWorkOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
+import PersonOffOutlinedIcon from '@mui/icons-material/PersonOffOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +21,8 @@ import { useDeletionSettings, type UnavailableReason } from '../../../hooks/useD
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
 import {
     DELETION_SETTING_KEYS,
+    STAFF_CIRCLES_KEY,
+    STAFF_CIRCLE_RULES,
     type DeletionAppliesTo,
     type DeletionPreset,
     type DeletionSettingKey,
@@ -49,18 +54,22 @@ import {
     detectProfile,
     durationUnitOf,
     firstOutOfRange,
+    hasAmount,
+    isAllowed,
     isEmptyPlan,
-    isoToMinutes,
     planSave,
     presetTarget,
+    rangeOf,
     sessionGroupsOf,
-    splitMinutes,
-    toMinutes,
+    splitPeriod,
+    staffCircleRuleOf,
+    staffCirclesSettingOf,
+    toPeriod,
     valuesOf,
     type DeletionCardData,
     type DeletionCardValues,
+    type DeletionPeriod,
     type DeletionSavePlan,
-    type DurationUnit,
     type SessionGroup,
 } from './deletionSettingsModel';
 import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
@@ -74,11 +83,12 @@ const OLDER_STORES = ['accountInactivity', 'temporaryAccounts', 'sessionPolicy']
 
 /* ------------------------------------------------------------------ form values */
 
-type FormValues = Record<string, number | boolean | DurationUnit | undefined>;
+type FormValues = Record<string, number | boolean | string | undefined>;
 
 const fieldId = (key: DeletionSettingKey) => key.replace(/\./g, '_');
 const amountName = (key: DeletionSettingKey) => `${fieldId(key)}_amount`;
 const unitName = (key: DeletionSettingKey) => `${fieldId(key)}_unit`;
+const STAFF_CIRCLES_FIELD = STAFF_CIRCLES_KEY.replace(/\./g, '_');
 const inactivityName = (field: string) => `accountInactivity_${field}`;
 const temporaryName = (field: string) => `temporaryAccounts_${field}`;
 const sessionName = (group: SessionGroup, field: string) => `sessionPolicy_${group}_${field}`;
@@ -92,12 +102,13 @@ const toFormValues = (values: DeletionCardValues) => {
         form[temporaryName(field)] = values.temporaryAccounts?.[field];
     });
     DELETION_SETTING_KEYS.forEach((key) => {
-        const minutes = values.deletion?.[key];
-        if (minutes === undefined) return;
-        const { amount, unit } = splitMinutes(minutes);
+        const period = values.deletion?.[key];
+        if (period === undefined) return;
+        const { amount, unit } = splitPeriod(period);
         form[amountName(key)] = amount;
         form[unitName(key)] = unit;
     });
+    if (values.staffCircles) form[STAFF_CIRCLES_FIELD] = values.staffCircles;
     SESSION_GROUPS.forEach((group) => {
         const policy = values.sessionPolicy?.[group];
         if (!policy) return;
@@ -129,9 +140,10 @@ const fromFormValues = (form: FormValues, base: DeletionCardValues): DeletionCar
             DELETION_SETTING_KEYS.flatMap((key) =>
                 base.deletion?.[key] === undefined
                     ? []
-                    : [[key, toMinutes(num(form[amountName(key)]), durationUnitOf(form[unitName(key)]))]],
+                    : [[key, toPeriod(num(form[amountName(key)]), durationUnitOf(form[unitName(key)]))]],
             ),
         ),
+    staffCircles: base.staffCircles ? staffCircleRuleOf(form[STAFF_CIRCLES_FIELD]) ?? base.staffCircles : undefined,
     sessionPolicy:
         base.sessionPolicy &&
         Object.fromEntries(
@@ -195,8 +207,8 @@ export const staySignedInConflicts = (draft: FormValues, oldBase: FormValues, ne
 
 /* ------------------------------------------------------------------ small parts */
 
-const formatDuration = (minutes: number, t: TFunction) => {
-    const { amount, unit } = splitMinutes(minutes);
+const formatPeriod = (period: DeletionPeriod, t: TFunction) => {
+    const { amount, unit } = splitPeriod(period);
     return t(`${PREFIX}.duration.${unit}`, { count: amount });
 };
 
@@ -207,10 +219,12 @@ const formatDate = (dateTime: string, language: string) => {
 };
 
 /** The heading of the panel that holds a deletion value. */
-const areaTitleKey = (key: DeletionSettingKey) =>
-    key === 'deletion.deletedAdviceSeekerNotice'
-        ? `${PREFIX}.notice.title`
-        : `${PREFIX}.chat.${key.split('.')[2]}.title`;
+const areaTitleKey = (key: DeletionSettingKey) => {
+    if (key === 'deletion.deletedAdviceSeekerNotice') return `${PREFIX}.notice.title`;
+    if (key === 'deletion.caseHandover.retention') return `${PREFIX}.caseHandover.title`;
+    if (key === 'deletion.adviceSeekerAccount.readWindow') return `${PREFIX}.accountDeletion.title`;
+    return `${PREFIX}.chat.${key.split('.')[2]}.title`;
+};
 
 /** Where the configuration log shows the history of one value; undefined while that tab does not exist. */
 export const configurationLogHref = (settingKey: string, logPath = CONFIGURATION_LOG_PATH) =>
@@ -231,7 +245,7 @@ const Validity = ({
 }: {
     settingKey: string;
     since?: string | null;
-    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS';
+    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS' | 'NEW_ACCOUNT_DELETIONS' | 'NEW_STAFF_DELETIONS';
 }) => {
     const { t, i18n } = useTranslation();
     let start: string | undefined;
@@ -260,46 +274,90 @@ const Unavailable = ({ reason }: { reason: Exclude<UnavailableReason, undefined>
     return <HintText>{t(`${PREFIX}.unavailable.${reason}`)}</HintText>;
 };
 
-/** A duration of the deletion settings: amount and unit, checked against the range the server sends. */
+/**
+ * A period of the deletion settings: amount and unit, checked against the range the server sends.
+ * "Immediately" and "off" stand in the unit list and need no amount; each is offered only where the
+ * server allows it.
+ */
 const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; data: DeletionCardData }) => {
     const { t } = useTranslation();
+    const unit = durationUnitOf(useMuiFieldValue<string>(unitName(settingKey)));
     const setting = deletionSettingOf(data.deletion, settingKey);
     if (!setting) return null;
-    const min = isoToMinutes(setting.min) ?? 1;
-    const max = isoToMinutes(setting.max) ?? Number.MAX_SAFE_INTEGER;
-    const rangeMessage = t(`${PREFIX}.validation.range`, { min: formatDuration(min, t), max: formatDuration(max, t) });
+    const { min, max } = rangeOf(setting);
+    const rangeMessage = t(`${PREFIX}.validation.range`, { min: formatPeriod(min, t), max: formatPeriod(max, t) });
+    const units = DURATION_UNITS.filter(
+        (option) => hasAmount(option) || option === unit || isAllowed(setting, toPeriod(0, option)),
+    );
     return (
         <div className={styles.setting}>
             <div className={styles.duration}>
-                <MuiNumberFormField
-                    name={amountName(settingKey)}
-                    label={t(`${PREFIX}.key.${settingKey}`)}
-                    required
-                    min={1}
-                    inputProps={{ step: 1 }}
-                    dependencies={[unitName(settingKey)]}
-                    rules={[
-                        ({ getFieldValue }) => ({
-                            validator: (_rule, value) => {
-                                if (!Number.isInteger(value) || value < 1)
-                                    return Promise.reject(new Error(t(`${PREFIX}.validation.whole`)));
-                                const minutes = toMinutes(value, getFieldValue(unitName(settingKey)));
-                                return minutes >= min && minutes <= max
-                                    ? Promise.resolve()
-                                    : Promise.reject(new Error(rangeMessage));
-                            },
-                        }),
-                    ]}
-                />
+                {hasAmount(unit) && (
+                    <MuiNumberFormField
+                        name={amountName(settingKey)}
+                        label={t(`${PREFIX}.key.${settingKey}`)}
+                        required
+                        min={1}
+                        inputProps={{ step: 1 }}
+                        dependencies={[unitName(settingKey)]}
+                        rules={[
+                            ({ getFieldValue }) => ({
+                                validator: (_rule, value) => {
+                                    if (!Number.isInteger(value) || value < 1)
+                                        return Promise.reject(new Error(t(`${PREFIX}.validation.whole`)));
+                                    const period = toPeriod(value, durationUnitOf(getFieldValue(unitName(settingKey))));
+                                    return isAllowed(setting, period)
+                                        ? Promise.resolve()
+                                        : Promise.reject(new Error(rangeMessage));
+                                },
+                            }),
+                        ]}
+                    />
+                )}
                 <MuiSelectField
                     name={unitName(settingKey)}
-                    label={`${PREFIX}.unit.label`}
+                    // Without an amount next to it, this field alone names the setting.
+                    label={hasAmount(unit) ? `${PREFIX}.unit.label` : `${PREFIX}.key.${settingKey}`}
                     required
-                    options={DURATION_UNITS.map((unit) => ({ value: unit, label: t(`${PREFIX}.unit.${unit}`) }))}
+                    options={units.map((option) => ({ value: option, label: t(`${PREFIX}.unit.${option}`) }))}
                 />
             </div>
             {!setting.inEffect && <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>}
-            <Validity settingKey={setting.key} since={setting.validSince} appliesTo={setting.appliesTo} />
+            <Validity
+                settingKey={setting.key}
+                since={setting.validSince}
+                // UserService reports NEW_ADVICE_SEEKERS here too, but the window is taken when a
+                // deletion starts, so it also reaches people who already have an account.
+                appliesTo={
+                    setting.key === 'deletion.adviceSeekerAccount.readWindow'
+                        ? 'NEW_ACCOUNT_DELETIONS'
+                        : setting.appliesTo
+                }
+            />
+        </div>
+    );
+};
+
+/**
+ * ORISO-Frontend#2974: what happens to the circles a counsellor leads when the account is deleted.
+ * A choice, not a period, so it has no amount and no range.
+ */
+const StaffCirclesField = ({ data }: { data: DeletionCardData }) => {
+    const { t } = useTranslation();
+    const rule = staffCircleRuleOf(useMuiFieldValue<string>(STAFF_CIRCLES_FIELD));
+    const setting = staffCirclesSettingOf(data.deletion);
+    if (!setting) return null;
+    const rules = STAFF_CIRCLE_RULES.filter((option) => setting.allowedValues?.includes(option) ?? true);
+    return (
+        <div className={styles.setting}>
+            <MuiSelectField
+                name={STAFF_CIRCLES_FIELD}
+                label={`${PREFIX}.key.${STAFF_CIRCLES_KEY}`}
+                required
+                options={rules.map((option) => ({ value: option, label: t(`${PREFIX}.staffCircles.${option}.label`) }))}
+            />
+            {rule && <HintText>{t(`${PREFIX}.staffCircles.${rule}.effect`)}</HintText>}
+            <Validity settingKey={setting.key} since={setting.validSince} appliesTo="NEW_STAFF_DELETIONS" />
         </div>
     );
 };
@@ -643,8 +701,8 @@ export const DeletionSettingsCard = ({
                 content: t(`${PREFIX}.preset.outOfRange`, {
                     profile: profileName,
                     setting: `${t(areaTitleKey(blocked.key))} · ${t(`${PREFIX}.key.${blocked.key}`)}`,
-                    min: formatDuration(isoToMinutes(blocked.min) ?? 1, t),
-                    max: formatDuration(isoToMinutes(blocked.max) ?? Number.MAX_SAFE_INTEGER, t),
+                    min: formatPeriod(rangeOf(blocked).min, t),
+                    max: formatPeriod(rangeOf(blocked).max, t),
                 }),
             });
             return;
@@ -801,6 +859,33 @@ export const DeletionSettingsCard = ({
                                                 )}
                                             </TileSections.Section>
                                         ))}
+                                        {/* Missing from a UserService that does not know the setting yet. */}
+                                        {deletionSettingOf(
+                                            shown.deletion,
+                                            'deletion.adviceSeekerAccount.readWindow',
+                                        ) && (
+                                            <TileSections.Section
+                                                id="deletion-advice-seeker-account"
+                                                icon={<PersonRemoveOutlinedIcon />}
+                                                title={t(`${PREFIX}.accountDeletion.title`)}
+                                                note={t(`${PREFIX}.accountDeletion.description`)}
+                                            >
+                                                <DurationField
+                                                    settingKey="deletion.adviceSeekerAccount.readWindow"
+                                                    data={shown}
+                                                />
+                                            </TileSections.Section>
+                                        )}
+                                        {staffCirclesSettingOf(shown.deletion) && (
+                                            <TileSections.Section
+                                                id="deletion-staff-account"
+                                                icon={<PersonOffOutlinedIcon />}
+                                                title={t(`${PREFIX}.staffAccountDeletion.title`)}
+                                                note={t(`${PREFIX}.staffAccountDeletion.description`)}
+                                            >
+                                                <StaffCirclesField data={shown} />
+                                            </TileSections.Section>
+                                        )}
                                         <TileSections.Section
                                             id="deletion-never-wrote"
                                             icon={<HowToRegOutlinedIcon />}
@@ -884,6 +969,20 @@ export const DeletionSettingsCard = ({
                                             </TileSections.Section>
                                         ) : (
                                             <DeletionUnavailable id="deletion-notice-unavailable" />
+                                        )}
+                                        {/* Missing from a UserService that does not know the setting yet. */}
+                                        {deletionSettingOf(shown.deletion, 'deletion.caseHandover.retention') && (
+                                            <TileSections.Section
+                                                id="deletion-case-handover"
+                                                icon={<AssignmentTurnedInOutlinedIcon />}
+                                                title={t(`${PREFIX}.caseHandover.title`)}
+                                                note={t(`${PREFIX}.caseHandover.description`)}
+                                            >
+                                                <DurationField
+                                                    settingKey="deletion.caseHandover.retention"
+                                                    data={shown}
+                                                />
+                                            </TileSections.Section>
                                         )}
                                     </Area>
 

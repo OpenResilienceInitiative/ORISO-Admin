@@ -139,6 +139,7 @@ export const supervisorRow = (row: SupervisorLogEntry, t: LogT): LogRow => {
 const SHARING_TONE = new Map<string, BadgeTone>([
     ['AGENCY_SETTINGS', 'active'],
     ['AGENCY_TYPE', 'pending'],
+    ['PARENT_POLICY', 'pending'],
 ]);
 
 export const caseSharingRow = (row: CaseSharingChangeEntry, t: LogT): LogRow => {

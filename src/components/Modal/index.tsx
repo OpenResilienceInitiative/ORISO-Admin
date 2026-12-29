@@ -57,6 +57,11 @@ export interface ModalProps {
     confirmDisabled?: boolean;
     /** Shows the spinner on the confirm button and disables it while a request is pending. */
     confirmLoading?: boolean;
+    /**
+     * Neither Cancel nor a dismiss gesture closes the dialog: for the time a request runs that
+     * closing would not stop, so that nobody takes the closed dialog for a cancelled action.
+     */
+    closeDisabled?: boolean;
     /** Show the top-right close (X) affordance. Defaults to true. */
     closable?: boolean;
     /**
@@ -111,6 +116,7 @@ export const Modal = ({
     showDivider = true,
     confirmDisabled = false,
     confirmLoading = false,
+    closeDisabled = false,
     closable = true,
     maskClosable = true,
     keyboard = true,
@@ -137,7 +143,7 @@ export const Modal = ({
     const standardActions = hasStandardActions ? (
         <div className={styles.actions}>
             {cancelLabelKey && (
-                <button type="button" className={styles.actionButton} onClick={onClose}>
+                <button type="button" className={styles.actionButton} disabled={closeDisabled} onClick={onClose}>
                     {t(cancelLabelKey)}
                 </button>
             )}
@@ -190,9 +196,9 @@ export const Modal = ({
             open={open}
             destroyOnHidden
             centered
-            maskClosable={maskClosable}
-            keyboard={keyboard}
-            closable={closable}
+            maskClosable={maskClosable && !closeDisabled}
+            keyboard={keyboard && !closeDisabled}
+            closable={closable && !closeDisabled}
             onCancel={onDismiss ?? onClose}
             footer={
                 resolvedFooter ? (

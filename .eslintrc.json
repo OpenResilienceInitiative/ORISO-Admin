@@ -430,7 +430,6 @@
                 "src/pages/users/AdminContact/ContactPersonForSection.test.tsx",
                 "src/pages/users/Edit/CentreTopicPickers.tsx",
                 "src/pages/users/Edit/index.tsx",
-                "src/pages/users/List/components/DeleteUser/index.tsx",
                 "src/pages/users/StatisticsReaderEdit/index.test.tsx",
                 "src/pages/users/StatisticsReaderEdit/index.tsx",
                 "src/pages/users/TenantAdminEdit/index.test.tsx",
