@@ -5583,6 +5583,7 @@
     "caseSharingLogs.source.AGENCY_SETTINGS": "Einstellungen",
     "caseSharingLogs.source.AGENCY_TYPE": "Art der Beratungsstelle",
     "caseSharingLogs.source.AGENCY_CREATED": "Beratungsstelle angelegt",
+    "caseSharingLogs.source.PARENT_POLICY": "Regel des Trägers oder der Plattform",
     "caseSharingLogs.system": "System",
     "caseSharingLogs.agencyFallback": "Beratungsstelle {{id}}",
     "caseSharingLogs.empty": "Noch keine Änderung der Fallteilung",
