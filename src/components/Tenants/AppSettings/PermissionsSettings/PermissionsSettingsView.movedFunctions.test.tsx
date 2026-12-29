@@ -106,6 +106,7 @@ describe('Supervision section of the Mail-Beratung tile', () => {
             .getAllByRole('region')
             .map((box) => box.getAttribute('data-testid'));
         expect(boxes).toEqual(['supervision-box', 'team-chat-box']);
+        expect(valueButton('featureMultipleSupervisorsEnabled', supervisionTile())).toBeVisible();
         expect(supervisionTile()).toHaveAttribute('data-search-tile', 'tenants.permissions.supervision.title');
         expect(within(section).getByTestId('team-chat-box')).toHaveAttribute(
             'data-search-tile',
