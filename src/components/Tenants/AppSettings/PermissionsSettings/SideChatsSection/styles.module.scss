@@ -60,6 +60,13 @@
     position: static;
 }
 
+/* Two switches in one box: as wide as the box, one below the other. */
+.switches {
+    display: grid;
+    width: 100%;
+    gap: 12px;
+}
+
 .description {
     margin: 4px 0 12px;
     color: var(--admin-form-muted-text, var(--m3-on-surface-variant, #444748));
