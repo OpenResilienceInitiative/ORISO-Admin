@@ -4,10 +4,6 @@ import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
 
 export const DEFAULT_ROLE = 'CONSULTANT_DEFAULT';
 
-/**
- * retrieve all needed agency data
- * @return {Promise}
- */
 export const putAgenciesForCounselor = (
     counselorId: string,
     agencyIds: string[],

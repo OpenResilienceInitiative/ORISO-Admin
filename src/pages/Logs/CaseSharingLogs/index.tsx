@@ -4,7 +4,7 @@ import { caseSharingRow } from '../common/logRows';
 import { LogTabView } from '../common/LogTabView';
 import { useLogFilters } from '../common/useLogFilters';
 
-const CASE_SHARING_SOURCES = ['AGENCY_SETTINGS', 'AGENCY_TYPE', 'AGENCY_CREATED'];
+const CASE_SHARING_SOURCES = ['AGENCY_SETTINGS', 'AGENCY_TYPE', 'PARENT_POLICY', 'AGENCY_CREATED'];
 
 /**
  * Fallteilung: which case sharing model applied in which Beratungsstelle from when (ORISO-Frontend#2494), in

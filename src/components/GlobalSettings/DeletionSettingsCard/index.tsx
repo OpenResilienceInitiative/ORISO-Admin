@@ -9,7 +9,9 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import GroupWorkOutlinedIcon from '@mui/icons-material/GroupWorkOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
+import PersonOffOutlinedIcon from '@mui/icons-material/PersonOffOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +21,8 @@ import { useDeletionSettings, type UnavailableReason } from '../../../hooks/useD
 import { useUserRoles } from '../../../hooks/useUserRoles.hook';
 import {
     DELETION_SETTING_KEYS,
+    STAFF_CIRCLES_KEY,
+    STAFF_CIRCLE_RULES,
     type DeletionAppliesTo,
     type DeletionPreset,
     type DeletionSettingKey,
@@ -58,13 +62,14 @@ import {
     rangeOf,
     sessionGroupsOf,
     splitPeriod,
+    staffCircleRuleOf,
+    staffCirclesSettingOf,
     toPeriod,
     valuesOf,
     type DeletionCardData,
     type DeletionCardValues,
     type DeletionPeriod,
     type DeletionSavePlan,
-    type DurationUnit,
     type SessionGroup,
 } from './deletionSettingsModel';
 import { CONFIGURATION_LOG_PATH } from './configurationLogPath';
@@ -78,11 +83,12 @@ const OLDER_STORES = ['accountInactivity', 'temporaryAccounts', 'sessionPolicy']
 
 /* ------------------------------------------------------------------ form values */
 
-type FormValues = Record<string, number | boolean | DurationUnit | undefined>;
+type FormValues = Record<string, number | boolean | string | undefined>;
 
 const fieldId = (key: DeletionSettingKey) => key.replace(/\./g, '_');
 const amountName = (key: DeletionSettingKey) => `${fieldId(key)}_amount`;
 const unitName = (key: DeletionSettingKey) => `${fieldId(key)}_unit`;
+const STAFF_CIRCLES_FIELD = STAFF_CIRCLES_KEY.replace(/\./g, '_');
 const inactivityName = (field: string) => `accountInactivity_${field}`;
 const temporaryName = (field: string) => `temporaryAccounts_${field}`;
 const sessionName = (group: SessionGroup, field: string) => `sessionPolicy_${group}_${field}`;
@@ -102,6 +108,7 @@ const toFormValues = (values: DeletionCardValues) => {
         form[amountName(key)] = amount;
         form[unitName(key)] = unit;
     });
+    if (values.staffCircles) form[STAFF_CIRCLES_FIELD] = values.staffCircles;
     SESSION_GROUPS.forEach((group) => {
         const policy = values.sessionPolicy?.[group];
         if (!policy) return;
@@ -136,6 +143,7 @@ const fromFormValues = (form: FormValues, base: DeletionCardValues): DeletionCar
                     : [[key, toPeriod(num(form[amountName(key)]), durationUnitOf(form[unitName(key)]))]],
             ),
         ),
+    staffCircles: base.staffCircles ? staffCircleRuleOf(form[STAFF_CIRCLES_FIELD]) ?? base.staffCircles : undefined,
     sessionPolicy:
         base.sessionPolicy &&
         Object.fromEntries(
@@ -214,6 +222,7 @@ const formatDate = (dateTime: string, language: string) => {
 const areaTitleKey = (key: DeletionSettingKey) => {
     if (key === 'deletion.deletedAdviceSeekerNotice') return `${PREFIX}.notice.title`;
     if (key === 'deletion.caseHandover.retention') return `${PREFIX}.caseHandover.title`;
+    if (key === 'deletion.adviceSeekerAccount.readWindow') return `${PREFIX}.accountDeletion.title`;
     return `${PREFIX}.chat.${key.split('.')[2]}.title`;
 };
 
@@ -236,7 +245,7 @@ const Validity = ({
 }: {
     settingKey: string;
     since?: string | null;
-    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS';
+    appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS' | 'NEW_ACCOUNT_DELETIONS' | 'NEW_STAFF_DELETIONS';
 }) => {
     const { t, i18n } = useTranslation();
     let start: string | undefined;
@@ -314,7 +323,41 @@ const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; d
                 />
             </div>
             {!setting.inEffect && <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>}
-            <Validity settingKey={setting.key} since={setting.validSince} appliesTo={setting.appliesTo} />
+            <Validity
+                settingKey={setting.key}
+                since={setting.validSince}
+                // UserService reports NEW_ADVICE_SEEKERS here too, but the window is taken when a
+                // deletion starts, so it also reaches people who already have an account.
+                appliesTo={
+                    setting.key === 'deletion.adviceSeekerAccount.readWindow'
+                        ? 'NEW_ACCOUNT_DELETIONS'
+                        : setting.appliesTo
+                }
+            />
+        </div>
+    );
+};
+
+/**
+ * ORISO-Frontend#2974: what happens to the circles a counsellor leads when the account is deleted.
+ * A choice, not a period, so it has no amount and no range.
+ */
+const StaffCirclesField = ({ data }: { data: DeletionCardData }) => {
+    const { t } = useTranslation();
+    const rule = staffCircleRuleOf(useMuiFieldValue<string>(STAFF_CIRCLES_FIELD));
+    const setting = staffCirclesSettingOf(data.deletion);
+    if (!setting) return null;
+    const rules = STAFF_CIRCLE_RULES.filter((option) => setting.allowedValues?.includes(option) ?? true);
+    return (
+        <div className={styles.setting}>
+            <MuiSelectField
+                name={STAFF_CIRCLES_FIELD}
+                label={`${PREFIX}.key.${STAFF_CIRCLES_KEY}`}
+                required
+                options={rules.map((option) => ({ value: option, label: t(`${PREFIX}.staffCircles.${option}.label`) }))}
+            />
+            {rule && <HintText>{t(`${PREFIX}.staffCircles.${rule}.effect`)}</HintText>}
+            <Validity settingKey={setting.key} since={setting.validSince} appliesTo="NEW_STAFF_DELETIONS" />
         </div>
     );
 };
@@ -820,6 +863,33 @@ export const DeletionSettingsCard = ({
                                                 )}
                                             </TileSections.Section>
                                         ))}
+                                        {/* Missing from a UserService that does not know the setting yet. */}
+                                        {deletionSettingOf(
+                                            shown.deletion,
+                                            'deletion.adviceSeekerAccount.readWindow',
+                                        ) && (
+                                            <TileSections.Section
+                                                id="deletion-advice-seeker-account"
+                                                icon={<PersonRemoveOutlinedIcon />}
+                                                title={t(`${PREFIX}.accountDeletion.title`)}
+                                                note={t(`${PREFIX}.accountDeletion.description`)}
+                                            >
+                                                <DurationField
+                                                    settingKey="deletion.adviceSeekerAccount.readWindow"
+                                                    data={shown}
+                                                />
+                                            </TileSections.Section>
+                                        )}
+                                        {staffCirclesSettingOf(shown.deletion) && (
+                                            <TileSections.Section
+                                                id="deletion-staff-account"
+                                                icon={<PersonOffOutlinedIcon />}
+                                                title={t(`${PREFIX}.staffAccountDeletion.title`)}
+                                                note={t(`${PREFIX}.staffAccountDeletion.description`)}
+                                            >
+                                                <StaffCirclesField data={shown} />
+                                            </TileSections.Section>
+                                        )}
                                         <TileSections.Section
                                             id="deletion-never-wrote"
                                             icon={<HowToRegOutlinedIcon />}

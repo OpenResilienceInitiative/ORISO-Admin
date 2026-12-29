@@ -65,6 +65,9 @@ const mocks = vi.hoisted(() => ({
     parseUserAuthInfo: vi.fn(),
 }));
 
+vi.mock('../../api/accountInvites/dpaConfirmations', () => ({
+    listDpaConfirmations: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../../api/accountInvites/accountInvites', () => ({
     accountInviteAcceptBaseUrl: 'https://admin.example/account-invite',
     acceptBaseUrlForRole: () => 'https://admin.example/account-invite',

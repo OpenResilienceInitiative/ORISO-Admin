@@ -78,11 +78,6 @@ export function resolveAgencyTenantId(selectedTenantIdValue: unknown, tokenTenan
     return undefined;
 }
 
-/**
- * add new agency
- * @param agencyData
- * @return data
- */
 async function addAgencyData(agencyData: Record<string, any>) {
     // Prefer explicitly selected tenant from form (superadmin flow).
     // Fallback to JWT tenant for tenant-admin users.

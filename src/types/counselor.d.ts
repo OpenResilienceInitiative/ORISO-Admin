@@ -20,6 +20,8 @@ export interface CounselorData {
     absent: boolean;
     absenceMessage?: string;
     deleteDate?: string | null;
+    /** The account was deleted at once: the server refuses to cancel that (ORISO-Frontend#2974). */
+    deletionImmediate?: boolean;
     status: Status;
     twoFactorAuth?: boolean;
     isGroupchatConsultant?: boolean;

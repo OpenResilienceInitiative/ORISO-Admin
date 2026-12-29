@@ -218,7 +218,7 @@ export const mayEditJourneys = (journeys: Journey[], command: JourneysCommand, c
 export const mayRemove = (step: JourneyStep, phase: JourneyPhase, context: EditingContext) =>
     canRemoveStep(step) && (context.level === 'platform' || editablePhases(context.level).includes(phase));
 
-// ---- layers below the platform ------------------------------------------------------------------
+// layers below the platform
 
 /**
  * What a Träger or a Beratungsstelle changed in a platform journey: only the phases its level may

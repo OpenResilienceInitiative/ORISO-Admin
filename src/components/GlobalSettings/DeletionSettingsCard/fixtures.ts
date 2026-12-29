@@ -1,4 +1,10 @@
-import { DELETION_SETTING_KEYS, type DeletionPreset, type DeletionSetting } from '../../../types/DeletionSettings';
+import {
+    DELETION_SETTING_KEYS,
+    STAFF_CIRCLE_RULES,
+    STAFF_CIRCLES_KEY,
+    type DeletionPreset,
+    type DeletionSettings,
+} from '../../../types/DeletionSettings';
 import { DELETION_PRESET_VALUES, type DeletionCardData } from './deletionSettingsModel';
 
 /** The values a deletion job reads today; the others are stored and logged only (ORISO-Admin#1367). */
@@ -6,6 +12,8 @@ const IN_EFFECT = new Set<string>([
     'deletion.chatType.MAIL.readWindow',
     'deletion.chatType.LIVE_CHAT.endAfter',
     'deletion.chatType.LIVE_CHAT.retention',
+    'deletion.chatType.GROUP_CHAT.readWindow',
+    'deletion.adviceSeekerAccount.readWindow',
     'deletion.caseHandover.retention',
 ]);
 const STAFF = new Set<string>([
@@ -21,6 +29,7 @@ const LIMITS = new Map([
     ['deletion.chatType.LIVE_CHAT.endAfter', { min: 'PT1H', max: 'P1D', offAllowed: false }],
     // Guests are told that their chat is deleted after 48 hours (ORISO-Admin#1366).
     ['deletion.chatType.LIVE_CHAT.retention', { min: 'PT0S', max: 'P2D', offAllowed: false }],
+    ['deletion.adviceSeekerAccount.readWindow', READ_WINDOW_LIMITS],
 ]);
 
 /**
@@ -29,7 +38,7 @@ const LIMITS = new Map([
  */
 export const deletionFixture = (preset: DeletionPreset, validSince: string | null = '2026-12-11T12:00:00Z') => {
     const values = DELETION_PRESET_VALUES[preset];
-    const settings: DeletionSetting[] = DELETION_SETTING_KEYS.map((key) => ({
+    const settings: DeletionSettings['settings'] = DELETION_SETTING_KEYS.map((key) => ({
         key,
         value: values.deletion[key],
         defaultValue: DELETION_PRESET_VALUES.DSGVO_DEFAULTS.deletion[key],
@@ -45,6 +54,15 @@ export const deletionFixture = (preset: DeletionPreset, validSince: string | nul
         max: LIMITS.get(key)?.max ?? 'P3650D',
         offAllowed: LIMITS.get(key)?.offAllowed ?? true,
     }));
+    settings.push({
+        key: STAFF_CIRCLES_KEY,
+        value: 'TAKEOVER_PROPOSED',
+        defaultValue: 'TAKEOVER_PROPOSED',
+        validSince,
+        appliesTo: 'STAFF_IMMEDIATELY',
+        inEffect: true,
+        allowedValues: [...STAFF_CIRCLE_RULES],
+    });
     const data: DeletionCardData = {
         deletion: { settings },
         accountInactivity: { ...values.accountInactivity, revision: 3 },

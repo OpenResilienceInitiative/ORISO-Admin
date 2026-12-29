@@ -87,11 +87,9 @@ export const formatOpeningHours = (slots: OpeningHoursSlot[], t: (key: string) =
         })
         .join(' · ');
 
-/* ------------------------------------------------------------------ */
 /* Weekday view: one row per weekday with one or more time ranges.     */
 /* It is only a different way to edit the SAME slot list above, so the */
 /* stored string (and the Frontend reader) never changes.              */
-/* ------------------------------------------------------------------ */
 
 export interface DayRange {
     from: string;

@@ -138,7 +138,7 @@ export const agencyTargetId = (agencyId: number) => `agency-${agencyId}`;
 /** The whole platform as one row (OBP #93); only platform admins receive it. */
 export const PLATFORM_TOTAL_TARGET_ID = 'platform-total';
 
-/* ---------- date helpers ---------- */
+/* date helpers */
 
 const dayInMs = 24 * 60 * 60 * 1000;
 
@@ -238,7 +238,7 @@ export const emptyCaseCharts = (chartWeeks: number): number[][] =>
 
 export const noDataTopics = (topicMonths: number): TopicStatistic[] => Array.from({ length: topicMonths }, noDataTopic);
 
-/* ---------- statistics mapping ---------- */
+/* statistics mapping */
 
 const isoMonth = (date: Date) => `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, '0')}`;
 
@@ -364,7 +364,7 @@ const buildTargetStatistics = (
     };
 };
 
-/* ---------- target mapping ---------- */
+/* target mapping */
 
 const buildFilterTarget = (target: AdminDashboardTarget, lookups: StatisticNameLookups): FilterTarget | null => {
     if (target.targetType === 'TENANT' && target.tenantId !== null) {

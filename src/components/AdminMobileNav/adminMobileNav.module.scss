@@ -45,7 +45,7 @@
     inset: 0;
 }
 
-// ── Bottom bar: floating tab pill + separate round search button ──────────
+// Bottom bar: floating tab pill + separate round search button
 .bar {
     display: flex;
     align-items: center;
@@ -168,7 +168,7 @@
     }
 }
 
-// ── The menu card ──────────────────────────────────────────────────────
+// The menu card
 .sheet {
     overflow: auto;
     max-height: calc(100dvh - 200px - env(safe-area-inset-top, 0px));
@@ -360,7 +360,7 @@
     background: var(--nav-line);
 }
 
-// ── Page toolbar row (back, list search, filters, create) ─────────────────
+// Page toolbar row (back, list search, filters, create)
 .searchRow {
     display: flex;
     min-width: 0;

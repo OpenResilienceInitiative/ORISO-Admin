@@ -5,7 +5,7 @@ import { expect, waitFor, within } from 'storybook/test';
 import { delay, http, HttpResponse } from 'msw';
 import { getSessionAccessToken, getSessionRefreshToken, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import i18n from '../../../i18n';
-import type { DeletionPreset } from '../../../types/DeletionSettings';
+import { STAFF_CIRCLES_KEY, type DeletionPreset } from '../../../types/DeletionSettings';
 import { CardGrid } from '../../CardGrid';
 import type { DeletionCardData } from './deletionSettingsModel';
 import { deletionFixture } from './fixtures';
@@ -132,6 +132,12 @@ export const Dsgvo: Story = {
     name: 'DSGVO-Defaults',
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+        // ORISO-Frontend#2974: how long counsellors can read after an advice seeker's account is deleted.
+        await expect(canvas.getByRole('group', { name: 'Kontolöschung · Ratsuchende' })).toBeVisible();
+        await expect(canvas.getByLabelText(/Lesefrist nach Kontolöschung/)).toHaveValue(2);
+        await expect(canvas.getByTestId('validity-deletion.adviceSeekerAccount.readWindow')).toHaveTextContent(
+            `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+        );
     },
 };
 
@@ -143,6 +149,19 @@ export const Individuell: Story = {
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: Individuell')).toBeVisible();
         await expect(canvas.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeEnabled();
+    },
+};
+
+/** What happens to the circles a deleted counsellor led (ORISO-Frontend#2974). */
+export const StaffCircles: Story = {
+    name: 'Kontolöschung · Beratende',
+    play: async ({ canvas }) => {
+        const staff = within(await canvas.findByRole('group', { name: 'Kontolöschung · Beratende' }));
+        await expect(staff.getByRole('combobox')).toHaveValue('Übernahme wird vorgeschlagen');
+        await expect(staff.getByText(/schlägt eine neue Leitung vor/)).toBeVisible();
+        await expect(canvas.getByTestId('validity-deletion.staffAccount.circles')).toHaveTextContent(
+            `Gilt seit ${fixtureDate} · für neue Löschungen`,
+        );
     },
 };
 
@@ -160,10 +179,11 @@ export const SecondsImmediatelyAndOff: Story = {
             ...serve({
                 ...data,
                 deletion: data.deletion && {
-                    settings: data.deletion.settings.map((setting) => ({
-                        ...setting,
-                        value: values.get(setting.key) ?? setting.value,
-                    })),
+                    settings: data.deletion.settings.map((setting) =>
+                        setting.key === STAFF_CIRCLES_KEY
+                            ? setting
+                            : { ...setting, value: values.get(setting.key) ?? setting.value },
+                    ),
                 },
             }),
         );

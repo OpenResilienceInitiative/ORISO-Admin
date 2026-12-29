@@ -1,92 +1,42 @@
-import { Checkbox } from 'antd';
-import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import { useTranslation } from 'react-i18next';
-import { useCallback, useState } from 'react';
-import { CheckboxChangeEvent } from 'antd/es/checkbox';
-import i18next from 'i18next';
-import { useAdminFeedback } from '../../../../../hooks/useAdminFeedback';
-import { useDeleteConsultantOrAgencyAdmin } from '../../../../../hooks/useDeleteConsultantOrAdmin';
-import { Modal } from '../../../../../components/Modal';
-import { Text } from '../../../../../components/text/Text';
-import { X_REASON } from '../../../../../api/fetchData';
-import { extractApiErrorReason } from '../../../../../utils/extractApiErrorMessage';
+import { useConsultantDeletionPreview } from '../../../../../hooks/useConsultantDeletion';
+import { DelayedDeletion } from './DelayedDeletion';
+import { ImmediateDeletion } from './ImmediateDeletion';
 
 interface DeleteUserModalProps {
     typeOfUser: 'consultants' | 'admins';
     deleteUserId: string;
+    /**
+     * The user list came from a UserService with the immediate deletion: a refused preview then
+     * means that the account is gone or out of reach, never that the former deletion applies.
+     */
+    immediateDeletion?: boolean;
     onClose: () => void;
 }
 
-export const DeleteUserModal = ({ typeOfUser, deleteUserId, onClose }: DeleteUserModalProps) => {
-    const { message, notification } = useAdminFeedback();
-    const { t } = useTranslation();
-    const [hasSessions, setHasSessions] = useState(false);
-    const [lastConsultantOfAgency, setLastConsultantOfAgency] = useState(false);
-    const [force, setForce] = useState(false);
-    const { mutate: deleteConsultant } = useDeleteConsultantOrAgencyAdmin({
-        typeOfUser,
-        onSuccess: () => {
-            message.success({
-                content: t('message.counselor.delete.success'),
-                duration: 3,
-            });
-            onClose();
-        },
-        onError: async (error: Error | Response) => {
-            if (error instanceof Response) {
-                const reason = await extractApiErrorReason(error);
-                switch (reason) {
-                    case X_REASON.CONSULTANT_HAS_ACTIVE_OR_ARCHIVE_SESSIONS:
-                        notification.error({
-                            message: t('message.counselor.delete.error.hasSessions'),
-                        });
-                        setHasSessions(true);
-                        break;
-                    case X_REASON.CONSULTANT_IS_THE_LAST_OF_AGENCY_AND_AGENCY_IS_STILL_ACTIVE:
-                        notification.error({
-                            message: t('message.counselor.delete.error.lastConsultantOfAgency'),
-                        });
-                        setLastConsultantOfAgency(true);
-                        break;
-                    default:
-                        message.error({
-                            content: i18next.t([`message.error.${reason}`, 'message.error.default']) as string,
-                        });
-                }
-            }
-        },
-    });
+/** How a UserService without the immediate deletion answers: it does not serve the route. */
+const isRouteMissing = (error: Error | Response | null) =>
+    error instanceof Response && [403, 404, 405].includes(error.status);
 
-    const onChange = useCallback((e: CheckboxChangeEvent) => {
-        setForce(e.target.checked);
-    }, []);
+const ConsultantDeletion = ({ deleteUserId, immediateDeletion, onClose }: Omit<DeleteUserModalProps, 'typeOfUser'>) => {
+    const { data, error, isFetching, refetch } = useConsultantDeletionPreview(deleteUserId);
 
-    const deleteLabelKey = hasSessions ? 'forceDelete' : 'delete';
-
+    if (!immediateDeletion && isRouteMissing(error)) {
+        return <DelayedDeletion typeOfUser="consultants" deleteUserId={deleteUserId} onClose={onClose} />;
+    }
     return (
-        <Modal
-            titleKey="counselor.modal.headline.delete"
-            icon={<DeleteOutlineOutlinedIcon />}
-            closable={false}
-            cancelLabelKey="btn.cancel.uppercase"
-            // The confirm action is hidden entirely for the last consultant of an
-            // agency (no valid delete), else labelled force/normal delete.
-            okLabelKey={lastConsultantOfAgency ? undefined : deleteLabelKey}
-            confirmDisabled={hasSessions && !force}
-            onConfirm={() => deleteConsultant({ id: deleteUserId, forceDelete: hasSessions })}
+        <ImmediateDeletion
+            consultantId={deleteUserId}
+            preview={error ? undefined : data}
+            isLoading={isFetching}
+            onReload={refetch}
             onClose={onClose}
-        >
-            <p>{t('counselor.modal.text.delete.text')}</p>
-
-            {hasSessions && !lastConsultantOfAgency && (
-                <Checkbox onChange={onChange} checked={force}>
-                    <Text text={t('counselor.modal.text.delete.error.hasSessions')} type="error" />
-                </Checkbox>
-            )}
-
-            {lastConsultantOfAgency && (
-                <Text text={t('counselor.modal.text.delete.error.lastConsultantOfAgency')} type="error" />
-            )}
-        </Modal>
+        />
     );
 };
+
+export const DeleteUserModal = ({ typeOfUser, deleteUserId, immediateDeletion, onClose }: DeleteUserModalProps) =>
+    typeOfUser === 'consultants' ? (
+        <ConsultantDeletion deleteUserId={deleteUserId} immediateDeletion={immediateDeletion} onClose={onClose} />
+    ) : (
+        <DelayedDeletion typeOfUser={typeOfUser} deleteUserId={deleteUserId} onClose={onClose} />
+    );

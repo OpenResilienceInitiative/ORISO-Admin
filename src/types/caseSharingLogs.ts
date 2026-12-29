@@ -1,8 +1,12 @@
 /** The case sharing model a Beratungsstelle starts new cases under (ORISO-Frontend#2494). */
 export type CaseSharingModel = 'CASE_HANDOVER' | 'TEAM_COUNSELLING' | 'NONE';
 
-/** Where the switch was made: the agency settings, or by changing the type of the Beratungsstelle. */
-export type CaseSharingChangeSource = 'AGENCY_SETTINGS' | 'AGENCY_TYPE' | 'AGENCY_CREATED';
+/**
+ * Where the switch was made: the agency settings, or by changing the type of the Beratungsstelle. PARENT_POLICY
+ * is a rule of the Träger or platform that the Beratungsstelle followed; the system writes that entry when it
+ * notices the change (ORISO-UserService#2056).
+ */
+export type CaseSharingChangeSource = 'AGENCY_SETTINGS' | 'AGENCY_TYPE' | 'AGENCY_CREATED' | 'PARENT_POLICY';
 
 export type CaseSharingActorKind = 'PERSON' | 'SYSTEM' | 'UNKNOWN';
 

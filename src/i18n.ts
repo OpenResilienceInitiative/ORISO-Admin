@@ -32,6 +32,23 @@ import sessionPolicyFr from './locales/fr/sessionPolicy.json';
 import sessionPolicyRu from './locales/ru/sessionPolicy.json';
 import sessionPolicyTr from './locales/tr/sessionPolicy.json';
 import sessionPolicyTi from './locales/ti/sessionPolicy.json';
+import { centreLegalBlockLocaleKeys } from './locales/centreLegalBlockKeys';
+import centreLegalBlockInformal from './locales/de@informal/centreLegalBlock.json';
+import centreLegalBlockFr from './locales/fr/centreLegalBlock.json';
+import centreLegalBlockRu from './locales/ru/centreLegalBlock.json';
+import centreLegalBlockTr from './locales/tr/centreLegalBlock.json';
+import centreLegalBlockTi from './locales/ti/centreLegalBlock.json';
+import dpaConfirmationInformal from './locales/de@informal/dpaConfirmation.json';
+import dpaConfirmationFr from './locales/fr/dpaConfirmation.json';
+import dpaConfirmationRu from './locales/ru/dpaConfirmation.json';
+import dpaConfirmationTr from './locales/tr/dpaConfirmation.json';
+import dpaConfirmationTi from './locales/ti/dpaConfirmation.json';
+import { staffDeletionLocaleKeys } from './locales/staffDeletionKeys';
+import staffDeletionInformal from './locales/de@informal/staffDeletion.json';
+import staffDeletionFr from './locales/fr/staffDeletion.json';
+import staffDeletionRu from './locales/ru/staffDeletion.json';
+import staffDeletionTr from './locales/tr/staffDeletion.json';
+import staffDeletionTi from './locales/ti/staffDeletion.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -60,15 +77,24 @@ i18n.use(initReactI18next).init({
                 ...Object.fromEntries(directInviteLocaleKeys.map((key) => [key, translationDe[key]])),
                 // The sign-out card addresses nobody, so the formal German texts serve both forms.
                 ...Object.fromEntries(sessionPolicyLocaleKeys.map((key) => [key, translationDe[key]])),
+                // The deletion card holds the sign-out card, so it must not fall back to English around it.
+                ...Object.fromEntries(
+                    Object.entries(translationDe).filter(([key]) => key.startsWith('globalSettings.deletion.')),
+                ),
                 // Received legal templates (#1024): the Admin legal texts exist only in formal German.
                 // Formal German beats the English fallback for an informal-German Träger admin.
                 ...Object.fromEntries(
                     Object.entries(translationDe).filter(([key]) => key.startsWith('legal.proposal.')),
                 ),
+                ...Object.fromEntries(centreLegalBlockLocaleKeys.map((key) => [key, translationDe[key]])),
+                ...Object.fromEntries(staffDeletionLocaleKeys.map((key) => [key, translationDe[key]])),
                 ...assistant2,
+                ...centreLegalBlockInformal,
                 ...directInviteInformal,
+                ...dpaConfirmationInformal,
                 ...permissionsIntroInformal,
                 ...productTourInformal,
+                ...staffDeletionInformal,
                 ...registrationJourneyTranslations('de@informal'),
             },
         },
@@ -77,8 +103,11 @@ i18n.use(initReactI18next).init({
                 ...assistant3,
                 ...directInviteFr,
                 ...sessionPolicyFr,
+                ...centreLegalBlockFr,
+                ...dpaConfirmationFr,
                 ...permissionsIntroFr,
                 ...productTourFr,
+                ...staffDeletionFr,
                 ...registrationJourneyTranslations('fr'),
             },
         },
@@ -87,8 +116,11 @@ i18n.use(initReactI18next).init({
                 ...assistant4,
                 ...directInviteRu,
                 ...sessionPolicyRu,
+                ...centreLegalBlockRu,
+                ...dpaConfirmationRu,
                 ...permissionsIntroRu,
                 ...productTourRu,
+                ...staffDeletionRu,
                 ...registrationJourneyTranslations('ru'),
             },
         },
@@ -97,8 +129,11 @@ i18n.use(initReactI18next).init({
                 ...assistant5,
                 ...directInviteTr,
                 ...sessionPolicyTr,
+                ...centreLegalBlockTr,
+                ...dpaConfirmationTr,
                 ...permissionsIntroTr,
                 ...productTourTr,
+                ...staffDeletionTr,
                 ...registrationJourneyTranslations('tr'),
             },
         },
@@ -107,8 +142,11 @@ i18n.use(initReactI18next).init({
                 ...assistant6,
                 ...directInviteTi,
                 ...sessionPolicyTi,
+                ...centreLegalBlockTi,
+                ...dpaConfirmationTi,
                 ...permissionsIntroTi,
                 ...productTourTi,
+                ...staffDeletionTi,
                 ...registrationJourneyTranslations('ti'),
             },
         },

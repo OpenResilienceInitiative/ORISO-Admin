@@ -176,7 +176,7 @@ export const GeneralTenantSettings = () => {
                 : Promise.reject(new Error(t('tenants.add.form.subdomain.invalid'))),
     };
 
-    // ----- EDIT MODE: single editable card (migrated to MUI fields) -----
+    // EDIT MODE: single editable card (migrated to MUI fields)
     if (isEditing) {
         return (
             <OrisoMuiThemeProvider>
@@ -220,7 +220,7 @@ export const GeneralTenantSettings = () => {
         );
     }
 
-    // ----- CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form -----
+    // CREATE MODE: one tile with the Träger's parts and the first admin as panels, in a single antd Form
     return (
         <OrisoMuiThemeProvider>
             <Form form={form} onFinish={handleSave} layout="vertical">

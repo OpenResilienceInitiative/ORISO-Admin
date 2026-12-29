@@ -152,6 +152,15 @@ describe('caseSharingRow', () => {
         });
     });
 
+    it('names a rule of the Träger or platform as the source, written by the system', () => {
+        expect(
+            caseSharingRow({ ...SHARING, changedBy: null, changedByKind: 'SYSTEM', source: 'PARENT_POLICY' }, t),
+        ).toMatchObject({
+            actor: 'logs.values.system',
+            badge: { label: 'caseSharingLogs.source.PARENT_POLICY', tone: 'pending' },
+        });
+    });
+
     it('says "System" for a system change and "Unbekannt" for a person without name', () => {
         expect(caseSharingRow({ ...SHARING, changedBy: null, changedByKind: 'SYSTEM' }, t).actor).toBe(
             'logs.values.system',

@@ -4,6 +4,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { InviteRole, TopicPermission } from '../inviteModel';
 import type { AccountInviteDTO } from '../../../api/accountInvites/accountInvites';
+import type { DpaConfirmationState } from '../../../api/accountInvites/dpaConfirmations';
 import { IconButton } from '../../../components/IconButton';
 import { InviteProgressBoard } from './InviteProgressBoard';
 
@@ -729,6 +730,86 @@ export const TraegerDatedTracker: Story = {
     },
 };
 
+/* Confirmation of the contract documents (ORISO-Admin#1624) */
+
+const FORWARDED = tenantInvite({
+    firstName: 'Sabine',
+    lastName: 'Keller',
+    recipientEmail: 'sabine.keller@caritas-passau.example.org',
+    inviteStatus: 'ACCEPTED',
+    acceptedAt: '2026-09-25T12:30:00Z',
+    accessGateStatus: 'READY',
+    twoFactorStatus: 'ACTIVE',
+    progressPhase: 'DONE',
+    dpaForwardedAt: '2026-09-25T12:45:00Z',
+    dpaSignedAt: '2026-09-26T08:00:00Z',
+});
+
+const confirmationStory = (state: DpaConfirmationState): Pick<Story, 'globals' | 'args'> => ({
+    globals: { viewport: { value: 'desktop', isRotated: false } },
+    args: {
+        viewerScope: 'platform',
+        invites: [FORWARDED],
+        onDpaConfirmationOpen: fn(),
+        dpaConfirmations: {
+            [FORWARDED.id]: {
+                id: 5,
+                tenantId: FORWARDED.tenantId ?? 0,
+                state,
+                recipientEmail: FORWARDED.recipientEmail,
+                sentAt: state === 'SENT' ? '2026-09-26T08:01:00Z' : null,
+            },
+        },
+    },
+});
+
+export const ConfirmationSent: Story = {
+    ...confirmationStory('SENT'),
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText(/^(Bestätigung gesendet|Confirmation sent)$/)).toBeVisible();
+        await expect(canvas.queryByRole('button', { name: /Bestätigung|Confirmation/ })).toBeNull();
+    },
+};
+
+export const ConfirmationPending: Story = {
+    ...confirmationStory('PENDING'),
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText(/^(Bestätigung unterwegs|Confirmation on its way)$/)).toBeVisible();
+    },
+};
+
+/** The first measurement swaps the wide row for the compact one; a click during the swap hits a removed button. */
+const compactLayout = (canvasElement: HTMLElement) =>
+    waitFor(() => expect(canvasElement.querySelector('[data-layout="compact"]')).not.toBeNull());
+
+export const ConfirmationHeldAddressChanged: Story = {
+    ...confirmationStory('HELD_ADDRESS_CHANGED'),
+    play: async ({ canvas, canvasElement, args }) => {
+        await compactLayout(canvasElement);
+        await userEvent.click(canvas.getByRole('button', { name: /Adresse geändert|address changed/ }));
+        await expect(args.onDpaConfirmationOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
+    },
+};
+
+export const ConfirmationHeldDeliveryUnclear: Story = {
+    ...confirmationStory('HELD_DELIVERY_UNCLEAR'),
+    play: async ({ canvas, canvasElement, args }) => {
+        await compactLayout(canvasElement);
+        await userEvent.click(canvas.getByRole('button', { name: /Versand unklar|delivery unclear/ }));
+        await expect(args.onDpaConfirmationOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
+    },
+};
+
+/** The Träger admin signed directly: no forwarding step, nothing to wait for, no confirmation chip. */
+export const SelfSignedWithoutForwarding: Story = {
+    globals: { viewport: { value: 'desktop', isRotated: false } },
+    args: { viewerScope: 'platform', invites: [{ ...FORWARDED, dpaForwardedAt: null }], dpaConfirmations: {} },
+    play: async ({ canvas }) => {
+        await expect(canvas.queryByText(/weitergeleitet|Weiterleitung|forwarded|forwarding/i)).toBeNull();
+        await expect(canvas.queryByText(/^(Bestätigung|Confirmation)/)).toBeNull();
+    },
+};
+
 /* The chip reads the account's roles from the list, so „+ BST-Admin" survives a reload. */
 export const RoleChipAfterReload: Story = {
     globals: { viewport: { value: 'desktop', isRotated: false } },
@@ -745,7 +826,7 @@ export const RoleChipAfterReload: Story = {
     },
 };
 
-/* ── Card layouts (toolbar slots, wide vs. compact reflow, short list) ─────── */
+/* Card layouts (toolbar slots, wide vs. compact reflow, short list) */
 
 const MoreIcon = () => (
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>

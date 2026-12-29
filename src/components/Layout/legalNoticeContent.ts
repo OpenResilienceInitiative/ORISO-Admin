@@ -10,7 +10,7 @@ export interface LegalNoticeContent {
 }
 
 /**
- * ============================ WIRING SEAM (#594.15b) ============================
+ * WIRING SEAM (#594.15b)
  *
  * The footer's Imprint and Privacy entries used to be dead — antd items with a
  * label and a placeholder key, no handler at all. They now open a dialog, and
@@ -30,7 +30,6 @@ export interface LegalNoticeContent {
  * ...and render the stored HTML through the shared read-only reader
  * (`DpaLegalReader`) instead of the paragraph list, so a long legal text keeps
  * its chapter navigation. The dialog already sizes for that.
- * ==============================================================================
  */
 export const useLegalNoticeContent = (kind: LegalNoticeKind): LegalNoticeContent => {
     const { t } = useTranslation();
