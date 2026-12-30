@@ -23,6 +23,9 @@ import {
 } from '../../../api/serviceNotices/serviceNotices';
 import { Notify } from '../../../components/Notify';
 import { HintText } from '../../../components/HintText';
+import { useFailedSubmit } from '../../../hooks/useFailedSubmit';
+import { requiredLabel } from '../../../utils/formRules';
+import { endAfterStartRule, httpsUrlRules, notInPastRule } from '../../../utils/formatRules';
 
 type DraftForm = ServiceNoticeDraftInput & { campaignKey: string };
 
@@ -31,6 +34,7 @@ export const ServiceNoticesPage = () => {
     const { isSuperAdmin, isTechnicalAccount, tokenUnreadable } = useUserRoles();
     const allowed = isSuperAdmin && !isTechnicalAccount && !tokenUnreadable;
     const [form] = Form.useForm<DraftForm>();
+    const onFinishFailed = useFailedSubmit();
     const [draft, setDraft] = useState<ServiceNoticeDraft | null>(null);
     // The reference that was just saved. Opening an existing draft loads it too, but nothing was saved then.
     const [savedReference, setSavedReference] = useState<string | null>(null);
@@ -38,6 +42,9 @@ export const ServiceNoticesPage = () => {
     const [operationError, setOperationError] = useState<string | null>(null);
     const { save, open, preview } = useServiceNoticeDraft(draft?.campaignKey ?? null, variant, allowed);
     const busy = save.isPending || open.isPending;
+    // What is already saved under the reference in the form stays saveable.
+    const reference = Form.useWatch('campaignKey', form);
+    const stored = draft && draft.campaignKey === reference ? draft : undefined;
 
     const applyDraft = (saved: ServiceNoticeDraft) => {
         setDraft(saved);
@@ -110,11 +117,13 @@ export const ServiceNoticesPage = () => {
                         form={form}
                         layout="vertical"
                         onFinish={onSave}
+                        onFinishFailed={onFinishFailed}
                         disabled={busy}
                         initialValues={{ statusUrl: '', campaignKey: '' }}
                     >
                         <MuiFormField
                             name="campaignKey"
+                            required
                             label={t('serviceNotices.reference')}
                             rules={[
                                 { required: true, message: t('serviceNotices.required') },
@@ -126,43 +135,52 @@ export const ServiceNoticesPage = () => {
                         />
                         <MuiFormField
                             name="maintenanceDate"
+                            required
                             type="date"
                             label={t('serviceNotices.date')}
-                            rules={[{ required: true, message: t('serviceNotices.required') }]}
+                            rules={[
+                                { required: true, message: t('serviceNotices.required') },
+                                notInPastRule(t, { stored: stored?.maintenanceDate }),
+                            ]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography component="label" htmlFor="service-notice-start">
-                                    {t('serviceNotices.start')}
+                                <Typography component="label" htmlFor="maintenanceStart">
+                                    {requiredLabel(t('serviceNotices.start'), true)}
                                 </Typography>
                                 <MuiFormField
                                     name="maintenanceStart"
-                                    id="service-notice-start"
+                                    required
                                     type="time"
                                     inputProps={{ step: 60 }}
                                     rules={[{ required: true, message: t('serviceNotices.required') }]}
                                 />
                             </Stack>
                             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
-                                <Typography component="label" htmlFor="service-notice-end">
-                                    {t('serviceNotices.end')}
+                                <Typography component="label" htmlFor="maintenanceEnd">
+                                    {requiredLabel(t('serviceNotices.end'), true)}
                                 </Typography>
                                 <MuiFormField
                                     name="maintenanceEnd"
-                                    id="service-notice-end"
+                                    required
                                     type="time"
+                                    dependencies={['maintenanceStart']}
                                     inputProps={{ step: 60 }}
-                                    rules={[{ required: true, message: t('serviceNotices.required') }]}
+                                    rules={[
+                                        { required: true, message: t('serviceNotices.required') },
+                                        endAfterStartRule(t, 'maintenanceStart'),
+                                    ]}
                                 />
                             </Stack>
                         </Stack>
                         <MuiFormField
                             name="statusUrl"
+                            required
                             type="url"
                             label={t('serviceNotices.statusUrl')}
                             rules={[
                                 { required: true, message: t('serviceNotices.required') },
-                                { pattern: /^https:\/\//, message: t('serviceNotices.httpsRequired') },
+                                ...httpsUrlRules(t, { stored: stored?.statusUrl }),
                             ]}
                         />
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>

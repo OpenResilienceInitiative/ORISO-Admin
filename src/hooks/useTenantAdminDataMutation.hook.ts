@@ -14,6 +14,7 @@ import { PUBLIC_TENANT_DATA_KEY } from './usePublicTenantData.hook';
 import { TENANT_DATA_KEY } from './useTenantData.hook';
 
 import { UnconfirmedFormSaveError } from '../utils/UnconfirmedFormSaveError';
+import { saveFailureKey } from '../utils/saveFailure';
 
 interface TenantAdminDataOptions
     extends UseMutationOptions<Partial<TenantAdminData>, unknown, Partial<TenantAdminData>> {
@@ -106,7 +107,7 @@ export const useTenantAdminDataMutation = ({
                 message: t(
                     error instanceof UnconfirmedFormSaveError
                         ? 'message.error.tenantSettingsOutcomeUnknown'
-                        : 'message.error.default',
+                        : saveFailureKey(error),
                 ),
             });
             if (error instanceof UnconfirmedFormSaveError) {

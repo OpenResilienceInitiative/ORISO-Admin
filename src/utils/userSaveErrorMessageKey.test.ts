@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import { X_REASON } from '../api/fetchData';
-import { resolveUserSaveErrorMessageKey } from './userSaveErrorMessageKey';
+import { resolveUserSaveErrorMessageKey, resolveUserSaveFieldError } from './userSaveErrorMessageKey';
 
 const allowed = { canReassignExistingEmail: true };
 const notAllowed = { canReassignExistingEmail: false };
@@ -37,5 +37,27 @@ describe('resolveUserSaveErrorMessageKey', () => {
             const translations = localeKeys(locale);
             keys.forEach((key) => expect(translations[key], `${key} missing in ${locale}`).toBeTruthy());
         });
+    });
+});
+
+describe('resolveUserSaveFieldError', () => {
+    it.each([
+        ['EMAIL_NOT_AVAILABLE', 'email'],
+        ['EMAIL_NOT_VALID', 'email'],
+        ['USERNAME_NOT_AVAILABLE', 'username'],
+        ['USERNAME_IN_DELETION', 'username'],
+        ['USERNAME_NOT_VALID', 'username'],
+        ['PASSWORD_NOT_VALID', 'password'],
+        ['MISSING_ABSENCE_MESSAGE_FOR_ABSENT_USER', 'absenceMessage'],
+        ['SUBDOMAIN_NOT_UNIQUE', 'subdomain'],
+        ['SUBDOMAIN_INVALID', 'subdomain'],
+    ])('puts %s on the %s field with copy in de and en', (reason, field) => {
+        const result = resolveUserSaveFieldError(reason, allowed);
+        expect(result?.field).toBe(field);
+        ['en', 'de'].forEach((locale) => expect(localeKeys(locale)[result!.messageKey]).toBeTruthy());
+    });
+
+    it.each([['NUMBER_OF_LICENSES_EXCEEDED'], ['SOMETHING_ELSE'], [null]])('names no field for %s', (reason) => {
+        expect(resolveUserSaveFieldError(reason, allowed)).toBeNull();
     });
 });

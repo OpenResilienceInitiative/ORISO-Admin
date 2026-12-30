@@ -121,7 +121,7 @@ describe('ThemeEditorModal phones', () => {
         const [stored, draft] = mocks();
         expect(token(draft, '--m3-primary')).toBe('#a5000a');
 
-        typeHex('theme.builder.accentDarkColor', '#00639B');
+        typeHex('theme.builder.accentDarkColor *', '#00639B');
         act(() => vi.advanceTimersByTime(100));
         expect(token(draft, '--m3-primary')).toBe('#a5000a');
         act(() => vi.advanceTimersByTime(400));
@@ -140,7 +140,7 @@ describe('ThemeEditorModal phones', () => {
         vi.useFakeTimers();
         renderModal({ accentDark: '#a5000a', accentLight: '#ffe2de' });
 
-        typeHex('theme.builder.accentDarkColor', '#006');
+        typeHex('theme.builder.accentDarkColor *', '#006');
         act(() => vi.advanceTimersByTime(400));
 
         expect(token(mocks()[1], '--m3-primary')).toBe('#000066');
@@ -152,7 +152,7 @@ describe('ThemeEditorModal phones', () => {
         vi.useFakeTimers();
         renderModal({ accentDark: '#a5000a', accentLight: '#ffe2de' });
 
-        typeHex('theme.builder.accentDarkColor', '#00');
+        typeHex('theme.builder.accentDarkColor *', '#00');
         typeHex('theme.builder.accentLightColor', '#123456');
         act(() => vi.advanceTimersByTime(400));
 

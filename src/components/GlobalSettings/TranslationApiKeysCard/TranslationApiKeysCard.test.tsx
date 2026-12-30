@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TranslationApiKeysCard } from './index';
 import m3ButtonStyles from '../../M3Button/styles.module.scss';
@@ -132,5 +132,29 @@ describe('TranslationApiKeysCard', () => {
             expect(testButton('openrouter')).toBeEnabled();
             expect(testButton('mistral')).toBeDisabled();
         });
+    });
+});
+
+describe('TranslationApiKeysCard while a save is running', () => {
+    it('keeps a key typed after the one being saved', async () => {
+        const user = userEvent.setup({ delay: null });
+        let finish!: () => void;
+        const onSave = vi.fn(
+            () =>
+                new Promise<void>((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        render(<TranslationApiKeysCard keys={{}} onSave={onSave} />);
+        const [input] = screen.getAllByLabelText('legal.translation.settings.newKey');
+
+        await user.type(input, 'sk-first');
+        await user.click(screen.getAllByRole('button', { name: saveButtonName })[0]);
+        await user.clear(input);
+        await user.type(input, 'sk-second');
+        await act(async () => finish());
+
+        // A reset remounts the field, so look it up again.
+        expect(screen.getAllByLabelText('legal.translation.settings.newKey')[0]).toHaveValue('sk-second');
     });
 });

@@ -12,16 +12,21 @@ import { OnboardingPageHeader } from '../../components/OnboardingDesign/Onboardi
 import { confirmAdminPasswordReset } from '../../api/passwordReset/passwordReset';
 import { validatePasswordCriteria } from '../../utils/validateInputValue';
 import routePathNames from '../../appConfig';
+import { FETCH_ERRORS } from '../../api/fetchData';
+import { resolveUserSaveFieldError } from '../../utils/userSaveErrorMessageKey';
 import { Notify } from '../../components/Notify';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 export const PasswordResetConfirmForm = ({ tokenOverride }: { tokenOverride?: string }) => {
     const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const token = tokenOverride === undefined ? searchParams.get('token')?.trim() || '' : tokenOverride.trim();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
     const watchedPassword = Form.useWatch('newPassword', form) ?? '';
     const [loading, setLoading] = useState(false);
-    const [failed, setFailed] = useState(false);
+    // The i18n key of what went wrong, when it is not about the password field.
+    const [failureKey, setFailureKey] = useState<string | null>(null);
     const [succeeded, setSucceeded] = useState(false);
     const requestNewLink = (
         <Link to={routePathNames.passwordReset} className="forgotPW">
@@ -31,12 +36,21 @@ export const PasswordResetConfirmForm = ({ tokenOverride }: { tokenOverride?: st
 
     const onFinish = async ({ newPassword }: { newPassword: string }) => {
         setLoading(true);
-        setFailed(false);
+        setFailureKey(null);
         try {
             await confirmAdminPasswordReset(token, newPassword);
             setSucceeded(true);
-        } catch {
-            setFailed(true);
+        } catch (error) {
+            // UserService: 400 with X-Reason = the password was refused and the link still works;
+            // a bare 400 = the link is used up or expired.
+            const status = error instanceof Response ? error.status : undefined;
+            const reason = error instanceof Response ? error.headers.get(FETCH_ERRORS.X_REASON) : null;
+            const refused = resolveUserSaveFieldError(reason, { canReassignExistingEmail: true });
+            if (refused?.field === 'password') {
+                form.setFields([{ name: 'newPassword', errors: [t(refused.messageKey)] }]);
+            } else {
+                setFailureKey(status === 400 ? 'passwordReset.linkRejected' : 'passwordReset.confirmError');
+            }
         } finally {
             setLoading(false);
         }
@@ -73,7 +87,14 @@ export const PasswordResetConfirmForm = ({ tokenOverride }: { tokenOverride?: st
 
     return (
         <div className="loginForm">
-            <Form className="passwordResetForm" form={form} onFinish={onFinish} layout="vertical" requiredMark={false}>
+            <Form
+                className="passwordResetForm"
+                form={form}
+                onFinish={onFinish}
+                onFinishFailed={onFinishFailed}
+                layout="vertical"
+                requiredMark={false}
+            >
                 <OnboardingPageHeader
                     lead={<OnboardingLeadArt variant="refresh" />}
                     title={t('passwordReset.confirmTitle')}
@@ -112,10 +133,10 @@ export const PasswordResetConfirmForm = ({ tokenOverride }: { tokenOverride?: st
                 >
                     <LocalizedPasswordInput label={t('passwordReset.repeatPassword')} />
                 </Form.Item>
-                {failed && (
+                {failureKey && (
                     <>
                         <Notify title={t('notify.title.passwordReset')} severity="error">
-                            {t('passwordReset.confirmError')}
+                            {t(failureKey)}
                         </Notify>
                         {requestNewLink}
                     </>

@@ -59,3 +59,39 @@ describe('focusFirstInvalidField', () => {
         expect(focusFirstInvalidField([], 'onboarding')).toBe(false);
     });
 });
+
+describe('focusFirstInvalidField retries', () => {
+    const hidden = `<button id="other">x</button><div data-field-language="en"><input id="name" /></div>`;
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+        vi.useRealTimers();
+        document.body.innerHTML = '';
+    });
+
+    it('does not take the focus back once the person has moved on', () => {
+        document.body.innerHTML = hidden;
+        const field = document.getElementById('name')!;
+        // As long as the language is switched away, the browser refuses the focus.
+        const focus = vi.spyOn(field, 'focus').mockImplementation(() => undefined);
+        focusFirstInvalidField([{ name: ['name'] }]);
+
+        document.getElementById('other')!.focus();
+        focus.mockRestore();
+        vi.runAllTimers();
+
+        expect(document.activeElement).toBe(document.getElementById('other'));
+    });
+
+    it('still reaches a field that is shown a moment later', () => {
+        document.body.innerHTML = hidden;
+        const field = document.getElementById('name')!;
+        const focus = vi.spyOn(field, 'focus').mockImplementation(() => undefined);
+        focusFirstInvalidField([{ name: ['name'] }]);
+
+        focus.mockRestore();
+        vi.runAllTimers();
+
+        expect(document.activeElement).toBe(field);
+    });
+});

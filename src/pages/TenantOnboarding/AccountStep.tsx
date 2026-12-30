@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Form } from 'antd';
 import type { Rule } from 'antd/es/form';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -16,6 +17,9 @@ import {
 import styles from './styles.module.scss';
 import { Notify } from '../../components/Notify';
 import { HintText } from '../../components/HintText';
+import type { ServerFieldError } from '../../utils/userSaveErrorMessageKey';
+import { focusFirstInvalidField } from '../../utils/formErrorNavigation';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 const PASSWORD_REJECTION_KEYS: Record<AccountSetupPasswordRejection, string> = {
     UNCHANGED: 'accountSetup.passwordUnchanged',
@@ -29,6 +33,8 @@ interface AccountStepProps {
     showRegistrationError: boolean;
     /** Set when the server refused the chosen password; the link stays usable. */
     passwordRejection?: AccountSetupPasswordRejection | null;
+    /** One value the server refused; the password one is shown on its field. */
+    fieldError?: ServerFieldError | null;
     /** Existing identity: choose a password, without registering an account. */
     existingAccountSetup?: boolean;
     /** Other roles reuse their existing credential policy, rather than inheriting the tenant rule. */
@@ -61,6 +67,7 @@ export const AccountStep = ({
     busy,
     showRegistrationError,
     passwordRejection = null,
+    fieldError = null,
     existingAccountSetup = false,
     passwordRules,
     flow,
@@ -70,6 +77,13 @@ export const AccountStep = ({
     const { t } = useTranslation();
     const [form] = Form.useForm<{ password: string; repeatPassword: string }>();
     const password = Form.useWatch('password', form) ?? '';
+    const onFinishFailed = useFailedSubmit({ messageKey: 'form.errors.notSent' });
+    useEffect(() => {
+        if (fieldError?.field === 'password') {
+            form.setFields([{ name: 'password', errors: [t(fieldError.messageKey)] }]);
+            focusFirstInvalidField([{ name: ['password'] }]);
+        }
+    }, [fieldError, form, t]);
     const invitationDescriptionKey = invite.joinsExistingTenant
         ? 'tenantOnboarding.account.joinDescription'
         : 'tenantOnboarding.account.description';
@@ -87,7 +101,13 @@ export const AccountStep = ({
     }
 
     return (
-        <Form form={form} layout="vertical" requiredMark={false} onFinish={({ password: next }) => onSubmit(next)}>
+        <Form
+            form={form}
+            layout="vertical"
+            requiredMark={false}
+            onFinish={({ password: next }) => onSubmit(next)}
+            onFinishFailed={onFinishFailed}
+        >
             <OnboardingPageHeader
                 lead={lead}
                 title={t(titleKey)}
@@ -138,6 +158,11 @@ export const AccountStep = ({
                     <LocalizedPasswordInput label={t('tenantOnboarding.account.repeatPassword')} />
                 </Form.Item>
             </div>
+            {fieldError && fieldError.field !== 'password' && (
+                <Notify title={t('notify.title.onboarding')} severity="error">
+                    {t(fieldError.messageKey)}
+                </Notify>
+            )}
             {showRegistrationError && (
                 <Notify title={t('notify.title.onboarding')} severity="error">
                     {t(

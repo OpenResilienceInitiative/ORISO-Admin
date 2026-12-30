@@ -539,14 +539,17 @@ describe('403 role surfacing on resend and bulk send (UserService#1006)', () => 
         return within(row).getByRole('button', { name: 'Erinnerung erneut senden' });
     };
 
-    it('shows the backend message when a resend is answered 403', { timeout: 90_000 }, async () => {
+    it('explains a resend 403 in translated words, not the backend message', { timeout: 90_000 }, async () => {
         mocks.resendAccountInvite.mockRejectedValue(forbiddenWithMessage());
         await renderCounsellorTab();
         const user = userEvent.setup();
 
         await user.click(await rowResendButton('person22@example.org'));
 
-        expect(await screen.findByText('Only platform admins can create administrative accounts')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Ihre Rolle ist nicht berechtigt, Berater:innen einzuladen.'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Only platform admins can create administrative accounts')).not.toBeInTheDocument();
         expect(screen.queryByText('Die Einladung konnte nicht erneut gesendet werden.')).not.toBeInTheDocument();
     });
 
@@ -589,7 +592,7 @@ describe('403 role surfacing on resend and bulk send (UserService#1006)', () => 
         // A 403 is that invite's own (its unit may be foreign), so the next row still goes out.
         await waitFor(() => expect(mocks.resendAccountInvite).toHaveBeenCalledTimes(1));
         expect(mocks.sendAccountInvite).toHaveBeenCalledTimes(1);
-        const roleToasts = await screen.findAllByText('Only platform admins can create administrative accounts');
+        const roleToasts = await screen.findAllByText('Ihre Rolle ist nicht berechtigt, Berater:innen einzuladen.');
         expect(roleToasts).toHaveLength(1);
         // The count summary stays — the cause toast comes ON TOP of it.
         expect(

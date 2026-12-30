@@ -12,3 +12,8 @@
     align-items: center;
     justify-content: space-between;
 }
+
+/* Grouping only, for finding a language's field; it takes no part in the layout. */
+.languageFields {
+    display: contents;
+}

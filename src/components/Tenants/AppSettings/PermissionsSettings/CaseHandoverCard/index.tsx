@@ -27,6 +27,7 @@ import {
     protectPlaceholders,
     restorePlaceholders,
     TEMPLATE_SOURCE_LANGUAGE,
+    MIN_ACCESS_DURATION_MINUTES,
 } from './caseHandoverCardUtils';
 import { CaseHandoverCardView } from './CaseHandoverCardView';
 import { translateLegalTexts } from '../../../../../api/tenant/translation';
@@ -174,8 +175,19 @@ export const CaseHandoverCard = ({
     );
 
     const handleMaxAccessDurationChange = useCallback(
-        (code: string, minutes: number) => persist(applyMaxAccessDuration(policies, code, minutes)),
-        [persist, policies],
+        (code: string, minutes: number) => {
+            // A typed value under the minimum is not saved as something else without a word.
+            if (minutes < MIN_ACCESS_DURATION_MINUTES) {
+                snackbar.error({
+                    message: t('tenants.permissions.card.caseHandover.durationTooShort', {
+                        min: MIN_ACCESS_DURATION_MINUTES,
+                    }),
+                });
+                return;
+            }
+            persist(applyMaxAccessDuration(policies, code, minutes));
+        },
+        [persist, policies, t],
     );
 
     return (

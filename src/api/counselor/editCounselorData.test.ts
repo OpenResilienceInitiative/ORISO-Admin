@@ -6,6 +6,8 @@ import { CounselorData } from '../../types/counselor';
 vi.mock('../fetchData', () => ({
     FETCH_ERRORS: {
         CATCH_ALL: 'CATCH_ALL',
+        BAD_REQUEST_WITH_RESPONSE: 'BAD_REQUEST_WITH_RESPONSE',
+        CONFLICT_WITH_RESPONSE: 'CONFLICT_WITH_RESPONSE',
     },
     FETCH_METHODS: { PUT: 'PUT' },
     fetchData: vi.fn(),
@@ -223,5 +225,17 @@ describe('editCounselorData', () => {
 
         const body = vi.mocked(fetchData).mock.calls[0][0].bodyData as string;
         expect(body).not.toContain('absenceMessage');
+    });
+});
+
+describe('editCounselorData refusals', () => {
+    it('hands 400 and 409 to the form instead of the global toast', async () => {
+        vi.mocked(fetchData).mockResolvedValue({ status: 200, json: async () => ({}) });
+        await editCounselorData('1', { ...baseFormData } as unknown as CounselorData);
+        expect(vi.mocked(fetchData).mock.calls.at(-1)?.[0].responseHandling).toEqual([
+            'BAD_REQUEST_WITH_RESPONSE',
+            'CONFLICT_WITH_RESPONSE',
+            'CATCH_ALL',
+        ]);
     });
 });

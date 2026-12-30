@@ -26,7 +26,7 @@ describe('sendGlobalSmtpTestEmail', () => {
         expect(await request.json()).toEqual({ recipientEmail: 'recipient@example.org' });
     });
 
-    it.each([400, 502])('retains the safe backend message on %i without a duplicate global toast', async (status) => {
+    it.each([400, 502])('never shows the backend message on %i and raises no global toast', async (status) => {
         const backendMessage =
             status === 400 ? 'EMAIL_BRANDING_NAME is missing' : 'Platform SMTP Admin Settings are unavailable';
         vi.stubGlobal(
@@ -42,7 +42,7 @@ describe('sendGlobalSmtpTestEmail', () => {
         const error = await sendGlobalSmtpTestEmail({ recipientEmail: 'recipient@example.org' }).catch(
             (failure) => failure,
         );
-        expect(await extractApiErrorMessage(error)).toBe(backendMessage);
+        expect(String(await extractApiErrorMessage(error))).not.toContain(backendMessage);
         expect(globalToast).not.toHaveBeenCalled();
     });
 });

@@ -138,7 +138,12 @@ const FloatingLabelInputControl = ({
                     value={currentValue}
                     disabled={isDisabled}
                     aria-invalid={hasError || undefined}
-                    aria-describedby={supportingText ? supportingTextId : undefined}
+                    aria-describedby={
+                        // Keeps antd's pointer to the error text below the field.
+                        [inputProps['aria-describedby'], supportingText && supportingTextId]
+                            .filter(Boolean)
+                            .join(' ') || undefined
+                    }
                     onBlur={handleBlur}
                     onChange={handleChange}
                     onFocus={handleFocus}

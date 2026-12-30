@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { ContactSettings } from './index';
 
@@ -45,5 +46,37 @@ describe('ContactSettings — inherited Träger DPO', () => {
         renderCard({ dataProtectionResponsibleEntity: 'AGENCY_RESPONSIBLE' }, null);
 
         expect(screen.queryByTestId('agency-inherited-dpo')).toBeNull();
+    });
+});
+
+describe('ContactSettings — a postcode saved before the five-digit rule', () => {
+    it('does not block a change of another field', async () => {
+        const user = userEvent.setup();
+        const onSave = vi.fn();
+        const contact = {
+            nameAndLegalForm: 'Anna Agentur',
+            postcode: '1O115',
+            city: 'Berlin',
+            phoneNumber: '030 1',
+            email: 'a@example.org',
+        };
+        const dataProtection = {
+            dataProtectionResponsibleEntity: 'DATA_PROTECTION_OFFICER',
+            dataProtectionOfficerContact: contact,
+        };
+        render(
+            <ContactSettings
+                initialValues={{ dataProtection }}
+                type="DATA_PROTECTION_OFFICER"
+                onSave={onSave}
+                traegerDpo={null}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: 'edit' }));
+        await user.type(screen.getByDisplayValue('030 1'), '2');
+        await user.click(screen.getByRole('button', { name: 'card.edit.save' }));
+
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
     });
 });

@@ -22,13 +22,15 @@ import { getDomain } from '../../../utils/getDomain';
 import { useUserPermissions } from '../../../hooks/useUserPermission';
 import { PermissionAction } from '../../../enums/PermissionAction';
 import { Resource } from '../../../enums/Resource';
-import { extractApiErrorMessage } from '../../../utils/extractApiErrorMessage';
+import { createUserSaveErrorHandler } from '../../../utils/userSaveErrorHandler';
+import { showServerFieldError } from '../../../utils/showServerFieldError';
 import { GrantConsultantIdentityModal } from '../../../components/GrantConsultantIdentityModal';
 import { canGrantConsultantIdentity } from '../../../utils/canGrantConsultantIdentity';
 import { CounselorData } from '../../../types/counselor';
 import { TypeOfUser } from '../../../enums/TypeOfUser';
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { AdminContactEmailField } from '../AdminContact';
+import { useFailedSubmit } from '../../../hooks/useFailedSubmit';
 
 const TenantAdminEditor = () => {
     const { search, pathname } = useLocation();
@@ -48,6 +50,7 @@ const TenantAdminEditor = () => {
     const { can } = useUserPermissions();
     const navigate = useNavigate();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit();
     const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const isEditing = id !== 'add';
@@ -93,12 +96,12 @@ const TenantAdminEditor = () => {
                 message: t(`${labelScope}.message.${isEditing ? 'update' : 'add'}`),
             });
         },
-        onError: async (error) => {
-            const content = await extractApiErrorMessage(error);
-            snackbar.error({
-                message: content,
-            });
-        },
+        onError: createUserSaveErrorHandler({
+            t,
+            notifyError: (message) => snackbar.error({ message }),
+            canReassignExistingEmail: true,
+            showFieldError: (field, message) => showServerFieldError(form, field, message, t),
+        }),
     });
 
     const onSave = useCallback(
@@ -171,6 +174,7 @@ const TenantAdminEditor = () => {
                     layout="vertical"
                     form={form}
                     onFinish={onSave}
+                    onFinishFailed={onFinishFailed}
                     initialValues={{ tenantId, ...data }}
                 >
                     <Row gutter={[24, 24]} data-tour-target="user-form">
@@ -230,6 +234,7 @@ const TenantAdminEditor = () => {
                                 <Card titleKey="tenantAdmins.card.tenantTitle">
                                     <MuiSelectField
                                         name="tenantId"
+                                        label="tenantAdmins.form.tenant"
                                         placeholder="tenantAdmins.form.tenant"
                                         required
                                         disabled={isReadOnly || lockTenantToOwn || !canWrite}

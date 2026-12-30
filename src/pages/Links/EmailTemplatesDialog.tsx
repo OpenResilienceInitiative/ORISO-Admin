@@ -362,8 +362,15 @@ export const EmailTemplatesDialog = ({
         [kindTemplates],
     );
 
-    const draftComplete =
-        draftMeta.name.trim().length > 0 && draftValues.subject.trim().length > 0 && draftValues.body.trim().length > 0;
+    // Only the fields that are still empty, so the hint says what to fill in.
+    const missingDraftFields = (
+        [
+            ['links.templates.field.name', 'Vorlagenname', draftMeta.name],
+            ['links.templates.field.subject', 'Betreff', draftValues.subject],
+            ['links.templates.field.body', 'Inhalt', draftValues.body],
+        ] as const
+    ).filter(([, , value]) => !value.trim());
+    const draftComplete = missingDraftFields.length === 0;
 
     const persistDraft = useCallback(async () => {
         if (!draftComplete || submitting) {
@@ -670,10 +677,9 @@ export const EmailTemplatesDialog = ({
                 </div>
                 {!draftComplete && (
                     <p className={styles.saveHint} id={saveHintId} role="status">
-                        {t(
-                            'links.templates.saveIncomplete',
-                            'Vorlagenname, Betreff und Inhalt ausfüllen, um zu speichern.',
-                        )}
+                        {t('links.templates.saveMissing', 'Zum Speichern fehlt noch: {{fields}}.', {
+                            fields: missingDraftFields.map(([key, fallback]) => t(key, fallback)).join(', '),
+                        })}
                     </p>
                 )}
             </div>

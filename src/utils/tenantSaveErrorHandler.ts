@@ -1,4 +1,5 @@
 import { FETCH_ERRORS, X_REASON } from '../api/fetchData';
+import { saveFailureKey } from './saveFailure';
 
 /**
  * The refusals that are about the subdomain field, and the copy each one shows.
@@ -42,5 +43,5 @@ export const createTenantSaveErrorHandler =
             return;
         }
 
-        notifyError(t(messageKey ?? 'message.error.default'));
+        notifyError(t(messageKey ?? saveFailureKey(error)));
     };

@@ -79,6 +79,8 @@ export interface AgencyData {
     topicIds?: { value: string; label: string } | Array<{ value: string; label: string }> | string[];
     consultantIds?: Array<{ value: string; label: string }> | string[];
     consultantAssignmentFailed?: boolean;
+    /** The centre was created, but its postcode ranges were not saved. */
+    postCodeRangesFailed?: boolean;
     demographics?: AgencyDemographicsData;
     description: string;
     offline: boolean;

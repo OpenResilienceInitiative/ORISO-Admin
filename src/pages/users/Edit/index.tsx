@@ -42,6 +42,7 @@ import { ADMIN_REMARKS_ROLES } from '../../../utils/adminRemarksRoles';
 import { parseUserAuthInfo } from '../../../utils/parseUserAuthInfo';
 import { searchTenantData } from '../../../api/tenant/searchTenantData';
 import { getSingleTenantData } from '../../../api/tenant/getSingleTenantData';
+import { showServerFieldError } from '../../../utils/showServerFieldError';
 import { createUserSaveErrorHandler } from '../../../utils/userSaveErrorHandler';
 import { CounselorData } from '../../../types/counselor';
 import { useTenantTopics } from '../../../hooks/useTenantTopics';
@@ -51,7 +52,6 @@ import { CreateAgencyModal } from '../../../components/CreateAgencyModal';
 import { resolveAgencyTenantId } from '../../../api/agency/addAgencyData';
 import { isActiveDeleteDate } from '../../../utils/deleteDate';
 import { canGrantConsultantIdentity } from '../../../utils/canGrantConsultantIdentity';
-import { focusFirstInvalidField } from '../../../utils/formErrorNavigation';
 import { pictureWriteErrorKey, uploadConsultantPicture } from '../../../api/counselor/consultantPicture';
 import { ConsultantPictureControl } from './ConsultantPictureControl';
 import routePathNames, { appURL } from '../../../appConfig';
@@ -88,6 +88,7 @@ import {
     TopicsLostByMove,
 } from './topicsByCentre';
 import { HintText } from '../../../components/HintText';
+import { reportFailedSubmit } from '../../../utils/failedSubmitFeedback';
 
 /**
  * antd prefixes every bound control id with the form name, and
@@ -418,7 +419,9 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                         : [],
                 })),
             );
-            return Object.keys(missing).length > 0;
+            const blocked = centreIds.filter((centreId) => missing[centreId]);
+            if (blocked.length > 0) form.scrollToField(['topicsByAgency', blocked[0]], { focus: true });
+            return blocked.length > 0;
         },
         [isConsultantForm, serverStoresTopicsPerCentre, isEditing, filteredAgencies, form, t],
     );
@@ -607,6 +610,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
         onError: createUserSaveErrorHandler({
             t,
             notifyError: (content) => message.error({ content }),
+            showFieldError: (field, content) => showServerFieldError(form, field, content, t, { formName: FORM_NAME }),
             canReassignExistingEmail:
                 can(PermissionAction.Delete, Resource.Consultant) && typeOfUsers === TypeOfUser.Consultants,
             onAccountCreatedWithoutMail: (content) => {
@@ -818,6 +822,7 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
                         errors: [t('counselor.topicsAtAgency.notOfferedBlocksChange')],
                     })),
                 );
+                form.scrollToField(['topicsByAgency', blocking[0]], { focus: true });
                 return;
             }
             if (refuseFlatListMismatch(centreIds, byCentre)) {
@@ -923,10 +928,13 @@ const UserEditForm = ({ id, typeOfUsers, can }: UserEditFormProps) => {
         form.setFieldValue('topicsByAgency', {});
     };
 
-    const onFinishFailed = useCallback(({ errorFields }: ValidateErrorEntity) => {
-        // Keep values; jump to the field that blocked save (#717 / #594.6).
-        focusFirstInvalidField(errorFields, FORM_NAME);
-    }, []);
+    const onFinishFailed = useCallback(
+        ({ errorFields }: ValidateErrorEntity) => {
+            // Keep values; name what is missing and jump to it (#717 / #594.6 / #1475).
+            reportFailedSubmit(errorFields, t, { formName: FORM_NAME });
+        },
+        [t],
+    );
     const onCancel = useCallback(() => navigate(`/admin/users/${typeOfUsers}`), []);
     // This screen and the quick-create dialog render ONE field set. What this surface does not
     // offer is stated here rather than left out.

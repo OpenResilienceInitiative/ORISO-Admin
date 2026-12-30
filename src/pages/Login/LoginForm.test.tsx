@@ -268,18 +268,20 @@ describe('LoginForm', () => {
         expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
     });
 
-    it('keeps sign in disabled until username and password are entered', async () => {
+    it('says which fields are missing on an empty submit and focuses the first (#1477)', async () => {
         const user = userEvent.setup({ delay: null });
+        const toast = vi.spyOn(snackbar, 'error');
         render(<LoginForm />);
 
-        const signInButton = screen.getByRole('button', { name: 'Sign in' });
-        expect(signInButton).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-        await user.type(screen.getByPlaceholderText('Username/Email'), 'admin@example.com');
-        expect(signInButton).toBeDisabled();
-
-        await user.type(screen.getByPlaceholderText('Password'), 'correct-password');
-        expect(signInButton).toBeEnabled();
+        expect(await screen.findByText('Please enter username/email')).toBeInTheDocument();
+        expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({ description: expect.stringMatching(/Username.*Password/i) }),
+        );
+        expect(screen.getByText('Please enter password')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Username/Email')).toHaveFocus();
+        expect(mocks.loginAsync).not.toHaveBeenCalled();
     });
 
     /**
@@ -301,29 +303,6 @@ describe('LoginForm', () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
         setter?.call(input, value);
     };
-
-    it('enables sign in when the browser autofilled username and password (A-W1)', () => {
-        render(<LoginForm />);
-        const signInButton = screen.getByRole('button', { name: 'Sign in' });
-
-        browserAutofill(screen.getByPlaceholderText('Username/Email'));
-        expect(signInButton).toBeDisabled();
-
-        browserAutofill(screen.getByPlaceholderText('Password'));
-        expect(signInButton).toBeEnabled();
-    });
-
-    it('disables sign in again when the browser withdraws its autofill', () => {
-        render(<LoginForm />);
-        const signInButton = screen.getByRole('button', { name: 'Sign in' });
-
-        browserAutofill(screen.getByPlaceholderText('Username/Email'));
-        browserAutofill(screen.getByPlaceholderText('Password'));
-        expect(signInButton).toBeEnabled();
-
-        browserAutofill(screen.getByPlaceholderText('Password'), 'mui-auto-fill-cancel');
-        expect(signInButton).toBeDisabled();
-    });
 
     it('signs in with the autofilled values without any typing (A-W1)', async () => {
         const user = userEvent.setup({ delay: null });
@@ -353,7 +332,6 @@ describe('LoginForm', () => {
 
         await user.type(screen.getByPlaceholderText('Username/Email'), 'typed@example.com');
         browserAutofill(passwordInput);
-        expect(signInButton).toBeEnabled();
         releaseAutofilledValue(passwordInput, 'correct-password');
 
         await user.click(signInButton);
@@ -372,9 +350,7 @@ describe('LoginForm', () => {
         const signInButton = screen.getByRole('button', { name: 'Sign in' });
 
         browserAutofill(usernameInput);
-        expect(signInButton).toBeDisabled();
         await user.type(screen.getByPlaceholderText('Password'), 'typed-password');
-        expect(signInButton).toBeEnabled();
         releaseAutofilledValue(usernameInput, 'admin@example.com');
 
         await user.click(signInButton);

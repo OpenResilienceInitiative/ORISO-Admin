@@ -74,3 +74,11 @@ describe('AccountStep (#1273)', () => {
         expect(screen.getByRole('status', { name: 'Schritt 2 von 3' })).toBeInTheDocument();
     });
 });
+
+describe('AccountStep: a password the server refused', () => {
+    it('gets the keyboard', async () => {
+        renderStep({ fieldError: { field: 'password', messageKey: 'message.error.PASSWORD_NOT_VALID' } });
+
+        await waitFor(() => expect(screen.getByLabelText('tenantOnboarding.account.password')).toHaveFocus());
+    });
+});

@@ -79,6 +79,8 @@ interface ThemeEditorModalProps {
     ownGreyWarmth?: number | null;
     onCancel: () => void;
     onSubmit: (values: any) => void;
+    /** A save is running: the colours it sent must not be edited away underneath it. */
+    saving?: boolean;
 }
 
 const seedIsTooPale = (seeds: TenantSeeds): boolean => {
@@ -419,6 +421,7 @@ export const ThemeEditorModal = ({
     ownGreyWarmth,
     onCancel,
     onSubmit,
+    saving = false,
 }: ThemeEditorModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
@@ -572,6 +575,7 @@ export const ThemeEditorModal = ({
             cancelLabelKey="card.edit.cancel"
             okLabelKey="card.edit.save"
             onConfirm={() => form.submit()}
+            confirmLoading={saving}
             onClose={onCancel}
             // A stray click beside the wide sheet must not throw away edited colours; Abbrechen, X and
             // Escape still close it.
@@ -592,7 +596,7 @@ export const ThemeEditorModal = ({
                 onFinishFailed={handleFinishFailed}
             >
                 <div className={styles.themeEditorShell}>
-                    <div className={styles.themeEditorPanel}>
+                    <div className={styles.themeEditorPanel} inert={saving}>
                         <ThemeBuilderForm
                             form={form}
                             storedSeeds={storedSeeds}
@@ -662,7 +666,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const editorOpen = editorTenantId === tenantId;
     const setEditorOpen = (open: boolean) => setEditorTenantId(open ? tenantId : null);
     const { settings } = useAppConfigContext();
-    const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
+    const { data, isLoading, mutate, isPending } = useTenantAppearanceFormData(tenantId);
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
     // Grautonwärme needs the raw stored value (null = follows the platform) and the platform's own
     // value; the current domain's tenant above may be another Träger.
@@ -733,6 +737,8 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
         setEditorOpen(true);
     };
     const onSubmit = (values) => {
+        // The dialog stays open until the save is confirmed, so a second press must not send again.
+        if (isPending) return;
         const submittedGreyWarmth = values.theming?.greyWarmth;
         // Only a moved slider or a reset is sent: an untouched inherited value sent back would count
         // as a change of a locked field, and an unset 0 would become a choice.
@@ -751,14 +757,16 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
             {
                 // A reset is stored as null ("follows the platform"), not as the number sent, which
                 // is what the cache now holds: read the stored value again.
+                // Only now: a failed save keeps the dialog and the draft on screen.
                 onSuccess: () => {
+                    // The route may have moved on: close only the editor that sent this save.
+                    setEditorTenantId((current) => (current === tenantId ? null : current));
                     if (sendGreyWarmth) {
                         refetchOwn?.();
                     }
                 },
             },
         );
-        setEditorOpen(false);
     };
     const canEdit = !(locks.accentDark && locks.accentLight && locks.signal && locks.greyWarmth);
 
@@ -794,6 +802,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                     ownGreyWarmth={ownGreyWarmth}
                     onCancel={() => setEditorOpen(false)}
                     onSubmit={onSubmit}
+                    saving={isPending}
                 />
             )}
         </>

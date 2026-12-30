@@ -7,6 +7,7 @@ import BusinessCenterOutlinedIcon from '@mui/icons-material/BusinessCenterOutlin
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import { GdprIcon, ImprintIcon } from '../../../components/CustomIcons/LegalIcons';
+import { focusFirstInvalidField, type InvalidField } from '../../../utils/formErrorNavigation';
 import { snackbar } from '../../../components/Snackbar';
 import { OrisoMuiThemeProvider } from '../../../theme/OrisoMuiThemeProvider';
 import { AgencyAccessError } from '../../../api/agency/getAgencyById';
@@ -75,6 +76,7 @@ import { isFieldMounted, parseAgencyFieldValidationError } from '../../../api/ag
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { describeAgencyValidationErrors, ValidationErrorField } from './agencyValidationFeedback';
 import { HintText } from '../../../components/HintText';
+import { reportSaveFailure } from '../../../utils/saveFailure';
 import { CentreLegalBlockNotice } from '../../../components/CentreLegalBlockNotice';
 
 function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
@@ -327,12 +329,20 @@ const AgencyPageEditForm = ({
                     }
 
                     if (!isMounted.current) return;
-                    navigate(routePathNames.agency);
+                    // Without its postcode ranges the centre needs attention: open it rather than the list.
+                    navigate(
+                        response?.postCodeRangesFailed
+                            ? `${routePathNames.agency}/${response.id}/general`
+                            : routePathNames.agency,
+                    );
 
                     snackbar.success({
                         message: t(`message.agency.${isEditing ? 'updated' : 'add'}`),
                         duration: 3,
                     });
+                    if (response?.postCodeRangesFailed) {
+                        snackbar.warning({ message: t('message.agency.postCodeRangesFailed') });
+                    }
                     if (response?.consultantAssignmentFailed) {
                         snackbar.warning({
                             message: t('message.agency.consultantAssignmentFailed'),
@@ -350,7 +360,9 @@ const AgencyPageEditForm = ({
                         error.headers.get('X-Reason') === AGENCY_CONTAINS_NO_TOPICS
                     ) {
                         showNoTopicError(form);
+                        return;
                     }
+                    reportSaveFailure(error);
                 },
             );
         },
@@ -375,13 +387,14 @@ const AgencyPageEditForm = ({
      * button did nothing at all. Say what is missing and scroll to it.
      */
     const onValidationFailed = useCallback(
-        ({ errorFields }: { errorFields?: ValidationErrorField[] }) => {
+        ({ errorFields }: { errorFields?: (ValidationErrorField & InvalidField)[] }) => {
             const fields = describeAgencyValidationErrors(errorFields, t);
 
             snackbar.error({
                 message: t('agency.edit.form.validationFailed'),
                 description: fields || t('form.errors.required'),
             });
+            focusFirstInvalidField(errorFields ?? []);
         },
         [t],
     );
@@ -460,11 +473,7 @@ const AgencyPageEditForm = ({
                         return;
                     }
 
-                    if (error instanceof Response && error.status === 400) {
-                        snackbar.error({
-                            message: t('message.error.default'),
-                        });
-                    }
+                    await reportSaveFailure(error);
                 },
                 onSuccess: (response) => {
                     snackbar.success({

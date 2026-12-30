@@ -14,6 +14,8 @@ import { useAddOrUpdateTopicAdmin } from '../../../hooks/useAddOrUpdateTopicAdmi
 import { FormSwitchField } from '../../../components/FormSwitchField';
 import { TranslatableFormField } from '../../../components/TranslatableFormField';
 import { useTopicAdmin } from '../../../hooks/useTopicAdmin';
+import { maxLengthRules } from '../../../utils/formatRules';
+import { reportSaveFailure } from '../../../utils/saveFailure';
 
 export const TopicEditOrAdd = () => {
     const navigate = useNavigate();
@@ -36,11 +38,16 @@ export const TopicEditOrAdd = () => {
         onError: (error) => {
             if (error instanceof Error && error.message === FETCH_ERRORS.CONFLICT) {
                 snackbar.error({ content: t('topicDialog.nameTaken') });
+                return;
             }
+            reportSaveFailure(error);
         },
     });
 
-    const onSave = useCallback((data) => mutate(data), []);
+    const onSave = useCallback(
+        (data, options?: { onError?: () => void }) => mutate(data, { onError: () => options?.onError?.() }),
+        [mutate],
+    );
     const onCancel = useCallback(() => navigate(`/admin/topics`), []);
 
     return (
@@ -77,7 +84,7 @@ export const TopicEditOrAdd = () => {
                                 labelKey="topic.name"
                                 placeholderKey="placeholder.topic.name"
                                 required
-                                rules={[{ max: 100 }]}
+                                rules={maxLengthRules(t, 100)}
                             />
                         </TranslatableFormField>
 
@@ -86,7 +93,7 @@ export const TopicEditOrAdd = () => {
                                 labelKey="topic.description"
                                 placeholderKey="placeholder.topic.description"
                                 required
-                                rules={[{ max: 200 }]}
+                                rules={maxLengthRules(t, 200)}
                             />
                         </TranslatableFormField>
                     </CardEditable>
@@ -117,7 +124,7 @@ export const TopicEditOrAdd = () => {
                             labelKey="topic.internalIdentifier"
                             placeholderKey="placeholder.topic.internalIdentifier"
                             required
-                            rules={[{ max: 50 }]}
+                            rules={maxLengthRules(t, 50)}
                         />
 
                         <FormSwitchField

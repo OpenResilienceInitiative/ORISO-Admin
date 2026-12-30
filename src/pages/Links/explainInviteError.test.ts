@@ -45,10 +45,10 @@ describe('explainInviteError', () => {
         expect(explained.label).toBe(label);
     });
 
-    it('shows the backend text of a 400, or a plain fallback', async () => {
+    it('never shows the backend text of a 400', async () => {
         expect(
             (await explainInviteError(response(400, { body: { message: 'tenantId passt nicht' } }), create)).message,
-        ).toBe('tenantId passt nicht');
+        ).toMatch(/Angaben wurden abgelehnt/);
         const bare = await explainInviteError(response(400), create);
         expect(bare.message).toMatch(/Angaben wurden abgelehnt/);
         expect(bare.label).toBe('Ungültige Angaben');
@@ -62,12 +62,12 @@ describe('explainInviteError', () => {
     });
 
     // A 403 can be about one row's unit (a foreign number), so it never stops a batch.
-    it('prefers the backend text of a 403 and fails only that row', async () => {
+    it('explains a 403 in its own words and fails only that row', async () => {
         const explained = await explainInviteError(
             response(403, { body: { message: 'Nur eigene Beratungsstellen' } }),
-            create,
+            { ...create, role: 'TENANT_ADMIN' },
         );
-        expect(explained.message).toBe('Nur eigene Beratungsstellen');
+        expect(explained.message).toBe('Nur Plattform-Administratoren können Träger-Admins einladen.');
         expect(explained.stopsBatch).toBe(false);
         const bare = await explainInviteError(response(403), { ...create, role: 'TENANT_ADMIN' });
         expect(bare.message).toBe('Nur Plattform-Administratoren können Träger-Admins einladen.');

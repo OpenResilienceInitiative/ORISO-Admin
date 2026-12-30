@@ -43,7 +43,7 @@ describe('passwordReset APIs', () => {
                 method: FETCH_METHODS.POST,
                 skipAuth: true,
                 bodyData: JSON.stringify({ token: 'one-time-token', newPassword: 'SecurePass1!' }),
-                responseHandling: [FETCH_ERRORS.BAD_REQUEST, FETCH_ERRORS.CATCH_ALL_SILENT],
+                responseHandling: [FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE, FETCH_ERRORS.CATCH_ALL_SILENT],
             });
         });
     });

@@ -1,3 +1,4 @@
+import type { AgencyData } from '../../types/agency';
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from '../fetchData';
 import { agencyEndpointBase } from '../../appConfig';
 import updateAgencyPostCodeRange from './updateAgencyPostCodeRange';
@@ -97,20 +98,23 @@ async function addAgencyData(agencyData: Record<string, any>) {
     const agencyCreationResponse = await createAgency(agencyDataRequestBody);
     // eslint-disable-next-line no-underscore-dangle
     const agencyResponseData = agencyCreationResponse._embedded;
-    await updateAgencyPostCodeRange(agencyResponseData.id, agencyData.postCodes || [], 'POST');
+    // The centre exists from here on: a later failure must not read as "create it again".
+    const failures: Pick<AgencyData, 'postCodeRangesFailed' | 'consultantAssignmentFailed'> = {};
+    try {
+        await updateAgencyPostCodeRange(agencyResponseData.id, agencyData.postCodes || [], 'POST');
+    } catch {
+        failures.postCodeRangesFailed = true;
+    }
 
     if (agencyData.consultantIds?.length > 0) {
         try {
             await assignAgencyToConsultants(agencyResponseData.id, agencyData.consultantIds);
         } catch {
-            return {
-                ...agencyResponseData,
-                consultantAssignmentFailed: true,
-            };
+            failures.consultantAssignmentFailed = true;
         }
     }
 
-    return agencyResponseData;
+    return { ...agencyResponseData, ...failures };
 }
 
 export default addAgencyData;

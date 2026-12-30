@@ -14,6 +14,7 @@ import {
 import { OnboardingTwoFactorSetup, TwoFactorSetupInlineError } from './OnboardingTwoFactorSetup';
 import { TwoFactorRemoveConfirm, TwoFactorRemoveError } from './TwoFactorRemoveConfirm';
 import { toBase32Secret } from '../../utils/totpSecret';
+import { HintText } from '../HintText';
 
 const { Paragraph } = Typography;
 
@@ -151,6 +152,9 @@ export const ProfileTwoFactorSetup = ({ required = false }: ProfileTwoFactorSetu
                     <Paragraph className="text desc">{switchLabel}</Paragraph>
                 </div>
             )}
+            {/* A locked switch says why (#1477). Nothing while the account is still loading. */}
+            {twoFactorAuth && !isEnabled && <HintText>{t('twoFactorAuth.switch.blocked.unavailable')}</HintText>}
+            {isEnabled && required && isActive && <HintText>{t('twoFactorAuth.switch.blocked.required')}</HintText>}
             {isActive && twoFactorAuth?.type && (
                 <p className="desc">
                     <strong>{t('twoFactorAuth.switch.type.label')}</strong>{' '}

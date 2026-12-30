@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useEffect, useRef } from 'react';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -29,6 +29,7 @@ import { toBase32Secret } from '../../utils/totpSecret';
 import { SALUTATION_KEYS } from '../../utils/salutationKeys';
 import { SuccessCard } from '../../components/cards/SuccessCard';
 import { passwordErrorKey, passwordFormRules, usernameErrorKey } from '../../utils/consultantCredentialRules';
+import type { ServerErrorField } from '../../utils/userSaveErrorMessageKey';
 import { LinkErrorState } from '../TenantOnboarding/LinkErrorState';
 import { AccountStep } from '../TenantOnboarding/AccountStep';
 import { DoneStep } from '../TenantOnboarding/DoneStep';
@@ -36,7 +37,6 @@ import {
     counsels,
     effectiveTopicPermission,
     isAgencyAdminInvite,
-    MIN_PASSWORD_LENGTH,
     suggestionFromInvite,
     useCounsellorOnboardingFlow,
 } from './useCounsellorOnboardingFlow';
@@ -81,6 +81,12 @@ const Section = ({
     );
 };
 
+/** The fields of this page the server can refuse, and where they are. */
+const REFUSABLE_INPUTS: Partial<Record<ServerErrorField, string>> = {
+    username: '[autocomplete="username"]',
+    password: '[autocomplete="new-password"]',
+};
+
 /**
  * Public counsellor onboarding (#997): a counsellor invite link opens this
  * form instead of the generic app acceptance page. Since the owner review it
@@ -101,6 +107,7 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
         invite,
         data,
         submitError,
+        fieldError,
         passwordRejection,
         pictureError,
         busy,
@@ -127,6 +134,15 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
     const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
     const [avatarChanged, setAvatarChanged] = useState(false);
     const existingAccountSetup = invite?.onboardingPurpose === 'EXISTING_ACCOUNT_SETUP';
+    // A refused value whose field is on this page is shown there once, with the keyboard on it.
+    const wizardForm = useRef<HTMLFormElement>(null);
+    const fieldErrorTarget = fieldError ? REFUSABLE_INPUTS[fieldError.field] : undefined;
+    useEffect(() => {
+        if (!fieldErrorTarget) return;
+        const input = wizardForm.current?.querySelector<HTMLInputElement>(fieldErrorTarget);
+        input?.scrollIntoView?.({ block: 'center' });
+        input?.focus({ preventScroll: true });
+    }, [fieldError, fieldErrorTarget]);
     const agencySetupDestination = agencySetupLoginForInvite(invite);
 
     if (state.phase === 'loading') {
@@ -324,21 +340,31 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
     const needsTopics = counselling || createsAgency;
     const topicsValid =
         (!needsTopics || data.topicIds.length > 0) && (!singleNewAgencyTopic || data.topicIds.length <= 1);
-    // The hint names what is still missing; without a topic step no topic is.
-    let submitHintKey = createsAgency ? 'counsellorOnboarding.submitHintAgency' : 'counsellorOnboarding.submitHint';
-    if (!needsTopics) {
-        submitHintKey = 'counsellorOnboarding.submitHintNoTopics';
-    }
     const agencyValid = !createsAgency || data.agency.name.trim().length > 0;
-    const canSubmit = usernameErrKey === null && passwordErrKey === null && topicsValid && agencyValid && !busy;
+    // Only what is still open, in the order of the page, each with the control that fixes it.
+    const openItems = [
+        usernameErrKey !== null && { labelKey: 'cards.advisorAccount.username', target: '[autocomplete="username"]' },
+        passwordErrKey !== null && {
+            labelKey: 'cards.advisorAccount.password',
+            target: '[autocomplete="new-password"]',
+        },
+        !agencyValid && { labelKey: 'counsellorOnboarding.agency.name', target: '[autocomplete="organization"]' },
+        !topicsValid && { labelKey: 'cards.focusTopics.title', target: '[data-open-item="topics"]' },
+    ].filter((item): item is { labelKey: string; target: string } => Boolean(item));
+    const canSubmit = openItems.length === 0 && !busy;
     // Field-specific inline errors appear while the field HAS content but
     // violates the policy; empty required fields are carried by the submit
     // hint instead of shouting at an untouched form.
-    const usernameInlineError = data.account.username.length > 0 && usernameErrKey ? t(usernameErrKey) : undefined;
-    const passwordInlineError = data.account.password.length > 0 && passwordErrKey ? t(passwordErrKey) : undefined;
+    // A refusal from the server wins: it is about exactly what is in the field now.
+    const serverError = (field: string) => (fieldError?.field === field ? t(fieldError.messageKey) : undefined);
+    const usernameInlineError =
+        serverError('username') ?? (data.account.username.length > 0 && usernameErrKey ? t(usernameErrKey) : undefined);
+    const passwordInlineError =
+        serverError('password') ?? (data.account.password.length > 0 && passwordErrKey ? t(passwordErrKey) : undefined);
 
     return (
         <form
+            ref={wizardForm}
             className={styles.wizard}
             data-testid="counsellor-onboarding-form"
             noValidate
@@ -346,7 +372,13 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
                 event.preventDefault();
                 if (canSubmit) {
                     submitRegistration();
+                    return;
                 }
+                const target = event.currentTarget.querySelector<HTMLElement>(openItems[0]?.target ?? 'form');
+                // The topic step is a group: focus its first control.
+                const control = target?.matches('input') ? target : target?.querySelector<HTMLElement>('button, input');
+                control?.scrollIntoView?.({ block: 'center' });
+                control?.focus({ preventScroll: true });
             }}
         >
             <header className={styles.pageHeader}>
@@ -553,58 +585,64 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
 
             {needsTopics && (
                 <Section titleKey="cards.focusTopics.title" hintKey={topicHintKey}>
-                    {topicLanguageError && (
-                        <Notify
-                            title={t('notify.title.onboarding')}
-                            severity="error"
-                            quietText={t('counsellorOnboarding.topics.languageError')}
-                            actions={[{ label: t('counsellorOnboarding.loadError.retry'), onClick: retryTopicNames }]}
-                        >
-                            {t('counsellorOnboarding.topics.languageError')}
-                        </Notify>
-                    )}
-                    {/* eslint-disable-next-line no-nested-ternary -- three exclusive states, read top-down */}
-                    {renderedTopicCount === 0 ? (
-                        // Neither coverage nor tenant topics: say so instead of leaving a
-                        // submit that can never be enabled.
-                        <HintText data-testid="wizard-topics-none">{t('counsellorOnboarding.topics.none')}</HintText>
-                    ) : agencyTopicsOnly ? (
-                        <div
-                            className={styles.topicChipRow}
-                            role="group"
-                            aria-label={t('cards.focusTopics.title')}
-                            data-testid="wizard-agency-topics"
-                        >
-                            {topics.map((topic) => {
-                                const selected = data.topicIds.includes(topic.id);
-                                return (
-                                    <FilterChip
-                                        key={topic.id}
-                                        label={topicLabel(topic, topicFallback)}
-                                        selected={selected}
-                                        disabled={singleAgencyTopic || busy}
-                                        onChange={(next) => {
-                                            if (pickExactlyOne) {
-                                                setTopics(next ? [topic.id] : []);
-                                            } else {
-                                                toggleTopic(topic.id);
-                                            }
-                                        }}
-                                    />
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <InputChipPicker
-                            options={topicOptions}
-                            value={data.topicIds}
-                            onChange={setTopics}
-                            maxSelected={singleNewAgencyTopic ? 1 : undefined}
-                            addLabel={t('counsellorOnboarding.topics.add')}
-                            removeLabel={(label) => t('counsellorOnboarding.topics.remove', { topic: label })}
-                            ariaLabel={t('cards.focusTopics.title')}
-                        />
-                    )}
+                    <div data-open-item="topics">
+                        {topicLanguageError && (
+                            <Notify
+                                title={t('notify.title.onboarding')}
+                                severity="error"
+                                quietText={t('counsellorOnboarding.topics.languageError')}
+                                actions={[
+                                    { label: t('counsellorOnboarding.loadError.retry'), onClick: retryTopicNames },
+                                ]}
+                            >
+                                {t('counsellorOnboarding.topics.languageError')}
+                            </Notify>
+                        )}
+                        {/* eslint-disable-next-line no-nested-ternary -- three exclusive states, read top-down */}
+                        {renderedTopicCount === 0 ? (
+                            // Neither coverage nor tenant topics: say so instead of leaving a
+                            // submit that can never be enabled.
+                            <HintText data-testid="wizard-topics-none">
+                                {t('counsellorOnboarding.topics.none')}
+                            </HintText>
+                        ) : agencyTopicsOnly ? (
+                            <div
+                                className={styles.topicChipRow}
+                                role="group"
+                                aria-label={t('cards.focusTopics.title')}
+                                data-testid="wizard-agency-topics"
+                            >
+                                {topics.map((topic) => {
+                                    const selected = data.topicIds.includes(topic.id);
+                                    return (
+                                        <FilterChip
+                                            key={topic.id}
+                                            label={topicLabel(topic, topicFallback)}
+                                            selected={selected}
+                                            disabled={singleAgencyTopic || busy}
+                                            onChange={(next) => {
+                                                if (pickExactlyOne) {
+                                                    setTopics(next ? [topic.id] : []);
+                                                } else {
+                                                    toggleTopic(topic.id);
+                                                }
+                                            }}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <InputChipPicker
+                                options={topicOptions}
+                                value={data.topicIds}
+                                onChange={setTopics}
+                                maxSelected={singleNewAgencyTopic ? 1 : undefined}
+                                addLabel={t('counsellorOnboarding.topics.add')}
+                                removeLabel={(label) => t('counsellorOnboarding.topics.remove', { topic: label })}
+                                ariaLabel={t('cards.focusTopics.title')}
+                            />
+                        )}
+                    </div>
                 </Section>
             )}
 
@@ -646,6 +684,17 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
                         {t('message.error.ONE_TOPIC_PER_AGENCY')}
                     </Notify>
                 )}
+                {/* A field that is on the page says it itself (and gets the focus). */}
+                {fieldError && !fieldErrorTarget && (
+                    <Notify
+                        title={t('notify.title.onboarding')}
+                        testId="wizard-field-error"
+                        severity="error"
+                        quietText={t(fieldError.messageKey)}
+                    >
+                        {t(fieldError.messageKey)}
+                    </Notify>
+                )}
                 {submitError === 'registration' && (
                     <Notify
                         title={t('notify.title.onboarding')}
@@ -658,10 +707,12 @@ export const CounsellorOnboarding = ({ inviteToken, client }: CounsellorOnboardi
                 )}
                 {!canSubmit && !busy && (
                     <Typography color="text.secondary" variant="body2" data-testid="wizard-submit-hint">
-                        {t(submitHintKey, { minLength: MIN_PASSWORD_LENGTH })}
+                        {t('counsellorOnboarding.submitMissing', {
+                            items: openItems.map(({ labelKey }) => t(labelKey)).join(', '),
+                        })}
                     </Typography>
                 )}
-                <M3Button type="submit" variant="filled" disabled={!canSubmit} loading={busy}>
+                <M3Button type="submit" variant="filled" disabled={busy} loading={busy}>
                     {t('counsellorOnboarding.submit')}
                 </M3Button>
             </div>

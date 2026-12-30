@@ -1,5 +1,8 @@
 import type { Rule } from 'antd/es/form';
 
+/** For other rule builders: this file is already on the AntD list (#1171), new ones must not join it. */
+export type { Rule };
+
 /**
  * SINGLE SOURCE for the consultant credential policy shared by the normal
  * admin consultant form (`src/pages/users/Edit`) and the public counsellor

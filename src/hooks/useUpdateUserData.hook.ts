@@ -17,7 +17,11 @@ export const useUpdateUserData = (
             return fetchData({
                 url: userAdminDataEndpoint,
                 method: FETCH_METHODS.PATCH,
-                responseHandling: [FETCH_SUCCESS.CONTENT, FETCH_ERRORS.CONFLICT_WITH_RESPONSE],
+                responseHandling: [
+                    FETCH_SUCCESS.CONTENT,
+                    FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
+                    FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
+                ],
                 bodyData,
             });
         },

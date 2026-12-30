@@ -4,7 +4,6 @@ import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { snackbar } from '../Snackbar';
-import { FETCH_ERRORS, X_REASON } from '../../api/fetchData';
 import { UnsavedChangesModal } from '../CardEditable/components/UnsavedChanges';
 import { ConsultantPersonalFields, ConsultantSettingsFields, type ConsultantFieldName } from '../ConsultantFields';
 import { OrisoMuiThemeProvider } from '../../theme/OrisoMuiThemeProvider';
@@ -14,8 +13,10 @@ import { useAddOrUpdateConsultantOrAdmin } from '../../hooks/useAddOrUpdateConsu
 import { useUserRoles } from '../../hooks/useUserRoles.hook';
 import { ADMIN_REMARKS_ROLES } from '../../utils/adminRemarksRoles';
 import { CounselorData } from '../../types/counselor';
-import { extractApiErrorMessage, extractSmtpSendFailure } from '../../utils/extractApiErrorMessage';
+import { createUserSaveErrorHandler } from '../../utils/userSaveErrorHandler';
+import { showServerFieldError } from '../../utils/showServerFieldError';
 import styles from './styles.module.scss';
+import { useFailedSubmit } from '../../hooks/useFailedSubmit';
 
 interface CreateConsultantModalProps {
     /**
@@ -71,6 +72,9 @@ export const buildQuickCreateConsultantData = (
     topicIds: normalizeNumericIds(topicIds),
 });
 
+/** Prefixes the field ids, so a refusal jumps to this dialog's field and not to the page's. */
+const FORM_NAME = 'createConsultant';
+
 /**
  * The values an untouched form submits — the same defaults `buildQuickCreateConsultantData`
  * falls back to, written once so switch and wire cannot drift apart.
@@ -91,6 +95,7 @@ export const CreateConsultantModal = ({
 }: CreateConsultantModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
+    const onFinishFailed = useFailedSubmit({ formName: 'createConsultant' });
     // Same gate as the page form, from the same list (AuthenticatedUser#hasTenantLevelAdminRole).
     const { hasRole } = useUserRoles();
     const canManageAdminRemarks = hasRole(ADMIN_REMARKS_ROLES);
@@ -154,30 +159,19 @@ export const CreateConsultantModal = ({
             isSaving.current = false;
             keepOpenAfterSave.current = false;
 
-            // The counsellor exists; only the set-up mail failed. Another submit would only hit
-            // "username not available", so the dialog closes (#1144).
-            if (await extractSmtpSendFailure(error)) {
-                snackbar.warning({ content: t('counselor.create.setupMailNotSent') });
-                closeModal();
-                return;
-            }
-
-            if (error instanceof Response) {
-                const reason = error.headers.get(FETCH_ERRORS.X_REASON);
-                if (
-                    reason === X_REASON.EMAIL_NOT_AVAILABLE ||
-                    reason === X_REASON.USERNAME_NOT_AVAILABLE ||
-                    reason === X_REASON.USERNAME_IN_DELETION ||
-                    reason === X_REASON.NUMBER_OF_LICENSES_EXCEEDED ||
-                    reason === X_REASON.PASSWORD_NOT_VALID
-                ) {
-                    snackbar.error({ content: t(`message.error.${reason}`) });
-                    return;
-                }
-            }
-
-            const content = await extractApiErrorMessage(error);
-            snackbar.error({ content });
+            await createUserSaveErrorHandler({
+                t,
+                notifyError: (content) => snackbar.error({ content }),
+                canReassignExistingEmail: true,
+                showFieldError: (field, content) =>
+                    showServerFieldError(form, field, content, t, { formName: FORM_NAME }),
+                // The counsellor exists; only the set-up mail failed. Another submit would only hit
+                // "username not available", so the dialog closes (#1144).
+                onAccountCreatedWithoutMail: (content) => {
+                    snackbar.warning({ content });
+                    closeModal();
+                },
+            })(error);
         },
     });
 
@@ -206,7 +200,7 @@ export const CreateConsultantModal = ({
         }
         form.validateFields().then(
             (values) => startSaving(values as Record<string, unknown>, createAnother),
-            () => undefined,
+            onFinishFailed,
         );
     };
 
@@ -271,6 +265,8 @@ export const CreateConsultantModal = ({
                     <OrisoMuiThemeProvider>
                         {/* disabled={false} keeps the outer (read-only) form context from disabling these fields */}
                         <Form
+                            name="createConsultant"
+                            onFinishFailed={onFinishFailed}
                             form={form}
                             layout="vertical"
                             disabled={false}

@@ -57,10 +57,10 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
 /** Typing 60 characters re-renders the avatar grid 60 times; set the values instead. */
 const fillRequired = (values: Record<string, string> = {}) => {
     const filled = {
-        firstname: 'Ada',
-        lastname: 'Lovelace',
-        email: 'ada@example.org',
-        'counselor.username': 'ada',
+        'firstname *': 'Ada',
+        'lastname *': 'Lovelace',
+        'email *': 'ada@example.org',
+        'counselor.username *': 'ada',
         ...values,
     };
     Object.entries(filled).forEach(([label, value]) => {
@@ -105,8 +105,8 @@ describe('the quick-create dialog field set', () => {
         expect(document.querySelector('details')).toBeNull();
 
         const expected = [
-            'firstname',
-            'lastname',
+            'firstname *',
+            'lastname *',
             'counselor.displayName',
             'counselor.internalDisplayName',
             'counselor.avatar',
@@ -114,8 +114,8 @@ describe('the quick-create dialog field set', () => {
             'counselor.position',
             'counselor.personalTitle',
             'counselor.adminRemarks',
-            'email',
-            'counselor.username',
+            'email *',
+            'counselor.username *',
             'counselor.formalLanguage.title',
             'counselor.isGroupChatConsultant',
             'counselor.absent',
@@ -152,6 +152,7 @@ describe('the quick-create dialog field set', () => {
         await openDialog(user);
 
         expect(isRendered('counselor.password')).toBe(false);
+        expect(isRendered('counselor.password *')).toBe(false);
         expect(isRendered('counselor.password.setupEmailHint')).toBe(true);
 
         fillRequired();
@@ -204,10 +205,10 @@ describe('the quick-create dialog field set', () => {
 
         await user.click(screen.getByRole('switch', { name: 'counselor.absent' }));
         await waitFor(() => expect(screen.getByRole('switch', { name: 'counselor.absent' })).toBeChecked());
-        expect(isRendered('counselor.absenceMessage')).toBe(true);
+        expect(isRendered('counselor.absenceMessage *')).toBe(true);
 
         fillRequired();
-        fireEvent.change(screen.getByLabelText('counselor.absenceMessage'), {
+        fireEvent.change(screen.getByLabelText('counselor.absenceMessage *'), {
             target: { value: 'Bin bis zum 30.09. nicht erreichbar.' },
         });
         await user.click(
@@ -228,7 +229,7 @@ describe('the quick-create dialog field set', () => {
 
         fillRequired();
         await user.click(screen.getByRole('switch', { name: 'counselor.absent' }));
-        await waitFor(() => expect(isRendered('counselor.absenceMessage')).toBe(true));
+        await waitFor(() => expect(isRendered('counselor.absenceMessage *')).toBe(true));
         await user.click(
             screen.getByRole('button', { name: 'agency.form.registrationSettings.createConsultant.confirm' }),
         );
@@ -311,8 +312,8 @@ describe('save and create another', () => {
         await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ id: '77' })));
         // Still open, ready for the next person (the Jira pattern the owner asked for).
         expect(screen.getByText('agency.form.registrationSettings.createConsultant.title')).toBeInTheDocument();
-        await waitFor(() => expect(screen.getByLabelText('firstname')).toHaveValue(''));
-        expect(screen.getByLabelText('email')).toHaveValue('');
+        await waitFor(() => expect(screen.getByLabelText('firstname *')).toHaveValue(''));
+        expect(screen.getByLabelText('email *')).toHaveValue('');
     });
 
     it('does not carry the previous person into the next request', async () => {
@@ -324,9 +325,9 @@ describe('save and create another', () => {
             screen.getByRole('button', { name: 'agency.form.registrationSettings.createConsultant.confirmAndNext' }),
         );
         await waitFor(() => expect(mocks.addCounselorData).toHaveBeenCalledTimes(1));
-        await waitFor(() => expect(screen.getByLabelText('firstname')).toHaveValue(''));
+        await waitFor(() => expect(screen.getByLabelText('firstname *')).toHaveValue(''));
 
-        fillRequired({ firstname: 'Grace', lastname: 'Hopper', 'counselor.username': 'grace' });
+        fillRequired({ 'firstname *': 'Grace', 'lastname *': 'Hopper', 'counselor.username *': 'grace' });
         await user.click(
             screen.getByRole('button', { name: 'agency.form.registrationSettings.createConsultant.confirmAndNext' }),
         );
@@ -389,7 +390,7 @@ describe('save and create another', () => {
 
         fillRequired();
         // Enter inside a field has always meant plain create.
-        await user.type(screen.getByLabelText('firstname'), '{Enter}');
+        await user.type(screen.getByLabelText('firstname *'), '{Enter}');
 
         await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
         await waitFor(() =>
@@ -437,7 +438,7 @@ describe('save and create another', () => {
         // The accepted submission asked for "and another", so IT decides: the
         // dialog stays open with an empty form. The press that was turned away
         // gets no say, and no second consultant is created when it settles.
-        await waitFor(() => expect(screen.getByLabelText('firstname')).toHaveValue(''));
+        await waitFor(() => expect(screen.getByLabelText('firstname *')).toHaveValue(''));
         expect(screen.getByText('agency.form.registrationSettings.createConsultant.title')).toBeInTheDocument();
         expect(mocks.addCounselorData).toHaveBeenCalledTimes(1);
     });
@@ -468,7 +469,7 @@ describe('save and create another', () => {
 
         expect(mocks.addCounselorData).toHaveBeenCalledTimes(1);
         settle(CREATED);
-        await waitFor(() => expect(screen.getByLabelText('firstname')).toHaveValue(''));
+        await waitFor(() => expect(screen.getByLabelText('firstname *')).toHaveValue(''));
     });
 
     it('leaves the form untouched when the save fails, so nothing is retyped', async () => {
@@ -483,7 +484,39 @@ describe('save and create another', () => {
         );
 
         await waitFor(() => expect(mocks.addCounselorData).toHaveBeenCalled());
-        expect(screen.getByLabelText('firstname')).toHaveValue('Ada');
+        expect(screen.getByLabelText('firstname *')).toHaveValue('Ada');
         expect(screen.getByText('agency.form.registrationSettings.createConsultant.title')).toBeInTheDocument();
     });
+});
+
+describe('a refusal that names a field (Admin#1482)', () => {
+    it.each(['USERNAME_NOT_AVAILABLE', 'EMAIL_NOT_AVAILABLE'])(
+        'shows %s on its field and stays open',
+        async (reason) => {
+            mocks.addCounselorData.mockRejectedValue(
+                new Response(null, { status: 409, headers: { 'X-Reason': reason } }),
+            );
+            const user = userEvent.setup();
+            renderModal();
+            await openDialog(user);
+            // The visible labels carry the required mark.
+            const field = (name: string) => screen.getByLabelText(new RegExp(`^${name}( \\*)?$`));
+            Object.entries({
+                firstname: 'Ada',
+                lastname: 'Lovelace',
+                email: 'ada@example.org',
+                'counselor\\.username': 'ada',
+            }).forEach(([name, value]) => fireEvent.change(field(name), { target: { value } }));
+
+            await user.click(
+                screen.getByRole('button', { name: 'agency.form.registrationSettings.createConsultant.confirm' }),
+            );
+
+            expect(await screen.findByText(`message.error.${reason}`)).toBeInTheDocument();
+            const refused = field(reason.startsWith('EMAIL') ? 'email' : 'counselor\\.username');
+            await waitFor(() => expect(refused).toHaveFocus());
+            expect(refused).toHaveAttribute('aria-invalid', 'true');
+            expect(field('firstname')).toHaveValue('Ada');
+        },
+    );
 });

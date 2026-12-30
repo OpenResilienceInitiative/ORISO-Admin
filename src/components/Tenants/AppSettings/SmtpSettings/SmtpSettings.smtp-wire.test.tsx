@@ -105,7 +105,7 @@ const renderStoredSettings = () => {
 
 const requestUnusualTransportSave = async () => {
     fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'tenants.appSettings.smtp.port' }), {
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^tenants\.appSettings\.smtp\.port( \*)?$/ }), {
         target: { value: '2525' },
     });
     fireEvent.click(screen.getByText('card.edit.save'));
@@ -124,7 +124,7 @@ describe('OWN transport decisions through the real component, mutation, serializ
                 screen.queryByRole('dialog', { name: 'tenants.appSettings.smtp.transportMismatchTitle' }),
             ).not.toBeInTheDocument(),
         );
-        expect(screen.getByRole('spinbutton', { name: 'tenants.appSettings.smtp.port' })).toHaveValue(2525);
+        expect(screen.getByRole('spinbutton', { name: /^tenants\.appSettings\.smtp\.port( \*)?$/ })).toHaveValue(2525);
         expect(writeRequests()).toHaveLength(0);
     });
 
@@ -150,7 +150,7 @@ describe('OWN transport decisions through the real component, mutation, serializ
     it('tests the stored server without sending changed draft fields or a recipient', async () => {
         renderStoredSettings();
         fireEvent.click(screen.getByRole('button', { name: 'edit' }));
-        fireEvent.change(screen.getByLabelText('tenants.appSettings.smtp.host'), {
+        fireEvent.change(screen.getByLabelText(/^tenants\.appSettings\.smtp\.host( \*)?$/), {
             target: { value: 'unsaved.example.test' },
         });
         fireEvent.click(screen.getByRole('button', { name: 'tenants.appSettings.smtp.test.button' }));

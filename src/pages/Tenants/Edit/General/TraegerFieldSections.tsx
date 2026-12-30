@@ -7,6 +7,7 @@ import { MuiFormField, MuiMultilineFormField, MuiNumberFormField } from '../../.
 import { TraegerSenderFields } from '../../../../components/Tenants/TraegerSenderFields';
 import { TraegerDpoFields } from '../../../../components/Tenants/TraegerDpoFields';
 import styles from './styles.module.scss';
+import { integerRangeRules, maxLengthRules, TENANT_NAME_MAX_LENGTH } from '../../../../utils/formatRules';
 
 /** One field per row, all with the same rhythm; the sections add the space between their parts. */
 const wrapInFieldGroup = (field: ReactNode, name: string) => (
@@ -25,6 +26,8 @@ export type TraegerSectionKey = (typeof TRAEGER_SECTION_ORDER)[number];
 const STACKED: readonly TraegerSectionKey[] = ['sender', 'description', 'topic'];
 
 interface TraegerFieldSectionsProps {
+    /** The name already saved; see `maxLengthRules`. */
+    storedName?: string;
     /** The subdomain is hidden on a single-domain platform; it is read-only once the Träger exists. */
     subdomain: { visible: boolean; editable: boolean; rules?: Rule[] };
     requiredRule: Rule;
@@ -49,6 +52,7 @@ export const TraegerFieldSections = ({
     withLicence = false,
     leading,
     children,
+    storedName,
 }: TraegerFieldSectionsProps) => {
     const { t } = useTranslation();
     const parts: Record<TraegerSectionKey, ReactNode> = {
@@ -60,7 +64,7 @@ export const TraegerFieldSections = ({
                             name="name"
                             label={t('tenants.add.form.name.placeholder')}
                             required
-                            rules={[requiredRule]}
+                            rules={[requiredRule, ...maxLengthRules(t, TENANT_NAME_MAX_LENGTH, { stored: storedName })]}
                         />
                     </div>
                     {subdomain.visible && (
@@ -82,7 +86,7 @@ export const TraegerFieldSections = ({
                                 label={t('tenants.add.form.allowedConsultantsLicense.placeholder')}
                                 required
                                 min={1}
-                                rules={[requiredRule]}
+                                rules={[requiredRule, ...integerRangeRules(t, { min: 1 })]}
                             />
                         </div>
                     )}

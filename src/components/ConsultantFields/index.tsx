@@ -222,6 +222,7 @@ export const ConsultantPersonalFields = ({
                     label={t('email')}
                     placeholder={t('placeholder.email')}
                     helpText={!has('password') && setupEmailHint ? t('counselor.password.setupEmailHint') : undefined}
+                    required
                     rules={[
                         {
                             required: true,
@@ -235,6 +236,7 @@ export const ConsultantPersonalFields = ({
             {has('username') && (
                 <MuiFormField
                     name="username"
+                    required={!usernameLocked}
                     label={t('counselor.username')}
                     placeholder={t('placeholder.username')}
                     disabled={usernameLocked}

@@ -1,4 +1,4 @@
-import { Col, Row } from 'antd';
+import { Col, FormInstance, Row } from 'antd';
 import { RuleRender } from 'antd/es/form';
 import { useTranslation } from 'react-i18next';
 import { snackbar } from '../../../components/Snackbar';
@@ -11,6 +11,7 @@ import recoveryPicture from '../../../resources/img/tile-help/recovery.webp';
 import { ReactComponent as LockIcon } from '../../../resources/img/svg/lock.svg';
 import { validatePasswordCriteria } from '../../../utils/validateInputValue';
 import { PasswordChangeCounsellorNotice } from './PasswordChangeCounsellorNotice';
+import { showServerFieldError } from '../../../utils/showServerFieldError';
 import styles from './styles.module.scss';
 
 export const PasswordChange = () => {
@@ -23,10 +24,23 @@ export const PasswordChange = () => {
                 description: isCounsellor ? t('profile.passwordChange.success.counsellor') : undefined,
             });
         },
-        onError: () => {
-            snackbar.error({ message: t('profile.passwordChange.error') });
-        },
     });
+
+    /** 400 = the current password is wrong (the new one is checked here first), 409 = nothing changed. */
+    const showFailure = (cause: unknown, form?: FormInstance) => {
+        const status = cause instanceof Response ? cause.status : undefined;
+        let refusal: { field: string; message: string } | undefined;
+        if (status === 400) {
+            refusal = { field: 'oldPassword', message: t('profile.passwordChange.error') };
+        } else if (status === 409) {
+            refusal = { field: 'newPassword', message: t('profile.passwordChange.error.sameAsCurrent') };
+        }
+        if (!refusal) {
+            snackbar.error({ message: t('profile.passwordChange.error.unavailable') });
+        } else if (!form || !showServerFieldError(form, refusal.field, refusal.message, t)) {
+            snackbar.error({ message: refusal.message });
+        }
+    };
 
     const requiredPasswordChars: RuleRender = () => ({
         validator(_, value) {
@@ -53,7 +67,16 @@ export const PasswordChange = () => {
             picture={<TilePicture src={recoveryPicture} />}
             subTitleKey="profile.passwordChange.info"
             saveKey="profile.passwordChange.save"
-            onSave={(data, opts) => updateData(data as any, opts)}
+            onSave={(data, opts) =>
+                updateData(data as any, {
+                    onError: (error) => {
+                        // Reopen the tile first, then mark the field in it.
+                        opts?.onError?.(error);
+                        // The reopened fields have to be mounted before they can hold an error.
+                        setTimeout(() => showFailure(error, opts?.form));
+                    },
+                })
+            }
             editButton={<span className={styles.editButton}>{t('profile.passwordChange.editButton')}</span>}
             // The visible word is the button's name too, so a screen reader and a voice user say the same.
             editLabelKey="profile.passwordChange.editButton"
@@ -66,7 +89,7 @@ export const PasswordChange = () => {
                             <Col span={12} sm={6}>
                                 <FormInputPasswordField
                                     name="oldPassword"
-                                    placeholderKey="profile.passwordChange.form.currentPassword"
+                                    labelKey="profile.passwordChange.form.currentPassword"
                                     required
                                 />
                             </Col>
@@ -86,7 +109,7 @@ export const PasswordChange = () => {
                             <Col span={12} sm={6}>
                                 <FormInputPasswordField
                                     name="newPassword"
-                                    placeholderKey="profile.passwordChange.form.newPassword"
+                                    labelKey="profile.passwordChange.form.newPassword"
                                     required
                                     rules={[requiredPasswordChars]}
                                 />
@@ -94,7 +117,7 @@ export const PasswordChange = () => {
                             <Col span={12} sm={6}>
                                 <FormInputPasswordField
                                     name="passwordConfirmation"
-                                    placeholderKey="profile.passwordChange.form.passwordConfirmation"
+                                    labelKey="profile.passwordChange.form.passwordConfirmation"
                                     required
                                     dependencies={['newPassword']}
                                     rules={[passwordConfirmationRule]}

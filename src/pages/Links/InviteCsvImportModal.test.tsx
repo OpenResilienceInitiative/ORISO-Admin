@@ -325,7 +325,7 @@ describe('InviteCsvImportModal', () => {
     });
 
     // A 403 is about its own row (UserService#1006): its reason stands under that row.
-    it("shows the backend's 403 reason under each row it hit", async () => {
+    it('puts a translated 403 reason under each row it hit', async () => {
         createInvite.mockImplementation(async () => {
             // eslint-disable-next-line @typescript-eslint/no-throw-literal -- mirrors fetchData's FORBIDDEN_WITH_RESPONSE rejection (a raw Response)
             throw new Response(JSON.stringify({ message: 'Only platform admins can create administrative accounts' }), {
@@ -348,7 +348,7 @@ describe('InviteCsvImportModal', () => {
         ['a@example.org', 'b@example.org'].forEach((email) => {
             expect(rowCells(email).getByText('Nicht berechtigt')).toBeInTheDocument();
             expect(
-                rowCells(email).getByText('Only platform admins can create administrative accounts'),
+                rowCells(email).getByText('Nur Plattform-Administratoren können Träger-Admins einladen.'),
             ).toBeInTheDocument();
         });
         expect(onCreated).not.toHaveBeenCalled();

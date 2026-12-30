@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { FloatingLabelInput } from '../FloatingLabelInput';
 import styles from './styles.module.scss';
+import { requiredLabel, withRequiredRule } from '../../utils/formRules';
 
 export interface FormBaseInputFieldProps extends Omit<InputProps, 'name'> {
     labelKey?: string;
@@ -16,6 +17,8 @@ export interface FormBaseInputFieldProps extends Omit<InputProps, 'name'> {
     rules?: Rule[];
     component: any;
     dependencies?: string[];
+    /** antd's `normalize`: rewrites the value on its way into the form. */
+    normalize?: (value: any) => any;
 }
 
 /**
@@ -35,6 +38,7 @@ export const FormBaseInputField = ({
     rules,
     component,
     dependencies,
+    normalize,
     ...inputProps
 }: FormBaseInputFieldProps) => {
     const { t } = useTranslation();
@@ -44,13 +48,14 @@ export const FormBaseInputField = ({
         <Form.Item
             className={classNames(className, styles.item)}
             name={name}
-            rules={[{ required, message: t('form.errors.required') }, ...(rules || [])]}
+            rules={withRequiredRule(rules, required, t('form.errors.required'))}
             dependencies={dependencies}
+            normalize={normalize}
         >
             <FloatingLabelInput
                 {...inputProps}
                 component={component}
-                label={required ? `${label} *` : label}
+                label={requiredLabel(label, required)}
                 placeholder={placeholderKey && t(placeholderKey)}
             />
         </Form.Item>

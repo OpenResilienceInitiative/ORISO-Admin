@@ -5,14 +5,22 @@ import { Card } from '../../../../../components/Card';
 import { FormInputField } from '../../../../../components/FormInputField';
 import { CardEditable } from '../../../../../components/CardEditable';
 import { HintText } from '../../../../../components/HintText';
+import { AgencyData } from '../../../../../types/agency';
+import { emailRules, postcodeRules, trimEmail } from '../../../../../utils/formatRules';
 import styles from './styles.module.scss';
 
 interface ResponsibleSettingsProps {
-    initialValues?: Record<string, unknown>;
+    initialValues?: Record<string, unknown> & { dataProtection?: Partial<AgencyData['dataProtection']> };
     onSave?: <T>(formData: T, options?: { onError?: () => void }) => void;
 }
 
-const ResponsibleSettingsFields = () => {
+const ResponsibleSettingsFields = ({
+    storedEmail,
+    storedPostcode,
+}: {
+    storedEmail?: string;
+    storedPostcode?: string;
+}) => {
     const [t] = useTranslation();
 
     return (
@@ -34,7 +42,7 @@ const ResponsibleSettingsFields = () => {
                         placeholderKey="agency.edit.settings.legal.responsible.postcode"
                         required
                         maxLength={5}
-                        rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                        rules={postcodeRules(t, { stored: storedPostcode })}
                     />
                 </Col>
                 <Col xs={10}>
@@ -62,6 +70,8 @@ const ResponsibleSettingsFields = () => {
                         placeholderKey="agency.edit.settings.legal.responsible.email"
                         required
                         maxLength={100}
+                        normalize={trimEmail}
+                        rules={emailRules(t, { stored: storedEmail })}
                     />
                 </Col>
             </Row>
@@ -70,6 +80,8 @@ const ResponsibleSettingsFields = () => {
 };
 
 export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettingsProps) => {
+    const storedEmail = initialValues?.dataProtection?.agencyDataProtectionResponsibleContact?.email;
+    const storedPostcode = initialValues?.dataProtection?.agencyDataProtectionResponsibleContact?.postcode;
     if (onSave) {
         return (
             <CardEditable
@@ -81,7 +93,7 @@ export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettin
                 editButtonPlacement="footer"
                 onSave={onSave}
             >
-                <ResponsibleSettingsFields />
+                <ResponsibleSettingsFields storedEmail={storedEmail} storedPostcode={storedPostcode} />
             </CardEditable>
         );
     }
@@ -92,7 +104,7 @@ export const ResponsibleSettings = ({ initialValues, onSave }: ResponsibleSettin
             headerIcon={<BusinessCenterOutlinedIcon />}
             variant="dialog"
         >
-            <ResponsibleSettingsFields />
+            <ResponsibleSettingsFields storedEmail={storedEmail} storedPostcode={storedPostcode} />
         </Card>
     );
 };

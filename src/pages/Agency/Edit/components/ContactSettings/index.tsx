@@ -7,6 +7,8 @@ import { FormInputField } from '../../../../../components/FormInputField';
 import { MuiRadioGroupField } from '../../../../../components/mui/MuiRadioGroupField';
 import { CardEditable } from '../../../../../components/CardEditable';
 import { HintText } from '../../../../../components/HintText';
+import { emailRules, postcodeRules, trimEmail } from '../../../../../utils/formatRules';
+import { AgencyData } from '../../../../../types/agency';
 import { TenantDataProtectionOfficer } from '../../../../../types/tenant';
 import { formatDpo, hasOwnAgencyDpo } from '../../../../../utils/dataProtectionOfficer';
 import ownStyles from './styles.module.scss';
@@ -40,7 +42,7 @@ const ContactSettingsFields = ({
 }: {
     form?: FormInstance;
     type?: any;
-    initialDataProtection?: Parameters<typeof hasOwnAgencyDpo>[0];
+    initialDataProtection?: Partial<AgencyData['dataProtection']>;
     traegerDpo?: TenantDataProtectionOfficer | null;
 }) => {
     const { t } = useTranslation();
@@ -99,7 +101,7 @@ const ContactSettingsFields = ({
                             placeholderKey="agency.edit.settings.legal.contact.postcode"
                             required
                             maxLength={5}
-                            rules={[{ min: 5, required: true, message: t('agency.postcode.minimum') }]}
+                            rules={postcodeRules(t, { stored: initialDataProtection?.[contactKey]?.postcode })}
                         />
                     </Col>
                     <Col xs={10}>
@@ -127,6 +129,10 @@ const ContactSettingsFields = ({
                             placeholderKey="agency.edit.settings.legal.contact.email"
                             required
                             maxLength={100}
+                            normalize={trimEmail}
+                            rules={emailRules(t, {
+                                stored: initialDataProtection?.[contactKey]?.email,
+                            })}
                         />
                     </Col>
                 </Row>
@@ -136,7 +142,7 @@ const ContactSettingsFields = ({
 };
 
 export const ContactSettings = ({ initialValues, onSave, type, traegerDpo }: ContactSettingsProps) => {
-    const initialDataProtection = initialValues?.dataProtection as Parameters<typeof hasOwnAgencyDpo>[0];
+    const initialDataProtection = initialValues?.dataProtection as Partial<AgencyData['dataProtection']>;
     if (onSave) {
         return (
             <CardEditable

@@ -10,7 +10,12 @@ export const useUpdateUserPassword = (
             return fetchData({
                 url: userPasswordChangeEndpoint,
                 method: FETCH_METHODS.PUT,
-                responseHandling: [FETCH_ERRORS.BAD_REQUEST],
+                // The page tells a wrong current password, an unchanged one and a failure apart.
+                responseHandling: [
+                    FETCH_ERRORS.BAD_REQUEST_WITH_RESPONSE,
+                    FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
+                    FETCH_ERRORS.CATCH_ALL_SILENT,
+                ],
                 bodyData: JSON.stringify({ newPassword, oldPassword }),
             });
         },

@@ -9,7 +9,8 @@ import { SnackbarHost, snackbar } from '../../components/Snackbar';
 import { hasRoleFor } from '../../components/Layout/adminNavFixtures';
 import { UserRole } from '../../enums/UserRole';
 
-const t = (key: string, fallback?: unknown) => (typeof fallback === 'string' ? fallback : key);
+const t = (key: string, fallback?: unknown, values?: Record<string, unknown>) =>
+    typeof fallback === 'string' ? fallback.replace(/{{(\w+)}}/g, (match, name) => `${values?.[name] ?? match}`) : key;
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t }),
@@ -873,10 +874,13 @@ describe('EmailTemplatesDialog', () => {
 
         const withinDialog = await openCreateForm(user);
         expect(withinDialog.getByRole('button', { name: 'save' })).toHaveAccessibleDescription(
-            'Vorlagenname, Betreff und Inhalt ausfüllen, um zu speichern.',
+            'Zum Speichern fehlt noch: Vorlagenname, Betreff, Inhalt.',
         );
 
         await user.type(withinDialog.getByLabelText('Vorlagenname'), 'Name');
+        expect(withinDialog.getByRole('button', { name: 'save' })).toHaveAccessibleDescription(
+            'Zum Speichern fehlt noch: Betreff, Inhalt.',
+        );
         await user.type(withinDialog.getByLabelText('Betreff'), 'Betreff');
         fireEvent.change(withinDialog.getByLabelText('Inhalt'), { target: { value: 'Inhalt' } });
         expect(withinDialog.getByRole('button', { name: 'save' })).not.toHaveAccessibleDescription();

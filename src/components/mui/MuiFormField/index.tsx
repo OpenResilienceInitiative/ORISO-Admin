@@ -7,6 +7,8 @@ import InputAdornment from '@mui/material/InputAdornment';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import { useTranslation } from 'react-i18next';
+import { isRequiredField, isText, requiredLabel, withRequiredRule } from '../../../utils/formRules';
 
 type FieldName = string | Array<string | number>;
 
@@ -325,18 +327,38 @@ export interface MuiFormFieldProps {
  * antd `Form.Item` (noStyle) wrapping a Material UI `TextField`.
  * Default variant is `outlined`; bind/validation via antd, presentation via MUI.
  */
-export const MuiFormField = ({ name, label, rules, required, dependencies, normalize, ...rest }: MuiFormFieldProps) => (
-    <Form.Item
-        name={name as any}
-        rules={rules}
-        required={required}
-        dependencies={dependencies as any}
-        normalize={normalize}
-        noStyle
-    >
-        <MuiControl label={label} {...rest} />
-    </Form.Item>
-);
+export const MuiFormField = ({
+    name,
+    label,
+    rules,
+    required,
+    dependencies,
+    normalize,
+    inputProps,
+    ...rest
+}: MuiFormFieldProps) => {
+    const { t } = useTranslation();
+    const isRequired = isRequiredField(rules, required);
+    const nodeLabel = required ? <>{label} *</> : label;
+    const marked = isText(label) ? requiredLabel(label, required) : nodeLabel;
+
+    return (
+        <Form.Item
+            name={name as any}
+            rules={withRequiredRule(rules, required, t('form.errors.required'))}
+            required={isRequired}
+            dependencies={dependencies as any}
+            normalize={normalize}
+            noStyle
+        >
+            <MuiControl
+                label={marked}
+                inputProps={isRequired ? { 'aria-required': true, ...inputProps } : inputProps}
+                {...rest}
+            />
+        </Form.Item>
+    );
+};
 
 /**
  * Number variant. Coerces the submitted value to a `Number` via `normalize`
@@ -423,6 +445,8 @@ export interface MuiFormListRow {
 export interface MuiFormListProps<Item> {
     /** Name of the array field the rows are stored in. */
     name: FieldName;
+    /** Rules for the whole list, e.g. "at least one row"; the message shows below the rows. */
+    rules?: React.ComponentProps<typeof Form.List>['rules'];
     children: (
         rows: MuiFormListRow[],
         actions: { add: (item: Item) => void; remove: (index: number) => void },
@@ -433,13 +457,16 @@ export interface MuiFormListProps<Item> {
  * A repeatable group of `MuiFormField`s stored as one array value (e.g. postcode ranges).
  * Field names inside a row are relative: `[row.name, 'from']`.
  */
-export const MuiFormList = <Item,>({ name, children }: MuiFormListProps<Item>) => (
-    <Form.List name={name as any}>
-        {(fields, { add, remove }) =>
-            children(
-                fields.map(({ key, name: index }) => ({ key, name: index })),
-                { add: (item: Item) => add(item), remove: (index: number) => remove(index) },
-            )
-        }
+export const MuiFormList = <Item,>({ name, rules, children }: MuiFormListProps<Item>) => (
+    <Form.List name={name as any} rules={rules}>
+        {(fields, { add, remove }, { errors }) => (
+            <>
+                {children(
+                    fields.map(({ key, name: index }) => ({ key, name: index })),
+                    { add: (item: Item) => add(item), remove: (index: number) => remove(index) },
+                )}
+                <Form.ErrorList errors={errors} />
+            </>
+        )}
     </Form.List>
 );

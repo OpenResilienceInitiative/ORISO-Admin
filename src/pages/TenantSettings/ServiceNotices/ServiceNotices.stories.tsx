@@ -22,7 +22,7 @@ import {
 
 const endpoint = '*/service/users/admin/service-notices/drafts/:campaignKey';
 const input: ServiceNoticeDraftInput = {
-    maintenanceDate: '2026-12-01',
+    maintenanceDate: '2099-12-01',
     maintenanceStart: '09:00',
     maintenanceEnd: '10:00',
     statusUrl: 'https://status.example.org/planned',
@@ -37,6 +37,9 @@ const variantLabels = {
     ti: 'Tigrinya',
     tr: 'Türkisch',
 };
+
+/** Every field of this form is required, so every visible label carries the mark. */
+const marked = (label: string) => `${label} *`;
 
 const fixtureHandlers = () => {
     let stored: ServiceNoticeDraft | null = null;
@@ -140,12 +143,12 @@ export const PlatformRoute: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await canvas.findByLabelText(i18n.t<string>('serviceNotices.reference'), {}, { timeout: 8000 });
+        await canvas.findByLabelText(marked(i18n.t<string>('serviceNotices.reference')), {}, { timeout: 8000 });
         await expect(canvas.getByTestId('service-notice-route')).toHaveTextContent(
             '/admin/theme-settings/service-notices',
         );
-        await expect(canvas.getByLabelText(i18n.t<string>('serviceNotices.statusUrl'))).toHaveValue('');
-        [i18n.t<string>('serviceNotices.start'), i18n.t<string>('serviceNotices.end')].forEach((name) => {
+        await expect(canvas.getByLabelText(marked(i18n.t<string>('serviceNotices.statusUrl')))).toHaveValue('');
+        [i18n.t<string>('serviceNotices.start'), i18n.t<string>('serviceNotices.end')].map(marked).forEach((name) => {
             const clockInput = canvas.getByLabelText(name);
             const label = canvas.getByText(name, { selector: 'label' });
             expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(clockInput.getBoundingClientRect().top);
@@ -176,11 +179,11 @@ const fill = async (canvasElement: HTMLElement) => {
         setter.call(element, value);
         element.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    await userEvent.type(canvas.getByLabelText('Entwurfsreferenz'), saved.campaignKey);
-    change('Wartungsdatum', input.maintenanceDate);
-    change('Beginn', input.maintenanceStart);
-    change('Ende', input.maintenanceEnd);
-    await userEvent.type(canvas.getByLabelText('Öffentliche Statusseiten-URL'), input.statusUrl);
+    await userEvent.type(canvas.getByLabelText(marked('Entwurfsreferenz')), saved.campaignKey);
+    change(marked('Wartungsdatum'), input.maintenanceDate);
+    change(marked('Beginn'), input.maintenanceStart);
+    change(marked('Ende'), input.maintenanceEnd);
+    await userEvent.type(canvas.getByLabelText(marked('Öffentliche Statusseiten-URL')), input.statusUrl);
 };
 
 const savedFixture = fixtureHandlers();
@@ -188,7 +191,7 @@ export const SaveReopenAndSevenPreviews: Story = {
     parameters: { msw: { handlers: savedFixture.handlers } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByLabelText('Öffentliche Statusseiten-URL')).toHaveValue('');
+        await expect(canvas.getByLabelText(marked('Öffentliche Statusseiten-URL'))).toHaveValue('');
         await expect(canvas.queryByTestId('service-notice-preview-frame')).not.toBeInTheDocument();
         await fill(canvasElement);
         await userEvent.click(canvas.getByRole('button', { name: 'Entwurf speichern' }));
@@ -243,7 +246,7 @@ export const ConflictKeepsInputs: Story = {
         await fill(canvasElement);
         await userEvent.click(canvas.getByRole('button', { name: 'Entwurf speichern' }));
         await canvas.findByText('Configured product · de-sie');
-        const url = canvas.getByLabelText('Öffentliche Statusseiten-URL');
+        const url = canvas.getByLabelText(marked('Öffentliche Statusseiten-URL'));
         await userEvent.clear(url);
         await userEvent.type(url, 'https://changed.example.org');
         await userEvent.click(canvas.getByRole('button', { name: 'Entwurf speichern' }));
@@ -272,7 +275,7 @@ export const TechnicalAccountDenied: Story = {
         await expect(popup).toHaveTextContent('Servicehinweise');
         // The tile keeps the same reason as quiet text.
         await expect(canvas.getByText('Nur ein Plattform-Admin kann diese Entwürfe verwalten.')).toBeInTheDocument();
-        await expect(canvas.queryByLabelText('Entwurfsreferenz')).not.toBeInTheDocument();
+        await expect(canvas.queryByLabelText(marked('Entwurfsreferenz'))).not.toBeInTheDocument();
     },
 };
 

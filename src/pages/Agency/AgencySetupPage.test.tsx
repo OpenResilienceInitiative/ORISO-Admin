@@ -65,7 +65,7 @@ describe('the authenticated first-centre setup', () => {
     it('opens the shared full form editable and updates the assigned centre without creating a second one', async () => {
         renderPage();
         const user = userEvent.setup();
-        const city = await screen.findByLabelText('agency.edit.general.address.city');
+        const city = await screen.findByLabelText('agency.edit.general.address.city *');
         await user.clear(city);
         await user.type(city, 'Potsdam');
         await user.click(screen.getByRole('button', { name: 'agency.setup.finish' }));

@@ -56,6 +56,7 @@ export const TenantAdminOnboarding = ({ inviteToken, client, forwardClient }: Te
         dpaForward,
         dpaConfirmed,
         submitError,
+        fieldError,
         passwordRejection,
         busy,
         retryLoad,
@@ -173,6 +174,7 @@ export const TenantAdminOnboarding = ({ inviteToken, client, forwardClient }: Te
                     inviteToken={inviteToken}
                     forwardClient={resolvedForwardClient}
                     onForwarded={markDpaForwarded}
+                    subdomainError={fieldError?.field === 'subdomain' ? t(fieldError.messageKey) : undefined}
                     onSubmit={submitOrganisationDpa}
                 />
             )}
@@ -182,6 +184,7 @@ export const TenantAdminOnboarding = ({ inviteToken, client, forwardClient }: Te
                     busy={busy}
                     showRegistrationError={submitError === 'registration'}
                     passwordRejection={passwordRejection}
+                    fieldError={fieldError}
                     existingAccountSetup={existingAccountSetup}
                     flow={accountFlow}
                     onBack={joins || existingAccountSetup ? undefined : goBackToOrganisation}

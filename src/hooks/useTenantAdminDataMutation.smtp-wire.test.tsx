@@ -209,10 +209,16 @@ describe('tenant settings save failures through the real mutation and HTTP reque
             'CONSULTING_SETTINGS_OUTCOME_UNKNOWN',
             'message.error.tenantSettingsOutcomeUnknown',
         ],
-        ['unrelated PUT failure', 'PUT', 502, 'SMTP_SEND_FAILED', 'message.error.default'],
-        ['PUT failure without a reason', 'PUT', 502, null, 'message.error.default'],
-        ['marked PUT with another status', 'PUT', 500, 'CONSULTING_SETTINGS_OUTCOME_UNKNOWN', 'message.error.default'],
-        ['marked GET failure', 'GET', 502, 'CONSULTING_SETTINGS_OUTCOME_UNKNOWN', 'message.error.default'],
+        ['unrelated PUT failure', 'PUT', 502, 'SMTP_SEND_FAILED', 'message.error.save.unreachable'],
+        ['PUT failure without a reason', 'PUT', 502, null, 'message.error.save.unreachable'],
+        [
+            'marked PUT with another status',
+            'PUT',
+            500,
+            'CONSULTING_SETTINGS_OUTCOME_UNKNOWN',
+            'message.error.save.unreachable',
+        ],
+        ['marked GET failure', 'GET', 502, 'CONSULTING_SETTINGS_OUTCOME_UNKNOWN', 'message.error.save.unreachable'],
     ])('shows the appropriate warning for %s', async (_case, method, status, reason, expectedMessage) => {
         const failure = new Response(null, { status, headers: reason == null ? undefined : { 'X-Reason': reason } });
         if (method === 'GET') {

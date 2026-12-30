@@ -323,10 +323,10 @@ const setField = (label: string, value: string) =>
 
 /** Everything the create form insists on before it will submit. */
 const fillMandatoryFields = async () => {
-    setField('Vorname', 'Ada');
-    setField('Nachname', 'Lovelace');
-    setField('E-Mail', 'ada.lovelace@example.org');
-    setField('Benutzername', 'ada-lovelace');
+    setField('Vorname *', 'Ada');
+    setField('Nachname *', 'Lovelace');
+    setField('E-Mail *', 'ada.lovelace@example.org');
+    setField('Benutzername *', 'ada-lovelace');
     // The tenant is not picked in the form for a non-super-admin; it arrives
     // from the token via getSingleTenantData. Wait for that before submitting,
     // otherwise the required `tenantId` rule rejects the submission.
@@ -408,7 +408,7 @@ describe('user editor route access', () => {
             renderEditorRoute(`/admin/users/${path}`);
 
             expect(screen.getByRole('heading', { name: 'Schade!' })).toBeVisible();
-            expect(screen.queryByLabelText('Vorname')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText(/^Vorname( \*)?$/)).not.toBeInTheDocument();
             expect(useConsultantsOrAdminsData).not.toHaveBeenCalled();
         },
     );
@@ -427,7 +427,7 @@ describe('user editor route access', () => {
 
         renderEditorRoute('/admin/users/agency-admins/add');
 
-        expect(screen.getByLabelText('Passwort')).toBeInTheDocument();
+        expect(screen.getByLabelText('Passwort *')).toBeInTheDocument();
         expect(screen.queryByText('counselor.password.setupEmailHint')).not.toBeInTheDocument();
         expect(pageButton('Speichern')).toBeEnabled();
     });
@@ -438,7 +438,7 @@ describe('user editor route access', () => {
         renderEditorRoute('/admin/users/agency-admins/add');
 
         expect(screen.getByRole('heading', { name: 'Schade!' })).toBeVisible();
-        expect(screen.queryByLabelText('Vorname')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Vorname( \*)?$/)).not.toBeInTheDocument();
         expect(useConsultantsOrAdminsData).not.toHaveBeenCalled();
     });
 
@@ -510,7 +510,7 @@ describe('a new counsellor chooses their own password (#1144)', () => {
         const user = userEvent.setup();
         renderForm();
 
-        expect(screen.queryByLabelText('Passwort')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Passwort( \*)?$/)).not.toBeInTheDocument();
         expect(screen.getByText('counselor.password.setupEmailHint')).toBeInTheDocument();
         await fillMandatoryFields();
 
@@ -1873,7 +1873,7 @@ describe('absence survives an unrelated edit', () => {
 
         await user.click(pageButton('Bearbeiten'));
         // The reason the admin opened the page at all: something unrelated.
-        setField('E-Mail', 'ada.neu@example.org');
+        setField('E-Mail *', 'ada.neu@example.org');
 
         const payload = await submit(user);
 
@@ -1890,9 +1890,9 @@ describe('absence survives an unrelated edit', () => {
         renderForm();
 
         await user.click(pageButton('Bearbeiten'));
-        expect(screen.getByLabelText('Abwesenheitsnotiz')).toHaveValue(ABSENCE_NOTE);
+        expect(screen.getByLabelText('Abwesenheitsnotiz *')).toHaveValue(ABSENCE_NOTE);
 
-        setField('Abwesenheitsnotiz', 'Zurueck ab dem 01.10.');
+        setField('Abwesenheitsnotiz *', 'Zurueck ab dem 01.10.');
 
         const payload = await submit(user);
         expect(payload.absent).toBe(true);
@@ -1908,7 +1908,7 @@ describe('absence survives an unrelated edit', () => {
         renderForm();
 
         await user.click(pageButton('Bearbeiten'));
-        expect(screen.queryByLabelText('Abwesenheitsnotiz')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Abwesenheitsnotiz( \*)?$/)).not.toBeInTheDocument();
 
         expect(await submit(user)).toMatchObject({ absent: false });
     });

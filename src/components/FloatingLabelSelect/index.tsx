@@ -117,7 +117,12 @@ const FloatingLabelSelectControl = <
                     disabled={isDisabled}
                     placeholder={focused ? placeholder : undefined}
                     aria-invalid={hasError || undefined}
-                    aria-describedby={supportingText ? supportingTextId : undefined}
+                    aria-describedby={
+                        // Keeps antd's pointer to the error text below the field.
+                        [selectProps['aria-describedby'], supportingText && supportingTextId]
+                            .filter(Boolean)
+                            .join(' ') || undefined
+                    }
                     onBlur={handleBlur}
                     onFocus={handleFocus}
                     onChange={handleChange}
