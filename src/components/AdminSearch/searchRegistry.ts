@@ -157,6 +157,13 @@ export const SEARCH_TILES: RegistryTile[] = [
         'src/components/GlobalSettings/FurtherCounsellingPostcodeSettingsCard/index.tsx',
     ),
     tile(
+        'global:call-key-rotation',
+        'globalSettings.callKeyRotation.title',
+        ['settings:global-config'],
+        'src/components/GlobalSettings/CallKeyRotationSettingsCard/index.tsx',
+        { gate: 'platform' },
+    ),
+    tile(
         'global:topic-duplicate',
         'globalSettings.topicDuplicate.title',
         ['settings:global-config'],

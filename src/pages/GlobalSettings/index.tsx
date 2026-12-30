@@ -37,6 +37,7 @@ import { FurtherCounsellingPostcodeSettingsCardContainer } from '../../component
 import { TopicDuplicateSettingsCardContainer } from '../../components/GlobalSettings/TopicDuplicateSettingsCard';
 import { LiveChatFreeChoiceSettingsCardContainer } from '../../components/GlobalSettings/LiveChatFreeChoiceSettingsCard';
 import { ChatMessageSettingsCardContainer } from '../../components/GlobalSettings/ChatMessageSettingsCard';
+import { CallKeyRotationSettingsCardContainer } from '../../components/GlobalSettings/CallKeyRotationSettingsCard';
 import { TemporaryAccountSettingsCardsContainer } from '../../components/GlobalSettings/TemporaryAccountSettingsCards';
 import { StatisticsSettingsCardContainer } from '../../components/GlobalSettings/StatisticsSettingsCard';
 import { Notify } from '../../components/Notify';
@@ -99,6 +100,12 @@ export const GlobalLoginSettingsPage = () => {
                     It stays beside the "Löschen" card: the password field and the message choice
                     are not deletion settings. */}
                 {isSuperAdmin && <TemporaryAccountSettingsCardsContainer />}
+                {/* ORISO-Frontend#3128: when calls change their keys. Platform admin only. */}
+                {isSuperAdmin && (
+                    <CardGrid.Item>
+                        <CallKeyRotationSettingsCardContainer />
+                    </CardGrid.Item>
+                )}
                 {isSuperAdmin && (
                     <CardGrid.Item>
                         <ChatRecoverySettingsCard
