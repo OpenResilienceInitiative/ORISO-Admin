@@ -1,6 +1,6 @@
 import { expect, it } from 'vite-plus/test';
 import type { SessionPolicyChange } from '../../../types/SessionPolicySettings';
-import { toSessionPolicyPeriods } from './sessionPolicyHistory';
+import { toSessionPolicyPeriods } from './sessionPolicyPeriods';
 
 const change = (overrides: Partial<SessionPolicyChange>): SessionPolicyChange => ({
     userType: 'asker',

@@ -6,7 +6,7 @@ import { toIntlLocale } from '../../../utils/language';
 import { DataTable, DataTableCell, DataTableHeader, DataTableRow } from '../../DataTable';
 import { M3Button } from '../../M3Button';
 import { Notify } from '../../Notify';
-import { toSessionPolicyPeriods, type SessionPolicyPeriod } from './sessionPolicyHistory';
+import { toSessionPolicyPeriods, type SessionPolicyPeriod } from './sessionPolicyPeriods';
 import styles from './styles.module.scss';
 
 const valueLabel = (period: Pick<SessionPolicyPeriod, 'setting'>, value: string, t: TFunction) =>
