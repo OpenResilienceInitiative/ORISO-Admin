@@ -286,10 +286,8 @@ describe('GeneralSettings editing-rights switch (ORISO-Admin#1339)', () => {
         vi.mocked(getTenantAdminControls).mockRejectedValue(new Error('503'));
         renderPage();
 
-        await waitFor(() => expect(getTenantAdminControls).toHaveBeenCalled());
-        await act(async () => {});
-
-        expect(screen.getByRole('switch', { name: switchLabel })).not.toBeChecked();
+        // The card shows a spinner until the failed request has settled.
+        expect(await screen.findByRole('switch', { name: switchLabel })).not.toBeChecked();
         expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
     });
 

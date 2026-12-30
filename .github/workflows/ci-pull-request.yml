@@ -169,7 +169,8 @@ jobs:
               # --ignore-scripts above skips Playwright's own postinstall, so the
               # browser has to be fetched explicitly. Chromium only — this suite
               # asserts behaviour and accessibility, not cross-browser rendering.
-              run: npx playwright install --with-deps chromium
+              # One retry: a short DNS or package-mirror outage must not fail the job.
+              run: npx playwright install --with-deps chromium || { sleep 60; npx playwright install --with-deps chromium; }
 
             - name: Generate icon catalogue
               # IconCatalog.stories.tsx reads the generated JSON; `prestorybook`
@@ -223,7 +224,8 @@ jobs:
                   npm ci --ignore-scripts
                   npm run prepare:runtime
             - name: Install Chromium
-              run: npx playwright install --with-deps chromium
+              # One retry: a short DNS or package-mirror outage must not fail the job.
+              run: npx playwright install --with-deps chromium || { sleep 60; npx playwright install --with-deps chromium; }
             - name: Run strict20 capture, verify and shuffle diagnostics
               env:
                   VERIFICATION_SOURCE_SHA: ${{ github.sha }}
@@ -253,7 +255,8 @@ jobs:
                   npm ci --ignore-scripts
                   npm run prepare:runtime
             - name: Install Chromium
-              run: npx playwright install --with-deps chromium
+              # One retry: a short DNS or package-mirror outage must not fail the job.
+              run: npx playwright install --with-deps chromium || { sleep 60; npx playwright install --with-deps chromium; }
             - name: Generate icon catalogue
               run: npm run generate:icon-catalog
             - name: Run complete functional inventory with serial files

@@ -21,7 +21,8 @@ jobs:
                   npm ci --ignore-scripts
                   npm run prepare:runtime
             - name: Install Chromium
-              run: npx playwright install --with-deps chromium
+              # One retry: a short DNS or package-mirror outage must not fail the job.
+              run: npx playwright install --with-deps chromium || { sleep 60; npx playwright install --with-deps chromium; }
             - name: Generate icon catalogue
               run: npm run generate:icon-catalog
             - name: Run full strict compliance inventory
