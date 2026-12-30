@@ -66,18 +66,67 @@ describe('activation refusal in the actual status card', () => {
             'AGENCY_CONTAINS_NO_TOPICS',
             'Assign at least one topic first. Without a topic the counselling centre cannot be switched active.',
         ],
-        ['de', 'AGENCY_LEGAL_TEXTS_MISSING', de['entityStatus.error.legalTexts']],
-        [
-            'en',
-            'AGENCY_LEGAL_TEXTS_MISSING',
-            'Publish the counselling centre’s privacy policy, imprint and consent text first.',
-        ],
     ])('gives a safe actionable %s cause for %s', async (language, reason, instruction) => {
         state.language = language;
         expect(await attempt(reason)).toHaveTextContent(instruction);
     });
     it('keeps unknown server reasons generic and the confirmed state inactive', async () => {
         expect(await attempt('PRIVATE_UNKNOWN_REASON')).toHaveTextContent(de['entityStatus.error.save']);
+    });
+});
+
+/** ORISO-Admin#1799: no centre goes active without published legal texts, and a dialog says so. */
+describe('activation of a centre without published legal texts', () => {
+    const attempt = async (props: Partial<React.ComponentProps<typeof EntityStatusCard>> = {}) => {
+        state.language = 'de';
+        render(
+            <EntityStatusCard
+                entityKind="agency"
+                entityId="883"
+                canManage
+                isLoading={false}
+                data={{ active: false, ownActive: false, restrictions: [] }}
+                onSave={vi
+                    .fn()
+                    .mockRejectedValue(
+                        new Response(null, { status: 400, headers: { 'X-Reason': 'AGENCY_LEGAL_TEXTS_MISSING' } }),
+                    )}
+                onReload={vi.fn()}
+                {...props}
+            />,
+        );
+        fireEvent.click(within(screen.getByTestId('entity-status-edit')).getByRole('button'));
+        fireEvent.click(screen.getByRole('switch'));
+        fireEvent.click(within(screen.getByTestId('entity-status-save')).getByRole('button'));
+        return screen.findByRole('dialog');
+    };
+
+    it('explains the refusal in a dialog that offers the legal texts and no way to activate anyway', async () => {
+        const openLegalTexts = vi.fn();
+        const dialog = await attempt({ missingLegalTexts: ['IMPRINT'], onOpenLegalTexts: openLegalTexts });
+
+        expect(dialog).toHaveTextContent('Beratungsstelle kann noch nicht aktiv geschaltet werden');
+        expect(dialog).toHaveTextContent('sind nicht veröffentlicht');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        const actions = within(dialog)
+            .getAllByRole('button')
+            .map((button) => button.textContent)
+            .filter(Boolean);
+        expect(actions).toEqual(['Schließen', 'Rechtstexte öffnen']);
+
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Rechtstexte öffnen' }));
+        expect(openLegalTexts).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the centre inactive when the dialog is closed', async () => {
+        const dialog = await attempt({ onOpenLegalTexts: vi.fn() });
+
+        fireEvent.click(within(dialog).getByText('Schließen'));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.getByTestId('entity-status-confirmed')).toHaveAttribute('data-active', 'false');
+        expect(screen.getByRole('switch')).not.toBeChecked();
+        expect(screen.queryByTestId('entity-status-save')).not.toBeInTheDocument();
     });
 });
 

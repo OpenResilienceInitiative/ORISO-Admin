@@ -4,10 +4,12 @@
     "agency.legalBlock.partlyTitle": "Bazı konular kapalı",
     "agency.legalBlock.partlyDescription": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle bu merkezin kendi hukuki metinleri olmayan konuları danışanlara gösterilmiyor.",
     "agency.legalBlock.missing": "Eksik olanlar: {{texts}}.",
+    "agency.legalBlock.activation.title": "Danışmanlık merkezi henüz etkinleştirilemiyor",
+    "agency.legalBlock.activation.description": "Bu merkezin hukuki metinleri yayımlanmadı. Merkez ancak gizlilik politikası, künyesi ve onay metni yayımlandığında etkinleştirilebilir.",
+    "agency.legalBlock.activation.close": "Kapat",
     "agency.legalBlock.openLegalTexts": "Hukuki metinleri aç",
     "agency.legalBlock.text.PRIVACY": "gizlilik politikası",
     "agency.legalBlock.text.IMPRINT": "künye",
     "agency.legalBlock.text.CONSENT": "onay metni",
-    "entityStatus.error.legalTexts": "Önce danışmanlık merkezinin gizlilik politikasını, künyesini ve onay metnini yayımlayın.",
     "entityStatus.restrictions.legal_texts_missing": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle kapalı: merkezin kendi hukuki metinleri eksik."
 }

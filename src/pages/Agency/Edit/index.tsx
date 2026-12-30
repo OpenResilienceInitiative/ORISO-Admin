@@ -75,6 +75,7 @@ import { isFieldMounted, parseAgencyFieldValidationError } from '../../../api/ag
 import { AccessDenied } from '../../ErrorPages/AccessDenied';
 import { describeAgencyValidationErrors, ValidationErrorField } from './agencyValidationFeedback';
 import { HintText } from '../../../components/HintText';
+import { CentreLegalTextsDialog } from '../../../components/CentreLegalTextsDialog';
 import { CentreLegalBlockNotice } from '../../../components/CentreLegalBlockNotice';
 
 function hasOnlyDefaultRangeDefined(data: PostCodeRange[]) {
@@ -136,6 +137,8 @@ const AgencyPageEditForm = ({
     const { can: canDo } = useUserPermissions();
     const [isReadOnly, setReadOnly] = useState(isEditing);
     const [submitted, setSubmitted] = useState(false);
+    const [legalTextsRefusal, setLegalTextsRefusal] = useState(false);
+    const openLegalTexts = () => navigate(`${routePathNames.agency}/${id}/legal-settings`);
     const [departmentFieldRequest, setDepartmentFieldRequest] = useState(0);
     const { data: agencyData, isLoading, error: agencyError } = useAgencyData({ id });
     // 403 and 404 are surfaced identically here so a foreign agency's mere existence
@@ -443,7 +446,7 @@ const AgencyPageEditForm = ({
                         error.status === 400 &&
                         error.headers.get('X-Reason') === AGENCY_LEGAL_TEXTS_MISSING
                     ) {
-                        snackbar.error({ message: t('entityStatus.error.legalTexts') });
+                        setLegalTextsRefusal(true);
                         return;
                     }
                     const validationError = await parseAgencyFieldValidationError(error);
@@ -535,6 +538,8 @@ const AgencyPageEditForm = ({
                                     canManage
                                     targetTenantId={agencyTenantId}
                                     activationBlockedReason={activationBlockedReason}
+                                    missingLegalTexts={agencyData?.missingLegalTexts}
+                                    onOpenLegalTexts={openLegalTexts}
                                 />
                             }
                         />
@@ -724,9 +729,7 @@ const AgencyPageEditForm = ({
             {isEditing && (
                 <CentreLegalBlockNotice
                     centre={agencyData}
-                    onOpenLegalTexts={
-                        isLegalSection ? undefined : () => navigate(`${routePathNames.agency}/${id}/legal-settings`)
-                    }
+                    onOpenLegalTexts={isLegalSection ? undefined : openLegalTexts}
                 />
             )}
             {isLegalSection && renderLegalSettings()}
@@ -815,6 +818,15 @@ const AgencyPageEditForm = ({
                     )}
             </Page.BackWithActions>
             {agencyContent}
+            <CentreLegalTextsDialog
+                open={legalTextsRefusal}
+                missingLegalTexts={agencyData?.missingLegalTexts}
+                onOpenLegalTexts={() => {
+                    setLegalTextsRefusal(false);
+                    openLegalTexts();
+                }}
+                onClose={() => setLegalTextsRefusal(false)}
+            />
         </Page>
     );
 };
