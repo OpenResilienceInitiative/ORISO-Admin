@@ -33,12 +33,14 @@ describe('the journeys of one level against the store (#1571)', () => {
         const { result } = mount(store, { level: 'platform' });
         await ready(result);
         expect(result.current.journeys.length).toBeGreaterThan(0);
+        expect(result.current.suggested).toBe(true);
         let ok = false;
         await act(async () => {
             ok = (await result.current.save(result.current.journeys, result.current.base)).ok;
         });
         expect(ok).toBe(true);
         expect((await store.loadPlatform()).every((entry) => entry.version === 1)).toBe(true);
+        await waitFor(() => expect(result.current.suggested).toBe(false));
     });
 
     it('says "conflict" when someone saved after this admin loaded, and reloads on request', async () => {
