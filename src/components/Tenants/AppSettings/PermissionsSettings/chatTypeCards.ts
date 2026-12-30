@@ -88,6 +88,10 @@ export const CHAT_TYPE_CARDS: ChatTypeCardDef[] = [
         masterField: ['settings', 'featureAnonymousChatEnabled'],
         toggles: [
             {
+                labelKey: 'tenants.permissions.feature.keepGuestAccount',
+                field: ['settings', 'featureLiveChatAccountConversionEnabled'],
+            },
+            {
                 labelKey: 'tenants.permissions.feature.videoCalls',
                 field: ['settings', 'featureVideoCallsAnonymousChatsEnabled'],
             },
