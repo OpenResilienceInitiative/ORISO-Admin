@@ -13,11 +13,11 @@ import { M3Button } from '../../../../M3Button';
 import { SideScrollerFooter } from '../../../../SideScrollerFooter';
 import { useAppConfigContext } from '../../../../../context/useAppConfig';
 import { usePublicTenantData } from '../../../../../hooks/usePublicTenantData.hook';
-import { usePublicPlatformBranding } from '../../../../../hooks/usePlatformBranding.hook';
+import { useBrandingInheritance } from '../../../../../hooks/useBrandingInheritance';
 import { useTenantAppearanceFormData } from '../../../../../hooks/useTenantAppearanceFormData';
 import { isReadOnlySetting } from '../../../../../utils/serverSettingsMeta';
 import { computeOrisoPalette } from '../../../../../utils/theme/orisoScheme';
-import { brandSeedCannotYieldPalette } from '../../../../../utils/theme/seedUsability';
+import { brandSeedCannotYieldPalette, normalizeSeedHex } from '../../../../../utils/theme/seedUsability';
 import {
     buildSeedUpdate,
     getAccentDark,
@@ -47,6 +47,24 @@ interface ThemeLocks {
 const PLATFORM_TENANT_ID = '0';
 const GREY_WARMTH_FIELD = ['theming', 'greyWarmth'];
 
+const COLOUR_KEYS = ['primaryColor', 'accent', 'signal'] as const;
+type ColourKey = (typeof COLOUR_KEYS)[number];
+type ColourMap<T> = Partial<Record<ColourKey, T>>;
+
+const COLOUR_LOCKS: Record<ColourKey, 'accentDark' | 'accentLight' | 'signal'> = {
+    primaryColor: 'accentDark',
+    accent: 'accentLight',
+    signal: 'signal',
+};
+
+/** Where the three colours come from; omit it when unknown, on the platform and on the main Träger. */
+interface ColourInheritance {
+    /** The platform's colours (GET /tenant/public/platform); a missing one has nothing to go back to. */
+    platform: ColourMap<string | null>;
+    /** True for a colour the Träger stores itself; the others follow the platform. */
+    own: ColourMap<boolean>;
+}
+
 interface ThemeBuilderProps {
     tenantId: string;
     readOnly?: boolean;
@@ -60,6 +78,12 @@ interface ThemeBuilderFormProps {
     saveRejected?: boolean;
     platformGreyWarmth?: number | null;
     ownGreyWarmth?: number | null;
+    colourInheritance?: ColourInheritance;
+    /** The platform colours taken with "Wie Plattform" since the dialog opened. */
+    resetColours?: ColourMap<string>;
+    onResetColour?: (key: ColourKey, platformColour: string) => void;
+    /** The value is the platform's, not this Träger's to correct, so it never blocks a save. */
+    primaryFollows?: (value?: string) => boolean;
 }
 
 interface ThemeEditorModalProps {
@@ -77,8 +101,12 @@ interface ThemeEditorModalProps {
      * follows the platform, undefined means unknown (then no reset and no platform hint).
      */
     ownGreyWarmth?: number | null;
+    colourInheritance?: ColourInheritance;
+    /** The primary the dialog opened with, if the Träger stores none itself. Untouched, it is not sent. */
+    openedInheritedPrimary?: string;
     onCancel: () => void;
-    onSubmit: (values: any) => void;
+    /** `followPlatform` lists the colours the Träger gives up in favour of the platform's. */
+    onSubmit: (values: any, followPlatform: ColourKey[]) => void;
 }
 
 const seedIsTooPale = (seeds: TenantSeeds): boolean => {
@@ -191,6 +219,63 @@ const GreyWarmthField = ({
     );
 };
 
+const sameColour = (a?: string | null, b?: string | null): boolean =>
+    normalizeSeedHex(a) !== undefined && normalizeSeedHex(a) === normalizeSeedHex(b);
+
+const followsPlatform = (
+    key: ColourKey,
+    value: string | null | undefined,
+    inheritance: ColourInheritance | undefined,
+    resetTo?: string,
+): boolean =>
+    // The colour at the time of the reset counts, even if the platform changes it before the save.
+    sameColour(value, resetTo) || (!inheritance?.own[key] && sameColour(value, inheritance?.platform[key]));
+
+/** Under a colour: "Folgt der Plattform", or "Wie Plattform" to give up the Träger's own colour. */
+const ColourOrigin = ({
+    colourKey,
+    labelKey,
+    value,
+    disabled,
+    inheritance,
+    resetTo,
+    onReset,
+}: {
+    colourKey: ColourKey;
+    labelKey: string;
+    value?: string | null;
+    disabled: boolean;
+    inheritance?: ColourInheritance;
+    resetTo?: string;
+    onReset?: (key: ColourKey, platformColour: string) => void;
+}) => {
+    const { t } = useTranslation();
+    const statusRef = useRef<HTMLDivElement>(null);
+    const platformColour = normalizeSeedHex(inheritance?.platform[colourKey]);
+    if (!platformColour) {
+        return null;
+    }
+    const follows = followsPlatform(colourKey, value, inheritance, resetTo);
+    return (
+        // The button goes away with the reset, so the focus moves to the status that replaces it.
+        <div className={styles.colourOrigin} ref={statusRef} tabIndex={-1} data-testid={`colour-origin-${colourKey}`}>
+            <HintText aria-live="polite">{follows ? t('settings.colors.inherited') : ''}</HintText>
+            {!follows && !disabled && onReset && (
+                <M3Button
+                    variant="text"
+                    aria-label={t('settings.colors.reset.label', { name: t(labelKey) })}
+                    onClick={() => {
+                        onReset(colourKey, platformColour);
+                        statusRef.current?.focus();
+                    }}
+                >
+                    {t('settings.colors.reset')}
+                </M3Button>
+            )}
+        </div>
+    );
+};
+
 /** Pause after the last colour change before the draft phone takes the new colours. */
 const PREVIEW_DEBOUNCE_MS = 300;
 
@@ -278,6 +363,10 @@ const ThemeBuilderForm = ({
     saveRejected = false,
     platformGreyWarmth,
     ownGreyWarmth,
+    colourInheritance,
+    resetColours = {},
+    onResetColour,
+    primaryFollows = () => false,
 }: ThemeBuilderFormProps) => {
     const { t } = useTranslation();
     const accentDark = Form.useWatch(['theming', 'primaryColor'], form);
@@ -311,7 +400,7 @@ const ThemeBuilderForm = ({
                     rules={[
                         {
                             validator: async (_, value) => {
-                                if (value && brandSeedCannotYieldPalette(value)) {
+                                if (value && !primaryFollows(value) && brandSeedCannotYieldPalette(value)) {
                                     return Promise.reject(new Error(unusableSeedMessage));
                                 }
                                 return Promise.resolve();
@@ -322,10 +411,25 @@ const ThemeBuilderForm = ({
                 <ColorPresets
                     value={accentDark ?? getAccentDark(storedSeeds)}
                     disabled={locks.accentDark}
+                    inherited={followsPlatform(
+                        'primaryColor',
+                        accentDark,
+                        colourInheritance,
+                        resetColours.primaryColor,
+                    )}
                     onChange={(hex) =>
                         // A preset is always usable, so it also clears an error left by an earlier own colour.
                         form.setFields([{ name: ['theming', 'primaryColor'], value: hex, errors: [] }])
                     }
+                />
+                <ColourOrigin
+                    colourKey="primaryColor"
+                    labelKey="theme.builder.accentDarkColor"
+                    value={accentDark}
+                    disabled={locks.accentDark}
+                    inheritance={colourInheritance}
+                    resetTo={resetColours.primaryColor}
+                    onReset={onResetColour}
                 />
                 <MuiColorField
                     className={styles.colorField}
@@ -335,6 +439,15 @@ const ThemeBuilderForm = ({
                     name={['theming', 'accent']}
                     disabled={locks.accentLight}
                 />
+                <ColourOrigin
+                    colourKey="accent"
+                    labelKey="theme.builder.accentLightColor"
+                    value={accentLight}
+                    disabled={locks.accentLight}
+                    inheritance={colourInheritance}
+                    resetTo={resetColours.accent}
+                    onReset={onResetColour}
+                />
                 <MuiColorField
                     className={styles.colorField}
                     labelKey="theme.builder.signalColor"
@@ -342,6 +455,15 @@ const ThemeBuilderForm = ({
                     showContrast
                     name={['theming', 'signal']}
                     disabled={locks.signal}
+                />
+                <ColourOrigin
+                    colourKey="signal"
+                    labelKey="theme.builder.signalColor"
+                    value={signal}
+                    disabled={locks.signal}
+                    inheritance={colourInheritance}
+                    resetTo={resetColours.signal}
+                    onReset={onResetColour}
                 />
                 <GreyWarmthField
                     form={form}
@@ -417,12 +539,19 @@ export const ThemeEditorModal = ({
     locks,
     platformGreyWarmth,
     ownGreyWarmth,
+    colourInheritance,
+    openedInheritedPrimary,
     onCancel,
     onSubmit,
 }: ThemeEditorModalProps) => {
     const { t } = useTranslation();
     const [form] = Form.useForm();
     const [saveRejected, setSaveRejected] = useState(false);
+    const [resetColours, setResetColours] = useState<ColourMap<string>>({});
+    const resetColour = (key: ColourKey, platformColour: string) => {
+        form.setFields([{ name: ['theming', key], value: platformColour, errors: [] }]);
+        setResetColours((current) => ({ ...current, [key]: platformColour }));
+    };
     const previewScrollerRef = useRef<HTMLDivElement>(null);
     const [previewScrollState, setPreviewScrollState] = useState({
         canScrollBackward: false,
@@ -448,12 +577,23 @@ export const ThemeEditorModal = ({
         if (open && !wasOpen.current) {
             form.setFieldsValue(initialValues);
             setSaveRejected(false);
+            setResetColours({});
         }
         wasOpen.current = open;
     }, [form, initialValues, open]);
 
-    const handleFinish = (values: { theming?: { primaryColor?: string; accent?: string } }) => {
-        if (brandSeedCannotYieldPalette(values.theming?.primaryColor)) {
+    const primaryFollows = (value?: string) =>
+        sameColour(value, openedInheritedPrimary) ||
+        followsPlatform('primaryColor', value, colourInheritance, resetColours.primaryColor);
+
+    const handleFinish = (values: { theming?: { primaryColor?: string; accent?: string; signal?: string } }) => {
+        // A colour picked again after the reset is the Träger's own choice.
+        const followPlatform = COLOUR_KEYS.filter((key) => sameColour(values.theming?.[key], resetColours[key]));
+        // The platform's colour is not this Träger's to correct, so following it never blocks a save.
+        if (
+            !primaryFollows(values.theming?.primaryColor) &&
+            brandSeedCannotYieldPalette(values.theming?.primaryColor)
+        ) {
             setSaveRejected(true);
             form.setFields([
                 {
@@ -465,7 +605,7 @@ export const ThemeEditorModal = ({
         }
 
         setSaveRejected(false);
-        onSubmit(values);
+        onSubmit(values, followPlatform);
     };
 
     const handleFinishFailed = () => {
@@ -601,6 +741,10 @@ export const ThemeEditorModal = ({
                             saveRejected={saveRejected}
                             platformGreyWarmth={platformGreyWarmth}
                             ownGreyWarmth={ownGreyWarmth}
+                            colourInheritance={colourInheritance}
+                            resetColours={resetColours}
+                            onResetColour={resetColour}
+                            primaryFollows={primaryFollows}
                         />
                     </div>
                     <div className={styles.themePreviewRegion}>
@@ -664,14 +808,15 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     const { settings } = useAppConfigContext();
     const { data, isLoading, mutate } = useTenantAppearanceFormData(tenantId);
     const { data: inheritedData, isLoading: inheritedLoading } = usePublicTenantData();
-    // Grautonwärme needs the raw stored value (null = follows the platform) and the platform's own
-    // value; the current domain's tenant above may be another Träger.
+    // The raw stored values (empty = follows the platform) and the platform's own values; the
+    // current domain's tenant above may be another Träger and only stands in when they are unknown.
     const {
-        data: ownData,
-        isLoading: ownLoading,
-        refetch: refetchOwn,
-    } = useTenantAppearanceFormData(tenantId, { ownOverrides: true });
-    const { data: platformBranding, isLoading: platformLoading } = usePublicPlatformBranding();
+        ownTheming,
+        platformTheming,
+        canFollowPlatform,
+        isLoading: inheritanceLoading,
+        refetchOwn,
+    } = useBrandingInheritance(tenantId);
 
     const locks = {
         accentDark:
@@ -693,13 +838,25 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
         greyWarmth: readOnly || isReadOnlySetting(settings.serverSettingsMeta, ['greyWarmth', 'theming.greyWarmth']),
     };
     const storedSeeds = readSeeds(data?.theming);
-    const inheritedSeeds = readSeeds(inheritedData?.theming);
-    const effectiveAccentDark = getAccentDark(storedSeeds) || getAccentDark(inheritedSeeds);
-    const effectiveAccentLight = getAccentLight(storedSeeds) || getAccentLight(inheritedSeeds);
-    const effectiveSignal = getSignal(storedSeeds) || getSignal(inheritedSeeds);
+    // The platform (tenant 0) inherits from nobody, least of all from the Träger of this domain.
+    const inheritedSeeds = readSeeds(tenantId === '0' ? undefined : platformTheming ?? inheritedData?.theming);
+    const ownSeeds = ownTheming ? readSeeds(ownTheming) : storedSeeds;
+    const effectiveAccentDark = getAccentDark(ownSeeds) || getAccentDark(inheritedSeeds);
+    const effectiveAccentLight = getAccentLight(ownSeeds) || getAccentLight(inheritedSeeds);
+    const effectiveSignal = getSignal(ownSeeds) || getSignal(inheritedSeeds);
+    const colourInheritance: ColourInheritance | undefined = canFollowPlatform
+        ? {
+              platform: platformTheming ?? {},
+              own: {
+                  primaryColor: Boolean(getAccentDark(ownSeeds)),
+                  accent: Boolean(getAccentLight(ownSeeds)),
+                  signal: Boolean(getSignal(ownSeeds)),
+              },
+          }
+        : undefined;
     // Only null inherits: 0 is a deliberate neutral choice.
-    const storedOwnGreyWarmth = ownData ? readSeeds(ownData.theming).greyWarmth ?? null : undefined;
-    const platformValue = platformBranding ? readSeeds(platformBranding.theming).greyWarmth : undefined;
+    const storedOwnGreyWarmth = ownTheming ? readSeeds(ownTheming).greyWarmth ?? null : undefined;
+    const platformValue = platformTheming ? readSeeds(platformTheming).greyWarmth : undefined;
     const effectiveGreyWarmth =
         storedOwnGreyWarmth === undefined
             ? storedSeeds.greyWarmth ?? platformValue
@@ -728,25 +885,41 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
     // The warmth the dialog opened with: the form loads only then, so a refetch while it is open
     // must not change what counts as "untouched".
     const openedGreyWarmth = useRef<number | null>(null);
+    const openedColours = useRef<ColourMap<string>>({});
+    const [openedInheritedPrimary, setOpenedInheritedPrimary] = useState<string>();
     const openEditor = () => {
-        openedGreyWarmth.current = initialValues.theming.greyWarmth;
+        const { greyWarmth, ...colours } = initialValues.theming;
+        openedGreyWarmth.current = greyWarmth;
+        openedColours.current = colours;
+        setOpenedInheritedPrimary(getAccentDark(ownSeeds) ? undefined : colours.primaryColor);
         setEditorOpen(true);
     };
-    const onSubmit = (values) => {
+    const onSubmit = (values, followPlatform: ColourKey[] = []) => {
+        // Not sent: a locked colour, and a colour nobody touched. Sending an inherited or default one
+        // back would store it as the Träger's own, and later platform changes would not reach it.
+        const colourToSend = (key: ColourKey): string | undefined => {
+            const submitted = values.theming?.[key];
+            return locks[COLOUR_LOCKS[key]] || sameColour(submitted, openedColours.current[key])
+                ? undefined
+                : submitted;
+        };
+        const following = followPlatform.filter((key) => !locks[COLOUR_LOCKS[key]]);
         const submittedGreyWarmth = values.theming?.greyWarmth;
         // Only a moved slider or a reset is sent: an untouched inherited value sent back would count
         // as a change of a locked field, and an unset 0 would become a choice.
         const sendGreyWarmth = isGreyWarmth(submittedGreyWarmth) && submittedGreyWarmth !== openedGreyWarmth.current;
         mutate(
             {
-                theming: buildSeedUpdate({
-                    // A locked colour cannot change here, and sending its inherited or default value
-                    // back could pin it or count as a change of a locked field.
-                    accentDark: locks.accentDark ? undefined : values.theming?.primaryColor,
-                    accentLight: locks.accentLight ? undefined : values.theming?.accent,
-                    signal: locks.signal ? undefined : values.theming?.signal,
-                    greyWarmth: sendGreyWarmth ? submittedGreyWarmth : undefined,
-                }),
+                theming: {
+                    ...buildSeedUpdate({
+                        accentDark: colourToSend('primaryColor'),
+                        accentLight: colourToSend('accent'),
+                        signal: colourToSend('signal'),
+                        greyWarmth: sendGreyWarmth ? submittedGreyWarmth : undefined,
+                    }),
+                    // Empty is how the server stores "follows the platform".
+                    ...Object.fromEntries(following.map((key) => [key, null])),
+                },
             },
             {
                 // A reset is stored as null ("follows the platform"), not as the number sent, which
@@ -770,7 +943,7 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                 readOnlyAccess={readOnly}
                 // The inherited Träger colours decide the editor's start values: no editing before
                 // they are loaded (review on Admin#1764).
-                isLoading={isLoading || inheritedLoading || ownLoading || platformLoading}
+                isLoading={isLoading || inheritedLoading || inheritanceLoading}
                 titleKey="settings.colors"
                 subTitle={t<string>('settings.colors.howto')}
                 onEdit={openEditor}
@@ -792,6 +965,8 @@ export const ThemeBuilder = ({ tenantId, readOnly = false }: ThemeBuilderProps) 
                     locks={locks}
                     platformGreyWarmth={platformGreyWarmth}
                     ownGreyWarmth={ownGreyWarmth}
+                    colourInheritance={colourInheritance}
+                    openedInheritedPrimary={openedInheritedPrimary}
                     onCancel={() => setEditorOpen(false)}
                     onSubmit={onSubmit}
                 />

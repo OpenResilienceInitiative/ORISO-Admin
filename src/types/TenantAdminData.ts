@@ -6,10 +6,11 @@ export interface TenantAdminData extends BasicTenantData {
     theming: {
         assistantName?: string | null;
         assistantIcon?: string | null;
-        associationLogo?: string;
-        logo?: string;
-        favicon?: string;
-        primaryColor?: string;
+        associationLogo?: string | null;
+        logo?: string | null;
+        favicon?: string | null;
+        /** Null, like the other colours and the images: the platform's value applies. */
+        primaryColor?: string | null;
         secondaryColor?: string | null;
         accent?: string | null;
         signal?: string | null;

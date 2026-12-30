@@ -12,6 +12,7 @@ import { useSingleTenantData, TENANT_QUERY_KEY } from './useSingleTenantData';
 import { TENANT_ADMIN_DATA_KEY } from './useTenantAdminData.hook';
 import { PUBLIC_TENANT_DATA_KEY } from './usePublicTenantData.hook';
 import { TENANT_DATA_KEY } from './useTenantData.hook';
+import { PLATFORM_BRANDING_KEY } from './usePlatformBranding.hook';
 
 import { UnconfirmedFormSaveError } from '../utils/UnconfirmedFormSaveError';
 
@@ -89,6 +90,8 @@ export const useTenantAdminDataMutation = ({
             // Appearance cards may seed from /service/tenant — refresh that cache after PUT.
             queryClient.invalidateQueries({ queryKey: [TENANT_DATA_KEY] });
             queryClient.invalidateQueries({ queryKey: [PUBLIC_TENANT_DATA_KEY, 'id', String(id)] });
+            // This tenant may be the one the platform takes its branding from.
+            queryClient.invalidateQueries({ queryKey: [PLATFORM_BRANDING_KEY] });
             // The invite-mail preview shows the Träger's logo, name and dark accent (ORISO-Frontend#2926).
             invalidateInviteEmailPreviews(queryClient, id);
             if (successMessageKey !== null) {

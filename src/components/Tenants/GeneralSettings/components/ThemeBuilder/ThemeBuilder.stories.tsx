@@ -356,6 +356,7 @@ export const GreyWarmthOwnValue: Story = {
         await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
         await expect(args.onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({ theming: expect.objectContaining({ greyWarmth: -2 }) }),
+            [],
         );
     },
 };
@@ -452,5 +453,45 @@ export const GreyWarmthCoolPreview: Story = {
             expect(mock.style.getPropertyValue('--m3-surface-container')).toBe('#eaeef6');
             expect(mock.style.getPropertyValue('--m3-outline-variant')).toBe('#d4c3bb');
         });
+    },
+};
+
+const COLOUR_RESET = { name: /^(Dunkle Akzentfarbe|Dark accent colou?r): (wie Plattform|same as platform)$/i };
+const FOLLOWS_PLATFORM = /^(Folgt der Plattform|Follows the platform)$/;
+const bluePlatform = { primaryColor: '#2f5f8a', accent: '#cfe5ff', signal: '#ba1a1a' };
+
+/** A Träger with its own colours: „Wie Plattform“ gives one up, and saving names it as following. */
+export const OwnColoursResetToPlatform: Story = {
+    args: {
+        colourInheritance: { platform: bluePlatform, own: { primaryColor: true, accent: true, signal: true } },
+        onSubmit: fn(),
+    },
+    play: async ({ canvasElement, args }) => {
+        const body = modalBody(canvasElement);
+        await userEvent.click(await body.findByRole('button', COLOUR_RESET));
+        const origin = body.getByTestId('colour-origin-primaryColor');
+        await waitFor(() => expect(within(origin).getByText(FOLLOWS_PLATFORM)).toBeVisible());
+        await expect(origin).toHaveFocus();
+        await userEvent.click(body.getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() =>
+            expect(args.onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({ theming: expect.objectContaining({ primaryColor: '#2f5f8a' }) }),
+                ['primaryColor'],
+            ),
+        );
+    },
+};
+
+/** A Träger without its own colours shows the platform's; there is nothing to reset. */
+export const ColoursFollowPlatform: Story = {
+    args: {
+        initialValues: { theming: bluePlatform },
+        storedSeeds: { accentDark: '#2f5f8a', accentLight: '#cfe5ff', signal: '#ba1a1a' },
+        colourInheritance: { platform: bluePlatform, own: {} },
+    },
+    play: async ({ canvasElement }) => {
+        const body = modalBody(canvasElement);
+        await waitFor(() => expect(body.getAllByText(FOLLOWS_PLATFORM)).toHaveLength(3));
+        await expect(body.queryByRole('button', COLOUR_RESET)).not.toBeInTheDocument();
     },
 };

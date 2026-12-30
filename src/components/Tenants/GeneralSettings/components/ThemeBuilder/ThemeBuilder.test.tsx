@@ -162,7 +162,7 @@ describe('ThemeBuilder', () => {
         expect(screen.queryByTestId('theme-editor-dialog')).not.toBeInTheDocument();
     });
 
-    it('saves seeds including signal', async () => {
+    it('saves a changed signal colour and leaves the untouched ones out', async () => {
         mutateSpy.mockClear();
         render(<ThemeBuilder tenantId="1" />);
         fireEvent.click(screen.getByRole('button', { name: 'edit' }));
@@ -173,15 +173,13 @@ describe('ThemeBuilder', () => {
             return modal as HTMLElement;
         });
 
+        fireEvent.click(within(dialog).getByRole('button', { name: 'theme.builder.signalColor' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'colorSelector.hexInput' }), {
+            target: { value: '#00639b' },
+        });
         fireEvent.click(within(dialog).getByText('card.edit.save'));
         await waitFor(() => expect(mutateSpy).toHaveBeenCalledTimes(1));
-        expect(mutateSpy.mock.calls[0][0]).toEqual({
-            theming: {
-                primaryColor: '#a5000a',
-                accent: '#ffe2de',
-                signal: '#b1005e',
-            },
-        });
+        expect(mutateSpy.mock.calls[0][0]).toEqual({ theming: { signal: '#00639b' } });
     });
 });
 
