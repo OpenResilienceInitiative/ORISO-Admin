@@ -111,8 +111,7 @@ const mountCard = (tenantId?: number) =>
         </QueryClientProvider>,
     );
 
-const clientConsentButton = () =>
-    screen.findByRole('button', { name: /Advice seeker.*Open requirement or recommendation choices/i });
+const clientConsentButton = () => screen.findByRole('button', { name: /Advice seeker.*Choose how/i });
 
 const chooseClientConsent = async (reasonTab: RegExp, option: RegExp) => {
     const user = userEvent.setup();
@@ -147,7 +146,7 @@ afterEach(() => {
 describe('CaseHandoverCard against the reason-policy endpoint', () => {
     it('saves a changed rule for the named Träger and shows it again after a reload', async () => {
         const { unmount } = mountCard(7);
-        await chooseClientConsent(/Planned/i, /^Immediately, can object \(recommendation\)$/i);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
 
         await waitFor(() => expect(server.store.get('7')?.[1]).toMatchObject({ clientConsent: 'OPT_OUT' }));
         expect(server.store.get('8')?.[1]).toMatchObject({ clientConsent: 'NONE' });
@@ -159,33 +158,45 @@ describe('CaseHandoverCard against the reason-policy endpoint', () => {
         mountCard(7);
         await screen.findByRole('tab', { name: /Planned/i });
         await userEvent.setup().click(screen.getByRole('tab', { name: /Planned/i }));
-        expect(await clientConsentButton()).toHaveAccessibleName(/Immediately, can object \(recommendation\)/i);
+        expect(await clientConsentButton()).toHaveAccessibleName(/Immediately, can object/i);
         expect(server.requests.at(-1)?.url).toMatch(/reason-policies\?tenantId=7$/);
     });
 
     it('shows an error and keeps the edit visible when saving fails', async () => {
         server.putStatus = 500;
         mountCard(7);
-        await chooseClientConsent(/Planned/i, /^Immediately, can object \(recommendation\)$/i);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
 
         const alert = await screen.findByTestId('case-handover-save-error');
         expect(alert).toHaveTextContent(/not saved/i);
-        expect(await clientConsentButton()).toHaveAccessibleName(/Immediately, can object \(recommendation\)/i);
+        expect(await clientConsentButton()).toHaveAccessibleName(/Immediately, can object/i);
         expect(server.store.get('7')?.[1]).toMatchObject({ clientConsent: 'NONE' });
     });
 
     it('says when the Träger may not be changed by this admin', async () => {
         server.putStatus = 403;
         mountCard(7);
-        await chooseClientConsent(/Planned/i, /^Immediately, can object \(recommendation\)$/i);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
 
         expect(await screen.findByTestId('case-handover-save-error')).toHaveTextContent(/not allowed/i);
+    });
+
+    it('discards a rejected legacy edit without retrying the write', async () => {
+        server.putStatus = 403;
+        mountCard(7);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
+        const alert = await screen.findByTestId('case-handover-save-error');
+        expect(await clientConsentButton()).toHaveAccessibleName(/Immediately, can object/i);
+        await userEvent.click(within(alert).getByRole('button', { name: /discard change/i }));
+        expect(await clientConsentButton()).toHaveAccessibleName(/Inform only/i);
+        expect(screen.queryByTestId('case-handover-save-error')).not.toBeInTheDocument();
+        expect(server.requests.filter(({ method }) => method === 'PUT')).toHaveLength(1);
     });
 
     it('retries the failed save from the error message', async () => {
         server.putStatus = 500;
         mountCard(7);
-        await chooseClientConsent(/Planned/i, /^Immediately, can object \(recommendation\)$/i);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
         const alert = await screen.findByTestId('case-handover-save-error');
 
         server.putStatus = 200;
@@ -209,17 +220,17 @@ describe('CaseHandoverCard against the reason-policy endpoint', () => {
         access.isSuperAdmin = true;
         access.tenantUpdate = false;
         mountCard(8);
-        await chooseClientConsent(/Planned/i, /^Immediately, can object \(recommendation\)$/i);
+        await chooseClientConsent(/Planned/i, /^Immediately, can object$/i);
 
         await waitFor(() => expect(server.store.get('8')?.[1]).toMatchObject({ clientConsent: 'OPT_OUT' }));
         expect(screen.queryByText(/provider administration sets these rules/i)).not.toBeInTheDocument();
     });
 
-    it('asks for a Träger on the platform-wide page instead of requesting rules without one', async () => {
+    it('does not request unscoped rules when the policy source is missing', async () => {
         access.isSuperAdmin = true;
         mountCard(undefined);
 
-        expect(await screen.findByText(/Handover rules are set per provider/i)).toBeInTheDocument();
+        expect(await screen.findByText(/No handover rules were loaded/i)).toBeInTheDocument();
         expect(server.requests).toHaveLength(0);
     });
 
@@ -251,14 +262,12 @@ describe('CaseHandoverCard against the reason-policy endpoint', () => {
         await userEvent.setup().click(await clientConsentButton());
 
         const option = (name: RegExp) => screen.getByRole('button', { name });
-        expect(option(/^Without asking \(recommendation\)$/i)).toHaveAccessibleDescription(/not asked.*immediately/i);
-        expect(option(/^Only after consent \(recommendation\)$/i)).toHaveAccessibleDescription(/asked first.*agrees/i);
-        expect(option(/^Immediately, can object \(recommendation\)$/i)).toHaveAccessibleDescription(
-            /immediately.*informed.*object/i,
-        );
-        expect(option(/^Immediately, can object \(requirement\)$/i)).toHaveAccessibleDescription(/immediately/i);
+        expect(option(/^Inform only$/i)).toHaveAccessibleDescription(/not asked.*immediately/i);
+        expect(option(/^Only after consent$/i)).toHaveAccessibleDescription(/asked first.*agrees/i);
+        expect(option(/^Immediately, can object$/i)).toHaveAccessibleDescription(/immediately.*informed.*object/i);
+        expect(screen.queryByRole('button', { name: /^Silent handover$/i })).toBeNull(); // old wire format cannot store SILENT
         // Shown as text in the menu, not only to screen readers.
-        expect(screen.getAllByText(/access starts immediately; the advice seeker is informed/i)[0]).toBeVisible();
+        expect(screen.getAllByText(/access starts immediately, the advice seeker is informed/i)[0]).toBeVisible();
     });
 
     it('has the consent explanations in German as well', () => {
@@ -392,7 +401,7 @@ describe('agency handover master HTTP boundary', () => {
             expect(await screen.findByText(/provider administration sets these rules/i)).toBeVisible();
             await userEvent.setup().click(master);
             expect(await clientConsentButton()).toBeDisabled();
-            expect(screen.getByTestId('case-handover-template-input')).toBeDisabled();
+            expect(screen.getByTestId('case-handover-template-input')).toHaveAttribute('readonly');
             expect(onFeaturePolicyChange).not.toHaveBeenCalled();
             expect(server.requests.every(({ method }) => method === 'GET')).toBe(true);
         },
@@ -463,4 +472,192 @@ describe('independent master while reason HTTP authority is unavailable', () => 
             expect(server.store.get('7')).toEqual(mixed);
         },
     );
+});
+
+describe.each(['platform', 'tenant'] as const)('canonical %s reason rules', (level) => {
+    function setup() {
+        access.isSuperAdmin = level === 'platform';
+        const policy = <T,>(value: T) => ({ value, mode: 'SUGGESTED', inherited: level === 'tenant' });
+        const code = 'COUNSELLOR_ON_HOLIDAY';
+        let reason = {
+            code,
+            labels: policy({ de: 'Geplant verhindert' }),
+            enabled: policy(true),
+            accessAllowed: policy(true),
+            clientConsent: { ...policy('OPT_OUT'), silent: false },
+            clientConsentRequired: policy(false),
+            approvalRoles: policy([]),
+            clientNotificationTemplates: policy<Record<string, string>>({ en: 'Before {{newAdvisor}}' }),
+            explanationLevel: policy('OPTIONAL'),
+        };
+        const requests: string[] = [];
+        const payloads: string[][] = [];
+        const baseline = reason;
+        const other = { ...reason, code: 'COUNSELLOR_LEFT' };
+        let failure = 0;
+        let release: () => void = () => {};
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (request: Request) => {
+                const url = new URL(request.url);
+                const platform = level === 'platform';
+                if (!url.pathname.endsWith(platform ? '/controls' : '/7/permission-policies'))
+                    return Response.json({ id: 7, settings: {} });
+                if (request.method === 'PUT') {
+                    requests.push(url.pathname);
+                    const body = await request.json();
+                    payloads.push(Object.keys(body.caseHandoverPolicies.reasons));
+                    if (failure) {
+                        const status = failure;
+                        failure = 0;
+                        await new Promise<void>((resolve) => {
+                            release = resolve;
+                        });
+                        return new Response(null, { status });
+                    }
+                    reason = body.caseHandoverPolicies.reasons[code];
+                    if (!platform && reason.clientConsent.inherited) {
+                        reason = { ...reason, clientConsent: baseline.clientConsent };
+                    }
+                }
+                const defaults = { caseHandoverEnabled: policy(true) };
+                return Response.json({
+                    ...(platform
+                        ? { permissionsPageEnabled: true, permissionPolicies: defaults }
+                        : { tenantId: 7, policies: defaults }),
+                    caseSharing: { mode: policy('CASE_HANDOVER') },
+                    caseHandoverPolicies: { reasons: { [code]: reason, [other.code]: other } },
+                });
+            }),
+        );
+        const page = mountPolicyPage(level);
+        const open = async () => {
+            const heading = await screen.findByRole('button', { name: /Sharing cases|Share cases/i }, PAGE_RENDER);
+            if (heading.getAttribute('aria-expanded') === 'false') await userEvent.click(heading);
+            await userEvent.click(await screen.findByRole('tab', { name: /Planned/i }));
+            await userEvent.click(screen.getByRole('tab', { name: 'English' }));
+            return screen.getByTestId('case-handover-template-input');
+        };
+        return {
+            page,
+            open,
+            current: () => reason,
+            payloads,
+            requests,
+            fail: (status: number) => {
+                failure = status;
+            },
+            release: () => release(),
+        };
+    }
+    it.each([400, 403, 500])(
+        'retains the last edit across a delayed %s and retries only this reason',
+        async (status) => {
+            const store = setup();
+            const input = await store.open();
+            const english = screen.getByRole('tab', { name: 'English' });
+            english.focus();
+            await userEvent.keyboard('{Home}');
+            expect(screen.getByRole('tab', { name: 'German' })).toHaveFocus();
+            await userEvent.keyboard('{ArrowRight}');
+            expect(english).toHaveFocus();
+            store.fail(status);
+            await userEvent.clear(input);
+            const alternative = screen.getByRole('button', { name: /^Team counselling:/i });
+            await userEvent.click(alternative);
+            await waitFor(() => expect(store.payloads).toHaveLength(1));
+            expect(alternative).toBeDisabled();
+            store.release();
+            const alert = await screen.findByTestId('case-handover-save-error');
+            expect(alert).toHaveTextContent(
+                new Map([
+                    [400, /rejected/i],
+                    [403, /not allowed/i],
+                ]).get(status) ?? /not saved/i,
+            );
+            expect(input).toHaveValue('');
+            expect(alternative).toBeDisabled();
+            await userEvent.click(within(alert).getByRole('button', { name: /try again/i }));
+            await waitFor(() => expect(alternative).toBeEnabled());
+            expect(store.payloads).toEqual([['COUNSELLOR_ON_HOLIDAY'], ['COUNSELLOR_ON_HOLIDAY']]);
+            expect(store.current().clientNotificationTemplates.value).toEqual({});
+            store.page.unmount();
+            mountPolicyPage(level);
+            expect(await store.open()).toHaveValue('');
+        },
+        20000,
+    );
+    it('reflects both saved choices on the closed buttons for planned absence', async () => {
+        const { open, current } = setup();
+        await open();
+        await userEvent.click(await clientConsentButton());
+        await userEvent.click(screen.getByRole('button', { name: 'Inform only' }));
+        await waitFor(() => expect(current().clientConsent).toMatchObject({ value: 'NONE', silent: false }));
+        const informed = await screen.findByRole('button', { name: /Choose how.*Inform only/i });
+        expect(informed.querySelector('[data-icon]')).toHaveAttribute('data-icon', 'inform');
+        expect(screen.getByTestId('case-handover-template-input')).toBeVisible();
+
+        const explanation = await screen.findByRole('button', { name: /Choose explanation requirement.*Optional/i });
+        await waitFor(() => expect(explanation).toBeEnabled());
+        await userEvent.click(explanation);
+        await userEvent.click(screen.getByRole('button', { name: 'Required' }));
+        await waitFor(() => expect(current().explanationLevel).toMatchObject({ value: 'REQUIRED' }));
+        const required = await screen.findByRole('button', { name: /Choose explanation requirement.*Required/i });
+        expect(required.querySelector('[data-icon]')).toHaveAttribute('data-icon', 'switch-on');
+        expect(screen.getByText(/before sending the request/)).toBeVisible();
+    });
+
+    it('saves the planned absence template in the right scope and reads it back without changing consent', async () => {
+        const { open, current, page, requests } = setup();
+        const input = await open();
+        expect(input).toHaveValue('Before {{newAdvisor}}');
+        expect(input).toBeEnabled();
+        await userEvent.click(input);
+        await userEvent.type(input, '!');
+        await userEvent.tab();
+        await waitFor(() => expect(current().clientNotificationTemplates.value.en).toBe('Before {{newAdvisor}}!'));
+
+        expect(current().clientConsent).toMatchObject({ value: 'OPT_OUT', mode: 'SUGGESTED' });
+        if (level === 'tenant') {
+            expect(current().clientConsent.inherited).toBe(true);
+            expect(current().clientNotificationTemplates.inherited).toBe(false);
+        }
+        expect(requests).toEqual([
+            expect.stringMatching(
+                level === 'platform' ? /tenantadmin\/controls$/ : /tenantadmin\/7\/permission-policies$/,
+            ),
+        ]);
+        page.unmount();
+        const reopened = mountPolicyPage(level);
+        expect(await open()).toHaveValue('Before {{newAdvisor}}!');
+        await userEvent.click(await clientConsentButton());
+        await userEvent.click(screen.getByRole('button', { name: 'Silent handover' }));
+        await waitFor(() => expect(current().clientConsent).toMatchObject({ value: 'NONE', silent: true }));
+        expect(current().clientConsentRequired).toMatchObject({ value: false, mode: 'SUGGESTED' });
+        expect(current().approvalRoles.value).toEqual([]);
+        expect(current().clientNotificationTemplates.value.en).toBe('Before {{newAdvisor}}!');
+        reopened.unmount();
+        mountPolicyPage(level);
+        const toggle = await screen.findByRole('button', { name: /Sharing cases/i }, PAGE_RENDER);
+        if (toggle.getAttribute('aria-expanded') === 'false') await userEvent.click(toggle);
+        await userEvent.click(await screen.findByRole('tab', { name: /Planned/i }));
+        expect(await clientConsentButton()).toHaveAccessibleName(/Silent handover/);
+        expect((await clientConsentButton()).querySelector('[data-icon]')).toHaveAttribute('data-icon', 'silent');
+        expect(screen.queryByTestId('case-handover-template-input')).toBeNull();
+        if (level === 'tenant') {
+            await userEvent.click(screen.getByRole('button', { name: /advice seeker: Use platform setting/i }));
+            await waitFor(() => expect(current().clientConsent.inherited).toBe(true));
+            expect(current().clientConsentRequired.inherited).toBe(true);
+            expect(current().approvalRoles).toMatchObject({ inherited: true });
+            expect(
+                await screen.findByRole(
+                    'button',
+                    { name: /Advice seeker.*Choose how.*Immediately, can object/i },
+                    PAGE_RENDER,
+                ),
+            ).toBeEnabled();
+            expect(await screen.findByTestId('case-handover-template-input')).toHaveValue('Before {{newAdvisor}}!');
+        }
+    }, 25000);
 });

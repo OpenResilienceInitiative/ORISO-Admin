@@ -20,5 +20,7 @@ export const updateTenantPermissionPolicies = (policies: TenantPermissionPolicie
         skipAuth: false,
         bodyData: JSON.stringify(policies),
         // Without CONTENT a PUT resolves to the raw Response and the saved modes are lost (FE#1725).
-        responseHandling: [FETCH_SUCCESS.CONTENT, FETCH_ERRORS.CATCH_ALL],
+        responseHandling: policies.caseHandoverPolicies
+            ? [FETCH_SUCCESS.CONTENT, FETCH_ERRORS.FORBIDDEN_SILENT, FETCH_ERRORS.CATCH_ALL_SILENT]
+            : [FETCH_SUCCESS.CONTENT, FETCH_ERRORS.CATCH_ALL],
     }) as Promise<TenantPermissionPolicies>;

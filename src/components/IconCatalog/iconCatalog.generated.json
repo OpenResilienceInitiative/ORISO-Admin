@@ -4594,7 +4594,6 @@
         "sourcePath": "src/resources/img/svg/oriso/lock_open_right_filled_20px.svg",
         "exportNames": [],
         "usageFiles": [
-            "src/components/CaseHandoverConsentPolicyControl/CaseHandoverConsentPolicyControl.tsx",
             "src/components/PermissionPolicyControl/PermissionPolicyControl.tsx",
             "src/components/Tenants/AppSettings/PermissionsSettings/CaseSharingSection/index.tsx",
             "src/components/Tenants/AppSettings/PermissionsSettings/GuestAccountModeSection/index.tsx",

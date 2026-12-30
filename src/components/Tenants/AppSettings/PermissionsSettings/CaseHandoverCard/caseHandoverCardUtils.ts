@@ -107,7 +107,7 @@ export const applyClientConsent = (
     clientConsentRequired: boolean,
 ) => policies.map((policy) => (policy.code === code ? { ...policy, clientConsentRequired } : policy));
 
-const CONSENT_VALUES: readonly CaseHandoverConsentValue[] = ['OPT_IN', 'OPT_OUT', 'NONE'];
+const CONSENT_VALUES: readonly CaseHandoverConsentValue[] = ['OPT_IN', 'OPT_OUT', 'NONE', 'SILENT'];
 
 const isConsentValue = (candidate: unknown): candidate is CaseHandoverConsentValue =>
     CONSENT_VALUES.includes(candidate as CaseHandoverConsentValue);
@@ -226,17 +226,26 @@ const PLACEHOLDER = /\{\{\s*[a-zA-Z0-9_]+\s*\}\}/g;
  */
 export const protectPlaceholders = (text: string) => text.replace(PLACEHOLDER, (match) => `<code>${match}</code>`);
 
-const placeholdersOf = (text: string) => (text.match(PLACEHOLDER) ?? []).map((p) => p.replace(/\s/g, '')).sort();
-
-/** Undoes {@link protectPlaceholders}; `undefined` when a placeholder of the source got lost. */
+/** Keep the source spelling, even if the translator moves a token or changes its spacing. */
 export const restorePlaceholders = (translated: string, source: string): string | undefined => {
+    const originals = source.match(PLACEHOLDER) ?? [];
+    const remaining = [...originals];
+    let invalid = false;
     const restored = translated
         .replace(/<code>\s*(\{\{\s*[a-zA-Z0-9_]+\s*\}\})\s*<\/code>/g, '$1')
         .replace(/<\/?p>/g, '')
+        .replace(PLACEHOLDER, (token) => {
+            const index = remaining.findIndex((original) => original.replace(/\s/g, '') === token.replace(/\s/g, ''));
+            if (index < 0) {
+                invalid = true;
+                return token;
+            }
+            return remaining.splice(index, 1)[0];
+        })
         .trim();
-    const expected = placeholdersOf(source);
-    const got = placeholdersOf(restored);
-    return expected.length === got.length && expected.every((p, i) => p === got[i]) ? restored : undefined;
+    if (invalid || remaining.length || /\{\{|\}\}|<\/?code\b/i.test(restored.replace(PLACEHOLDER, '')))
+        return undefined;
+    return restored;
 };
 
 /** Writes several languages' templates on one reason at once (the machine translations). */

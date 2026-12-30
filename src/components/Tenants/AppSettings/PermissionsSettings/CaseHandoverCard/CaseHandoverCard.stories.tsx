@@ -1,21 +1,22 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 // eslint-disable-next-line import/no-unresolved -- exports-map subpath the eslint node resolver can't see (resolves for tsc/Vite)
 import { expect, fn, screen, userEvent, within } from 'storybook/test';
+import {
+    applyClientConsentPolicy,
+    applyExplanationLevel,
+    applyMaxAccessDuration,
+    applyNotificationTemplate,
+} from './caseHandoverCardUtils';
+import { changeRule, toRows, type Rule } from './handoverPolicies';
+import { handoverExample, mergeStoryRules, shippedTemplates, storyTemplatesFor } from './handoverStoryData';
 import { walkThroughTileHelp } from '../../../../TileHelp/tileHelpStory.matrix';
-import { CaseHandoverCardView } from './CaseHandoverCardView';
+import { CaseHandoverCardView, type CaseHandoverCardViewProps } from './CaseHandoverCardView';
 import type { CaseHandoverReasonPolicy } from '../../../../../types/caseHandoverReasonPolicy';
 import { PermissionsStoryFrame } from '../PermissionsStoryFrame';
 
-const adviceNotificationTemplates = {
-    de: 'Du hast einem zeitlich begrenzten Einblick zugestimmt. {{newAdvisor}} kann diese Sitzung für {{duration}} mitlesen. Deine bisherige Berater:in bleibt für dich zuständig.',
-    en: 'You agreed to a time-limited review. {{newAdvisor}} can read this session for {{duration}}. Your current counsellor remains responsible for you.',
-    fr: 'Vous avez accepté une consultation temporaire. {{newAdvisor}} peut consulter cette session pendant {{duration}}. Votre conseiller·ère habituel·le reste responsable de votre accompagnement.',
-    ru: 'Вы согласились на временный просмотр консультации. {{newAdvisor}} может просматривать её в течение {{duration}}. Ваш текущий консультант по-прежнему отвечает за ваше консультирование.',
-    tr: 'Süreli incelemeyi onayladınız. {{newAdvisor}} bu oturumu {{duration}} boyunca okuyabilir. Mevcut danışmanınız sizden sorumlu olmaya devam eder.',
-    uk: 'Ви погодилися на тимчасовий перегляд консультації. {{newAdvisor}} може читати цю сесію протягом {{duration}}. Ваш поточний консультант залишається відповідальним за вас.',
-    ti: 'ንግዜኡ ዝተወሰነ ምርኣይ ተሰማሚዕኩም። {{newAdvisor}} ነዚ ክፍለ ግዜ ን{{duration}} ከንብቦ ይኽእል። እቲ ሕጂ ዘሎ ኣማኻሪኹም ብሓላፍነት ይቕጽል።',
-};
+const adviceNotificationTemplates = shippedTemplates.ADVICE_REQUESTED;
 
 // The four neutral codes UserService serves since US#1245.
 const policies: CaseHandoverReasonPolicy[] = [
@@ -33,6 +34,7 @@ const policies: CaseHandoverReasonPolicy[] = [
     },
     {
         code: 'PLANNED_ABSENCE',
+        clientNotificationTemplates: shippedTemplates.PLANNED_ABSENCE,
         label: 'Planned absence',
         clientConsentRequired: false,
         clientConsent: { value: 'NONE', mode: 'SUGGESTED' },
@@ -50,13 +52,11 @@ const policies: CaseHandoverReasonPolicy[] = [
         enabled: true,
         displayOrder: 40,
         policyAuthority: 'platform-admin-default-case-handover-policy',
-        clientNotificationTemplates: {
-            de: 'Deine bisherige Berater:in ist gerade nicht erreichbar. Damit du nicht warten musst, hat {{newAdvisor}} deinen Fall übernommen.',
-            en: "Your previous counsellor is currently unavailable. So you don't have to wait, {{newAdvisor}} has taken over your case.",
-        },
+        clientNotificationTemplates: shippedTemplates.UNPLANNED_ABSENCE,
     },
     {
         code: 'ASSIGNMENT_ENDED',
+        clientNotificationTemplates: shippedTemplates.ASSIGNMENT_ENDED,
         label: 'Assignment ended',
         clientConsentRequired: false,
         clientConsent: { value: 'OPT_OUT', mode: 'ENFORCED' },
@@ -76,10 +76,75 @@ const RETIRED_CODES: Record<string, string> = {
 };
 const retiredCodePolicies = policies.map((policy) => ({ ...policy, code: RETIRED_CODES[policy.code] }));
 
+// The review never sends a request to an external translation service.
+const previewTranslation = async (code: string, language?: keyof typeof adviceNotificationTemplates) =>
+    language ? storyTemplatesFor(code)?.[language] : undefined;
+
+const sampleRules = (inherited = false) => handoverExample(policies, inherited);
+
+// Mirror the container's controlled inputs, including stories that start with an open menu.
+function InteractiveCard(args: CaseHandoverCardViewProps) {
+    const [menu, setMenu] = useState(args.openPolicyMenu);
+    const [rules, setRules] = useState(args.rules);
+    const [legacyRows, setLegacyRows] = useState(args.policies);
+    const rows = rules ? toRows(rules) : legacyRows;
+    const update = (code: string, field: Rule, next: CaseHandoverReasonPolicy[]) => {
+        if (!rules || !args.rules) {
+            setLegacyRows(next);
+            return;
+        }
+        const patch = changeRule(
+            rules,
+            code,
+            field,
+            'edit',
+            next.find((row) => row.code === code),
+        );
+        setRules(mergeStoryRules(rules, patch, args.rules));
+    };
+    return (
+        <CaseHandoverCardView
+            {...args}
+            policies={rows}
+            rules={rules}
+            openPolicyMenu={menu}
+            onOpenPolicyMenu={setMenu}
+            onChangeRule={
+                args.onChangeRule &&
+                ((code, field, change) => {
+                    args.onChangeRule?.(code, field, change);
+                    if (rules && args.rules)
+                        setRules(mergeStoryRules(rules, changeRule(rules, code, field, change), args.rules));
+                })
+            }
+            onClientConsentPolicyChange={(code, consent) => {
+                args.onClientConsentPolicyChange(code, consent);
+                update(code, 'clientConsent', applyClientConsentPolicy(rows, code, consent));
+            }}
+            onExplanationLevelChange={
+                args.onExplanationLevelChange &&
+                ((code, level) => {
+                    args.onExplanationLevelChange?.(code, level);
+                    update(code, 'explanationLevel', applyExplanationLevel(rows, code, level));
+                })
+            }
+            onMaxAccessDurationChange={(code, minutes) => {
+                args.onMaxAccessDurationChange(code, minutes);
+                update(code, 'maxAccessDurationMinutes', applyMaxAccessDuration(rows, code, minutes));
+            }}
+            onNotificationTemplateChange={(code, language, text) => {
+                args.onNotificationTemplateChange(code, language, text);
+                update(code, 'clientNotificationTemplates', applyNotificationTemplate(rows, code, language, text));
+            }}
+        />
+    );
+}
+
 const meta = {
     title: 'Settings/Einstellungen/Funktionszugriff/CaseHandoverCard',
     id: 'organisms-permissions-casehandovercard',
     component: CaseHandoverCardView,
+    render: (args) => <InteractiveCard {...args} />,
     parameters: {
         layout: 'padded',
         design: {
@@ -95,11 +160,14 @@ const meta = {
         onMaxAccessDurationChange: () => undefined,
     },
     decorators: [
-        (Story) => (
-            <PermissionsStoryFrame>
+        (Story, context) =>
+            context.args.embedded ? (
                 <Story />
-            </PermissionsStoryFrame>
-        ),
+            ) : (
+                <PermissionsStoryFrame>
+                    <Story />
+                </PermissionsStoryFrame>
+            ),
     ],
 } satisfies Meta<typeof CaseHandoverCardView>;
 
@@ -108,11 +176,11 @@ type Story = StoryObj<typeof meta>;
 
 /** Platform admin editing the case-handover ("Fallübergabe") policy: master
  *  policy, per-reason client-consent policies and the per-language notification
- *  templates are live; advisor consent and footer actions remain disabled
- *  until their backend lands (disable, don't hide). */
+ *  templates are live. The reason explains the original counsellor’s role. */
 export const Editable: Story = {
     args: {
         policies,
+        onTranslateTemplates: previewTranslation,
         isLoading: false,
         canEdit: true,
         moduleEnabled: true,
@@ -182,7 +250,7 @@ export const StoredPolicyAsReturnedByTheUserService: Story = {
         const canvas = within(canvasElement);
         await expect(
             canvas.getByRole('button', {
-                name: /(Immediately, can object \(requirement\)|Sofort, Widerspruch möglich \(Vorgabe\))/i,
+                name: /(Immediately, can object|Sofort, Widerspruch möglich)/i,
             }),
         ).toBeVisible();
         await expect(canvas.getByDisplayValue(/1 h 30 min/)).toBeVisible();
@@ -190,7 +258,7 @@ export const StoredPolicyAsReturnedByTheUserService: Story = {
         await userEvent.click(canvas.getByRole('tab', { name: 'Geplant verhindert' }));
         await expect(
             canvas.getByRole('button', {
-                name: /(Only after consent \(recommendation\)|Erst nach Zustimmung \(Empfehlung\))/i,
+                name: /(Only after consent|Erst nach Zustimmung)/i,
             }),
         ).toBeVisible();
     },
@@ -217,13 +285,7 @@ export const RetiredCodesFromTenantService: Story = {
             ]),
         );
         await expect(canvas.getByDisplayValue(/3 h/)).toBeVisible();
-        await expect(
-            canvas
-                .getByRole('button', {
-                    name: /(beratenden Person|the counsellor).*(Erst nach Zustimmung|Only after consent).*(Vorgabe|requirement)/i,
-                })
-                .querySelector('[data-icon="switch-on"]'),
-        ).not.toBeNull();
+        await expect(canvas.getByText(/bittet selbst um Rat|by asking for advice/i)).toBeVisible();
     },
 };
 
@@ -242,7 +304,7 @@ export const ReadOnly: Story = {
         );
         await expect(
             canvas.getByRole('button', {
-                name: /(Zustimmung der ratsuchenden Person|Consent from the advice seeker).*(Auswahl „Vorgabe oder Empfehlung“ öffnen|Open requirement or recommendation choices)/i,
+                name: /(Zustimmung der ratsuchenden Person|Consent from the advice seeker).*(Beteiligung auswählen|Choose how)/i,
             }),
         ).toBeDisabled();
     },
@@ -261,9 +323,7 @@ export const SaveFailed: Story = {
     // The container passes the translated text; the story does the same in the active locale.
     render: function SaveFailedStory(args) {
         const { t } = useTranslation();
-        return (
-            <CaseHandoverCardView {...args} saveError={t('tenants.permissions.card.caseHandover.saveFailed.other')} />
-        );
+        return <InteractiveCard {...args} saveError={t('tenants.permissions.card.caseHandover.saveFailed.other')} />;
     },
     play: async ({ args }) => {
         const alert = await screen.findByTestId('case-handover-save-error');
@@ -273,20 +333,116 @@ export const SaveFailed: Story = {
     },
 };
 
-/** Platform-wide settings page: no Träger in scope, so the card says where the rules are set. */
-export const NoTraegerInScope: Story = {
+export const PlatformDefaults: Story = {
     args: {
-        policies: [],
-        isLoading: false,
+        onTranslateTemplates: previewTranslation,
+        policies: toRows(sampleRules()),
+        rules: sampleRules(),
+        policyLevel: 'platform',
         canEdit: true,
-        moduleEnabled: false,
-        noTenant: true,
+        isLoading: false,
+        moduleEnabled: true,
+        onChangeRule: fn(),
+        onClientConsentPolicyChange: fn(),
+        embedded: true,
+    },
+    play: async ({ canvas, args }) => {
+        const lock = canvas.getByRole('button', { name: /Begründungstext.*Anpassbar|Explanation.*Adjustable/i });
+        await expect(lock.scrollWidth).toBeLessThanOrEqual(lock.clientWidth);
+        await userEvent.click(canvas.getByRole('tab', { name: /Russisch|Russian/ }));
+        const action = canvas.getByTestId('case-handover-template-translate');
+        await expect(action.parentElement).toBe(
+            canvas.getByRole('tab', { name: /Russisch|Russian/ }).parentElement?.parentElement,
+        );
+        const translate = within(action).getByRole('button');
+        await expect(translate).toHaveTextContent(/^$/);
+        await expect(translate).toHaveAccessibleName(/Russisch|Russian/);
+        await expect(translate.getBoundingClientRect().width).toBe(32);
+        await userEvent.click(translate);
+        await expect(await canvas.findByTestId('case-handover-template-preview')).toHaveTextContent('{{duration}}');
+        await userEvent.click(canvas.getByRole('button', { name: /Verwerfen|Discard/ }));
+        await expect(canvas.getByTestId('case-handover-template-input')).toBeEnabled();
+        await userEvent.click(canvas.getByRole('tab', { name: /Geplant verhindert|Planned unavailability/ }));
+        await expect(canvas.getByText(/abwesende Beratungsperson|absent counsellor/)).toBeVisible();
+        await userEvent.click(canvas.getByRole('tab', { name: /Französisch|French/ }));
+        await expect(canvas.getByTestId('case-handover-template-input')).toHaveValue(
+            shippedTemplates.PLANNED_ABSENCE.fr,
+        );
+        await userEvent.click(canvas.getByRole('tab', { name: /Deutsch|German/ }));
+        await userEvent.click(canvas.getByRole('button', { name: /Beteiligung auswählen|Choose how/ }));
+        const silent = canvas.getByRole('button', { name: /^Stille Übergabe$|^Silent handover$/ });
+        await expect(silent).toHaveAccessibleDescription(/keine E-Mail|no chat notification/i);
+        await userEvent.click(silent);
+        await expect(args.onClientConsentPolicyChange).toHaveBeenCalledWith('PLANNED_ABSENCE', {
+            value: 'SILENT',
+            mode: 'SUGGESTED',
+        });
+        await userEvent.click(canvas.getByRole('button', { name: /Beteiligung auswählen|Choose how/ }));
+        await userEvent.click(
+            canvas.getByRole('button', { name: /^(Sofort, Widerspruch möglich|Immediately, can object)$/ }),
+        );
+        await userEvent.click(canvas.getByRole('tab', { name: /Rat benötigt|Advice needed/ }));
+    },
+};
+
+export const InheritedRules: Story = {
+    args: {
+        ...PlatformDefaults.args,
+        policyLevel: 'tenant',
+        rules: sampleRules(true),
+        policies: toRows(sampleRules(true)),
+        onChangeRule: fn(),
+    },
+    play: async ({ canvas, args }) => {
+        await userEvent.click(
+            canvas.getByRole('button', {
+                name: /^(Zustimmung der ratsuchenden Person|Consent from the advice seeker).*(Als Vorgabe festlegen|Make it a requirement)/i,
+            }),
+        );
+        await expect(args.onChangeRule).toHaveBeenCalledWith('ADVICE_REQUESTED', 'clientConsent', 'ENFORCED');
+    },
+};
+const defaults = sampleRules();
+const silentRules = mergeStoryRules(
+    defaults,
+    changeRule(defaults, 'ADVICE_REQUESTED', 'clientConsent', 'edit', {
+        ...policies[0],
+        clientConsent: { value: 'SILENT', mode: 'SUGGESTED' },
+    }),
+    defaults,
+);
+export const SilentHandover: Story = {
+    args: {
+        ...PlatformDefaults.args,
+        rules: silentRules,
+        policies: toRows(silentRules),
     },
     play: async ({ canvas }) => {
-        await expect(
-            canvas.getByText(/Übergaberegeln gelten je Träger|Handover rules are set per Träger/),
-        ).toBeVisible();
-        await expect(canvas.queryByRole('tablist')).toBeNull();
+        await expect(canvas.getByText(/Gespeicherte Texte|Saved templates/)).toBeVisible();
+        await expect(canvas.queryByTestId('case-handover-template-input')).toBeNull();
+        await userEvent.click(canvas.getByRole('tab', { name: /Ungeplant verhindert|Unplanned unavailability/i }));
+        const choose = async (control: RegExp, option: RegExp, icon: string) => {
+            const trigger = canvas.getByRole('button', { name: control });
+            await userEvent.click(trigger);
+            const choice = canvas.getByRole('button', { name: option });
+            await userEvent.click(choice);
+            await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            await expect(trigger.querySelector('[data-icon]')).toHaveAttribute('data-icon', icon);
+            await expect(trigger).toHaveAccessibleName(new RegExp(` – ${option.source.slice(1)}`));
+        };
+        const consent = /Beteiligung auswählen|Choose how/;
+        const explanation = /Begründung auswählen|Choose explanation requirement/;
+        await choose(consent, /^(Nur informieren|Inform only)$/, 'inform');
+        await expect(canvas.getByTestId('case-handover-template-input')).toBeVisible();
+        await choose(consent, /^(Stille Übergabe|Silent handover)$/, 'silent');
+        await expect(canvas.queryByTestId('case-handover-template-input')).toBeNull();
+        await choose(explanation, /^(Pflicht|Required)$/, 'switch-on');
+        await expect(canvas.getByText(/vor dem Absenden|before sending the request/)).toBeVisible();
+        await choose(explanation, /^(Freiwillig|Optional)$/, 'switch-off');
+        await choose(explanation, /^(Aus|Off)$/, 'silent');
+        await choose(consent, /^(Sofort, Widerspruch möglich|Immediately, can object)$/, 'switch-off');
+        await userEvent.click(canvas.getByRole('tab', { name: /Rat benötigt|Advice needed/ }));
+        await expect(canvas.queryByTestId('case-handover-template-input')).toBeNull();
     },
 };
 
@@ -347,7 +503,7 @@ export const MasterPolicyButtons: Story = {
             name: /(Active|Aktiviert) – (Deactivate|Deaktivieren)$/,
         });
         const lock = canvas.getByRole('button', {
-            name: /(Adjustable|Anpassbar) – (Make it a requirement|Als Vorgabe festlegen)$/,
+            name: /^(Case handover active|Fallübergabe aktiv): (Adjustable|Anpassbar) – (Make it a requirement|Als Vorgabe festlegen)$/,
         });
         await expect(round).toHaveAttribute('aria-pressed', 'true');
         await expect(lock).toHaveAttribute('aria-pressed', 'false');
@@ -366,8 +522,6 @@ export const MasterPolicyButtons: Story = {
     },
 };
 
-/** Figma 1812:12416 — the advice-seeker consent row reuses the FAB menu core,
- * but exposes the five consent-specific states and the information action. */
 /** FE#2040: per reason, the counsellor's explanation text is off (default), optional or required. */
 export const ExplanationLevelMenuOpen: Story = {
     args: {
@@ -390,6 +544,9 @@ export const ExplanationLevelMenuOpen: Story = {
         );
         await userEvent.click(canvas.getByRole('button', { name: /^(Required|Pflicht)$/i }));
         await expect(args.onExplanationLevelChange).toHaveBeenCalledWith('ADVICE_REQUESTED', 'REQUIRED');
+        await userEvent.click(
+            canvas.getByRole('button', { name: /Begründung auswählen|Choose explanation requirement/ }),
+        );
     },
 };
 
@@ -405,58 +562,46 @@ export const AdviceSeekerConsentMenuOpen: Story = {
         isLoading: false,
         canEdit: true,
         moduleEnabled: true,
+        rules: sampleRules(),
         openPolicyMenu: 'clientConsent:ADVICE_REQUESTED',
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const expectedLabels = [
-            /^(Only after consent \(requirement\)|Erst nach Zustimmung \(Vorgabe\))$/i,
-            /^(Immediately, can object \(requirement\)|Sofort, Widerspruch möglich \(Vorgabe\))$/i,
-            /^(Without asking \(recommendation\)|Ohne Nachfrage \(Empfehlung\))$/i,
-            /^(Only after consent \(recommendation\)|Erst nach Zustimmung \(Empfehlung\))$/i,
-            /^(Immediately, can object \(recommendation\)|Sofort, Widerspruch möglich \(Empfehlung\))$/i,
-        ];
-
         await Promise.all(
-            expectedLabels.map(async (name) => {
-                await expect(canvas.getByRole('button', { name })).toBeVisible();
-            }),
+            [
+                /^(Only after consent|Erst nach Zustimmung)$/i,
+                /^(Immediately, can object|Sofort, Widerspruch möglich)$/i,
+                /^(Inform only|Nur informieren)$/i,
+                /^(Silent handover|Stille Übergabe)$/i,
+            ].map((name) => expect(canvas.getByRole('button', { name })).toBeVisible()),
         );
-        await Promise.all(
-            canvas.getAllByText(/^(Adjustable|Anpassbar)$/i).map(async (status) => {
-                await expect(status).toBeVisible();
-            }),
-        );
-        await expect(canvas.getByText(/^(Requirement|Vorgabe)$/i)).toBeVisible();
-        await expect(
-            canvas.queryByText(/\((?:can be adjusted|cannot be changed|änderbar|nicht änderbar)\)/i),
-        ).toBeNull();
     },
 };
 
 /** FE#1725 story 32: each consent option says in one sentence what the client experiences.
- *  Opt-out explains the "silent" mode: access starts at once, the client is informed and can object. */
+ *  Opt-out includes a notice and a right to object: access starts at once, the client is informed and can object. */
 export const ConsentMenuWithClientImpact: Story = {
     args: {
         policies,
         isLoading: false,
         canEdit: true,
         moduleEnabled: true,
+        rules: sampleRules(),
         openPolicyMenu: 'clientConsent:ADVICE_REQUESTED',
     },
     play: async ({ canvas }) => {
         const optOut = canvas.getByRole('button', {
-            name: /^(Immediately, can object \(recommendation\)|Sofort, Widerspruch möglich \(Empfehlung\))$/i,
+            name: /^(Immediately, can object|Sofort, Widerspruch möglich)$/i,
         });
         await expect(optOut).toHaveAccessibleDescription(/(sofort.*widersprechen|immediately.*object)/i);
         await expect(
             canvas.getByRole('button', {
-                name: /^(Only after consent \(recommendation\)|Erst nach Zustimmung \(Empfehlung\))$/i,
+                name: /^(Only after consent|Erst nach Zustimmung)$/i,
             }),
         ).toHaveAccessibleDescription(/(vorher gefragt|asked first)/i);
         await expect(
             canvas.getByRole('button', {
-                name: /^(Without asking \(recommendation\)|Ohne Nachfrage \(Empfehlung\))$/i,
+                name: /^(Inform only|Nur informieren)$/i,
             }),
         ).toHaveAccessibleDescription(/(nicht gefragt|not asked)/i);
         await expect(canvas.getAllByText(/(Der Zugriff beginnt sofort|Access starts immediately)/)[0]).toBeVisible();
@@ -495,10 +640,14 @@ export const TemplateEditing: Story = {
     },
 };
 
-/** "Fehlende Sprachen mit KI übersetzen" under the template: German is the source, every empty language is filled (Frank, 2026-11-24). */
+/** "Fehlende Sprachen mit KI übersetzen" next to the language tabs: German is the source, every empty language is filled (Frank, 2026-11-24). */
 export const TemplateTranslate: Story = {
     args: {
-        policies,
+        policies: policies.map((row) =>
+            row.code === 'UNPLANNED_ABSENCE'
+                ? { ...row, clientNotificationTemplates: { de: shippedTemplates.UNPLANNED_ABSENCE.de } }
+                : row,
+        ),
         isLoading: false,
         canEdit: true,
         moduleEnabled: true,

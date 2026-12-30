@@ -334,6 +334,16 @@ describe('machine translation of the notification templates', () => {
         );
     });
 
+    it('keeps the original tokens even after reordering and rejects duplicate or damaged tokens', () => {
+        const source = '{{newAdvisor}} vertritt dich für {{duration}}.';
+        expect(restorePlaceholders('For {{ duration }}, {{newAdvisor}} takes over.', source)).toBe(
+            'For {{duration}}, {{newAdvisor}} takes over.',
+        );
+        expect(restorePlaceholders('{{duration}} {{duration}} {{newAdvisor}}', source)).toBeUndefined();
+        expect(restorePlaceholders('{{duration}} {{newAdvisor}} {{not valid}}', source)).toBeUndefined();
+        expect(restorePlaceholders('{{duration}} {{newAdvisor}} {{broken', source)).toBeUndefined();
+    });
+
     it('drops a translation that lost or renamed a placeholder', () => {
         const source = 'Ab jetzt berät dich {{newAdvisor}}.';
         expect(restorePlaceholders('From now on your new advisor helps you.', source)).toBeUndefined();
