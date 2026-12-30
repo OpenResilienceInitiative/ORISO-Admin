@@ -146,6 +146,14 @@ const expectSideChats = async (canvasElement: HTMLElement, layout: 'row' | 'stac
         await expect(Math.abs(a.top - b.top)).toBeLessThan(2);
         await expect(a.left).toBeLessThan(b.left);
     }
+    // The two supervision switches end at the same edge as the one of the Team-Sidechat and do not touch.
+    const switches = (box: HTMLElement) =>
+        [...box.querySelectorAll('[data-feature-policy] > button')].map((button) => button.getBoundingClientRect());
+    const [master, multiple] = switches(supervision);
+    const [team] = switches(teamChat);
+    await expect(Math.abs(a.right - master.right - (b.right - team.right))).toBeLessThan(2);
+    await expect(Math.abs(master.right - multiple.right)).toBeLessThan(2);
+    await expect(multiple.top - master.bottom).toBeGreaterThanOrEqual(8);
     return { tile: within(tile), supervision: within(supervision), teamChat: within(teamChat) };
 };
 

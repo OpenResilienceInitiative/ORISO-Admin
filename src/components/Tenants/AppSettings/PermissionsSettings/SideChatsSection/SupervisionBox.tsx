@@ -13,6 +13,7 @@ import { SectionHelp } from '../SectionHelp';
 import { SUPERVISION_FEATURES, SUPERVISION_MASTER } from '../traegerFunctions';
 import permissionStyles from '../styles.module.scss';
 import { SideChatBox } from './SideChatBox';
+import styles from './styles.module.scss';
 
 const multiple = 'featureMultipleSupervisorsEnabled';
 
@@ -75,7 +76,7 @@ export const SupervisionBox = ({ level, policyOf, pending, onChange }: SideChatP
             searchTile="tenants.permissions.supervision.title"
             help={<SectionHelp topic={SUPERVISION_HELP} />}
             master={
-                <div>
+                <div className={styles.switches}>
                     <PermissionPolicyControl
                         featureKey={SUPERVISION_MASTER}
                         label={t('tenants.permissions.sideChats.activated', {
