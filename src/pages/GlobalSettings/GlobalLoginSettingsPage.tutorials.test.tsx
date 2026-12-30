@@ -19,6 +19,9 @@ vi.mock('../../components/GlobalSettings/TranslationApiKeysCardContainer', () =>
 vi.mock('../../components/GlobalSettings/DocumentMasterDataCardContainer', () => ({
     DocumentMasterDataCardContainer: () => <div data-testid="document-card" />,
 }));
+vi.mock('../../components/Tenants/DpiaSettings/components/DpiaTextEditorContainer', () => ({
+    DpiaTextEditorContainer: () => <div data-testid="dpia-text-card" />,
+}));
 vi.mock('../../components/GlobalSettings/OneTopicPerAgencySettingsCard', () => ({
     OneTopicPerAgencySettingsCardContainer: () => <div data-testid="topics-card" />,
 }));

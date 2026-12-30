@@ -226,10 +226,15 @@ describe('DpiaTextEditor unsaved-changes guard', () => {
         expect(editorValue()).toBe('<p>escalation</p>');
     });
 
-    it('publish sends the complete map with publish=true', async () => {
+    it('publish sends only the open chapter, so saved drafts of other chapters stay private', async () => {
         const user = userEvent.setup();
         const onSave = vi.fn();
-        render(<DpiaTextEditor onSave={onSave} initialTexts={{ governance: '<p>governance</p>' }} />);
+        render(
+            <DpiaTextEditor
+                onSave={onSave}
+                initialTexts={{ governance: '<p>governance</p>', escalationChain: '<p>draft elsewhere</p>' }}
+            />,
+        );
 
         await user.click(screen.getByRole('button', { name: 'edit' }));
         await user.click(screen.getByRole('button', { name: 'publish' }));

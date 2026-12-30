@@ -25,6 +25,7 @@ vi.mock('../../../../../hooks/useUserRoles.hook', () => ({
     useUserRoles: () => ({ isSuperAdmin: false }),
 }));
 
+vi.mock('../../../../../hooks/useTopicCatalogue', () => ({ useTopicCatalogue: () => ({ isLoading: false }) }));
 vi.mock('../../../../../hooks/useTenantTopics', () => ({
     useTenantTopics: () => ({ data: [], isLoading: false }),
 }));

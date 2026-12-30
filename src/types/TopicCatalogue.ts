@@ -12,6 +12,8 @@ export interface TopicCatalogueGroupDto {
 
 export interface TopicCatalogueTopicDto {
     id: number;
+    /** The Träger that owns the topic; read-only, ignored on save. */
+    tenantId?: number;
     slug?: string;
     internalIdentifier?: string;
     status: string;

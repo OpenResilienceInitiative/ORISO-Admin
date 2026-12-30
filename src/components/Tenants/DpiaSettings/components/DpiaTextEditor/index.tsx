@@ -21,12 +21,17 @@ export interface DpiaTextEditorProps {
     /** Publication status per section id; absent means DRAFT. */
     statusBySection?: Record<string, DpiaPublicationStatus>;
     /**
-     * Persist the edited texts: publish=true finalises, publish=false stores a draft.
-     * Always receives the COMPLETE map (loaded texts + every edit made in this session), so
-     * switching chapters and saving once never drops the chapters edited earlier.
+     * Persist texts. publish=false stores a draft of the COMPLETE map (loaded texts + every edit
+     * made in this session). publish=true makes only the open chapter public, so it receives just
+     * that one: saved drafts of other chapters must not go out with it.
      */
     onSave: (texts: DpiaTextMap, publish: boolean) => void;
     saving?: boolean;
+    /**
+     * The map of the last successful `onSave`. Edits it covers are settled: the stored text in
+     * `initialTexts` (which the server may have sanitized) takes over from them.
+     */
+    savedTexts?: DpiaTextMap;
     /** Read-only mode for roles that may look at the DSFA but not author it. */
     readOnly?: boolean;
     /** Element id of the card root, so a pop-up about this editor can take the person there ("Ansehen"). */
@@ -53,6 +58,7 @@ export const DpiaTextEditor = ({
     statusBySection = {},
     onSave,
     saving,
+    savedTexts,
     readOnly,
     anchorId,
 }: DpiaTextEditorProps) => {
@@ -63,6 +69,16 @@ export const DpiaTextEditor = ({
     const [edits, setEdits] = useState<DpiaTextMap>({});
     // Section the admin asked to switch to while the current one was dirty.
     const [pendingSectionId, setPendingSectionId] = useState<string>();
+
+    // Adjusted while rendering, so the settled edits never reach the screen for one extra frame.
+    const [settledSave, setSettledSave] = useState(savedTexts);
+    if (savedTexts !== settledSave) {
+        setSettledSave(savedTexts);
+        // Anything typed while the request was running differs from what was sent, and stays.
+        setEdits((previous) =>
+            Object.fromEntries(Object.entries(previous).filter(([id, html]) => html !== savedTexts?.[id])),
+        );
+    }
 
     const section = findDpiaSection(sectionId);
     const texts = useMemo(() => ({ ...initialTexts, ...edits }), [initialTexts, edits]);
@@ -171,7 +187,7 @@ export const DpiaTextEditor = ({
                         <EditorHelpText text={section ? t(section.helpKey) : ''} />
                     </>
                 }
-                onPublish={readOnly ? undefined : () => onSave(texts, true)}
+                onPublish={readOnly ? undefined : () => onSave({ [sectionId]: currentContent }, true)}
                 onSaveDraft={readOnly ? undefined : () => onSave(texts, false)}
                 belowSlot={
                     !readOnly && (

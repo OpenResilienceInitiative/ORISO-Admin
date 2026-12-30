@@ -38,9 +38,9 @@ describe('DpiaTextEditorContainer default drafts', () => {
     it('opens an untouched slot with the pre-filled draft instead of an empty editor', async () => {
         const gateway: DpiaTextGateway = {
             load: async () => ({ texts: {}, statusBySection: {} }),
-            save: async (_id, texts) => ({ texts, statusBySection: {} }),
+            save: async (texts) => ({ texts, statusBySection: {} }),
         };
-        render(<DpiaTextEditorContainer tenantId={1} gateway={gateway} />);
+        render(<DpiaTextEditorContainer gateway={gateway} />);
         const editor = await screen.findByTestId('editor');
         expect(editor.getAttribute('data-value')).toBe(DSFA_EDITOR_DEFAULTS.governance);
     });
@@ -49,12 +49,12 @@ describe('DpiaTextEditorContainer default drafts', () => {
         const saved: Array<Record<string, string>> = [];
         const gateway: DpiaTextGateway = {
             load: async () => ({ texts: { governance: '<p>Unser Gremium</p>' }, statusBySection: {} }),
-            save: async (_id, texts) => {
+            save: async (texts) => {
                 saved.push(texts);
                 return { texts, statusBySection: {} };
             },
         };
-        render(<DpiaTextEditorContainer tenantId={1} gateway={gateway} />);
+        render(<DpiaTextEditorContainer gateway={gateway} />);
         const editor = await screen.findByTestId('editor');
         expect(editor.getAttribute('data-value')).toBe('<p>Unser Gremium</p>');
 

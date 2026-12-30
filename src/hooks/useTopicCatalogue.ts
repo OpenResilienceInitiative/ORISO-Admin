@@ -6,8 +6,9 @@ import type { TopicCatalogueDto } from '../types/TopicCatalogue';
 export const TOPIC_CATALOGUE_KEY = 'TOPIC_CATALOGUE';
 
 /** The platform's topic catalogue: categories in order with their topics, and every topic in all languages. */
-export const useTopicCatalogue = () =>
+export const useTopicCatalogue = (enabled = true) =>
     useQuery<TopicCatalogueDto>({
+        enabled,
         queryKey: [TOPIC_CATALOGUE_KEY],
         queryFn: () =>
             fetchData({

@@ -19,6 +19,7 @@ import { useSmtpSyncStatus } from '../../hooks/useSmtpSyncStatus';
 import { SmtpSyncStatus } from '../../api/settings/getSmtpSyncStatus';
 import { TranslationApiKeysCardContainer } from '../../components/GlobalSettings/TranslationApiKeysCardContainer';
 import { DocumentMasterDataCardContainer } from '../../components/GlobalSettings/DocumentMasterDataCardContainer';
+import { DpiaTextEditorContainer } from '../../components/Tenants/DpiaSettings/components/DpiaTextEditorContainer';
 import { PlatformLegalNoteCardContainer } from '../../components/GlobalSettings/PlatformLegalNoteCard';
 import { platformSmtpHelp } from '../../components/Tenants/AppSettings/SmtpSettings/help';
 import { TilePicture } from '../../components/TileFill';
@@ -135,6 +136,13 @@ export const GlobalLoginSettingsPage = () => {
                 <CardGrid.Item span={3}>
                     <DocumentMasterDataCardContainer />
                 </CardGrid.Item>
+                {/* ORISO-TenantService#189: the operator's own DPIA texts. The endpoint is platform
+                    admin only, so nobody else gets an editor to fill. */}
+                {isSuperAdmin && (
+                    <CardGrid.Item span={3}>
+                        <DpiaTextEditorContainer />
+                    </CardGrid.Item>
+                )}
             </CardGrid>
         </OrisoMuiThemeProvider>
     );
