@@ -45,3 +45,34 @@ describe('AdminMobileNavBar build label', () => {
         expect(within(menu).getByTestId('build-identity')).toHaveTextContent('v2.0.21 - ccccccc');
     });
 });
+
+// ORISO-Admin#1761: the key of an add-on entry holds ":", which i18next reads as a namespace separator.
+describe('AdminMobileNavBar add-on entries', () => {
+    it('shows the add-on’s own description instead of looking up a translation', async () => {
+        render(
+            <MemoryRouter initialEntries={['/admin']}>
+                <AdminMobileNavBar
+                    items={[
+                        { key: 'home', to: '/admin', label: 'Start', iconPath: '/admin' },
+                        {
+                            key: 'addon:befragungen:editor',
+                            to: '/admin/addon-apps/befragungen/editor',
+                            label: 'Befragungen',
+                            iconPath: '/admin/addon-apps/befragungen/editor',
+                            addon: { description: 'Fragebögen bauen' },
+                        },
+                    ]}
+                    logout={{ label: 'Verlassen', onLogout: vi.fn() }}
+                    currentPath="/admin"
+                />
+            </MemoryRouter>,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Mehr' }));
+
+        const menu = screen.getByRole('dialog', { name: 'Mehr' });
+        expect(within(menu).getByText('Fragebögen bauen')).toBeInTheDocument();
+        expect(menu).not.toHaveTextContent('addon:');
+        expect(menu).not.toHaveTextContent('.description');
+    });
+});

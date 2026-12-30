@@ -8,6 +8,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import buttonStyles from '../../components/M3Button/styles.module.scss';
 import { NavGlyph } from '../../components/NavGlyph';
+import { UrlNavIcon } from '../../components/Layout/NavIcon';
 import { tabIcons } from '../../components/Page';
 import welcomePicture from '../../resources/img/tile-help/conversation.webp';
 import { useAdminNavigation } from '../../components/Layout/useAdminNavigation';
@@ -135,9 +136,11 @@ export const HomePage = () => {
                 <div className={styles.tile}>
                     <Link className={styles.tileLink} to={tile.to}>
                         <span className={styles.tileIcon} aria-hidden>
-                            {tile.id === 'invite' ? <MailOutlineRounded /> : <NavGlyph name={tile.glyph} />}
+                            {tile.iconUrl && <UrlNavIcon url={tile.iconUrl} />}
+                            {!tile.iconUrl &&
+                                (tile.id === 'invite' ? <MailOutlineRounded /> : <NavGlyph name={tile.glyph} />)}
                         </span>
-                        <h3 className={styles.tileTitle}>{t(tile.titleKey)}</h3>
+                        <h3 className={styles.tileTitle}>{tile.title ?? t(tile.titleKey)}</h3>
                         {needsAction > 0 && (
                             <span className={styles.badge}>{countText(t, 'home.fact.needsAction', needsAction)}</span>
                         )}
@@ -146,7 +149,7 @@ export const HomePage = () => {
                         )}
                         <ChevronRightIcon className={styles.chevron} aria-hidden />
                     </Link>
-                    <p className={styles.tileText}>{t(tile.textKey)}</p>
+                    <p className={styles.tileText}>{tile.title ? tile.text : t(tile.textKey)}</p>
                     {tile.links.length > 0 && <ul className={styles.tileLinks}>{tile.links.map(renderShortcut)}</ul>}
                     {tile.id === 'statistics' && (
                         <>

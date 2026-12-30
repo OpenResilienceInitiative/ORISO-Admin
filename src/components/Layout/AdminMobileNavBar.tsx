@@ -81,9 +81,11 @@ export const AdminMobileNavBar = ({ account, currentPath, items, logout, tree = 
             items.map((item) => ({
                 key: item.key,
                 label: item.label,
-                tabLabel: t(`mobileNav.tab.${item.key}`, { defaultValue: item.label }),
+                tabLabel: item.addon ? item.label : t(`mobileNav.tab.${item.key}`, { defaultValue: item.label }),
                 to: item.to,
-                description: t(`mobileNav.section.${item.key}.description`, { defaultValue: '' }) || undefined,
+                description: item.addon
+                    ? item.addon.description
+                    : t(`mobileNav.section.${item.key}.description`, { defaultValue: '' }) || undefined,
                 icon: sectionIcon(item),
                 subsections: (tree[item.key] ?? []).map((subsection) => ({
                     key: subsection.id,

@@ -32,6 +32,8 @@ export interface BuildSearchIndexInput {
     /** Subsections per nav key, from `buildAdminNavTree` (only what this admin may open). */
     tree: Record<string, AdminNavSubsection[]>;
     translate: Translate;
+    /** Navigation entries of add-on apps: their texts come from the add-on, not the translation files. */
+    addonPages?: Array<{ id: string; title: string; titles?: string[]; description?: string; to: string }>;
 }
 
 const unique = (values: Array<string | undefined>): string[] =>
@@ -88,7 +90,7 @@ interface Parent {
  * and texts in German and English at the same time (plus the current language, which
  * is what rows display), the curated synonyms, and the labels of controls inside tiles.
  */
-export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexInput): SearchDoc[] => {
+export const buildSearchIndex = ({ context, tree, translate, addonPages = [] }: BuildSearchIndexInput): SearchDoc[] => {
     const docs: SearchDoc[] = [];
     const subs = Object.values(tree).flat();
     const navTitle = (navKey: string) => currentTitle(translate, NAV_TITLE_KEYS[navKey]);
@@ -119,6 +121,19 @@ export const buildSearchIndex = ({ context, tree, translate }: BuildSearchIndexI
                 synonyms: keywordsFor(navKey),
                 description: unique(SEARCH_LANGUAGES.map((language) => translate(language, descriptionKey))),
             },
+        });
+    });
+
+    addonPages.forEach(({ id, title, titles = [], description, to }) => {
+        docs.push({
+            id,
+            kind: 'page',
+            title,
+            description,
+            breadcrumb: [title],
+            to,
+            // Every language the add-on ships, as built-in entries are found in German and English.
+            terms: { ...emptyTerms(), title: unique([title, ...titles]), description: unique([description]) },
         });
     });
 

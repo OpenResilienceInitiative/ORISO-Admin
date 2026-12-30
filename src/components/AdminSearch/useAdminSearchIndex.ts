@@ -78,7 +78,17 @@ export const useAdminSearchIndex = ({ navItems, account, tree }: UseAdminSearchI
             return value || undefined;
         };
 
-        return buildSearchIndex({ context, tree, translate });
+        const addonPages = navItems
+            .filter((item) => item.addon)
+            .map(({ key, label, to, addon }) => ({
+                id: key,
+                title: label,
+                titles: addon?.titles,
+                description: addon?.description,
+                to,
+            }));
+
+        return buildSearchIndex({ context, tree, translate, addonPages });
         // `can` and `hasRole` are fresh functions every render; what they decide only changes with the token.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [

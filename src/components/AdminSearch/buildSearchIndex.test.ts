@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { buildSearchIndex } from './buildSearchIndex';
 import { buildFixtureIndex } from './searchFixtures';
+import type { SearchContext } from './searchRegistry';
 
 const ids = (options: Parameters<typeof buildFixtureIndex>[0]) => buildFixtureIndex(options).map((entry) => entry.id);
 const has = (list: string[], prefix: string) => list.some((id) => id.startsWith(prefix));
@@ -177,6 +179,33 @@ describe('buildSearchIndex: language handling', () => {
                 index.every((entry) => entry.title.trim() !== ''),
                 role,
             ).toBe(true);
+        });
+    });
+});
+
+describe('buildSearchIndex: add-on apps with an entry of their own', () => {
+    it('finds them by their title, like every other entry of the navigation', () => {
+        const context = { can: () => false, hasRole: () => false, navTo: {}, subTo: {} } as unknown as SearchContext;
+
+        const docs = buildSearchIndex({
+            context,
+            tree: {},
+            translate: () => undefined,
+            addonPages: [
+                {
+                    id: 'addon:befragungen:editor',
+                    title: 'Befragungen',
+                    titles: ['Befragungen', 'Surveys'],
+                    to: '/admin/addon-apps/b/e',
+                },
+            ],
+        });
+
+        expect(docs.find((doc) => doc.id === 'addon:befragungen:editor')).toMatchObject({
+            kind: 'page',
+            title: 'Befragungen',
+            to: '/admin/addon-apps/b/e',
+            terms: { title: ['Befragungen', 'Surveys'] },
         });
     });
 });

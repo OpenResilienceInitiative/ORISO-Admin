@@ -22,6 +22,7 @@ export interface AddonScreenshot {
 export interface AddonApp {
     id: string;
     title?: LocalizedText;
+    description?: LocalizedText;
     slots: string[];
     screenshots?: AddonScreenshot[];
     /** Monochrome SVG, as a path relative to the API origin (registry) or below the add-on's `/ui/` (manifest). */

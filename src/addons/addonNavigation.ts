@@ -35,6 +35,10 @@ export const addonNavItems = (
         to: entry.to,
         label: localizedText(entry.app.title, language, entry.app.id),
         iconPath: entry.to,
+        addon: {
+            description: localizedText(entry.app.description, language, '') || undefined,
+            titles: Object.values(entry.app.title ?? {}),
+        },
         iconUrl: entry.app.icon ? `${baseUrl}${entry.app.icon}` : undefined,
         activeMatch: { paths: [`${entry.to}/`], mode: 'startsWith' },
     }));
