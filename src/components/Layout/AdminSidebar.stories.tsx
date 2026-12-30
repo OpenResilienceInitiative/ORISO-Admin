@@ -372,6 +372,10 @@ export const TextSize200Laptop: Story = {
         await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(
             canvasElement.querySelector('.ant-layout-sider')!.getBoundingClientRect().bottom + 1,
         );
+        // A deployed build also names the platform version, which takes a second line (as on Dev).
+        // The menu must still fit without its own scroll area.
+        label.textContent = 'v2.0.21 - 9ca7a72';
+        await expect(upper.scrollHeight).toBeLessThanOrEqual(upper.clientHeight + 1);
     },
 };
 

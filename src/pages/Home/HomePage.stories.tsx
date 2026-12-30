@@ -320,5 +320,14 @@ export const Phone390Text200: Story = {
         const text = canvas.getByText(/^(Das Video folgt in Kürze|The video is coming soon)/).getBoundingClientRect();
         const caption = canvas.getByText(/^(Platzhalter|Placeholder)/).getBoundingClientRect();
         await expect(caption.top).toBeGreaterThanOrEqual(text.bottom);
+        // The wrapped label of the main button stays inside the button (nothing sticks out of it).
+        const action = canvasElement.querySelector<HTMLElement>('header a')!;
+        // The English label is longer and takes three lines on this phone (as on Dev).
+        action.lastChild!.textContent = 'Found a counselling centre';
+        const label = document.createRange();
+        label.selectNodeContents(action);
+        const [outer, inner] = [action.getBoundingClientRect(), label.getBoundingClientRect()];
+        await expect(inner.top).toBeGreaterThanOrEqual(outer.top);
+        await expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
     },
 };
