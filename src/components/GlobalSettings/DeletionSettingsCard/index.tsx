@@ -57,6 +57,7 @@ import {
     hasAmount,
     isAllowed,
     isEmptyPlan,
+    newlyImmediate,
     planSave,
     presetTarget,
     rangeOf,
@@ -275,6 +276,16 @@ const Unavailable = ({ reason }: { reason: Exclude<UnavailableReason, undefined>
 };
 
 /**
+ * A setting's name above its field. The panels are narrow and the names long, so a floating label
+ * inside the field would be cut off; here it wraps.
+ */
+const FieldLabel = ({ field, children }: { field: string; children: ReactNode }) => (
+    <label className={styles.fieldLabel} htmlFor={field}>
+        {children}
+    </label>
+);
+
+/**
  * A period of the deletion settings: amount and unit, checked against the range the server sends.
  * "Immediately" and "off" stand in the unit list and need no amount; each is offered only where the
  * server allows it.
@@ -291,11 +302,15 @@ const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; d
     );
     return (
         <div className={styles.setting}>
+            {/* Without an amount, the unit field alone holds the value. */}
+            <FieldLabel field={hasAmount(unit) ? amountName(settingKey) : unitName(settingKey)}>
+                {t(`${PREFIX}.key.${settingKey}`)}
+            </FieldLabel>
             <div className={styles.duration}>
                 {hasAmount(unit) && (
                     <MuiNumberFormField
                         name={amountName(settingKey)}
-                        label={t(`${PREFIX}.key.${settingKey}`)}
+                        label={`${t(`${PREFIX}.amount.label`)} *`}
                         required
                         min={1}
                         inputProps={{ step: 1 }}
@@ -316,8 +331,7 @@ const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; d
                 )}
                 <MuiSelectField
                     name={unitName(settingKey)}
-                    // Without an amount next to it, this field alone names the setting.
-                    label={hasAmount(unit) ? `${PREFIX}.unit.label` : `${PREFIX}.key.${settingKey}`}
+                    label={`${PREFIX}.unit.label`}
                     required
                     options={units.map((option) => ({ value: option, label: t(`${PREFIX}.unit.${option}`) }))}
                 />
@@ -350,9 +364,9 @@ const StaffCirclesField = ({ data }: { data: DeletionCardData }) => {
     const rules = STAFF_CIRCLE_RULES.filter((option) => setting.allowedValues?.includes(option) ?? true);
     return (
         <div className={styles.setting}>
+            <FieldLabel field={STAFF_CIRCLES_FIELD}>{t(`${PREFIX}.key.${STAFF_CIRCLES_KEY}`)}</FieldLabel>
             <MuiSelectField
                 name={STAFF_CIRCLES_FIELD}
-                label={`${PREFIX}.key.${STAFF_CIRCLES_KEY}`}
                 required
                 options={rules.map((option) => ({ value: option, label: t(`${PREFIX}.staffCircles.${option}.label`) }))}
             />
@@ -375,22 +389,24 @@ const WholeNumberField = ({
 }) => {
     const { t } = useTranslation();
     return (
-        <MuiNumberFormField
-            name={name}
-            label={label}
-            required
-            min={min}
-            inputProps={{ step: 1, max }}
-            rules={[
-                {
-                    required: true,
-                    type: 'integer',
-                    min,
-                    max,
-                    message: t(`${PREFIX}.validation.range`, { min, max }),
-                },
-            ]}
-        />
+        <>
+            <FieldLabel field={name}>{label}</FieldLabel>
+            <MuiNumberFormField
+                name={name}
+                required
+                min={min}
+                inputProps={{ step: 1, max }}
+                rules={[
+                    {
+                        required: true,
+                        type: 'integer',
+                        min,
+                        max,
+                        message: t(`${PREFIX}.validation.range`, { min, max }),
+                    },
+                ]}
+            />
+        </>
     );
 };
 
@@ -409,9 +425,11 @@ const SessionGroupFields = ({
     const maxDays = STAY_SIGNED_IN_LIMIT_DAYS[group];
     return (
         <div className={styles.setting}>
+            <FieldLabel field={sessionName(group, 'inactivityMinutes')}>
+                {t(`${PREFIX}.signIn.inactivityMinutes`)}
+            </FieldLabel>
             <MuiNumberFormField
                 name={sessionName(group, 'inactivityMinutes')}
-                label={t(`${PREFIX}.signIn.inactivityMinutes`)}
                 required
                 min={SIGN_OUT_STEP_MINUTES}
                 inputProps={{ step: SIGN_OUT_STEP_MINUTES, max: SIGN_OUT_MAX_MINUTES }}
@@ -448,22 +466,26 @@ const SessionGroupFields = ({
             )}
             {/* The days only mean something while the option is offered; the stored value stays. */}
             {staySignedIn && (
-                <MuiNumberFormField
-                    name={sessionName(group, 'staySignedInMaxDays')}
-                    label={t(`${PREFIX}.signIn.maxDays`)}
-                    required
-                    min={1}
-                    inputProps={{ step: 1, max: maxDays }}
-                    rules={[
-                        {
-                            required: true,
-                            type: 'integer',
-                            min: 1,
-                            max: maxDays,
-                            message: t(`${PREFIX}.validation.maxDays`, { max: maxDays }),
-                        },
-                    ]}
-                />
+                <>
+                    <FieldLabel field={sessionName(group, 'staySignedInMaxDays')}>
+                        {t(`${PREFIX}.signIn.maxDays`)}
+                    </FieldLabel>
+                    <MuiNumberFormField
+                        name={sessionName(group, 'staySignedInMaxDays')}
+                        required
+                        min={1}
+                        inputProps={{ step: 1, max: maxDays }}
+                        rules={[
+                            {
+                                required: true,
+                                type: 'integer',
+                                min: 1,
+                                max: maxDays,
+                                message: t(`${PREFIX}.validation.maxDays`, { max: maxDays }),
+                            },
+                        ]}
+                    />
+                </>
             )}
             {/* No app signs anyone out by these rules yet (ORISO-Frontend#2469). */}
             <span className={styles.notInEffect}>{t(`${PREFIX}.notInEffect`)}</span>
@@ -668,6 +690,15 @@ export const DeletionSettingsCard = ({
     const [switchConflicts, setSwitchConflicts] = useState<SessionGroup[]>([]);
     /** Set when a save fails; the store values read back after it become the draft's base. */
     const rebaseAfterFailure = useRef(false);
+    /** The periods a save would set to "immediately", while the admin is asked about them. */
+    const [pendingImmediate, setPendingImmediate] = useState<DeletionSettingKey[]>([]);
+    const confirmImmediate = useRef<(() => void) | undefined>(undefined);
+    /** The keys the admin just agreed to; the save that follows does not ask about them again. */
+    const agreedImmediate = useRef<DeletionSettingKey[]>([]);
+    const closeImmediate = useCallback(() => {
+        confirmImmediate.current = undefined;
+        setPendingImmediate([]);
+    }, []);
     /** See SyncForm: set from sending a save until the card is open again. */
     const submitted = useRef<string | undefined>(undefined);
     // All of it, revisions and fields of other cards included: the save base must not go stale.
@@ -755,7 +786,21 @@ export const DeletionSettingsCard = ({
                     }
                     const target = fromFormValues({ ...toFormValues(baseValues), ...formValues }, baseValues);
                     const plan = planSave(base, target, null);
+                    const agreed = agreedImmediate.current;
+                    agreedImmediate.current = [];
                     if (isEmptyPlan(plan)) return;
+                    // "Immediately" deletes for good within a minute, so the admin confirms it first.
+                    // The draft stays open meanwhile; confirming submits it again.
+                    const immediate = newlyImmediate(plan);
+                    if (immediate.some((key) => !agreed.includes(key))) {
+                        confirmImmediate.current = () => {
+                            agreedImmediate.current = immediate;
+                            options?.form?.submit();
+                        };
+                        setPendingImmediate(immediate);
+                        options?.onError?.();
+                        return;
+                    }
                     submitted.current = signature;
                     onSave(plan, {
                         onError: () => {
@@ -1046,6 +1091,32 @@ export const DeletionSettingsCard = ({
                     );
                 }}
             </CardEditable>
+            {pendingImmediate.length > 0 && (
+                <Modal
+                    open
+                    titleKey={`${PREFIX}.immediate.confirm.title`}
+                    okLabelKey={`${PREFIX}.immediate.confirm.ok`}
+                    cancelLabelKey={`${PREFIX}.immediate.confirm.cancel`}
+                    icon={<AutoDeleteOutlinedIcon fontSize="inherit" />}
+                    onConfirm={() => {
+                        const confirm = confirmImmediate.current;
+                        closeImmediate();
+                        confirm?.();
+                    }}
+                    onClose={closeImmediate}
+                >
+                    <p className={styles.confirmText}>{t(`${PREFIX}.immediate.confirm.content`)}</p>
+                    <ul className={styles.confirmList}>
+                        {pendingImmediate.map((key) => (
+                            <li key={key}>
+                                {`${t(areaTitleKey(key))} · ${t(`${PREFIX}.key.${key}`)}`}
+                                {deletionSettingOf(data.deletion, key)?.inEffect === false &&
+                                    ` (${t(`${PREFIX}.notInEffect`)})`}
+                            </li>
+                        ))}
+                    </ul>
+                </Modal>
+            )}
             {pendingPreset && !editing && (
                 <Modal
                     open

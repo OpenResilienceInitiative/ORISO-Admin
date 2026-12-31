@@ -50,11 +50,28 @@
     gap: mui.$mui-unit;
 }
 
-/* Amount and unit side by side; the unit needs less room. */
+.fieldLabel {
+    color: var(--m3-on-surface);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.confirmText {
+    margin: 0;
+}
+
+.confirmList {
+    margin: mui.$mui-unit * 1.5 0 0;
+    padding-inline-start: 1.25rem;
+}
+
+/* Amount and unit side by side; the unit needs more room, or a phone cuts "Stunden" off. */
 .duration {
     display: grid;
     gap: mui.$mui-unit;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 
     /* "Immediately" and "off" have no amount: the choice takes the whole row. */
     > :only-child {
