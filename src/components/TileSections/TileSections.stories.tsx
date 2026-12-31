@@ -107,6 +107,29 @@ export const TraegerStatusAboveThreePanels: Story = {
     },
 };
 
+/** Panels with long texts (Löschen): `maxColumns={2}` keeps four panels at two per row. */
+export const AtMostTwoPanelsPerRow: Story = {
+    args: { children: null },
+    render: () => (
+        <Frame width={1216}>
+            <TileSections maxColumns={2}>
+                {['Mail Beratung', 'Live Chat', 'Gesprächskreis', 'Interne Gruppenchats'].map((title) => (
+                    <TileSections.Section key={title} id={title} title={title}>
+                        Eine Erklärung in ganzen Sätzen braucht Platz.
+                    </TileSections.Section>
+                ))}
+            </TileSections>
+        </Frame>
+    ),
+    play: async ({ canvasElement }) => {
+        const [first, second, third, fourth] = panelWidths(canvasElement);
+        await expect(second.top).toBe(first.top);
+        await expect(third.top).toBeGreaterThan(first.top);
+        await expect(fourth.top).toBe(third.top);
+        await expect(Math.round(third.width)).toBe(Math.round(first.width));
+    },
+};
+
 /** On a phone the same tile stacks every panel full width. */
 export const PhoneStacksPanels: Story = {
     ...AgencyStatusAboveTwoPanels,

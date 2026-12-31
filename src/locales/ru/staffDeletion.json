@@ -42,13 +42,13 @@
     "counselor.delete.circles.blocked": "Как минимум один круг общения или один групповой чат сейчас никто не может принять. Сначала добавьте консультанта в консультационный центр. Закрытый групповой чат может принять только тот, кто уже в нём участвует. Либо администрация платформы изменит настройку «Удаление аккаунта · Консультанты».",
     "counselor.delete.circles.error.DPA_NEW_COUNSELLING_NOT_ALLOWED": "Передача невозможна: у консультационного центра нет действующего договора об обработке данных (DPA). Без него никто не может присоединиться как новый ведущий. Аккаунт не удалён. Сначала обеспечьте подписание договора или выберите того, кто уже участвует.",
     "counselor.delete.circles.error.DPA_POLICY_UNAVAILABLE": "Передача невозможна: сейчас не удалось проверить договор об обработке данных (DPA) консультационного центра. Аккаунт не удалён. Повторите попытку позже.",
-    "globalSettings.deletion.key.deletion.staffAccount.circles": "Круги общения и групповые чаты удалённого человека",
+    "globalSettings.deletion.key.deletion.staffAccount.circles": "Круги и группы",
     "globalSettings.deletion.staffAccountDeletion.title": "Удаление аккаунта · Консультанты",
-    "globalSettings.deletion.staffAccountDeletion.description": "Когда администратор удаляет аккаунт консультанта, это действует сразу и необратимо. Если этот человек ведёт круги общения или внутренние групповые чаты, настройка определяет, что с ними будет. При передаче они вместе со встречами переходят к кому-то из того же консультационного центра, а закрытые групповые чаты – только к тому, кто уже в них участвует.",
+    "globalSettings.deletion.staffAccountDeletion.description": "Когда администратор удаляет аккаунт консультанта, это действует сразу и необратимо. Здесь указано, что тогда будет с кругами общения и внутренними групповыми чатами, которые ведёт этот человек. Принять их может только кто-то из того же консультационного центра, а закрытые групповые чаты – только тот, кто уже в них участвует.",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.label": "Передача обязательна",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.effect": "Аккаунт можно удалить, только когда для каждого круга и каждого группового чата выбран новый ведущий.",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Передача предлагается",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Окно удаления предлагает нового ведущего. Круги и групповые чаты можно также намеренно удалить вместе с аккаунтом.",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Всегда удалять круги и групповые чаты",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Окно удаления называет круги и групповые чаты и удаляет их вместе с аккаунтом, включая встречи и сообщения."
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Передача возможна",
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "При удалении ORISO предлагает нового ведущего для каждого круга и каждого группового чата. Вместо этого администратор может удалить их вместе с аккаунтом.",
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Всегда удалять",
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Круги и групповые чаты удаляются вместе с аккаунтом, включая встречи и сообщения. До этого ORISO показывает, какие именно."
 }

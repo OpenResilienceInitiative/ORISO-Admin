@@ -108,35 +108,39 @@ type Story = StoryObj<typeof meta>;
 /** What a platform admin sees on a fresh platform: the DSGVO defaults, every value editable. */
 export const Default: Story = {
     play: async ({ canvas }) => {
-        await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
-        await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeEnabled();
+        await expect(await canvas.findByText('Aktuell: DSGVO-Vorlage')).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeEnabled();
         const validity = canvas.getByTestId('validity-deletion.chatType.MAIL.readWindow');
-        await expect(validity).toHaveTextContent(`Gilt seit ${fixtureDate} · für neue Ratsuchende`);
+        await expect(validity).toHaveTextContent(
+            `Eingestellt seit ${fixtureDate} · Eine Änderung gilt nur für Fristen, die danach beginnen`,
+        );
         // A link to the configuration log only once that tab has a route (ORISO-Admin#1368).
         await expect(validity.tagName).toBe(CONFIGURATION_LOG_PATH ? 'A' : 'SPAN');
-        await expect(canvas.getAllByText('Wird noch nicht angewendet').length).toBeGreaterThan(0);
+        await expect(canvas.getAllByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.').length).toBeGreaterThan(
+            0,
+        );
     },
 };
 
 export const Kdg: Story = {
-    name: 'KDG-Defaults',
+    name: 'KDG-Vorlage',
     beforeEach({ msw }) {
         msw.use(...servePreset('KDG_DEFAULTS'));
     },
     play: async ({ canvas }) => {
-        await expect(await canvas.findByText('Aktuell: KDG-Defaults')).toBeVisible();
+        await expect(await canvas.findByText('Aktuell: KDG-Vorlage')).toBeVisible();
     },
 };
 
 export const Dsgvo: Story = {
-    name: 'DSGVO-Defaults',
+    name: 'DSGVO-Vorlage',
     play: async ({ canvas }) => {
-        await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+        await expect(await canvas.findByText('Aktuell: DSGVO-Vorlage')).toBeVisible();
         // ORISO-Frontend#2974: how long counsellors can read after an advice seeker's account is deleted.
-        await expect(canvas.getByRole('group', { name: 'Kontolöschung · Ratsuchende' })).toBeVisible();
-        await expect(canvas.getByLabelText(/Lesefrist nach Kontolöschung/)).toHaveValue(2);
+        const account = within(canvas.getByRole('group', { name: 'Kontolöschung · Ratsuchende' }));
+        await expect(account.getByLabelText('Lesefrist')).toHaveValue(2);
         await expect(canvas.getByTestId('validity-deletion.adviceSeekerAccount.readWindow')).toHaveTextContent(
-            `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+            `Eingestellt seit ${fixtureDate} · Eine Änderung gilt nur für spätere Kontolöschungen`,
         );
     },
 };
@@ -148,7 +152,7 @@ export const Individuell: Story = {
     },
     play: async ({ canvas }) => {
         await expect(await canvas.findByText('Aktuell: Individuell')).toBeVisible();
-        await expect(canvas.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeEnabled();
+        await expect(canvas.getByRole('button', { name: 'DSGVO-Vorlage übernehmen' })).toBeEnabled();
     },
 };
 
@@ -157,10 +161,12 @@ export const StaffCircles: Story = {
     name: 'Kontolöschung · Beratende',
     play: async ({ canvas }) => {
         const staff = within(await canvas.findByRole('group', { name: 'Kontolöschung · Beratende' }));
-        await expect(staff.getByRole('combobox')).toHaveValue('Übernahme wird vorgeschlagen');
-        await expect(staff.getByText(/schlägt eine neue Leitung vor/)).toBeVisible();
+        await expect(staff.getByRole('combobox')).toHaveValue('Übernahme freiwillig');
+        await expect(
+            staff.getByText(/schlägt ORISO für jeden Kreis und jeden Gruppenchat eine neue Leitung vor/),
+        ).toBeVisible();
         await expect(canvas.getByTestId('validity-deletion.staffAccount.circles')).toHaveTextContent(
-            `Gilt seit ${fixtureDate} · für neue Löschungen`,
+            `Eingestellt seit ${fixtureDate} · Eine Änderung gilt nur für spätere Kontolöschungen`,
         );
     },
 };
@@ -189,10 +195,10 @@ export const SecondsImmediatelyAndOff: Story = {
         );
     },
     play: async ({ canvas }) => {
-        await expect(await canvas.findByRole('group', { name: 'Fallübergaben' })).toBeVisible();
+        const handovers = within(await canvas.findByRole('group', { name: 'Fallübergaben' }));
         await expect(canvas.getByDisplayValue('Sekunden')).toBeVisible();
-        await expect(canvas.getByLabelText(/Löschfrist nach dem Ende/)).toHaveValue('sofort');
-        await expect(canvas.getByLabelText(/Übergaben löschen nach/)).toHaveValue('aus (nie automatisch löschen)');
+        await expect(canvas.getByLabelText(/Löschen nach dem Ende/)).toHaveValue('sofort');
+        await expect(handovers.getByLabelText(/Löschen nach/)).toHaveValue('nie (aus)');
     },
 };
 
@@ -201,7 +207,7 @@ export const LiveChatPeriods: Story = {
     name: 'Live Chat beenden und löschen',
     play: async ({ canvas, userEvent }) => {
         const liveChat = within(await canvas.findByRole('group', { name: 'Live Chat' }));
-        await expect(liveChat.getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
+        await expect(liveChat.getByLabelText('Löschen nach dem Ende')).toHaveValue(2);
         await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
         const end = liveChat.getByLabelText('Beenden nach');
         await userEvent.clear(end);
@@ -255,7 +261,7 @@ export const ErrorState: Story = {
         await expect(await canvas.findByText('Dieser Bereich konnte nicht geladen werden.')).toBeVisible();
         await expect(canvas.queryByTestId('deletion-profile')).toBeNull();
         // The presets need the deletion values; the stores that loaded stay editable.
-        await expect(canvas.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        await expect(canvas.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeDisabled();
         await expect(canvas.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
         await expect(canvas.getByRole('button', { name: 'Bearbeiten' })).toBeEnabled();
     },
@@ -265,7 +271,7 @@ export const ErrorState: Story = {
 export const Phone: Story = {
     globals: { viewport: { value: 'phone', isRotated: false } },
     play: async ({ canvas }) => {
-        await expect(await canvas.findByText('Aktuell: DSGVO-Defaults')).toBeVisible();
+        await expect(await canvas.findByText('Aktuell: DSGVO-Vorlage')).toBeVisible();
         await expect(canvas.getByRole('group', { name: 'Mail Beratung' })).toBeVisible();
     },
 };

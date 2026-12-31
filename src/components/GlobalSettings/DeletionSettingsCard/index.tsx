@@ -78,6 +78,8 @@ import { SessionPolicyHistory } from './SessionPolicyHistory';
 import styles from './styles.module.scss';
 
 const PREFIX = 'globalSettings.deletion';
+/** The panels explain rules in whole sentences, so at most two share a row. */
+const MAX_COLUMNS = 2;
 /** The stores the card shows next to the deletion settings, each with its own endpoint. */
 const OLDER_STORES = ['accountInactivity', 'temporaryAccounts', 'sessionPolicy'] as const;
 
@@ -242,9 +244,12 @@ const Validity = ({
     settingKey,
     since,
     appliesTo,
+    inEffect = true,
 }: {
     settingKey: string;
     since?: string | null;
+    /** A value nothing uses yet: whom a change would affect is left out, it would contradict the notice above. */
+    inEffect?: boolean;
     appliesTo: DeletionAppliesTo | 'NEW_ACCOUNTS' | 'NEW_ACCOUNT_DELETIONS' | 'NEW_STAFF_DELETIONS';
 }) => {
     const { t, i18n } = useTranslation();
@@ -252,8 +257,9 @@ const Validity = ({
     if (since === null) start = t(`${PREFIX}.validity.default`);
     else if (since) start = t(`${PREFIX}.validity.since`, { date: formatDate(since, i18n.language) });
     // The older stores report no date, and no log holds one, so only the reach of a change is named.
-    const reach = t(`${PREFIX}.validity.${appliesTo}`);
-    const text = start ? `${start} · ${reach}` : reach;
+    const reach = inEffect ? t(`${PREFIX}.validity.${appliesTo}`) : undefined;
+    const text = [start, reach].filter(Boolean).join(' · ');
+    if (!text) return null;
     const href = configurationLogHref(settingKey);
     if (!href) {
         return (
@@ -326,6 +332,7 @@ const DurationField = ({ settingKey, data }: { settingKey: DeletionSettingKey; d
             <Validity
                 settingKey={setting.key}
                 since={setting.validSince}
+                inEffect={setting.inEffect}
                 // UserService reports NEW_ADVICE_SEEKERS here too, but the window is taken when a
                 // deletion starts, so it also reaches people who already have an account.
                 appliesTo={
@@ -482,7 +489,7 @@ const Area = ({ id, children, before }: { id: string; children: ReactNode; befor
             </h3>
             <p className={styles.areaNote}>{t(`${PREFIX}.section.${id}.note`)}</p>
             {before}
-            <TileSections>{children}</TileSections>
+            <TileSections maxColumns={MAX_COLUMNS}>{children}</TileSections>
         </section>
     );
 };
@@ -950,9 +957,6 @@ export const DeletionSettingsCard = ({
                                         id="archive"
                                         before={
                                             <div className={styles.hints}>
-                                                <HintText title={t(`${PREFIX}.archive.first.title`)}>
-                                                    {t(`${PREFIX}.archive.first.description`)}
-                                                </HintText>
                                                 <HintText title={t(`${PREFIX}.archive.restore.title`)}>
                                                     {t(`${PREFIX}.archive.restore.description`)}
                                                 </HintText>

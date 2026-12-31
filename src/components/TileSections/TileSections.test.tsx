@@ -47,3 +47,24 @@ describe('TileSections.Section', () => {
         expect(link).toHaveAttribute('target', '_blank');
     });
 });
+
+describe('TileSections columns', () => {
+    const renderFour = (maxColumns?: number) =>
+        render(
+            <TileSections maxColumns={maxColumns} className="tile">
+                {['a', 'b', 'c', 'd'].map((id) => (
+                    <TileSections.Section key={id} id={id} title={id}>
+                        <p>Inhalt</p>
+                    </TileSections.Section>
+                ))}
+            </TileSections>,
+        ).container.querySelector('.tile');
+
+    it('puts all panels in one row without a limit', () => {
+        expect(renderFour()).toHaveStyle({ '--tile-sections-columns': '4' });
+    });
+
+    it('puts no more panels in a row than maxColumns', () => {
+        expect(renderFour(2)).toHaveStyle({ '--tile-sections-columns': '2' });
+    });
+});

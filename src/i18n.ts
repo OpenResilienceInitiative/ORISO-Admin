@@ -49,6 +49,10 @@ import staffDeletionFr from './locales/fr/staffDeletion.json';
 import staffDeletionRu from './locales/ru/staffDeletion.json';
 import staffDeletionTr from './locales/tr/staffDeletion.json';
 import staffDeletionTi from './locales/ti/staffDeletion.json';
+import deletionSettingsFr from './locales/fr/deletionSettings.json';
+import deletionSettingsRu from './locales/ru/deletionSettings.json';
+import deletionSettingsTr from './locales/tr/deletionSettings.json';
+import deletionSettingsTi from './locales/ti/deletionSettings.json';
 import {
     DEFAULT_LANGUAGE,
     getInitialLanguage,
@@ -108,6 +112,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroFr,
                 ...productTourFr,
                 ...staffDeletionFr,
+                ...deletionSettingsFr,
                 ...registrationJourneyTranslations('fr'),
                 ...journeysSuggestionTranslations('fr'),
             },
@@ -122,6 +127,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroRu,
                 ...productTourRu,
                 ...staffDeletionRu,
+                ...deletionSettingsRu,
                 ...registrationJourneyTranslations('ru'),
                 ...journeysSuggestionTranslations('ru'),
             },
@@ -136,6 +142,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroTr,
                 ...productTourTr,
                 ...staffDeletionTr,
+                ...deletionSettingsTr,
                 ...registrationJourneyTranslations('tr'),
                 ...journeysSuggestionTranslations('tr'),
             },
@@ -150,6 +157,7 @@ i18n.use(initReactI18next).init({
                 ...permissionsIntroTi,
                 ...productTourTi,
                 ...staffDeletionTi,
+                ...deletionSettingsTi,
                 ...registrationJourneyTranslations('ti'),
                 ...journeysSuggestionTranslations('ti'),
             },

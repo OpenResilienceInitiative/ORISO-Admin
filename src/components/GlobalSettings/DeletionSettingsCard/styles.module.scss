@@ -46,6 +46,7 @@
 .setting {
     display: flex;
     min-width: 0;
+    container-type: inline-size;
     flex-direction: column;
     gap: mui.$mui-unit;
 }
@@ -62,11 +63,18 @@
     }
 }
 
+/* In a narrow panel (a phone) label and unit would be cut off side by side, so they stack. */
+@container (max-width: 479px) {
+    .duration {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .notInEffect {
-    color: var(--m3-on-surface-variant);
-    font-size: 0.75rem;
-    font-style: italic;
-    line-height: 1rem;
+    color: var(--m3-on-surface);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
 }
 
 /* ADR-049 D2 under each value, as text while the configuration log tab does not exist yet. */
