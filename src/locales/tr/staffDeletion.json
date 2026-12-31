@@ -46,7 +46,7 @@
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.label": "Devir zorunlu",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.effect": "Hesap ancak her çember ve her grup sohbeti için yeni bir sorumlu seçildiğinde silinebilir.",
     "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Devir öner",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Silme sırasında ORISO her çember ve her grup sohbeti için yeni bir sorumlu önerir. Yönetici bunun yerine onları hesapla birlikte de silebilir.",
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Silme sırasında ORISO her çember ve her grup sohbeti için yeni bir sorumlu önerir. Yönetici bunun yerine onları hesapla birlikte de silebilir; o zaman okuma süresi olmaz.",
     "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Her zaman sil",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Çemberler ve grup sohbetleri, tarihleri ve mesajlarıyla birlikte hesapla silinir. ORISO önce hangileri olduğunu gösterir."
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Çemberler ve grup sohbetleri, tarihleri ve mesajlarıyla birlikte hesapla silinir, okuma süresi olmaz. ORISO önce hangileri olduğunu gösterir."
 }

@@ -48,7 +48,7 @@
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.label": "Передача обязательна",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.effect": "Аккаунт можно удалить, только когда для каждого круга и каждого группового чата выбран новый ведущий.",
     "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Передача возможна",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "При удалении ORISO предлагает нового ведущего для каждого круга и каждого группового чата. Вместо этого администратор может удалить их вместе с аккаунтом.",
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "При удалении ORISO предлагает нового ведущего для каждого круга и каждого группового чата. Вместо этого администратор может удалить их вместе с аккаунтом, тогда без срока чтения.",
     "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Всегда удалять",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Круги и групповые чаты удаляются вместе с аккаунтом, включая встречи и сообщения. До этого ORISO показывает, какие именно."
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Круги и групповые чаты удаляются вместе с аккаунтом, включая встречи и сообщения, без срока чтения. До этого ORISO показывает, какие именно."
 }

@@ -46,7 +46,7 @@
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.label": "ምርካብ ግዴታ እዩ",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.effect": "እቲ ሕሳብ ክድምሰስ ዝኽእል ንነፍሲ ወከፍ ክብን ቻት ጉጅለን ሓድሽ መራሒ ምስ ተመርጸ ጥራይ እዩ።",
     "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "ምርካብ ኣቕርብ",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "ኣብ ግዜ ምድምሳስ ORISO ንነፍሲ ወከፍ ክብን ቻት ጉጅለን ሓድሽ መራሒ የቕርብ። እቲ ኣመሓዳሪ ኣብ ክንድኡ ምስቲ ሕሳብ ክድምስሶም እውን ይኽእል።",
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "ኣብ ግዜ ምድምሳስ ORISO ንነፍሲ ወከፍ ክብን ቻት ጉጅለን ሓድሽ መራሒ የቕርብ። እቲ ኣመሓዳሪ ኣብ ክንድኡ ምስቲ ሕሳብ ክድምስሶም እውን ይኽእል፡ ሽዑ ብዘይ ግዜ ንባብ።",
     "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "ኩሉ ግዜ ደምስስ",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "ክብታትን ቻታት ጉጅለን ምስ ዕለታቶምን መልእኽትታቶምን ምስቲ ሕሳብ ይድምሰሱ። ቅድሚኡ ORISO ኣየኖት ምዃኖም የርኢ።"
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "ክብታትን ቻታት ጉጅለን ምስ ዕለታቶምን መልእኽትታቶምን ምስቲ ሕሳብ ብዘይ ግዜ ንባብ ይድምሰሱ። ቅድሚኡ ORISO ኣየኖት ምዃኖም የርኢ።"
 }

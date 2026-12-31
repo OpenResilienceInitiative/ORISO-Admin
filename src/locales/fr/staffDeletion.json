@@ -46,7 +46,7 @@
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.label": "Reprise obligatoire",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.effect": "Le compte ne peut être supprimé que lorsque chaque cercle et chaque chat de groupe a une nouvelle personne responsable.",
     "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Proposer la reprise",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Lors de la suppression, ORISO propose une nouvelle personne responsable pour chaque cercle et chaque chat de groupe. L’admin peut aussi les supprimer avec le compte.",
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Lors de la suppression, ORISO propose une nouvelle personne responsable pour chaque cercle et chaque chat de groupe. L’admin peut aussi les supprimer avec le compte, alors sans délai de lecture.",
     "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Toujours supprimer",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Les cercles et les chats de groupe sont supprimés avec le compte, dates et messages compris. ORISO indique auparavant lesquels."
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Les cercles et les chats de groupe sont supprimés avec le compte, dates et messages compris, sans délai de lecture. ORISO indique auparavant lesquels."
 }
