@@ -441,6 +441,12 @@ export const planSave = (
 export const isEmptyPlan = (plan: DeletionSavePlan) =>
     !plan.accountInactivity && !plan.temporaryAccounts && !plan.sessionPolicy && !plan.deletion;
 
+/** The periods a save sets to "immediately". A value that already was is no change, so it is not in the plan. */
+export const newlyImmediate = (plan: DeletionSavePlan): DeletionSettingKey[] =>
+    (plan.deletion?.changes ?? []).flatMap(({ key, value }) =>
+        isDeletionKey(key) && isoToPeriod(value) === 0 ? [key] : [],
+    );
+
 /* ------------------------------------------------------------------ labels and links */
 
 /**

@@ -532,6 +532,61 @@ describe('saving', () => {
             expect(bodies).toEqual([]);
         });
 
+        describe('set to "immediately"', () => {
+            const TITLE = 'Fristen auf „sofort“ setzen?';
+            const chooseImmediately = async () => {
+                showCard();
+                await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+                await userEvent.click(panel('Live Chat').getAllByRole('combobox')[1]);
+                await userEvent.click(await screen.findByRole('option', { name: 'sofort' }));
+                await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+                return within(await screen.findByRole('dialog'));
+            };
+
+            it('asks first, names the period, and saves it once confirmed', async () => {
+                const bodies = captureSave();
+                const dialog = await chooseImmediately();
+                expect(dialog.getByText(TITLE)).toBeVisible();
+                expect(dialog.getByRole('listitem')).toHaveTextContent(/^Live Chat · Löschfrist nach dem Ende$/);
+                expect(bodies).toEqual([]);
+
+                await userEvent.click(dialog.getByRole('button', { name: 'Auf „sofort“ setzen' }));
+                await waitFor(() =>
+                    expect(bodies).toEqual([
+                        { changes: [{ key: DELETE_KEY, value: 'PT0S', expectedValue: 'P2D' }], preset: null },
+                    ]),
+                );
+                expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+                expect(screen.queryByText(TITLE)).toBeNull();
+            });
+
+            it('sends nothing when cancelled, keeps the draft, and asks again on the next save', async () => {
+                const bodies = captureSave();
+                const dialog = await chooseImmediately();
+                await userEvent.click(dialog.getByRole('button', { name: 'Abbrechen' }));
+                await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
+                expect(bodies).toEqual([]);
+                expect(panel('Live Chat').getByLabelText(DELETE)).toHaveValue('sofort');
+                expect(panel('Live Chat').getByLabelText(DELETE)).toBeEnabled();
+
+                await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+                expect(await screen.findByText(TITLE)).toBeVisible();
+                expect(bodies).toEqual([]);
+            });
+
+            it('does not ask about a period that already was "immediately"', async () => {
+                const data = deletionFixture('DSGVO_DEFAULTS');
+                data.deletion!.settings = data.deletion!.settings.map((setting) =>
+                    setting.key === DELETE_KEY ? { ...setting, value: 'PT0S' } : setting,
+                );
+                server.use(...serve(data));
+                const bodies = captureSave();
+                await saveAs(END, '7');
+                await waitFor(() => expect(bodies).toHaveLength(1));
+                expect(screen.queryByText(TITLE)).toBeNull();
+            });
+        });
+
         it('leaves out the end of forgotten chats while the UserService does not know it', async () => {
             const data = deletionFixture('DSGVO_DEFAULTS');
             data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== END_KEY);
@@ -585,6 +640,10 @@ describe('saving', () => {
             await editHandover(choice);
             expect(panel('Fallübergaben').queryByRole('spinbutton')).toBeNull();
             await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+            // "Immediately" asks first; "off" deletes nothing and saves at once.
+            if (value === 'PT0S') {
+                await userEvent.click(await screen.findByRole('button', { name: 'Auf „sofort“ setzen' }));
+            }
             await waitFor(() =>
                 expect(bodies).toEqual([{ changes: [{ key: HANDOVER, value, expectedValue: 'P365D' }], preset: null }]),
             );
