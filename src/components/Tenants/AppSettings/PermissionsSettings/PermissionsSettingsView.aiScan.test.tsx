@@ -23,7 +23,7 @@ vi.mock('../../../../config/runtimeConfig', () => ({
     keycloakAuthPath: () => '',
 }));
 
-const renderOneOnOne = async () => {
+const renderOneOnOne = async (policyLevel: 'platform' | 'tenant' | 'agency' = 'platform') => {
     const { PermissionsSettingsView } = await import('./PermissionsSettingsView');
     render(
         <PermissionsSettingsView
@@ -34,6 +34,7 @@ const renderOneOnOne = async () => {
             formStateKey="k1"
             restrictedFields={new Set()}
             onToggleUpdate={vi.fn()}
+            policyLevel={policyLevel}
         />,
     );
 };
@@ -58,8 +59,9 @@ const aiScanControl = () => policyButton('featureMediaAiScanOneOnOneChatsEnabled
  * ORISO-Admin#734. The AI media check is switchable in this panel but does
  * nothing until a content scanner is deployed and its zero-retention
  * sub-processor agreement is on record. A switch that looks live while nothing
- * scans misleads QA and the client, so it is disabled with a reason —
- * disabled, never hidden.
+ * scans misleads QA and the client, so the platform page shows it disabled with a
+ * reason. Träger and Beratungsstelle cannot do anything about it, so their page
+ * does not list it (ORISO-Frontend#3119).
  */
 describe('AI media check availability gate', () => {
     beforeEach(() => {
@@ -88,6 +90,18 @@ describe('AI media check availability gate', () => {
         await renderOneOnOne();
 
         expect(aiScanControl()).toBeInTheDocument();
+    });
+
+    it.each(['tenant', 'agency'] as const)('is not listed on the %s page while unavailable', async (level) => {
+        mediaAiScanAvailable.mockReturnValue(false);
+
+        await renderOneOnOne(level);
+
+        expect(
+            document.querySelector('[data-feature-policy="featureMediaAiScanOneOnOneChatsEnabled"]'),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText('tenants.permissions.feature.mediaAiScanUnavailable')).not.toBeInTheDocument();
+        expect(policyButton('featureMediaUploadOneOnOneChatsEnabled')).toBeInTheDocument();
     });
 
     it('leaves the sibling media toggles alone', async () => {

@@ -22,7 +22,7 @@ const FEATURES: ChatFeature[] = [
 
 const ON: EffectivePolicy = { value: true, mode: 'SUGGESTED' };
 
-const renderDialog = () => {
+const renderDialog = (level: 'platform' | 'tenant' = 'platform') => {
     const onSave = vi.fn();
     const onClose = vi.fn();
     render(
@@ -34,7 +34,7 @@ const renderDialog = () => {
             icon={<span />}
             testId="features-dialog"
             features={FEATURES}
-            level="tenant"
+            level={level}
             policyOf={() => ON}
             pending={() => false}
             unavailableReason={(feature) => (feature.field === 'scan' ? 'not yet' : null)}
@@ -94,6 +94,13 @@ describe('ChatFeaturesDialog', () => {
 
         expect(switchOf('scan')).toBeDisabled();
         expect(within(dialog()).getByText('not yet')).toBeVisible();
+    });
+
+    it('leaves a feature that cannot be switched yet out below the platform (ORISO-Frontend#3119)', () => {
+        const { dialog } = renderDialog('tenant');
+
+        expect(dialog().querySelector('[data-feature-policy="scan"]')).toBeNull();
+        expect(dialog().querySelector('[data-feature-policy="video"]')).not.toBeNull();
     });
 
     it('names a feature the server cannot store yet, without a switch', () => {

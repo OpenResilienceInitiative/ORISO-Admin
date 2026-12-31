@@ -411,7 +411,11 @@ describe('Team-Chat: "Konfigurieren" dialog', () => {
             [...dialogEl.querySelectorAll<HTMLElement>('[data-feature-policy]')].map(
                 (card) => card.dataset.featurePolicy,
             ),
-        ).toEqual(['featureTeamDiscussionAfterAcceptEnabled', ...FEATURES]);
+        ).toEqual([
+            'featureTeamDiscussionAfterAcceptEnabled',
+            // The AI media check is unavailable here, so the Träger page leaves it out (ORISO-Frontend#3119).
+            ...FEATURES.filter((field) => !field.startsWith('featureMediaAiScan')),
+        ]);
         expect(within(dialogEl).queryByText('tenants.permissions.teamChat.notStoredNote')).toBeNull();
     });
 
@@ -505,20 +509,25 @@ describe('Team-Chat: "Konfigurieren" dialog', () => {
         expect(Object.keys(onPoliciesChange.mock.calls[0][0])).toEqual([FEATURES[1]]);
     });
 
-    it('centre: a Träger requirement on a feature shows it locked in the dialog', async () => {
+    it.each([
+        ['on: shown, locked', true],
+        ['off: not listed (ORISO-Frontend#3119)', false],
+    ])('centre: a Träger requirement %s in the dialog', async (_name, value) => {
         const user = userEvent.setup();
         render(
             <PermissionsSettingsView
                 {...baseProps({
                     policyLevel: 'agency',
-                    permissionPolicies: { [TEAM_VIDEO]: policy(false, 'ENFORCED', true) },
+                    permissionPolicies: { [TEAM_VIDEO]: policy(value, 'ENFORCED', true) },
                 })}
             />,
         );
 
         await user.click(configure());
         await waitFor(() => expect(teamChatDialog()).not.toBeNull());
-        expect(valueButton(TEAM_VIDEO, teamChatDialog() as HTMLElement)).toBeDisabled();
+        const dialogEl = teamChatDialog() as HTMLElement;
+        if (value) expect(valueButton(TEAM_VIDEO, dialogEl)).toBeDisabled();
+        else expect(dialogEl.querySelector(`[data-feature-policy="${TEAM_VIDEO}"]`)).toBeNull();
     });
 });
 

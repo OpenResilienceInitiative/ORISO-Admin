@@ -4,7 +4,7 @@ import { Modal } from '../../../../Modal';
 import type { PolicyValue } from '../../../../../types/permissionPolicy';
 import { OPTION_ICONS } from '../optionIcons';
 import { PolicyOptionCard } from '../PolicyOptionCard';
-import type { EffectivePolicy } from '../permissionsSettingsUtils';
+import { isHiddenByLockAbove, type EffectivePolicy } from '../permissionsSettingsUtils';
 import type { PermissionToggleCapability } from '../types';
 import permissionStyles from '../styles.module.scss';
 import optionCardStyles from '../PolicyOptionCard/styles.module.scss';
@@ -123,6 +123,11 @@ export const ChatFeaturesDialog = ({
         return drafts[feature.field] ?? policyOf(feature.field);
     };
 
+    // #3119: a planned feature has no lock; every other one locked off from above is left out.
+    const offered = features.filter(
+        (feature) => feature.stored === false || !isHiddenByLockAbove(level, policyFor(feature)),
+    );
+
     const save = () => {
         const changed = Object.fromEntries(
             features
@@ -154,7 +159,7 @@ export const ChatFeaturesDialog = ({
             wrapperTestId={testId}
         >
             <div className={permissionStyles.togglesList}>
-                {features.map((feature) => {
+                {offered.map((feature) => {
                     if (feature.stored === false) {
                         return <PlannedFeatureCard key={feature.field} feature={feature} />;
                     }

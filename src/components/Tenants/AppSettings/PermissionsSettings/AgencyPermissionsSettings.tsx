@@ -36,8 +36,9 @@ type AgencyPermissionsSettingsProps = {
 /**
  * Agency-scoped sibling of {@link TenantPermissionsSettings}: edits the feature toggles stored in
  * the agency's own `settings` JSON. The platform's `agencyAdminControls` (injected into the GET
- * response) only constrain the form — forced-off and enforced-on fields render disabled, never
- * hidden — and are stripped from every save payload at the API layer.
+ * response) only constrain the form — enforced-on fields render disabled, features locked off from
+ * above are not listed (ORISO-Frontend#3119) — and are stripped from every save payload at the API
+ * layer.
  */
 export const AgencyPermissionsSettings = ({
     agencyId,
