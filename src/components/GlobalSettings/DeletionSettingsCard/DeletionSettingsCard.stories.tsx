@@ -196,6 +196,21 @@ export const SecondsImmediatelyAndOff: Story = {
     },
 };
 
+/** Both live chat periods sit in one panel; a forgotten chat ends after at most 24 hours (ORISO-Admin#1366). */
+export const LiveChatPeriods: Story = {
+    name: 'Live Chat beenden und löschen',
+    play: async ({ canvas, userEvent }) => {
+        const liveChat = within(await canvas.findByRole('group', { name: 'Live Chat' }));
+        await expect(liveChat.getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
+        await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
+        const end = liveChat.getByLabelText('Beenden nach');
+        await userEvent.clear(end);
+        await userEvent.type(end, '25');
+        await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
+        await expect(await liveChat.findByText('Erlaubt: 1 Stunde bis 1 Tag.')).toBeVisible();
+    },
+};
+
 /** Träger and Beratungsstelle admins read the rules but cannot change them (ADR-049 D4). */
 export const ReadOnly: Story = {
     parameters: { token: TENANT_ADMIN },

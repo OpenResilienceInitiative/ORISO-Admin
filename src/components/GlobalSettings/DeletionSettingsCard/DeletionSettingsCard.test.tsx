@@ -257,8 +257,9 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
-        // Five deletion values and the three sign-in groups.
-        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(8);
+        expect(panel('Live Chat').queryByText('Wird noch nicht angewendet')).toBeNull();
+        // Four deletion values and the three sign-in groups.
+        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(7);
     });
 
     it.each([
@@ -300,6 +301,26 @@ describe('each value', () => {
 });
 
 describe('read only (ADR-049 D4)', () => {
+    let writes: string[] = [];
+    const recordWrite = ({ request }: { request: Request }) => {
+        if (request.method !== 'GET') writes.push(`${request.method} ${request.url}`);
+    };
+    beforeEach(() => {
+        writes = [];
+        server.events.on('request:start', recordWrite);
+    });
+    afterEach(() => server.events.removeListener('request:start', recordWrite));
+
+    /** Pressing "Bearbeiten" opens no editor and writes to none of the stores. */
+    const expectEditingRefused = async () => {
+        const edit = screen.getByRole('button', { name: 'Bearbeiten' });
+        expect(edit).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.click(edit);
+        expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
+        expect(writes).toEqual([]);
+    };
+
     it.each([
         ['global-support-admin', { realm_access: { roles: ['global-support-admin', 'user-admin'] }, tenantId: 0 }],
         ['restricted-consultant-admin', { realm_access: { roles: ['restricted-consultant-admin'] }, tenantId: 4 }],
@@ -309,7 +330,7 @@ describe('read only (ADR-049 D4)', () => {
         expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
         expect(screen.getByTestId('deletion-profile')).toHaveTextContent('Aktuell: DSGVO-Defaults');
         expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
-        expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+        await expectEditingRefused();
     });
 
     it('lets Träger and Beratungsstelle admins read but not change the rules', async () => {
@@ -324,7 +345,7 @@ describe('read only (ADR-049 D4)', () => {
         expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
         expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
         expect(screen.getAllByText('Diese Werte sieht nur der Plattform-Admin.').length).toBeGreaterThan(0);
-        expect(screen.getByRole('button', { name: 'Bearbeiten' })).toHaveAttribute('aria-disabled', 'true');
+        await expectEditingRefused();
     });
 });
 
@@ -381,7 +402,7 @@ describe('saving', () => {
                 HttpResponse.json({
                     settings: saved.settings.map((setting) =>
                         setting.key === 'deletion.chatType.LIVE_CHAT.retention'
-                            ? { ...setting, value: 'P3D' }
+                            ? { ...setting, value: 'P1D' }
                             : setting,
                     ),
                 }),
@@ -439,6 +460,87 @@ describe('saving', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         expect(await screen.findByText('Erlaubt: sofort bis 30 Tage.')).toBeVisible();
         expect(sent).toBe(false);
+    });
+
+    describe('live chat periods (ORISO-Admin#1366)', () => {
+        const END = 'Beenden nach';
+        const DELETE = 'Löschfrist nach dem Ende';
+        const END_KEY = 'deletion.chatType.LIVE_CHAT.endAfter';
+        const DELETE_KEY = 'deletion.chatType.LIVE_CHAT.retention';
+        const captureSave = () => {
+            const bodies: unknown[] = [];
+            server.use(
+                http.put(URL.deletion, async ({ request }) => {
+                    const body = (await request.json()) as { changes: { key: string; value: string }[] };
+                    bodies.push(body);
+                    // As the UserService does: the answer holds the saved values.
+                    return HttpResponse.json({
+                        settings: deletionFixture('DSGVO_DEFAULTS').deletion!.settings.map((setting) => ({
+                            ...setting,
+                            value: body.changes.find((change) => change.key === setting.key)?.value ?? setting.value,
+                        })),
+                    });
+                }),
+            );
+            return bodies;
+        };
+        const saveAs = async (label: string, amount: string) => {
+            showCard();
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const field = panel('Live Chat').getByLabelText(label);
+            await userEvent.clear(field);
+            await userEvent.type(field, amount);
+            await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        };
+
+        it('shows when a forgotten chat ends, then when an ended one is deleted', async () => {
+            showCard();
+            await screen.findByTestId('deletion-profile');
+            const amounts = panel('Live Chat').getAllByRole('spinbutton');
+            expect(amounts).toEqual([
+                panel('Live Chat').getByLabelText(END),
+                panel('Live Chat').getByLabelText(DELETE),
+            ]);
+            expect(amounts[0]).toHaveValue(6);
+            expect(amounts[1]).toHaveValue(2);
+        });
+
+        it.each([
+            [END, '1', { key: END_KEY, value: 'PT1H', expectedValue: 'PT6H' }, 'Stunden'],
+            [END, '24', { key: END_KEY, value: 'P1D', expectedValue: 'PT6H' }, 'Tage'],
+            [DELETE, '1', { key: DELETE_KEY, value: 'P1D', expectedValue: 'P2D' }, 'Tage'],
+        ])('saves "%s" = %s and shows the confirmed value', async (label, amount, change, confirmedUnit) => {
+            const bodies = captureSave();
+            await saveAs(label, amount);
+            await waitFor(() => expect(bodies).toEqual([{ changes: [change], preset: null }]));
+            // The fields are locked while saving too, so wait for the answer first.
+            expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
+            // The closed card shows what the server confirmed, in the largest whole unit: 24 hours are 1 day.
+            await waitFor(() => expect(panel('Live Chat').getByLabelText(label)).toBeDisabled());
+            expect(panel('Live Chat').getByLabelText(label)).toHaveValue(1);
+            const units = panel('Live Chat').getAllByRole('combobox');
+            expect(units[label === END ? 0 : 1]).toHaveValue(confirmedUnit);
+        });
+
+        it.each([
+            [END, '25', 'Erlaubt: 1 Stunde bis 1 Tag.'],
+            [DELETE, '3', 'Erlaubt: sofort bis 2 Tage.'],
+        ])('rejects "%s" = %s before sending it', async (label, amount, message) => {
+            const bodies = captureSave();
+            await saveAs(label, amount);
+            expect(await screen.findByText(message)).toBeVisible();
+            expect(bodies).toEqual([]);
+        });
+
+        it('leaves out the end of forgotten chats while the UserService does not know it', async () => {
+            const data = deletionFixture('DSGVO_DEFAULTS');
+            data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== END_KEY);
+            server.use(...serve(data));
+            showCard();
+            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(panel('Live Chat').queryByLabelText(END)).toBeNull();
+            expect(panel('Live Chat').getByLabelText(DELETE)).toHaveValue(2);
+        });
     });
 
     describe('seconds, immediately and off (UserService#1115)', () => {
