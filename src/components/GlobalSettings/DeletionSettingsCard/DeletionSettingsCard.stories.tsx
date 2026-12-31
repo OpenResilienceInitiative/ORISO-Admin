@@ -1,7 +1,7 @@
 import { useEffect, type ReactElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 // eslint-disable-next-line import/no-unresolved -- Storybook subpath export.
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { delay, http, HttpResponse } from 'msw';
 import { getSessionAccessToken, getSessionRefreshToken, setSessionTokens } from '../../../api/auth/tokenSessionStore';
 import i18n from '../../../i18n';
@@ -214,6 +214,21 @@ export const LiveChatPeriods: Story = {
         await userEvent.type(end, '25');
         await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
         await expect(await liveChat.findByText('Erlaubt: 1 Stunde bis 1 Tag.')).toBeVisible();
+    },
+};
+
+/** "Immediately" deletes for good within a minute, so the card asks before it saves. */
+export const ConfirmImmediately: Story = {
+    name: 'Rückfrage bei „sofort“',
+    play: async ({ canvas, userEvent }) => {
+        const liveChat = within(await canvas.findByRole('group', { name: 'Live Chat' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Bearbeiten' }));
+        await userEvent.click(liveChat.getAllByRole('combobox')[1]);
+        await userEvent.click(await screen.findByRole('option', { name: 'sofort' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
+        const dialog = within(await screen.findByRole('dialog'));
+        await waitFor(() => expect(dialog.getByText('Fristen auf „sofort“ setzen?')).toBeVisible());
+        await expect(dialog.getByRole('listitem')).toHaveTextContent('Live Chat · Löschfrist nach dem Ende');
     },
 };
 
