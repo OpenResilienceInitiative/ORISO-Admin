@@ -775,6 +775,9 @@ export const DeletionSettingsCard = ({
                 readOnlyHint={t(`${PREFIX}.readOnlyTooltip`)}
                 editButtonPlacement="footer"
                 onSave={(_submitted, options) => {
+                    // Used up by this save, whatever comes of it: a blocked one must not leave it behind.
+                    const agreed = agreedImmediate.current;
+                    agreedImmediate.current = [];
                     // All the form holds, also the fields of areas that are folded away.
                     const formValues: FormValues = options?.form?.getFieldsValue(true) ?? {};
                     const base = synced.current;
@@ -793,8 +796,6 @@ export const DeletionSettingsCard = ({
                     }
                     const target = fromFormValues({ ...toFormValues(baseValues), ...formValues }, baseValues);
                     const plan = planSave(base, target, null);
-                    const agreed = agreedImmediate.current;
-                    agreedImmediate.current = [];
                     if (isEmptyPlan(plan)) return;
                     // "Immediately" deletes for good within a minute, so the admin confirms it first.
                     // The draft stays open meanwhile; confirming submits it again.
@@ -861,6 +862,8 @@ export const DeletionSettingsCard = ({
                                 // Saved or cancelled: the next draft keeps its base until its own save fails.
                                 onClosed={() => {
                                     rebaseAfterFailure.current = false;
+                                    // Also when validation refused the agreed save, so `onSave` never ran.
+                                    agreedImmediate.current = [];
                                 }}
                                 onEditingChange={setEditing}
                             />

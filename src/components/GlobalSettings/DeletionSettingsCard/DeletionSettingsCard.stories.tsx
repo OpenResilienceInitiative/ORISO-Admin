@@ -228,7 +228,7 @@ export const ConfirmImmediately: Story = {
         await userEvent.click(canvas.getByRole('button', { name: 'Speichern' }));
         const dialog = within(await screen.findByRole('dialog'));
         await waitFor(() => expect(dialog.getByText('Fristen auf „sofort“ setzen?')).toBeVisible());
-        await expect(dialog.getByRole('listitem')).toHaveTextContent('Live Chat · Löschfrist nach dem Ende');
+        await expect(dialog.getByRole('listitem')).toHaveTextContent('Live Chat · Löschen nach dem Ende');
     },
 };
 

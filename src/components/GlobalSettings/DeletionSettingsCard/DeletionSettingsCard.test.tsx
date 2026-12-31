@@ -562,7 +562,7 @@ describe('saving', () => {
                 const bodies = captureSave();
                 const dialog = await chooseImmediately();
                 expect(dialog.getByText(TITLE)).toBeVisible();
-                expect(dialog.getByRole('listitem')).toHaveTextContent(/^Live Chat · Löschfrist nach dem Ende$/);
+                expect(dialog.getByRole('listitem')).toHaveTextContent(/^Live Chat · Löschen nach dem Ende$/);
                 expect(bodies).toEqual([]);
 
                 await userEvent.click(dialog.getByRole('button', { name: 'Auf „sofort“ setzen' }));
@@ -1322,6 +1322,81 @@ describe('draft base', () => {
         expect(plan.deletion?.changes).toEqual([
             { key: 'deletion.chatType.MAIL.readWindow', value: 'P7D', expectedValue: 'P14D' },
         ]);
+    });
+
+    describe('an agreement to "immediately" that led to no save', () => {
+        const TITLE = 'Fristen auf „sofort“ setzen?';
+        const setLiveChatToImmediately = async () => {
+            await userEvent.click(panel('Live Chat').getAllByRole('combobox')[1]);
+            await userEvent.click(await screen.findByRole('option', { name: 'sofort' }));
+        };
+        const save = () => userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        const agree = () => userEvent.click(screen.getByRole('button', { name: 'Auf „sofort“ setzen' }));
+
+        it('is asked for again after the save was blocked by an undecided conflict', async () => {
+            const onSave = failFirst();
+            const before = deletionFixture('DSGVO_DEFAULTS');
+            const { rerender } = render(card(before, onSave));
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const maxDays = panel('Beratende').getByLabelText('Höchstens (Tage)');
+            await userEvent.clear(maxDays);
+            await userEvent.type(maxDays, '10');
+            await save();
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+            await setLiveChatToImmediately();
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+
+            // Another admin's "off" arrives while the question is open.
+            const after = deletionFixture('DSGVO_DEFAULTS');
+            after.sessionPolicy = {
+                ...after.sessionPolicy!,
+                consultant: { ...after.sessionPolicy!.consultant, staySignedInEnabled: false },
+                revision: 8,
+            };
+            rerender(card(after, onSave));
+            await agree();
+            expect(
+                await screen.findByText(
+                    'Bitte entscheiden Sie erst, was mit der geänderten Höchstdauer geschehen soll.',
+                ),
+            ).toBeVisible();
+
+            await userEvent.click(await panel('Beratende').findByRole('button', { name: 'Änderung verwerfen' }));
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+            expect(onSave).toHaveBeenCalledTimes(1);
+        });
+
+        it('is asked for again in the next draft when the form refused the agreed save', async () => {
+            const onSave = failFirst();
+            const { rerender } = render(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist');
+            await userEvent.clear(readWindow);
+            await userEvent.type(readWindow, '20');
+            await save();
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+            await setLiveChatToImmediately();
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+
+            // The server lowers the limit while the question is open, so the draft is no longer valid.
+            const after = deletionFixture('DSGVO_DEFAULTS');
+            after.deletion!.settings = after.deletion!.settings.map((setting) =>
+                setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, max: 'P15D' } : setting,
+            );
+            rerender(card(after, onSave));
+            await agree();
+            expect(await screen.findByText(/^Erlaubt: .* bis 15 Tage\.$/)).toBeVisible();
+
+            await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            await setLiveChatToImmediately();
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+            expect(onSave).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('shows the values that loaded meanwhile once the draft is closed', async () => {
