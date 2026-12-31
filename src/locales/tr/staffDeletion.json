@@ -40,13 +40,13 @@
     "counselor.delete.circles.blocked": "En az bir sohbet çemberini veya grup sohbetini şu anda kimse devralamıyor. Önce danışmanlık merkezine bir danışman ekleyin. Özel bir grup sohbetini yalnızca zaten katılan biri devralabilir. Ya da platform yönetimi “Hesap silme · Danışmanlar” ayarını değiştirir.",
     "counselor.delete.circles.error.DPA_NEW_COUNSELLING_NOT_ALLOWED": "Devir mümkün değil: Danışmanlık merkezinin geçerli bir veri işleme sözleşmesi (DPA) yok. Bu sözleşme olmadan kimse yeni sorumlu olarak katılamaz. Hesap silinmedi. Önce sözleşmenin imzalanmasını sağlayın veya zaten katılan birini seçin.",
     "counselor.delete.circles.error.DPA_POLICY_UNAVAILABLE": "Devir mümkün değil: Danışmanlık merkezinin veri işleme sözleşmesi (DPA) şu anda kontrol edilemedi. Hesap silinmedi. Lütfen daha sonra yeniden deneyin.",
-    "globalSettings.deletion.key.deletion.staffAccount.circles": "Silinen kişinin sohbet çemberleri ve grup sohbetleri",
+    "globalSettings.deletion.key.deletion.staffAccount.circles": "Çemberler ve gruplar",
     "globalSettings.deletion.staffAccountDeletion.title": "Hesap silme · Danışmanlar",
-    "globalSettings.deletion.staffAccountDeletion.description": "Bir yönetici bir danışmanın hesabını sildiğinde bu hemen geçerli olur ve geri alınamaz. Kişi sohbet çemberlerini veya dahili grup sohbetlerini yönetiyorsa, bunlara ne olacağını bu ayar belirler. Devirde bunlar, tarihleriyle birlikte aynı danışmanlık merkezinden birine geçer; özel grup sohbetleri yalnızca zaten katılan birine geçer.",
+    "globalSettings.deletion.staffAccountDeletion.description": "Bir yönetici bir danışmanın hesabını sildiğinde bu hemen geçerli olur ve geri alınamaz. Bu ayar, kişinin yönettiği sohbet çemberlerine ve dahili grup sohbetlerine ne olacağını belirler. Onları yalnızca aynı danışmanlık merkezinden biri devralabilir; özel grup sohbetlerini yalnızca zaten katılan biri.",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.label": "Devir zorunlu",
     "globalSettings.deletion.staffCircles.TAKEOVER_REQUIRED.effect": "Hesap ancak her çember ve her grup sohbeti için yeni bir sorumlu seçildiğinde silinebilir.",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Devir önerilir",
-    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Silme penceresi yeni bir sorumlu önerir. Çemberler ve grup sohbetleri bilinçli olarak hesapla birlikte de silinebilir.",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Çemberleri ve grup sohbetlerini her zaman sil",
-    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Silme penceresi çemberleri ve grup sohbetlerini gösterir ve bunları tarihleri ve mesajlarıyla birlikte hesapla siler."
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.label": "Devir öner",
+    "globalSettings.deletion.staffCircles.TAKEOVER_PROPOSED.effect": "Silme sırasında ORISO her çember ve her grup sohbeti için yeni bir sorumlu önerir. Yönetici bunun yerine onları hesapla birlikte de silebilir; o zaman okuma süresi olmaz.",
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.label": "Her zaman sil",
+    "globalSettings.deletion.staffCircles.ALWAYS_DELETE.effect": "Çemberler ve grup sohbetleri, tarihleri ve mesajlarıyla birlikte hesapla silinir, okuma süresi olmaz. ORISO önce hangileri olduğunu gösterir."
 }

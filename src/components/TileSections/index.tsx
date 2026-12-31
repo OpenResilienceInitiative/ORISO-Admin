@@ -7,6 +7,8 @@ import styles from './styles.module.scss';
 
 interface TileSectionsProps {
     children: ReactNode;
+    /** At most this many panels side by side, for tiles whose panels hold long texts. Without it as many as fit. */
+    maxColumns?: number;
     className?: string;
 }
 
@@ -147,10 +149,10 @@ export const countColumnPanels = (children: ReactNode): number =>
         (child) => !(isValidElement<{ wide?: boolean }>(child) && child.type === TileSection && child.props.wide),
     ).length;
 
-const TileSectionsRoot = ({ children, className }: TileSectionsProps) => {
+const TileSectionsRoot = ({ children, className, maxColumns = Infinity }: TileSectionsProps) => {
     // Never more columns than there are panels to fill them. Without the cap a `wide` panel keeps every
     // auto-fit column alive, and the row below it shows empty columns beside narrow panels (ORISO-Admin#1543).
-    const columns = Math.max(1, countColumnPanels(children));
+    const columns = Math.max(1, Math.min(countColumnPanels(children), maxColumns));
 
     return (
         <div

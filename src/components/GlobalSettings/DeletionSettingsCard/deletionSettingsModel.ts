@@ -3,7 +3,6 @@ import {
     DELETION_SETTING_KEYS,
     STAFF_CIRCLE_RULES,
     STAFF_CIRCLES_KEY,
-    type DeletionAppliesTo,
     type DeletionPreset,
     type DeletionSetting,
     type DeletionSettingKey,
@@ -463,15 +462,15 @@ export const configurationLogKey = {
 /** ADR-049 D2 for the values of the older stores, which do not report it themselves. */
 export const APPLIES_TO = {
     accountInactivity: {
-        askerMonths: 'NEW_ADVICE_SEEKERS',
-        // The UserService fixes the period when it creates the account, for staff too.
+        // The UserService fixes the period when it creates the account, for everyone.
+        askerMonths: 'NEW_ACCOUNTS',
         consultantMonths: 'NEW_ACCOUNTS',
         otherMonths: 'NEW_ACCOUNTS',
     },
-    temporaryAccounts: 'NEW_ADVICE_SEEKERS',
+    temporaryAccounts: 'NEW_ACCOUNTS',
 } as const satisfies {
-    accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], DeletionAppliesTo | 'NEW_ACCOUNTS'>;
-    temporaryAccounts: DeletionAppliesTo;
+    accountInactivity: Record<(typeof ACCOUNT_INACTIVITY_FIELDS)[number], 'NEW_ACCOUNTS'>;
+    temporaryAccounts: 'NEW_ACCOUNTS';
 };
 
 export type { DeletionSetting };

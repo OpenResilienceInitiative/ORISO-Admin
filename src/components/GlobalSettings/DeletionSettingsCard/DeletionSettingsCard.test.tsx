@@ -90,8 +90,8 @@ const profile = async () => (await screen.findByTestId('deletion-profile')).text
 
 describe('preset detection', () => {
     it.each<[DeletionPreset, string]>([
-        ['DSGVO_DEFAULTS', 'Aktuell: DSGVO-Defaults'],
-        ['KDG_DEFAULTS', 'Aktuell: KDG-Defaults'],
+        ['DSGVO_DEFAULTS', 'Aktuell: DSGVO-Vorlage'],
+        ['KDG_DEFAULTS', 'Aktuell: KDG-Vorlage'],
     ])('names %s when every value follows it', async (preset, text) => {
         server.use(...serve(deletionFixture(preset)));
         showCard();
@@ -142,18 +142,23 @@ describe('preset detection', () => {
         await i18n.changeLanguage('en');
         server.use(...serve(deletionFixture('DSGVO_DEFAULTS')));
         showCard();
-        await waitFor(async () => expect(await profile()).toBe('Current: GDPR defaults'));
-        expect(screen.getByRole('button', { name: 'Apply KDG defaults' })).toBeEnabled();
+        await waitFor(async () => expect(await profile()).toBe('Current: GDPR template'));
+        expect(screen.getByRole('button', { name: 'Apply KDG template' })).toBeEnabled();
     });
 });
 
 describe('each value', () => {
-    it('shows since when it applies and whom it affects (D2)', async () => {
+    it('shows since when it is set and, if anything uses it yet, what a change affects (D2)', async () => {
         showCard();
         const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
-        expect(mail).toHaveTextContent(`Gilt seit ${fixtureDate} · für neue Ratsuchende`);
+        expect(mail).toHaveTextContent(
+            `Eingestellt seit ${fixtureDate} · Eine Änderung gilt nur für Fristen, die danach beginnen`,
+        );
         expect(screen.getByTestId('validity-deletion.chatType.INTERNAL_GROUP_CHAT.retention')).toHaveTextContent(
-            '· sofort für Beratende',
+            new RegExp(`^Eingestellt seit ${fixtureDate}$`),
+        );
+        expect(screen.getByTestId('validity-deletion.caseHandover.retention')).toHaveTextContent(
+            'Eine Änderung gilt sofort, auch für Vorhandenes',
         );
     });
 
@@ -161,16 +166,13 @@ describe('each value', () => {
     it('says that account periods reach newly created accounts only, and names no log', async () => {
         showCard();
         await screen.findByTestId('deletion-profile');
-        ['consultantMonths', 'otherMonths'].forEach((field) =>
+        ['askerMonths', 'consultantMonths', 'otherMonths'].forEach((field) =>
             expect(screen.getByTestId(`validity-accountInactivity.${field}`)).toHaveTextContent(
-                /^nur für neu angelegte Konten$/,
+                /^Eine Änderung gilt nur für neue Konten$/,
             ),
         );
-        expect(screen.getByTestId('validity-accountInactivity.askerMonths')).toHaveTextContent(
-            /^für neue Ratsuchende$/,
-        );
         expect(screen.getByTestId('validity-temporaryAccounts.chatInactivityDays')).toHaveTextContent(
-            /^für neue Ratsuchende$/,
+            /^Eine Änderung gilt nur für neue Konten$/,
         );
     });
 
@@ -178,19 +180,21 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         const accounts = screen.getByRole('region', { name: 'Konten' });
-        expect(accounts).toHaveTextContent('Die Kontenprüfung läuft nur, wenn der Betrieb sie eingeschaltet hat');
-        expect(accounts).toHaveTextContent('Im Prüfmodus werden Fälle nur gezählt');
-        expect(accounts).toHaveTextContent('gelten nur für neu angelegte Personen');
+        expect(accounts).toHaveTextContent('nur, wenn der technische Betrieb die Prüfung eingeschaltet hat');
+        expect(accounts).toHaveTextContent('Im Prüfmodus zählt ORISO die Fälle nur');
+        expect(accounts).toHaveTextContent('Eine Änderung gilt nur für neue Konten');
         expect(accounts).toHaveTextContent('keine Warnung');
         expect(accounts).not.toHaveTextContent(/Erinnerung|vorher informiert/);
-        expect(panel('Inaktive Konten · Ratsuchende').getByText(/nur mit der Rolle Ratsuchende/)).toBeVisible();
+        expect(
+            panel('Inaktive Konten · Ratsuchende').getByText(/wird ihr Konto mit allen Chats gelöscht/),
+        ).toBeVisible();
         expect(panel('Inaktive Konten · Beratende').getByText(/gesperrt, nicht gelöscht/)).toBeVisible();
-        expect(panel('Inaktive Konten · Sonstige Personen').getByText(/gesperrt, nicht gelöscht/)).toBeVisible();
+        expect(panel('Inaktive Konten · Admins und andere').getByText(/gesperrt, nicht gelöscht/)).toBeVisible();
     });
 
     it.each([
-        ['de', /neu angelegte Konten/],
-        ['en', /newly created accounts/],
+        ['de', /gelten nur für neue Konten/],
+        ['en', /apply to new accounts only/],
     ])('excepts account periods where it says changes reach staff at once (%s)', async (language, exception) => {
         await i18n.changeLanguage(language);
         expect(i18n.t('globalSettings.deletion.preset.confirm.content', { profile: 'X' })).toMatch(exception);
@@ -215,7 +219,7 @@ describe('each value', () => {
         showCard();
         const mail = await screen.findByTestId('validity-deletion.chatType.MAIL.readWindow');
         expect(mail.tagName).toBe('SPAN');
-        expect(screen.queryByRole('link', { name: /Gilt seit/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Eingestellt seit/ })).toBeNull();
     });
 
     it.runIf(CONFIGURATION_LOG_PATH)('links each value to its history once that tab exists', async () => {
@@ -228,9 +232,9 @@ describe('each value', () => {
         showCard();
         await screen.findByTestId('deletion-profile');
         const area = screen.getByRole('region', { name: 'Anmeldung' });
-        expect(area).toHaveTextContent('Diese Regeln werden noch nicht angewendet.');
-        expect(area).not.toHaveTextContent(/sofort|für neue Ratsuchende|Gilt seit/);
-        expect(panel('Beratende').getByText('Wird noch nicht angewendet')).toBeVisible();
+        expect(area).toHaveTextContent('Diese Regeln sind noch ohne Wirkung');
+        expect(area).not.toHaveTextContent(/sofort|Eine Änderung gilt|Eingestellt seit/);
+        expect(panel('Beratende').getByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.')).toBeVisible();
     });
 
     it('keeps the change log of the sign-in rules, newest values with who set them', async () => {
@@ -249,17 +253,19 @@ describe('each value', () => {
     it('names the default while no one changed it', async () => {
         showCard();
         expect(await screen.findByTestId('validity-deletion.chatType.MAIL.retention')).toHaveTextContent(
-            'Standardwert seit Einführung · für neue Ratsuchende',
+            /^Standardwert$/,
         );
     });
 
     it('says which values no deletion job uses yet', async () => {
         showCard();
         await screen.findByTestId('deletion-profile');
-        expect(panel('Mail Beratung').getAllByText('Wird noch nicht angewendet')).toHaveLength(1);
-        expect(panel('Live Chat').queryByText('Wird noch nicht angewendet')).toBeNull();
+        expect(panel('Mail Beratung').getAllByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.')).toHaveLength(
+            1,
+        );
+        expect(panel('Live Chat').queryByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.')).toBeNull();
         // Four deletion values and the three sign-in groups.
-        expect(screen.getAllByText('Wird noch nicht angewendet')).toHaveLength(7);
+        expect(screen.getAllByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.')).toHaveLength(7);
     });
 
     it.each([
@@ -277,11 +283,20 @@ describe('each value', () => {
         expect(i18n.t(`globalSettings.deletion.duration.${unit}`, { count: 2 })).toBe(two);
     });
 
+    it('puts at most two panels in a row, so their texts have room', async () => {
+        showCard();
+        await screen.findByTestId('deletion-profile');
+        ['Konten', 'Chats nach Art', 'Archiv', 'Anmeldung'].forEach((name) => {
+            const grid = screen.getByRole('region', { name }).querySelector('[style*="--tile-sections-columns"]');
+            expect(grid).toHaveStyle({ '--tile-sections-columns': '2' });
+        });
+    });
+
     it('shows a duration in its largest whole unit', async () => {
         showCard();
         await screen.findByTestId('deletion-profile');
-        expect(panel('Live Chat').getByLabelText('Löschfrist nach dem Ende')).toHaveValue(2);
-        expect(panel('Mail Beratung').getByLabelText('Archivierte Beratung löschen nach')).toHaveValue(365);
+        expect(panel('Live Chat').getByLabelText('Löschen nach dem Ende')).toHaveValue(2);
+        expect(panel('Mail Beratung').getByLabelText('Archivierte löschen nach')).toHaveValue(365);
     });
 
     it('shows the admins row only when the sign-in settings carry it', async () => {
@@ -295,8 +310,8 @@ describe('each value', () => {
 
     it('shows the archive rules that cannot be set as text', async () => {
         showCard();
-        expect(await screen.findByText('Erst ins Archiv, dann löschen')).toBeVisible();
-        expect(screen.queryByRole('group', { name: 'Erst ins Archiv, dann löschen' })).toBeNull();
+        expect(await screen.findByText('Wer einen Chat zurückholen darf')).toBeVisible();
+        expect(screen.queryByRole('group', { name: 'Wer einen Chat zurückholen darf' })).toBeNull();
     });
 });
 
@@ -317,7 +332,7 @@ describe('read only (ADR-049 D4)', () => {
         expect(edit).toHaveAttribute('aria-disabled', 'true');
         await userEvent.click(edit);
         expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist')).toBeDisabled();
         expect(writes).toEqual([]);
     };
 
@@ -328,7 +343,7 @@ describe('read only (ADR-049 D4)', () => {
         setSessionTokens(`header.${btoa(JSON.stringify(claims))}.signature`, null);
         showCard();
         expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
-        expect(screen.getByTestId('deletion-profile')).toHaveTextContent('Aktuell: DSGVO-Defaults');
+        expect(screen.getByTestId('deletion-profile')).toHaveTextContent('Aktuell: DSGVO-Vorlage');
         expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
         await expectEditingRefused();
     });
@@ -343,7 +358,7 @@ describe('read only (ADR-049 D4)', () => {
         showCard();
         expect(await screen.findByText(/Nur lesen: Diese Regeln legt der Plattform-Admin fest/)).toBeVisible();
         expect(screen.queryByRole('button', { name: /übernehmen/ })).toBeNull();
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled();
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist')).toBeDisabled();
         expect(screen.getAllByText('Diese Werte sieht nur der Plattform-Admin.').length).toBeGreaterThan(0);
         await expectEditingRefused();
     });
@@ -370,7 +385,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist');
         await userEvent.clear(field);
         await userEvent.type(field, '7');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -383,8 +398,8 @@ describe('saving', () => {
         expect(others).toEqual([]);
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
         // The closed card shows what the server confirmed.
-        await waitFor(() => expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toBeDisabled());
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        await waitFor(() => expect(panel('Mail Beratung').getByLabelText('Lesefrist')).toBeDisabled());
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist')).toHaveValue(7);
         expect(await profile()).toBe('Aktuell: Individuell');
     });
 
@@ -393,7 +408,7 @@ describe('saving', () => {
         let sent = false;
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist');
         await userEvent.clear(field);
         await userEvent.type(field, '7');
         const saved = deletionFixture('DSGVO_DEFAULTS').deletion!;
@@ -454,7 +469,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist');
         await userEvent.clear(field);
         await userEvent.type(field, '31');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -464,7 +479,7 @@ describe('saving', () => {
 
     describe('live chat periods (ORISO-Admin#1366)', () => {
         const END = 'Beenden nach';
-        const DELETE = 'Löschfrist nach dem Ende';
+        const DELETE = 'Löschen nach dem Ende';
         const END_KEY = 'deletion.chatType.LIVE_CHAT.endAfter';
         const DELETE_KEY = 'deletion.chatType.LIVE_CHAT.retention';
         const captureSave = () => {
@@ -547,7 +562,7 @@ describe('saving', () => {
                 const bodies = captureSave();
                 const dialog = await chooseImmediately();
                 expect(dialog.getByText(TITLE)).toBeVisible();
-                expect(dialog.getByRole('listitem')).toHaveTextContent(/^Live Chat · Löschfrist nach dem Ende$/);
+                expect(dialog.getByRole('listitem')).toHaveTextContent(/^Live Chat · Löschen nach dem Ende$/);
                 expect(bodies).toEqual([]);
 
                 await userEvent.click(dialog.getByRole('button', { name: 'Auf „sofort“ setzen' }));
@@ -592,7 +607,7 @@ describe('saving', () => {
             data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== END_KEY);
             server.use(...serve(data));
             showCard();
-            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(await profile()).toBe('Aktuell: DSGVO-Vorlage');
             expect(panel('Live Chat').queryByLabelText(END)).toBeNull();
             expect(panel('Live Chat').getByLabelText(DELETE)).toHaveValue(2);
         });
@@ -627,13 +642,13 @@ describe('saving', () => {
         it('shows twelve months for finished case handovers by default', async () => {
             showCard();
             await screen.findByTestId('deletion-profile');
-            expect(panel('Fallübergaben').getByLabelText('Übergaben löschen nach')).toHaveValue(365);
-            expect(panel('Fallübergaben').queryByText('Wird noch nicht angewendet')).toBeNull();
+            expect(panel('Fallübergaben').getByLabelText('Löschen nach')).toHaveValue(365);
+            expect(panel('Fallübergaben').queryByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.')).toBeNull();
         });
 
         it.each([
             ['sofort', 'PT0S'],
-            ['aus (nie automatisch löschen)', 'OFF'],
+            ['nie (aus)', 'OFF'],
         ])('saves "%s" without an amount', async (choice, value) => {
             const bodies = captureSave();
             showCard();
@@ -653,12 +668,12 @@ describe('saving', () => {
             const bodies = captureSave();
             server.use(...serve(withHandover('OFF')));
             showCard();
-            expect(await screen.findByDisplayValue('aus (nie automatisch löschen)')).toBeVisible();
+            expect(await screen.findByDisplayValue('nie (aus)')).toBeVisible();
             await editHandover('Sekunden');
             await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
             expect(await screen.findByText('Bitte eine ganze Zahl ab 1 eingeben.')).toBeVisible();
             expect(bodies).toEqual([]);
-            await userEvent.type(panel('Fallübergaben').getByLabelText('Übergaben löschen nach'), '30');
+            await userEvent.type(panel('Fallübergaben').getByLabelText('Löschen nach'), '30');
             await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
             await waitFor(() =>
                 expect(bodies).toEqual([
@@ -672,7 +687,7 @@ describe('saving', () => {
             await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
             await userEvent.click(panel('Mail Beratung').getAllByRole('combobox')[0]);
             expect(await screen.findByRole('option', { name: 'sofort' })).toBeVisible();
-            expect(screen.queryByRole('option', { name: 'aus (nie automatisch löschen)' })).toBeNull();
+            expect(screen.queryByRole('option', { name: 'nie (aus)' })).toBeNull();
         });
 
         it('leaves the panel out while the UserService does not know the setting', async () => {
@@ -680,7 +695,7 @@ describe('saving', () => {
             data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== HANDOVER);
             server.use(...serve(data));
             showCard();
-            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(await profile()).toBe('Aktuell: DSGVO-Vorlage');
             expect(screen.queryByRole('group', { name: 'Fallübergaben' })).toBeNull();
         });
     });
@@ -688,22 +703,22 @@ describe('saving', () => {
     describe('read window after an account deletion (ORISO-Frontend#2974)', () => {
         const ACCOUNT_WINDOW = 'deletion.adviceSeekerAccount.readWindow';
         const PANEL = 'Kontolöschung · Ratsuchende';
-        const FIELD = 'Lesefrist nach Kontolöschung';
+        const FIELD = 'Lesefrist';
 
         it('shows 48 hours by default, among the accounts, and is applied already', async () => {
             showCard();
-            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(await profile()).toBe('Aktuell: DSGVO-Vorlage');
             const accounts = within(screen.getByRole('region', { name: 'Konten' }));
             const accountDeletion = within(accounts.getByRole('group', { name: PANEL }));
             expect(accountDeletion.getByLabelText(FIELD)).toHaveValue(2);
             expect(accountDeletion.getByRole('combobox')).toHaveValue('Tage');
-            expect(accountDeletion.queryByText('Wird noch nicht angewendet')).toBeNull();
+            expect(accountDeletion.queryByText('Noch ohne Wirkung: Der Wert wird nur gespeichert.')).toBeNull();
         });
 
         it('says that a change reaches new account deletions, existing people included', async () => {
             showCard();
             expect(await screen.findByTestId(`validity-${ACCOUNT_WINDOW}`)).toHaveTextContent(
-                `Gilt seit ${fixtureDate} · für neue Kontolöschungen`,
+                `Eingestellt seit ${fixtureDate} · Eine Änderung gilt nur für spätere Kontolöschungen`,
             );
         });
 
@@ -752,7 +767,7 @@ describe('saving', () => {
             await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
             await userEvent.click(panel(PANEL).getByRole('combobox'));
             expect(await screen.findByRole('option', { name: 'sofort' })).toBeVisible();
-            expect(screen.queryByRole('option', { name: 'aus (nie automatisch löschen)' })).toBeNull();
+            expect(screen.queryByRole('option', { name: 'nie (aus)' })).toBeNull();
         });
 
         it('names the account window, not a chat, when a preset is out of its range', async () => {
@@ -762,11 +777,11 @@ describe('saving', () => {
             );
             server.use(...serve(data));
             showCard();
-            await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
             await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
             expect(
                 await screen.findByText(
-                    `KDG-Defaults lässt sich nicht übernehmen: „${PANEL} · ${FIELD}“ erlaubt nur 7 Tage bis 30 Tage. Es wurde nichts gespeichert.`,
+                    `KDG-Vorlage lässt sich nicht übernehmen: „${PANEL} · ${FIELD}“ erlaubt nur 7 Tage bis 30 Tage. Es wurde nichts gespeichert.`,
                 ),
             ).toBeVisible();
         });
@@ -776,7 +791,7 @@ describe('saving', () => {
             data.deletion!.settings = data.deletion!.settings.filter((setting) => setting.key !== ACCOUNT_WINDOW);
             server.use(...serve(data));
             showCard();
-            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(await profile()).toBe('Aktuell: DSGVO-Vorlage');
             expect(screen.queryByRole('group', { name: PANEL })).toBeNull();
         });
     });
@@ -787,13 +802,15 @@ describe('saving', () => {
 
         it('proposes a takeover by default, among the accounts, and says what that means', async () => {
             showCard();
-            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(await profile()).toBe('Aktuell: DSGVO-Vorlage');
             const accounts = within(screen.getByRole('region', { name: 'Konten' }));
             const staff = within(accounts.getByRole('group', { name: PANEL }));
-            expect(staff.getByRole('combobox')).toHaveValue('Übernahme wird vorgeschlagen');
-            expect(staff.getByText(/schlägt eine neue Leitung vor/)).toBeVisible();
+            expect(staff.getByRole('combobox')).toHaveValue('Übernahme freiwillig');
+            expect(
+                staff.getByText(/schlägt ORISO für jeden Kreis und jeden Gruppenchat eine neue Leitung vor/),
+            ).toBeVisible();
             expect(screen.getByTestId(`validity-${CIRCLES}`)).toHaveTextContent(
-                `Gilt seit ${fixtureDate} · für neue Löschungen`,
+                `Eingestellt seit ${fixtureDate} · Eine Änderung gilt nur für spätere Kontolöschungen`,
             );
         });
 
@@ -828,7 +845,7 @@ describe('saving', () => {
             data.deletion = { settings: data.deletion!.settings.filter((setting) => setting.key !== CIRCLES) };
             server.use(...serve(data));
             showCard();
-            expect(await profile()).toBe('Aktuell: DSGVO-Defaults');
+            expect(await profile()).toBe('Aktuell: DSGVO-Vorlage');
             expect(screen.queryByRole('group', { name: PANEL })).not.toBeInTheDocument();
         });
     });
@@ -849,7 +866,7 @@ describe('saving', () => {
             answer('sessionPolicy', kdg.sessionPolicy),
         );
         showCard();
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         await waitFor(() => expect(Object.keys(sent)).toHaveLength(4));
         expect(sent.deletion).toMatchObject({ preset: 'KDG_DEFAULTS' });
@@ -868,7 +885,7 @@ describe('saving', () => {
             },
             revision: 7,
         });
-        await waitFor(async () => expect(await profile()).toBe('Aktuell: KDG-Defaults'));
+        await waitFor(async () => expect(await profile()).toBe('Aktuell: KDG-Vorlage'));
     });
 
     it('checks a preset against the loaded limits before it writes any store', async () => {
@@ -887,11 +904,11 @@ describe('saving', () => {
             ),
         );
         showCard();
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(
             await screen.findByText(
-                'KDG-Defaults lässt sich nicht übernehmen: „Mail Beratung · Lesefrist nach Löschung“ erlaubt nur sofort bis 6 Tage. Es wurde nichts gespeichert.',
+                'KDG-Vorlage lässt sich nicht übernehmen: „Mail Beratung · Lesefrist“ erlaubt nur sofort bis 6 Tage. Es wurde nichts gespeichert.',
             ),
         ).toBeVisible();
         expect(sent).toEqual([]);
@@ -909,10 +926,10 @@ describe('saving', () => {
             ),
         );
         showCard();
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(
-            await screen.findByText('Die Werte entsprechen bereits KDG-Defaults. Es wurde nichts geändert.'),
+            await screen.findByText('Die Werte entsprechen bereits der KDG-Vorlage. Es wurde nichts geändert.'),
         ).toBeVisible();
         expect(screen.queryByText('Löschregeln gespeichert.')).toBeNull();
         expect(sent).toEqual([]);
@@ -926,7 +943,7 @@ describe('saving', () => {
     ])('explains a %s answer without the server text', async (status, message) => {
         server.use(http.put(URL.deletion, () => new HttpResponse('plain server text', { status })));
         showCard();
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(await screen.findByText(message)).toBeVisible();
         expect(screen.queryByText('plain server text')).toBeNull();
@@ -946,12 +963,12 @@ describe('saving', () => {
             http.put(URL.accountInactivity, () => new HttpResponse(null, { status: 409 })),
         );
         showCard();
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }));
         expect(await screen.findByText(/^Ein Teil wurde gespeichert, der Rest nicht\. Jemand hat/)).toBeVisible();
         await waitFor(async () => expect(await profile()).toBe('Aktuell: Individuell'));
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(12);
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist')).toHaveValue(7);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)')).toHaveValue(12);
     });
 
     it('keeps the unsaved part of a draft after a partial save and sends only that on retry', async () => {
@@ -977,10 +994,10 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist');
         await userEvent.clear(readWindow);
         await userEvent.type(readWindow, '7');
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -988,8 +1005,8 @@ describe('saving', () => {
 
         // The card reopens with the draft; the unsaved value is still there.
         expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
-        expect(panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung')).toHaveValue(7);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)')).toHaveValue(9);
+        expect(panel('Mail Beratung').getByLabelText('Lesefrist')).toHaveValue(7);
 
         inactivityAnswer = 200;
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1021,10 +1038,10 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist');
         await userEvent.clear(readWindow);
         await userEvent.type(readWindow, '7');
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
@@ -1032,9 +1049,7 @@ describe('saving', () => {
             await userEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
             await waitFor(() => expect(failures).toBe(attempt));
             await screen.findByRole('button', { name: 'Speichern' });
-            expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(
-                9,
-            );
+            expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)')).toHaveValue(9);
         };
         await failAndCheckDraft(1);
         await failAndCheckDraft(2);
@@ -1056,7 +1071,7 @@ describe('saving', () => {
         );
         showCard();
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1064,9 +1079,9 @@ describe('saving', () => {
 
         expect(await screen.findByRole('button', { name: 'Speichern' })).toBeVisible();
         await waitFor(() =>
-            expect(panel('Inaktive Konten · Beratende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(6),
+            expect(panel('Inaktive Konten · Beratende').getByLabelText('Ohne Aktivität (Monate)')).toHaveValue(6),
         );
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)')).toHaveValue(9);
 
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
         expect(await screen.findByText('Löschregeln gespeichert.')).toBeVisible();
@@ -1090,7 +1105,7 @@ describe('save base', () => {
         rerender(card(after));
 
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        const field = panel('Temporäre Gastkonten').getByLabelText('Nach dem Anruf (Minuten)');
         await userEvent.clear(field);
         await userEvent.type(field, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1115,13 +1130,13 @@ describe('draft base', () => {
         const full = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card({ ...full, deletion: undefined }, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
 
         // The deletion settings arrive while the draft is open.
         rerender(card(full, onSave));
-        expect(screen.queryAllByLabelText('Lesefrist nach Löschung')).toHaveLength(0);
+        expect(screen.queryAllByLabelText('Lesefrist')).toHaveLength(0);
         expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
 
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1138,7 +1153,7 @@ describe('draft base', () => {
         });
         const { rerender } = render(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         const after = deletionFixture('DSGVO_DEFAULTS');
@@ -1151,7 +1166,7 @@ describe('draft base', () => {
         act(() => fail!());
 
         await screen.findByRole('button', { name: 'Speichern' });
-        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)')).toHaveValue(9);
+        expect(panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)')).toHaveValue(9);
     });
 
     it('retries against a newer snapshot that arrives after a failed save whose readback brought nothing', async () => {
@@ -1164,7 +1179,7 @@ describe('draft base', () => {
         const before = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card(before, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const field = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        const field = panel('Temporäre Gastkonten').getByLabelText('Nach dem Anruf (Minuten)');
         await userEvent.clear(field);
         await userEvent.type(field, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1197,10 +1212,10 @@ describe('draft base', () => {
         const before = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card(before, onSave));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
-        const call = panel('Temporäre Gastkonten').getByLabelText('Löschfrist nach dem Anruf (Minuten)');
+        const call = panel('Temporäre Gastkonten').getByLabelText('Nach dem Anruf (Minuten)');
         await userEvent.clear(call);
         await userEvent.type(call, '10');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1297,7 +1312,7 @@ describe('draft base', () => {
         const onSave = failFirst();
         await switchedOffMeanwhile(onSave);
         await userEvent.click(await panel('Beratende').findByRole('button', { name: 'Änderung verwerfen' }));
-        const field = panel('Mail Beratung').getByLabelText('Lesefrist nach Löschung');
+        const field = panel('Mail Beratung').getByLabelText('Lesefrist');
         await userEvent.clear(field);
         await userEvent.type(field, '7');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1309,13 +1324,88 @@ describe('draft base', () => {
         ]);
     });
 
+    describe('an agreement to "immediately" that led to no save', () => {
+        const TITLE = 'Fristen auf „sofort“ setzen?';
+        const setLiveChatToImmediately = async () => {
+            await userEvent.click(panel('Live Chat').getAllByRole('combobox')[1]);
+            await userEvent.click(await screen.findByRole('option', { name: 'sofort' }));
+        };
+        const save = () => userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+        const agree = () => userEvent.click(screen.getByRole('button', { name: 'Auf „sofort“ setzen' }));
+
+        it('is asked for again after the save was blocked by an undecided conflict', async () => {
+            const onSave = failFirst();
+            const before = deletionFixture('DSGVO_DEFAULTS');
+            const { rerender } = render(card(before, onSave));
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const maxDays = panel('Beratende').getByLabelText('Höchstens (Tage)');
+            await userEvent.clear(maxDays);
+            await userEvent.type(maxDays, '10');
+            await save();
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+            await setLiveChatToImmediately();
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+
+            // Another admin's "off" arrives while the question is open.
+            const after = deletionFixture('DSGVO_DEFAULTS');
+            after.sessionPolicy = {
+                ...after.sessionPolicy!,
+                consultant: { ...after.sessionPolicy!.consultant, staySignedInEnabled: false },
+                revision: 8,
+            };
+            rerender(card(after, onSave));
+            await agree();
+            expect(
+                await screen.findByText(
+                    'Bitte entscheiden Sie erst, was mit der geänderten Höchstdauer geschehen soll.',
+                ),
+            ).toBeVisible();
+
+            await userEvent.click(await panel('Beratende').findByRole('button', { name: 'Änderung verwerfen' }));
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+            expect(onSave).toHaveBeenCalledTimes(1);
+        });
+
+        it('is asked for again in the next draft when the form refused the agreed save', async () => {
+            const onSave = failFirst();
+            const { rerender } = render(card(deletionFixture('DSGVO_DEFAULTS'), onSave));
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            const readWindow = panel('Mail Beratung').getByLabelText('Lesefrist');
+            await userEvent.clear(readWindow);
+            await userEvent.type(readWindow, '20');
+            await save();
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+            await setLiveChatToImmediately();
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+
+            // The server lowers the limit while the question is open, so the draft is no longer valid.
+            const after = deletionFixture('DSGVO_DEFAULTS');
+            after.deletion!.settings = after.deletion!.settings.map((setting) =>
+                setting.key === 'deletion.chatType.MAIL.readWindow' ? { ...setting, max: 'P15D' } : setting,
+            );
+            rerender(card(after, onSave));
+            await agree();
+            expect(await screen.findByText(/^Erlaubt: .* bis 15 Tage\.$/)).toBeVisible();
+
+            await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
+            await setLiveChatToImmediately();
+            await save();
+            expect(await screen.findByText(TITLE)).toBeVisible();
+            expect(onSave).toHaveBeenCalledTimes(1);
+        });
+    });
+
     it('shows the values that loaded meanwhile once the draft is closed', async () => {
         const full = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card({ ...full, deletion: undefined }));
         await userEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
         rerender(card(full));
         await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-        expect(await panel('Mail Beratung').findByLabelText('Lesefrist nach Löschung')).toHaveValue(14);
+        expect(await panel('Mail Beratung').findByLabelText('Lesefrist')).toHaveValue(14);
     });
 });
 
@@ -1363,11 +1453,11 @@ describe('loading', () => {
         showCard();
         expect(await screen.findByText('Die Löschregeln konnten nicht geladen werden.')).toBeInTheDocument();
         expect(screen.getAllByText('Diese Werte konnten nicht geladen werden.')).toHaveLength(2);
-        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeDisabled();
         expect(panel('Beratende').getByLabelText('Höchstens (Tage)')).toHaveValue(30);
 
         await userEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Frist ohne Aktivität (Monate)');
+        const asker = panel('Inaktive Konten · Ratsuchende').getByLabelText('Ohne Aktivität (Monate)');
         await userEvent.clear(asker);
         await userEvent.type(asker, '9');
         await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -1381,10 +1471,10 @@ describe('presets with a store missing', () => {
         server.use(http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 500 })));
         showCard();
         expect(
-            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+            await screen.findByText('Die Vorlagen sind gesperrt, bis alle Werte dieser Seite geladen sind.'),
         ).toBeVisible();
-        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'DSGVO-Vorlage übernehmen' })).toBeDisabled();
         // Without the sign-in rules the card cannot tell which profile is in place.
         expect(screen.queryByTestId('deletion-profile')).toBeNull();
     });
@@ -1394,10 +1484,10 @@ describe('presets with a store missing', () => {
         server.use(http.get(URL.sessionPolicy, () => new HttpResponse(null, { status: 403 })));
         showCard();
         expect(
-            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+            await screen.findByText('Die Vorlagen sind gesperrt, bis alle Werte dieser Seite geladen sind.'),
         ).toBeVisible();
-        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'DSGVO-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'DSGVO-Vorlage übernehmen' })).toBeDisabled();
         expect(screen.queryByTestId('deletion-profile')).toBeNull();
         expect(screen.queryByText('Diese Werte sieht nur der Plattform-Admin.')).toBeNull();
         expect(screen.getByText('Diese Werte konnten nicht geladen werden.')).toBeInTheDocument();
@@ -1421,11 +1511,11 @@ describe('presets with a store missing', () => {
         );
         const { rerender } = render(card({ unavailable: { accountInactivity: 'failed' } }));
         expect(
-            await screen.findByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+            await screen.findByText('Die Vorlagen sind gesperrt, bis alle Werte dieser Seite geladen sind.'),
         ).toBeVisible();
-        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeDisabled();
         rerender(card({ error: new Error('FAILED') }));
-        expect(screen.getByRole('button', { name: 'KDG-Defaults übernehmen' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'KDG-Vorlage übernehmen' })).toBeDisabled();
     });
 
     it('checks again on confirm, because a store can fail while the dialog is open', async () => {
@@ -1444,12 +1534,12 @@ describe('presets with a store missing', () => {
         );
         const data = deletionFixture('DSGVO_DEFAULTS');
         const { rerender } = render(card(data));
-        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Defaults übernehmen' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'KDG-Vorlage übernehmen' }));
         await screen.findByRole('button', { name: 'Übernehmen' });
         rerender(card({ ...data, sessionPolicy: undefined }, { sessionPolicy: 'failed' }));
         await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
         expect(
-            await screen.findAllByText('Die Profile sind gesperrt, bis alle Werte dieser Karte geladen sind.'),
+            await screen.findAllByText('Die Vorlagen sind gesperrt, bis alle Werte dieser Seite geladen sind.'),
         ).not.toHaveLength(0);
         expect(onSave).not.toHaveBeenCalled();
     });
