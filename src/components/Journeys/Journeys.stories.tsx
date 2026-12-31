@@ -832,7 +832,13 @@ export const SearchTerms: Story = {
     args: { initiallyOpen: mail({ journeyId: 'debt', phase: 'departure' }) },
     play: async ({ canvasElement }) => {
         const body = within(canvasElement.ownerDocument.body);
-        const step = await body.findByTestId('journey-step-debt-situation');
+        const phase = await body.findByTestId('journey-phase-departure');
+        // The dialogs open here take the focus when their opening animation ends. Typing before that
+        // loses the last letters to them ("Inkass"), so wait until the focus has arrived.
+        await waitFor(() => expect(phase.contains(canvasElement.ownerDocument.activeElement)).toBe(true), {
+            timeout: 5000,
+        });
+        const step = within(phase).getByTestId('journey-step-debt-situation');
         await userEvent.click(within(step).getByRole('button', { name: /Weitere Aktionen für Ihre Situation/ }));
         await userEvent.click(await body.findByRole('menuitem', { name: 'Suchbegriffe' }));
         const dialog = await body.findByTestId('journey-search-terms-dialog');
@@ -845,7 +851,8 @@ export const SearchTerms: Story = {
             within(dialog).getByRole('button', { name: 'Fehlende Sprachen aus den deutschen Begriffen übersetzen' }),
         );
         await userEvent.click(await within(dialog).findByRole('radio', { name: /^TR/ }));
-        await expect(within(dialog).getByTestId('journey-keywords')).toHaveTextContent('tahsilat');
+        // The translation answers later than the click on the language.
+        await waitFor(() => expect(within(dialog).getByTestId('journey-keywords')).toHaveTextContent('tahsilat'));
         await userEvent.click(within(dialog).getByRole('button', { name: 'Vorschlagen' }));
         await userEvent.click(await within(dialog).findByRole('button', { name: '„icra“ übernehmen' }));
         await expect(within(dialog).getByTestId('journey-keywords')).toHaveTextContent('icra');
