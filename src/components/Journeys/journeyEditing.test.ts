@@ -107,7 +107,7 @@ describe('one rule entry per level', () => {
         ).toBe(true);
     });
 
-    it('never yields an order the registration cannot run: the Beratungsstelle goes along with the postcode', () => {
+    it('moves the postcode alone, also below the Beratungsstelle (ADR-040 decision 9)', () => {
         const steps = journey.phases.departure;
         const agencyAt = steps.findIndex((step) => step.core === 'agency');
         const postcode = idOf(journey, 'postcode');
@@ -118,8 +118,7 @@ describe('one rule entry per level', () => {
         );
         expect(result.ok).toBe(true);
         const moved = result.ok ? result.value.phases.departure : [];
-        const at = moved.findIndex((step) => step.id === postcode);
-        expect(moved[at + 1].core).toBe('agency');
+        expect(moved[moved.findIndex((step) => step.id === postcode) - 1].core).toBe('agency');
     });
 });
 

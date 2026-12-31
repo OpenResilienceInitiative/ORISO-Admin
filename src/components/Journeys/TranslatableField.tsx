@@ -98,10 +98,12 @@ interface TranslatableFieldProps extends OriginalLineProps {
      * many are left; over it the field is marked "zu lang" with how many are too many.
      */
     maxLength?: number;
+    /** Shown while the field is empty; by default the original, in every other language. */
+    placeholder?: string;
 }
 
 /** A one-line text in the language being edited, with the original under it. */
-export const TranslatableField = ({ label, testId, maxLength, ...line }: TranslatableFieldProps) => {
+export const TranslatableField = ({ label, testId, maxLength, placeholder, ...line }: TranslatableFieldProps) => {
     const { t } = useTranslation();
     const { value, language, onChange } = line;
     const length = maxLength ? lengthState(value?.[language], maxLength) : ({ kind: 'ok' } as const);
@@ -115,7 +117,10 @@ export const TranslatableField = ({ label, testId, maxLength, ...line }: Transla
                 error={length.kind === 'over'}
                 supportingText={supportingText}
                 value={value?.[language] ?? ''}
-                placeholder={language === MODULE_SOURCE_LANGUAGE ? undefined : plain(value?.[MODULE_SOURCE_LANGUAGE])}
+                placeholder={
+                    placeholder ??
+                    (language === MODULE_SOURCE_LANGUAGE ? undefined : plain(value?.[MODULE_SOURCE_LANGUAGE]))
+                }
                 onChange={(event) => onChange({ ...value, [language]: event.target.value }, 'typed')}
             />
             <OriginalLine {...line} />

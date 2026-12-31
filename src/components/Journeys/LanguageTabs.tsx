@@ -94,7 +94,7 @@ export const LanguageRadioGroup = ({ label, options, value, onChange }: Language
     );
 };
 
-const STATE_MARK: Record<LanguageState, ReactElement | null> = {
+export const STATE_MARK: Record<LanguageState, ReactElement | null> = {
     source: null,
     checked: <Check />,
     machine: <TranslateIcon />,

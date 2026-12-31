@@ -85,13 +85,22 @@ const FunktionszugriffWithJourneys = () => {
     );
 };
 
+const entryHandler = http.get('*/service/useradmin/journeys/registration-entry', () =>
+    HttpResponse.json({ version: 0, entry: { topicSelection: 'single' } }),
+);
+
 const meta = {
     title: 'Settings/Einstellungen/Funktionszugriff/Reisen',
     id: 'settings-funktionszugriff-journeys',
     component: FunktionszugriffWithJourneys,
     parameters: {
         layout: 'fullscreen',
-        msw: { handlers: [http.get('*/service/users/case-handover/reason-policies', () => HttpResponse.json([]))] },
+        msw: {
+            handlers: [
+                http.get('*/service/users/case-handover/reason-policies', () => HttpResponse.json([])),
+                entryHandler,
+            ],
+        },
     },
     decorators: [
         (Story) => (
@@ -125,7 +134,7 @@ const openMailJourneys = async (canvasElement: HTMLElement) => {
 export const OnEveryTile: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(await canvas.findByTestId('journeys-entry-AGENCY_COUNSELLING')).toHaveTextContent('4 Ziele');
+        await expect(await canvas.findByTestId('journeys-entry-AGENCY_COUNSELLING')).toHaveTextContent('4 Themen');
         await expect(canvas.getByTestId('journeys-entry-INTERNAL_GROUP')).toHaveTextContent('1 Reise');
     },
 };
@@ -170,6 +179,7 @@ const mountedParameters = {
     msw: {
         handlers: [
             http.get('*/service/users/case-handover/reason-policies', () => HttpResponse.json([])),
+            entryHandler,
             topicHandler,
         ],
     },
