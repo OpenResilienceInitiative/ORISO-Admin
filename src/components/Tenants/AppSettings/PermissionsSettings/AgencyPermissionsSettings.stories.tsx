@@ -67,8 +67,8 @@ export const LiveChatMasterOff: Story = {
     },
 };
 
-/** The platform has forced video calls off for all agencies: every video
- *  sub-toggle is disabled-off and the agency admin cannot re-enable it. */
+/** The platform has forced video calls off for all agencies: the agency admin
+ *  cannot change that, so the chat types no longer list a video toggle. */
 export const PlatformForcedVideoOff: Story = {
     parameters: {
         msw: {
@@ -76,6 +76,11 @@ export const PlatformForcedVideoOff: Story = {
                 agencyAdminControls: { allowedPermissionToggles: { videoCalls: false } },
             }),
         },
+    },
+    play: async ({ canvasElement }) => {
+        const toggle = (field: string) => canvasElement.querySelector(`[data-feature-policy="${field}"]`);
+        await waitFor(() => expect(toggle('featureAudioCallsOneOnOneChatsEnabled')).not.toBeNull());
+        await expect(toggle('featureVideoCallsOneOnOneChatsEnabled')).toBeNull();
     },
 };
 

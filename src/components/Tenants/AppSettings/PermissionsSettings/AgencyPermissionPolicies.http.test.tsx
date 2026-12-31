@@ -18,7 +18,7 @@ beforeEach(() => {
 
 describe('agency resolved permission policies at the HTTP boundary', () => {
     it.each([false, true])(
-        'shows inherited enforced %s as locked despite an opposite dormant override',
+        'applies inherited enforced %s despite an opposite dormant override: on is locked, off is not listed',
         async (value) => {
             const parent = { value, mode: 'ENFORCED', inherited: true };
             vi.stubGlobal(
@@ -48,7 +48,13 @@ describe('agency resolved permission policies at the HTTP boundary', () => {
             );
 
             const card = await screen.findByTestId('chat-type-card-oneOnOne');
-            const control = card.querySelector<HTMLElement>(`[data-feature-policy="${field}"]`)!;
+            const listed = () => card.querySelector<HTMLElement>(`[data-feature-policy="${field}"]`);
+            if (!value) {
+                // ORISO-Frontend#3119: switched off and locked above, so the centre is not offered it.
+                await waitFor(() => expect(listed()).not.toBeInTheDocument());
+                return;
+            }
+            const control = listed()!;
             // One disabled round button that only states the value; neither a lock nor a dialog to change it.
             const state = within(control).getByRole('button', { name: /: (Active|Inactive)$/ });
             expect(state).toBeDisabled();

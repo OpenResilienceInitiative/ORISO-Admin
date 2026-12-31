@@ -8,7 +8,7 @@ import type { PolicyValue } from '../../../../../types/permissionPolicy';
 import { APP_ONLY_HINT_KEY } from '../chatTypeCards';
 import { SUPERVISION_HELP } from '../help';
 import { ChatFeaturesDialog, type ChatFeature } from '../ChatFeaturesDialog';
-import type { EffectivePolicy } from '../permissionsSettingsUtils';
+import { isHiddenByLockAbove, type EffectivePolicy } from '../permissionsSettingsUtils';
 import { SectionHelp } from '../SectionHelp';
 import { SUPERVISION_FEATURES, SUPERVISION_MASTER } from '../traegerFunctions';
 import permissionStyles from '../styles.module.scss';
@@ -33,12 +33,13 @@ export const supervisionSummaryKey = (masterOn: boolean) =>
     masterOn ? 'tenants.permissions.supervision.summary.on' : 'tenants.permissions.supervision.summary.off';
 
 /** The hints under every side-chat dialog. */
-export const SideChatDialogNotes = () => {
+export const SideChatDialogNotes = ({ level }: Pick<SideChatProps, 'level'>) => {
     const { t } = useTranslation();
     return (
         <>
             <p className={permissionStyles.cardDescriptionSecondary}>{t(APP_ONLY_HINT_KEY)}</p>
-            {!runtimeConfig.mediaAiScanAvailable && (
+            {/* Below the platform the unavailable feature is not listed, so it needs no explanation. */}
+            {level === 'platform' && !runtimeConfig.mediaAiScanAvailable && (
                 <p className={permissionStyles.cardDescriptionSecondary}>
                     {t('tenants.permissions.feature.mediaAiScanUnavailable')}
                 </p>
@@ -87,18 +88,22 @@ export const SupervisionBox = ({ level, policyOf, pending, onChange }: SideChatP
                         pending={pending(SUPERVISION_MASTER)}
                         onChange={changeMaster}
                     />
-                    <PermissionPolicyControl
-                        featureKey={multiple}
-                        label={t('tenants.permissions.supervision.multiple')}
-                        level={level}
-                        policy={policyOf(multiple)}
-                        pending={pending(multiple)}
-                        withoutRule
-                        onChange={(value) => onChange({ [multiple]: value })}
-                    />
-                    <p className={permissionStyles.cardDescriptionSecondary}>
-                        {t('tenants.permissions.supervision.multipleHint')}
-                    </p>
+                    {!isHiddenByLockAbove(level, policyOf(multiple)) && (
+                        <>
+                            <PermissionPolicyControl
+                                featureKey={multiple}
+                                label={t('tenants.permissions.supervision.multiple')}
+                                level={level}
+                                policy={policyOf(multiple)}
+                                pending={pending(multiple)}
+                                withoutRule
+                                onChange={(value) => onChange({ [multiple]: value })}
+                            />
+                            <p className={permissionStyles.cardDescriptionSecondary}>
+                                {t('tenants.permissions.supervision.multipleHint')}
+                            </p>
+                        </>
+                    )}
                 </div>
             }
             description={t('tenants.permissions.supervision.description')}
@@ -128,7 +133,7 @@ export const SupervisionBox = ({ level, policyOf, pending, onChange }: SideChatP
                     unavailableReason={(feature) =>
                         unavailableFeature(feature) ? t('tenants.permissions.feature.notYetAvailable') : null
                     }
-                    notes={<SideChatDialogNotes />}
+                    notes={<SideChatDialogNotes level={level} />}
                     onSave={onChange}
                     onClose={() => setConfiguring(false)}
                 />

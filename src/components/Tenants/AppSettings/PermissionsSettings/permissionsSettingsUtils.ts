@@ -43,6 +43,14 @@ export const resolvePermissionPolicy = (
     return policy ?? { value: effectiveValue, mode: 'SUGGESTED', inherited: true };
 };
 
+/**
+ * ORISO-Frontend#3119: below the platform, a feature that a level above switched off and locked cannot
+ * be changed or used, so the page does not offer it at all. Recommendations, locks that keep a feature
+ * on and this level's own locks stay visible.
+ */
+export const isHiddenByLockAbove = (level: 'platform' | 'tenant' | 'agency', policy: PolicyValue<boolean>) =>
+    level !== 'platform' && policy.mode === 'ENFORCED' && policy.inherited === true && policy.value === false;
+
 export const permissionPolicySource = (policy: PolicyValue<boolean>): PermissionPolicySource => {
     if (policy.mode === 'ENFORCED') return policy.value ? 'enforced' : 'forbidden';
     return policy.inherited === true ? 'suggested' : 'own';
@@ -352,7 +360,8 @@ export const applyEnforcedOnFields = (
 
 /**
  * Fields a lower role may not edit because an upper role has constrained them: the union of
- * forced-off (locked off) and enforced-on (locked on) fields. Both render as disabled. See ADR-013.
+ * forced-off (locked off) and enforced-on (locked on) fields. A locked-on feature renders disabled; a
+ * locked-off one is not listed below the platform (see isHiddenByLockAbove). See ADR-013.
  */
 export const getRestrictedFields = (
     allowedToggles?: PermissionToggleVisibility,

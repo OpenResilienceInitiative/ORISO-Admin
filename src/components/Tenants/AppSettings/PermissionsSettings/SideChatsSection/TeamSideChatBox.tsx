@@ -86,7 +86,7 @@ export const TeamSideChatBox = ({ level, policyOf, pending, onChange }: SideChat
                         unavailableFeature(feature) ? t('tenants.permissions.feature.notYetAvailable') : null
                     }
                     confirmEnable={{ [TEAM_CHAT_AFTER_ACCEPT]: confirmAfterAccept.confirmEnable }}
-                    notes={<SideChatDialogNotes />}
+                    notes={<SideChatDialogNotes level={level} />}
                     onSave={onChange}
                     onClose={() => setConfiguring(false)}
                 />

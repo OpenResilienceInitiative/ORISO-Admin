@@ -72,20 +72,14 @@ describe('AgencyPermissionsSettings per-feature policies', () => {
         expect(within(control).queryByRole('button', { name: LOCK_BUTTON })).toBeNull();
     });
 
-    it('keeps tenant-enforced-off features visible as a disabled button, with no edit path', async () => {
-        const user = userEvent.setup();
+    it('does not list features that are switched off and locked above (ORISO-Frontend#3119)', () => {
         mocks.useAgencyData.mockReturnValue(
             agency({ agencyAdminControls: { allowedPermissionToggles: { videoCalls: false } } }),
         );
         render(<AgencyPermissionsSettings agencyId="55" />);
 
-        const control = policy('featureVideoCallsOneOnOneChatsEnabled');
-        const round = within(control).getByRole('button', { name: LOCKED_OFF });
-        expect(round).toBeDisabled();
-        await user.click(round);
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(within(control).queryByRole('button', { name: LOCK_BUTTON })).toBeNull();
-        expect(mocks.mutate).not.toHaveBeenCalled();
+        expect(document.querySelector('[data-feature-policy="featureVideoCallsOneOnOneChatsEnabled"]')).toBeNull();
+        expect(policy('featureThreadsOneOnOneEnabled')).toBeInTheDocument();
     });
 
     it('saves only the changed agency feature without replaying sibling values', async () => {

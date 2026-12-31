@@ -37,6 +37,7 @@ import { RecipientScopeControl, type RecipientScopeControlProps } from './Recipi
 import { CalendarCard, type CalendarCardProps } from './Calendar/CalendarCard';
 import {
     type EffectivePolicy,
+    isHiddenByLockAbove,
     isSubToggleDisabled,
     permissionPolicySource,
     resolvePermissionPolicy,
@@ -471,6 +472,17 @@ export const PermissionsSettingsView = ({
         );
     };
 
+    // Nothing implements an unavailable capability yet: it counts as locked off.
+    const featurePolicy = (
+        toggle: ChatTypeCardDef['toggles'][number],
+        getFieldValue: FormInstance['getFieldValue'],
+    ): EffectivePolicy =>
+        unavailableCapabilityHintKey(toggle.requiresCapability)
+            ? { value: false, mode: 'ENFORCED', inherited: true }
+            : policyFor(toggle.field[1], getFieldValue(toggle.field));
+    const offeredToggles = (card: ChatTypeCardDef, getFieldValue: FormInstance['getFieldValue']) =>
+        card.toggles.filter((toggle) => !isHiddenByLockAbove(policyLevel, featurePolicy(toggle, getFieldValue)));
+
     const settingsFallback = initialValues.settings as Record<string, unknown> | undefined;
 
     // ORISO-Admin#1558: what a folded tile still says: on or off, how many extra features, the case sharing
@@ -481,7 +493,9 @@ export const PermissionsSettingsView = ({
         masterEnabled: boolean,
     ) => {
         if (!masterEnabled) return t('tenants.permissions.card.summary.off');
-        const available = card.toggles.filter((toggle) => !unavailableCapabilityHintKey(toggle.requiresCapability));
+        const available = offeredToggles(card, getFieldValue).filter(
+            (toggle) => !unavailableCapabilityHintKey(toggle.requiresCapability),
+        );
         const on = available.filter(
             (toggle) => policyFor(toggle.field[1], getFieldValue(toggle.field)).value !== false,
         ).length;
@@ -510,7 +524,7 @@ export const PermissionsSettingsView = ({
     ) => (
         <>
             <div className={styles.togglesList}>
-                {card.toggles.map((toggle) => {
+                {offeredToggles(card, getFieldValue).map((toggle) => {
                     const unavailableHintKey = unavailableCapabilityHintKey(toggle.requiresCapability);
                     const disabledByMaster = isSubToggleDisabled(card, toggle.field, masterEnabled);
                     const disabledHintKey =
@@ -518,10 +532,7 @@ export const PermissionsSettingsView = ({
                     return toggleRow(form, {
                         setting: toggle.field[1],
                         labelKey: toggle.labelKey,
-                        // Nothing implements it yet: locked off.
-                        policy: unavailableHintKey
-                            ? { value: false, mode: 'ENFORCED', inherited: true }
-                            : policyFor(toggle.field[1], getFieldValue(toggle.field)),
+                        policy: featurePolicy(toggle, getFieldValue),
                         disabled: Boolean(unavailableHintKey) || disabledByMaster,
                         note: disabledHintKey
                             ? t(unavailableHintKey ? 'tenants.permissions.feature.notYetAvailable' : disabledHintKey)
@@ -532,7 +543,7 @@ export const PermissionsSettingsView = ({
             {/* The reason is long: below the cards, so one card does not stretch the row. */}
             {[
                 ...new Set(
-                    card.toggles.flatMap((toggle) => [
+                    offeredToggles(card, getFieldValue).flatMap((toggle) => [
                         unavailableCapabilityHintKey(toggle.requiresCapability),
                         toggle.appOnly ? APP_ONLY_HINT_KEY : null,
                     ]),
@@ -643,7 +654,7 @@ export const PermissionsSettingsView = ({
                                 </TileSections.Section>
                             )}
 
-                            {card.toggles.length > 0 && (
+                            {offeredToggles(card, getFieldValue).length > 0 && (
                                 <TileSections.Section
                                     wide
                                     id={`${card.key}-features`}
